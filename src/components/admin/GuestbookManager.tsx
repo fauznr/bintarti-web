@@ -1,8 +1,19 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Search, Loader2, Trash2, MessageSquare, Download, ChevronDown, ChevronUp, Filter } from "lucide-react";
+import {
+  Search,
+  Loader2,
+  Trash2,
+  MessageSquare,
+  Download,
+  ChevronDown,
+  ChevronUp,
+  Filter,
+  RefreshCw,
+} from "lucide-react";
 import { supabase } from "../../utils/supabase";
+import { getWhatsAppLink } from "./types";
 
 interface GuestComment {
   id: number;
@@ -17,6 +28,11 @@ interface GuestComment {
     type: string;
     whatsapp?: string;
   };
+}
+
+function escapeCsvCell(val: string | number | null | undefined): string {
+  const str = String(val ?? "");
+  return `"${str.replace(/"/g, '""')}"`;
 }
 
 export default function GuestbookManager() {
@@ -54,14 +70,9 @@ export default function GuestbookManager() {
 
     setIsDeleting(id);
     try {
-      const { error } = await supabase
-        .from("guest_comments")
-        .delete()
-        .eq("id", id);
-
+      const { error } = await supabase.from("guest_comments").delete().eq("id", id);
       if (error) throw error;
-      
-      setComments(prev => prev.filter(c => c.id !== id));
+      setComments((prev) => prev.filter((c) => c.id !== id));
     } catch (err) {
       console.error("Error deleting comment:", err);
       alert("Gagal menghapus ucapan.");
@@ -70,261 +81,330 @@ export default function GuestbookManager() {
     }
   };
 
-  const filteredComments = comments.filter(c => {
-    const q = searchQuery.toLowerCase();
+  const filteredComments = comments.filter((c) => {
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return true;
     const guestName = c.name?.toLowerCase() || "";
     const commentText = c.comment?.toLowerCase() || "";
     const invitationName = c.invitations?.full_name?.toLowerCase() || "";
     const invitationId = c.invitation_id?.toLowerCase() || "";
     const whatsapp = c.invitations?.whatsapp?.toLowerCase() || "";
-    
-    return guestName.includes(q) || commentText.includes(q) || invitationName.includes(q) || invitationId.includes(q) || whatsapp.includes(q);
+
+    return (
+      guestName.includes(q) ||
+      commentText.includes(q) ||
+      invitationName.includes(q) ||
+      invitationId.includes(q) ||
+      whatsapp.includes(q)
+    );
   });
 
-
   const groupedComments = Object.values(
-    filteredComments.reduce((acc, curr) => {
-      const id = curr.invitation_id;
-      if (!acc[id]) {
-        acc[id] = {
-          invitationId: id,
-          invitationName: curr.invitations?.full_name || id,
-          whatsapp: curr.invitations?.whatsapp || "",
-          themeType: curr.invitations?.type || "Lainnya",
-          comments: []
-        };
-      }
-      acc[id].comments.push(curr);
-      return acc;
-    }, {} as Record<string, { invitationId: string, invitationName: string, whatsapp: string, themeType: string, comments: GuestComment[] }>)
+    filteredComments.reduce(
+      (acc, curr) => {
+        const id = curr.invitation_id;
+        if (!acc[id]) {
+          acc[id] = {
+            invitationId: id,
+            invitationName: curr.invitations?.full_name || id,
+            whatsapp: curr.invitations?.whatsapp || "",
+            themeType: curr.invitations?.type || "Lainnya",
+            comments: [],
+          };
+        }
+        acc[id].comments.push(curr);
+        return acc;
+      },
+      {} as Record<
+        string,
+        {
+          invitationId: string;
+          invitationName: string;
+          whatsapp: string;
+          themeType: string;
+          comments: GuestComment[];
+        }
+      >
+    )
   ).sort((a, b) => b.comments.length - a.comments.length);
 
-  const uniqueThemes = Array.from(new Set(groupedComments.map(g => g.themeType))).sort();
+  const uniqueThemes = Array.from(new Set(groupedComments.map((g) => g.themeType))).sort();
 
-  const displayedGroups = selectedThemeType === "all" 
-    ? groupedComments 
-    : groupedComments.filter(g => g.themeType === selectedThemeType);
+  const displayedGroups =
+    selectedThemeType === "all"
+      ? groupedComments
+      : groupedComments.filter((g) => g.themeType === selectedThemeType);
 
   const toggleGroup = (id: string) => {
-    setExpandedGroups(prev => ({
+    setExpandedGroups((prev) => ({
       ...prev,
-      [id]: prev[id] === undefined ? true : !prev[id]
+      [id]: !prev[id],
     }));
   };
 
-  const handleExportCSV = (group: { invitationId: string, invitationName: string, whatsapp?: string, comments: GuestComment[] }) => {
+  const handleExportCSV = (group: {
+    invitationId: string;
+    invitationName: string;
+    whatsapp?: string;
+    comments: GuestComment[];
+  }) => {
     if (group.comments.length === 0) {
-
       alert("Tidak ada data untuk diekspor.");
       return;
     }
-    
-    // Create CSV header
-    const headers = ["ID Undangan", "Nama Klien (Undangan)", "Nama Tamu", "Status RSVP", "Ucapan", "Tanggal Kirim"];
-    
-    // Format rows
-    const rows = group.comments.map(c => [
-      c.invitation_id,
-      c.invitations?.full_name || "N/A",
-      c.name,
-      c.rsvp_status,
-      // Enclose text in quotes and escape internal quotes to prevent CSV breakage from commas/newlines
-      `"${c.comment.replace(/"/g, '""')}"`,
-      new Date(c.created_at).toLocaleString('id-ID')
+
+    const headers = [
+      "ID Undangan",
+      "Nama Klien (Undangan)",
+      "Nama Tamu",
+      "Status RSVP",
+      "Ucapan",
+      "Tanggal Kirim",
+    ];
+
+    const rows = group.comments.map((c) => [
+      escapeCsvCell(c.invitation_id),
+      escapeCsvCell(c.invitations?.full_name || "N/A"),
+      escapeCsvCell(c.name || "Tamu Anonim"),
+      escapeCsvCell(c.rsvp_status || ""),
+      escapeCsvCell(c.comment || ""),
+      escapeCsvCell(new Date(c.created_at).toLocaleString("id-ID")),
     ]);
-    
-    const csvContent = [
-      headers.join(","),
-      ...rows.map(row => row.join(","))
-    ].join("\n");
-    
-    // Create and trigger download
+
+    const csvContent = [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
+
     const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", `Buku_Tamu_${group.invitationName.replace(/[^a-z0-9]/gi, "_")}_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute(
+      "download",
+      `Buku_Tamu_${group.invitationName.replace(/[^a-z0-9]/gi, "_")}_${
+        new Date().toISOString().split("T")[0]
+      }.csv`
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+    <div className="bg-white rounded-3xl shadow-xs border border-slate-200/80 overflow-hidden">
       {/* Header */}
-      <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50">
-        <div>
-          <h2 className="text-xl font-black text-slate-800 flex items-center gap-2">
-            <MessageSquare className="w-6 h-6 text-primary" />
-            Buku Tamu / Ucapan
-          </h2>
-          <p className="text-sm font-bold text-slate-500 mt-1">
-            Kelola dan moderasi ucapan dari seluruh undangan klien.
-          </p>
+      <div className="p-4 sm:p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-slate-50/70">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
+              <MessageSquare className="w-5 h-5 text-primary" />
+              Buku Tamu & Ucapan ({comments.length})
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Kelola, moderasi, dan ekspor ucapan dari seluruh undangan klien.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={fetchComments}
+            className="lg:hidden p-2 rounded-xl bg-white border border-slate-200 text-slate-600 cursor-pointer shrink-0"
+            title="Segarkan ucapan"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+          </button>
         </div>
-        
-        {/* Actions (Search & Download) */}
-        <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-          <div className="relative w-full sm:w-auto min-w-[220px]">
+
+        {/* Actions */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
+          <div className="relative sm:w-48">
             <Filter className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <select
               value={selectedThemeType}
               onChange={(e) => setSelectedThemeType(e.target.value)}
-              className="w-full pl-9 pr-8 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm font-medium bg-white appearance-none cursor-pointer text-slate-600 truncate"
+              className="w-full pl-9 pr-8 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-xs font-semibold bg-white appearance-none cursor-pointer text-slate-700"
             >
-              <option value="all">Semua Tema Undangan</option>
-              {uniqueThemes.map(theme => (
+              <option value="all">Semua Tipe Acara</option>
+              {uniqueThemes.map((theme) => (
                 <option key={theme} value={theme}>
-                  Tema: {theme}
+                  {theme}
                 </option>
               ))}
             </select>
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-              <ChevronDown className="w-4 h-4 text-slate-400" />
-            </div>
+            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
-          
-          <div className="relative max-w-sm w-full">
+
+          <div className="relative flex-1 sm:w-64">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input 
+            <input
               type="text"
-              placeholder="Cari nama tamu, ucapan..."
+              placeholder="Cari tamu, ucapan, klien..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm font-medium"
+              className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-xs bg-white"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={fetchComments}
+            className="hidden lg:inline-flex p-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer shrink-0"
+            title="Segarkan ucapan"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+          </button>
         </div>
       </div>
 
       {/* Content */}
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         {isLoading ? (
-          <div className="py-20 flex flex-col items-center justify-center gap-3">
-            <Loader2 className="w-8 h-8 text-primary animate-spin" />
-            <span className="text-sm font-bold text-slate-500 animate-pulse">Memuat ucapan...</span>
+          <div className="py-16 flex flex-col items-center justify-center gap-2 text-slate-400">
+            <Loader2 className="w-7 h-7 text-primary animate-spin" />
+            <span className="text-xs font-semibold">Memuat ucapan...</span>
           </div>
-        ) : filteredComments.length === 0 ? (
-          <div className="py-20 flex flex-col items-center justify-center text-center">
-            <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4">
-              <MessageSquare className="w-8 h-8 text-slate-400" />
+        ) : displayedGroups.length === 0 ? (
+          <div className="py-16 flex flex-col items-center justify-center text-center">
+            <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mb-3">
+              <MessageSquare className="w-7 h-7 text-slate-400" />
             </div>
-            <h3 className="text-lg font-black text-slate-700">Tidak ada ucapan ditemukan</h3>
-            <p className="text-slate-500 font-medium text-sm mt-1 max-w-sm">
-              Coba gunakan kata kunci lain atau belum ada tamu yang mengisi buku tamu.
+            <h3 className="text-sm font-black text-slate-800">Tidak ada ucapan ditemukan</h3>
+            <p className="text-slate-500 text-xs mt-1 max-w-xs">
+              Coba kata kunci lain atau belum ada tamu yang mengisi buku tamu.
             </p>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-4">
             {displayedGroups.map((group) => {
-              const isExpanded = expandedGroups[group.invitationId] === true; // Default to false
+              const isExpanded = expandedGroups[group.invitationId] === true;
 
               return (
-              <div key={group.invitationId} className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-                <div 
-                  className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-slate-50/50 hover:bg-slate-50 cursor-pointer transition-colors border-b border-slate-100"
-                  onClick={() => toggleGroup(group.invitationId)}
+                <div
+                  key={group.invitationId}
+                  className="bg-white border border-slate-200 rounded-2xl overflow-hidden"
                 >
-                  <div className="flex items-center gap-3">
-                    <button className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 shadow-sm">
-                      {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                    </button>
-                    <div>
-                      <h3 className="text-lg font-black text-slate-800">{group.invitationName}</h3>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="px-2 py-0.5 bg-slate-100 text-slate-600 font-bold text-[10px] rounded-md">
-                          {group.themeType}
-                        </span>
-                        <span className="px-2 py-0.5 bg-primary/10 text-primary font-bold text-[10px] rounded-md uppercase tracking-wider">
-                          {group.comments.length} Ucapan
-                        </span>
-                        {group.whatsapp && (
-                          <>
-                            <span className="text-slate-300">•</span>
-                            <span className="text-xs font-medium text-slate-500">{group.whatsapp}</span>
-                          </>
+                  <div
+                    className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-slate-50/70 hover:bg-slate-50 cursor-pointer transition-colors gap-3"
+                    onClick={() => toggleGroup(group.invitationId)}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 shrink-0">
+                        {isExpanded ? (
+                          <ChevronUp className="w-4 h-4" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4" />
                         )}
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="text-sm sm:text-base font-black text-slate-900 truncate">
+                          {group.invitationName}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <span className="px-2 py-0.5 bg-slate-200/70 text-slate-700 font-bold text-[10px] rounded-md">
+                            {group.themeType}
+                          </span>
+                          <span className="px-2 py-0.5 bg-primary/10 text-primary font-bold text-[10px] rounded-md">
+                            {group.comments.length} Ucapan
+                          </span>
+                          {group.whatsapp && (
+                            <span className="text-[11px] font-medium text-slate-500">
+                              • {group.whatsapp}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2 mt-4 sm:mt-0" onClick={(e) => e.stopPropagation()}>
-                    <button 
-                      onClick={() => handleExportCSV(group)}
-                      className="px-3 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 shadow-sm border border-emerald-200 cursor-pointer"
+
+                    <div
+                      className="flex items-center gap-2 shrink-0"
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      <Download className="w-3.5 h-3.5" />
-                      Ekspor CSV
-                    </button>
-                    {group.whatsapp && (
-                      <a 
-                        href={`https://wa.me/${group.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Halo ${group.invitationName}, berikut adalah data buku tamu dari undangan Anda. Silakan cek dokumen CSV yang kami lampirkan ya.`)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-3 py-1.5 bg-green-500 hover:bg-green-600 text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 shadow-sm border border-green-600 cursor-pointer"
+                      <button
+                        type="button"
+                        onClick={() => handleExportCSV(group)}
+                        className="flex-1 sm:flex-none px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 border border-emerald-200 cursor-pointer"
                       >
-                        <MessageSquare className="w-3.5 h-3.5" />
-                        Kirim WA
-                      </a>
-                    )}
+                        <Download className="w-3.5 h-3.5" />
+                        Ekspor CSV
+                      </button>
+                      {group.whatsapp && (
+                        <a
+                          href={getWhatsAppLink(
+                            group.whatsapp,
+                            `Halo ${group.invitationName}, berikut adalah data buku tamu dari undangan Anda. Silakan cek dokumen CSV yang kami lampirkan ya.`
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex-1 sm:flex-none px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" />
+                          Kirim WA
+                        </a>
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                {isExpanded && (
-                  <div className="p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 bg-white">
-                    {group.comments.map((comment) => (
-                      <div key={comment.id} className="border border-slate-200 rounded-2xl p-5 flex flex-col justify-between hover:shadow-md transition-shadow bg-slate-50 hover:bg-white hover:border-primary/30 group">
-                        <div>
-                          <div className="flex justify-between items-start mb-3">
-                            <div className="flex flex-col">
-                              <span className="font-black text-slate-800 text-sm leading-tight">{comment.name || "Tamu Anonim"}</span>
-                              <span className="text-[10px] font-bold text-slate-400">
-                                {new Date(comment.created_at).toLocaleString("id-ID", {
-                                  dateStyle: "medium",
-                                  timeStyle: "short"
-                                })}
-                              </span>
+                  {isExpanded && (
+                    <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 bg-white border-t border-slate-100">
+                      {group.comments.map((comment) => (
+                        <div
+                          key={comment.id}
+                          className="border border-slate-200 rounded-2xl p-4 flex flex-col justify-between bg-slate-50/60"
+                        >
+                          <div>
+                            <div className="flex justify-between items-start gap-2 mb-2.5">
+                              <div className="min-w-0">
+                                <span className="font-bold text-slate-900 text-xs block truncate">
+                                  {comment.name || "Tamu Anonim"}
+                                </span>
+                                <span className="text-[10px] font-medium text-slate-400">
+                                  {new Date(comment.created_at).toLocaleString("id-ID", {
+                                    dateStyle: "medium",
+                                    timeStyle: "short",
+                                  })}
+                                </span>
+                              </div>
+                              {comment.rsvp_status && (
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${
+                                    comment.rsvp_status.toLowerCase() === "hadir"
+                                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                      : comment.rsvp_status.toLowerCase() === "tidak hadir"
+                                      ? "bg-red-50 text-red-700 border-red-200"
+                                      : "bg-amber-50 text-amber-700 border-amber-200"
+                                  }`}
+                                >
+                                  {comment.rsvp_status}
+                                </span>
+                              )}
                             </div>
-                            {comment.rsvp_status && (
-                              <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
-                                comment.rsvp_status.toLowerCase() === "hadir" 
-                                  ? "bg-green-50 text-green-700 border-green-200" 
-                                  : comment.rsvp_status.toLowerCase() === "tidak hadir"
-                                  ? "bg-red-50 text-red-700 border-red-200"
-                                  : "bg-orange-50 text-orange-700 border-orange-200"
-                              }`}>
-                                {comment.rsvp_status}
-                              </span>
-                            )}
-                          </div>
-                          
-                          <div className="bg-white border border-slate-100 rounded-xl p-3 shadow-sm mb-4">
-                            <p className="text-sm font-medium text-slate-600 line-clamp-4 italic">
-                              "{comment.comment}"
-                            </p>
-                          </div>
-                        </div>
 
-                        <div className="pt-3 border-t border-slate-100 flex items-center justify-between mt-auto">
-                          <div className="flex flex-col"></div>
-                          
-                          <button 
-                            onClick={() => handleDelete(comment.id)}
-                            disabled={isDeleting === comment.id}
-                            className="p-2 bg-red-50 hover:bg-red-500 text-red-500 hover:text-white rounded-lg transition-colors border border-red-100 opacity-0 group-hover:opacity-100 focus:opacity-100"
-                            title="Hapus Ucapan"
-                          >
-                            {isDeleting === comment.id ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                              <Trash2 className="w-4 h-4" />
-                            )}
-                          </button>
+                            <div className="bg-white border border-slate-100 rounded-xl p-3 mb-3">
+                              <p className="text-xs text-slate-600 leading-relaxed italic">
+                                &ldquo;{comment.comment}&rdquo;
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(comment.id)}
+                              disabled={isDeleting === comment.id}
+                              className="px-2.5 py-1.5 bg-red-50 hover:bg-red-500 text-red-600 hover:text-white rounded-lg transition-colors border border-red-100 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                              title="Hapus Ucapan"
+                            >
+                              {isDeleting === comment.id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Trash2 className="w-3.5 h-3.5" />
+                              )}
+                              Hapus
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>

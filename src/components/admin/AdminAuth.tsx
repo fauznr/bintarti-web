@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { AlertCircle, CheckCircle2, Loader2, Home } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, Home, Eye, EyeOff } from "lucide-react";
 import { supabase } from "../../utils/supabase";
 
 interface AdminAuthProps {
@@ -12,6 +12,7 @@ interface AdminAuthProps {
 export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [isResetMode, setIsResetMode] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authSuccess, setAuthSuccess] = useState("");
@@ -20,21 +21,21 @@ export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError("");
-    
+
     if (!email.trim() || !password.trim()) {
       setAuthError("Email dan kata sandi wajib diisi.");
       return;
     }
 
     setIsLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+
     if (error) {
       setAuthError("Email atau kata sandi salah.");
       setIsLoading(false);
       return;
     }
-    
+
     onAuthSuccess();
   };
 
@@ -42,19 +43,19 @@ export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
     e.preventDefault();
     setAuthError("");
     setAuthSuccess("");
-    
+
     if (!email.trim()) {
       setAuthError("Silakan masukkan email Anda terlebih dahulu.");
       return;
     }
 
     setIsLoading(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: window.location.origin + "/admin",
     });
-    
+
     setIsLoading(false);
-    
+
     if (error) {
       setAuthError(error.message);
     } else {
@@ -63,29 +64,41 @@ export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 font-sans relative">
-      <button 
-        onClick={() => window.location.href = "/"}
-        className="absolute top-6 left-6 flex items-center gap-2 px-4 py-2 bg-white rounded-full text-slate-500 hover:text-slate-800 shadow-sm border border-slate-200 transition-colors text-sm font-bold"
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 sm:p-6 font-sans relative">
+      <button
+        type="button"
+        onClick={() => (window.location.href = "/")}
+        className="absolute top-4 left-4 sm:top-6 sm:left-6 flex items-center gap-2 px-3.5 py-2 bg-white rounded-xl text-slate-600 hover:text-slate-900 shadow-xs border border-slate-200 transition-colors text-xs font-bold cursor-pointer"
       >
-        <Home className="w-4 h-4" /> Kembali
+        <Home className="w-4 h-4" /> Beranda
       </button>
 
-      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-2xl p-8 md:p-10 flex flex-col items-center">
-        <div className="w-12 h-12 rounded-xl overflow-hidden shadow-md border border-slate-100 flex items-center justify-center bg-white p-0.5 mb-4">
-          <Image src="/logo.png" alt="Bintarti Logo" width={48} height={48} className="w-full h-full object-contain" />
+      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-xl p-6 sm:p-9 flex flex-col items-center">
+        <div className="w-12 h-12 rounded-xl overflow-hidden shadow-sm border border-slate-100 flex items-center justify-center bg-white p-1 mb-4">
+          <Image
+            src="/logo.png"
+            alt="Bintarti Logo"
+            width={48}
+            height={48}
+            className="w-full h-full object-contain"
+          />
         </div>
-        <h2 className="text-xl font-black text-slate-800 font-accent">
-          {isResetMode ? "Lupa Kata Sandi" : "Bintarti Admin Portal"}
+        <h2 className="text-xl font-black text-slate-900 font-accent text-center">
+          {isResetMode ? "Lupa Kata Sandi" : "Bintarti Admin"}
         </h2>
-        <p className="text-slate-400 text-xs mt-1 text-center max-w-xs leading-relaxed">
-          {isResetMode ? "Masukkan email Anda untuk menerima tautan reset kata sandi." : "Halaman ini khusus untuk admin. Silakan masuk menggunakan kredensial Anda."}
+        <p className="text-slate-500 text-xs mt-1 text-center max-w-xs leading-relaxed">
+          {isResetMode
+            ? "Masukkan email admin untuk menerima tautan reset kata sandi."
+            : "Masuk menggunakan akun admin untuk mengelola undangan dan pesanan."}
         </p>
 
-        <form onSubmit={isResetMode ? handleResetPassword : handleLogin} className="w-full mt-8 space-y-4">
-          <div className="relative">
-            <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mb-1">
-              Email
+        <form
+          onSubmit={isResetMode ? handleResetPassword : handleLogin}
+          className="w-full mt-7 space-y-4"
+        >
+          <div>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1.5">
+              Email Admin
             </label>
             <input
               type="email"
@@ -98,54 +111,72 @@ export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
           </div>
 
           {!isResetMode && (
-            <div className="relative">
-              <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mb-1">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1.5">
                 Kata Sandi
               </label>
-              <input
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm bg-white"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Masukkan kata sandi"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm bg-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  aria-label={showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
           )}
 
           {authError && (
-            <p className="text-red-500 text-xs font-semibold text-center mt-1 flex items-center justify-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {authError}
-            </p>
+            <div className="p-3 rounded-xl bg-red-50 border border-red-100 text-red-600 text-xs font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{authError}</span>
+            </div>
           )}
-          
+
           {authSuccess && (
-            <p className="text-green-600 text-xs font-semibold text-center mt-1 flex items-center justify-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> {authSuccess}
-            </p>
+            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 text-xs font-semibold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{authSuccess}</span>
+            </div>
           )}
 
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3 rounded-xl bg-primary hover:bg-blue-600 disabled:bg-blue-400 text-white font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-3 rounded-xl bg-primary hover:bg-blue-600 disabled:bg-blue-400 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             {isLoading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
                 Memproses...
               </>
+            ) : isResetMode ? (
+              "Kirim Tautan Reset"
             ) : (
-              isResetMode ? "Kirim Tautan Reset" : "Masuk Dasbor Admin"
+              "Masuk Dasbor Admin"
             )}
           </button>
-          
-          <div className="flex justify-between items-center pt-2">
+
+          <div className="flex justify-center pt-1">
             <button
               type="button"
-              onClick={() => { setIsResetMode(!isResetMode); setAuthError(""); setAuthSuccess(""); }}
-              className="text-xs text-slate-400 hover:text-primary transition-colors font-semibold"
+              onClick={() => {
+                setIsResetMode(!isResetMode);
+                setAuthError("");
+                setAuthSuccess("");
+              }}
+              className="text-xs text-slate-500 hover:text-primary transition-colors font-semibold cursor-pointer"
             >
-              {isResetMode ? "Kembali ke Login" : "Lupa kata sandi?"}
+              {isResetMode ? "Kembali ke Halaman Login" : "Lupa kata sandi?"}
             </button>
           </div>
         </form>

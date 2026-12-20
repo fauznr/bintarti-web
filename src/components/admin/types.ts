@@ -1,0 +1,186 @@
+import { supabase } from "../../utils/supabase";
+
+export type AdminTab =
+  | "dashboard"
+  | "analytics"
+  | "media"
+  | "music"
+  | "guestbook"
+  | "settings";
+
+export interface MusicCatalogItem {
+  id?: string;
+  label: string;
+  url: string;
+}
+
+export interface BankAccountItem {
+  bankName: string;
+  accountNumber: string;
+  recipientName: string;
+}
+
+export interface AdminInvitation {
+  id: string;
+  type: string; // "Khitan" | "Birthday" | "Aqiqah" | "Wedding"
+  whatsapp: string;
+  shopeeOrder: string;
+  theme: string;
+  music: string;
+  birthdayAge: string;
+  fullName: string;
+  nickname: string;
+  parentsName: string;
+  childOrder: string;
+  eventDate: string;
+  eventTime: string;
+  eventLocation: string;
+  schedule: string;
+  invitedGuests: string;
+  bankAccount: string;
+  giftAddress: string;
+  mapsLink?: string;
+  videoLink?: string;
+  status: string;
+  linkUndangan: string;
+  linkTamu: string;
+  notes: string;
+  weddingData?: Record<string, any> | null;
+  receptionistPin: string;
+  isPro: boolean;
+  expiryDate: string | null;
+  childPhotoUrl?: string;
+  galleryImages?: string[];
+  activitiesPhotoUrl?: string;
+  layoutConfig?: any;
+  createdAt: string;
+}
+
+export const DEFAULT_MUSIC_CATALOG: MusicCatalogItem[] = [
+  { label: "-- Pilih Lagu dari Katalog --", url: "" },
+  { label: "Gunakan Link Sendiri (Custom)", url: "custom" },
+];
+
+export function formatFriendlyDate(dateStr: string): string {
+  if (!dateStr) return "";
+  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return dateStr;
+  const [, year, month, day] = match;
+  const date = new Date(parseInt(year, 10), parseInt(month, 10) - 1, parseInt(day, 10));
+  if (isNaN(date.getTime())) return dateStr;
+  const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+  const months = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+  ];
+  return `${days[date.getDay()]}, ${parseInt(day, 10)} ${months[date.getMonth()]} ${year}`;
+}
+
+export function formatFriendlyTime(timeStr: string): string {
+  if (!timeStr) return "";
+  const match = timeStr.match(/^(\d{2}):(\d{2})$/);
+  if (match) return `${timeStr} WIB`;
+  const matchWithSec = timeStr.match(/^(\d{2}):(\d{2}):(\d{2})$/);
+  if (matchWithSec) return `${matchWithSec[1]}:${matchWithSec[2]} WIB`;
+  return timeStr;
+}
+
+export function getWhatsAppLink(number: string, text?: string): string {
+  let phone = (number || "").replace(/\D/g, "");
+  if (phone.startsWith("0")) {
+    phone = "62" + phone.slice(1);
+  }
+  return `https://api.whatsapp.com/send?phone=${phone}${
+    text ? `&text=${encodeURIComponent(text)}` : ""
+  }`;
+}
+
+export async function getAuthHeaders(includeContentType = false): Promise<Record<string, string>> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${session?.access_token || ""}`,
+  };
+  if (includeContentType) {
+    headers["Content-Type"] = "application/json";
+  }
+  return headers;
+}
+
+export function parseBankAccounts(raw?: string): BankAccountItem[] {
+  const defaults: BankAccountItem[] = [
+    { bankName: "", accountNumber: "", recipientName: "" },
+    { bankName: "", accountNumber: "", recipientName: "" },
+  ];
+  if (!raw) return defaults;
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return [
+        {
+          bankName: parsed[0]?.bankName || "",
+          accountNumber: parsed[0]?.accountNumber || "",
+          recipientName: parsed[0]?.recipientName || "",
+        },
+        {
+          bankName: parsed[1]?.bankName || "",
+          accountNumber: parsed[1]?.accountNumber || "",
+          recipientName: parsed[1]?.recipientName || "",
+        },
+      ];
+    }
+  } catch {
+    defaults[0].accountNumber = raw;
+  }
+  return defaults;
+}
+
+export function compressImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new window.Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        let width = img.width;
+        let height = img.height;
+
+        const MAX_WIDTH = 1000;
+        const MAX_HEIGHT = 1000;
+
+        if (width > height) {
+          if (width > MAX_WIDTH) {
+            height *= MAX_WIDTH / width;
+            width = MAX_WIDTH;
+          }
+        } else {
+          if (height > MAX_HEIGHT) {
+            width *= MAX_HEIGHT / height;
+            height = MAX_HEIGHT;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return reject(new Error("Canvas context is not available"));
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const base64 = canvas.toDataURL("image/jpeg", 0.8);
+        resolve(base64);
+      };
+      img.onerror = () => reject(new Error("Failed to load image"));
+      img.src = e.target?.result as string;
+    };
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.readAsDataURL(file);
+  });
+}
+
+export function isInvitationExpired(expiryDate: string | null | undefined): boolean {
+  if (!expiryDate) return false;
+  const parsed = new Date(expiryDate);
+  if (isNaN(parsed.getTime())) return false;
+  return parsed < new Date();
+}
