@@ -1,36 +1,30 @@
 import {
-  Heart,
-  Crown,
-  Cake,
-  Baby,
-  Sparkles,
-  Music,
-  CheckCircle2,
-  Image as ImageIcon,
-  MapPin,
-  MailOpen,
-  Camera,
   Users,
-  BarChart3
+  Send,
+  MessageSquare,
+  QrCode,
+  BarChart3,
+  Music,
+  MapPin,
+  Wallet,
+  Image as ImageIcon,
 } from "lucide-react";
+import type { ElementType } from "react";
 
-import { ElementType } from "react";
-
-export interface Service {
-  id: number;
+export interface FeatureItem {
   title: string;
-  description: string;
+  desc: string;
+  tag?: string;
   icon: ElementType;
-  color: string;
 }
 
 export interface Testimonial {
   id: number;
   name: string;
+  initials: string;
   role: string;
   quote: string;
   rating: number;
-  avatar: string;
   event: string;
 }
 
@@ -40,104 +34,173 @@ export interface FAQItem {
   answer: string;
 }
 
-export const services: Service[] = [
+export interface OrderStep {
+  step: string;
+  title: string;
+  desc: string;
+}
+
+export const WA_ORDER_LINK =
+  "https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20ingin%20membuat%20undangan%20digital";
+
+export const WA_PRO_LINK =
+  "https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20tertarik%20dengan%20paket%20Undangan%20Digital%20PRO%20(QR%20Code%20%26%20Scanner)";
+
+export const features: FeatureItem[] = [
   {
-    id: 1,
-    title: "Undangan Pernikahan",
-    description: "Desain romantis, premium, dan anggun untuk merayakan hari bersatunya cinta Anda berdua.",
-    icon: Heart,
-    color: "from-pink-500/20 to-rose-500/20 text-rose-600"
+    title: "Panel Kelola Tamu Mandiri",
+    desc: "Tambah daftar tamu satu per satu atau masal, buat link undangan personal untuk setiap tamu, dan pantau siapa yang sudah dikirim.",
+    icon: Users,
   },
   {
-    id: 2,
-    title: "Undangan Khitanan",
-    description: "Pilihan tema menarik dan ceria untuk menyebarkan kabar syukuran khitanan putra Anda.",
-    icon: Crown,
-    color: "from-amber-500/20 to-yellow-500/20 text-amber-600"
+    title: "Kirim WhatsApp Sekali Klik",
+    desc: "Dilengkapi 5 pilihan redaksi pesan (Formal, Santai, Islami, Nasrani, Universal) yang bisa diedit bebas dan otomatis menyisipkan nama tamu.",
+    icon: Send,
   },
   {
-    id: 3,
-    title: "Undangan Ulang Tahun",
-    description: "Desain playful dan meriah yang disukai anak-anak, remaja, hingga acara ultah dewasa.",
-    icon: Cake,
-    color: "from-purple-500/20 to-indigo-500/20 text-indigo-600"
+    title: "Buku Tamu & RSVP Real-Time",
+    desc: "Ucapan doa restu dan konfirmasi kehadiran dari tamu masuk langsung ke panel Anda untuk dipantau dan dimoderasi kapan saja.",
+    icon: MessageSquare,
   },
   {
-    id: 4,
-    title: "Undangan Aqiqah",
-    description: "Nuansa lembut, islami, dan menggemaskan untuk menyambut kehadiran buah hati tercinta.",
-    icon: Baby,
-    color: "from-sky-500/20 to-cyan-500/20 text-sky-600"
+    title: "Scanner QR Penerima Tamu",
+    desc: "Setiap tamu mendapat QR Code unik. Petugas cukup memindai lewat kamera HP dengan PIN keamanan — pencatatan cepat dan anti-duplikasi.",
+    tag: "PRO",
+    icon: QrCode,
   },
   {
-    id: 5,
-    title: "Undangan Custom",
-    description: "Bebas berkreasi dengan struktur halaman, musik, dan fitur sesuai dengan konsep impian Anda.",
-    icon: Sparkles,
-    color: "from-emerald-500/20 to-teal-500/20 text-emerald-600"
-  }
+    title: "Statistik & Laporan PDF",
+    desc: "Pantau persentase tamu hadir, riwayat jam kedatangan lengkap, dan cetak laporan rekap kehadiran dalam format PDF siap simpan.",
+    tag: "PRO",
+    icon: BarChart3,
+  },
+  {
+    title: "Musik Latar & Galeri HD",
+    desc: "Pilihan musik latar terkurasi (atau lagu pilihan sendiri), galeri foto responsif, video YouTube, dan animasi transisi yang halus.",
+    icon: Music,
+  },
+  {
+    title: "Navigasi Google Maps & Kalender",
+    desc: "Integrasi tombol petunjuk arah Google Maps untuk akad/resepsi maupun lokasi acara, ditambah simpan pengingat ke kalender HP.",
+    icon: MapPin,
+  },
+  {
+    title: "Amplop Digital & Kado",
+    desc: "Tampilkan nomor rekening bank atau e-wallet dengan tombol salin satu klik, serta opsi alamat pengiriman kado fisik.",
+    icon: Wallet,
+  },
+  {
+    title: "Dukungan Semua Jenis Acara",
+    desc: "Tersedia koleksi tema khusus Pernikahan (dengan Love Story & 2 sesi acara), Khitanan, Ulang Tahun, Aqiqah, hingga desain Custom.",
+    icon: ImageIcon,
+  },
 ];
 
-export const features = [
-  { title: "Buku Tamu QR Code", desc: "Pemindai QR Code tamu di pintu masuk untuk pencatatan kehadiran yang instan dan profesional (Anti-Duplikasi).", icon: Camera },
-  { title: "RSVP & Ucapan Real-Time", desc: "Konfirmasi kehadiran dan pesan doa dari tamu terintegrasi otomatis ke dashboard pengelolaan Anda.", icon: CheckCircle2 },
-  { title: "Kelola Penerima Tamu", desc: "Input nama tamu satuan/masal, generate link personal, dan bagikan undangan lewat WhatsApp secara terorganisir.", icon: Users },
-  { title: "Statistik & Analitik Live", desc: "Grafik donat interaktif memantau persentase kehadiran tamu dan status pengiriman pesan WhatsApp secara real-time.", icon: BarChart3 },
-  { title: "Background Musik Kustom", desc: "Pengaturan musik latar otomatis berformat MP3 yang langsung diputar saat undangan dibuka oleh tamu.", icon: Music },
-  { title: "Peta Navigasi Lokasi", desc: "Integrasi Google Maps sekali klik memudahkan tamu undangan menjangkau lokasi acara Anda dengan akurat.", icon: MapPin },
-  { title: "Amplop & Rekening Digital", desc: "Fasilitas pencantuman nomor rekening bank, e-wallet, dan alamat kado fisik untuk memudahkan tamu memberi hadiah.", icon: MailOpen },
-  { title: "Galeri Foto Premium", desc: "Pamerkan kumpulan foto dan video terbaik Anda dengan slider galeri beresolusi tinggi yang elegan.", icon: ImageIcon }
+export const orderSteps: OrderStep[] = [
+  {
+    step: "01",
+    title: "Pilih Tema di Katalog",
+    desc: "Jelajahi koleksi tema Wedding, Khitan, dan Ulang Tahun serta coba langsung demo live-nya di HP Anda.",
+  },
+  {
+    step: "02",
+    title: "Kirim Data Acara",
+    desc: "Isi data mempelai/anak, jadwal, lokasi, dan foto melalui halaman Formulir atau kirim langsung ke WhatsApp Admin.",
+  },
+  {
+    step: "03",
+    title: "Proses Cepat 1×24 Jam",
+    desc: "Tim kami merapikan desain dan mengaktifkan undangan sesuai urutan pesanan. Anda bebas mengajukan revisi data.",
+  },
+  {
+    step: "04",
+    title: "Sebar & Pantau Tamu",
+    desc: "Masuk ke halaman Cek Undangan untuk membuat link personal per tamu, kirim WA, dan pantau kehadiran di hari-H.",
+  },
+];
+
+export const regularPackageFeatures: string[] = [
+  "Pilihan semua tema katalog (Wedding, Khitan, Ultah)",
+  "Link undangan personal per nama tamu tanpa batas",
+  "Panel Kelola Tamu mandiri & template pesan WA",
+  "Buku Tamu ucapan & konfirmasi RSVP real-time",
+  "Galeri foto, video YouTube, musik latar & Google Maps",
+  "Amplop digital (rekening bank & e-wallet) + tombol salin",
+  "Masa aktif 3 bulan setelah acara & bebas revisi data",
+];
+
+export const proPackageFeatures: string[] = [
+  "Semua fitur yang ada di Paket Regular",
+  "QR Code undangan unik otomatis untuk setiap tamu",
+  "Aplikasi web Scanner QR penerima tamu langsung di HP",
+  "PIN keamanan khusus petugas penerima tamu & anti-duplikasi",
+  "Grafik analitik kehadiran & pengiriman secara real-time",
+  "Log riwayat jam kedatangan seluruh tamu secara rinci",
+  "Ekspor & cetak Laporan Rekap Kehadiran format PDF",
 ];
 
 export const testimonials: Testimonial[] = [
   {
     id: 1,
     name: "Sarah & Dimas",
-    role: "Pengantin Pernikahan",
-    quote: "Bintarti sangat membantu! Desainnya sangat elegan dan fitur RSVP online-nya memudahkan kami mendata tamu secara real-time. Teman-teman memuji undangannya sangat premium.",
+    initials: "SD",
+    role: "Pengantin — Bandung",
+    quote:
+      "Desainnya rapi dan terasa eksklusif saat dibuka di HP. Fitur kelola daftar tamunya sangat membantu karena kami bisa kirim link personal ke ratusan tamu lewat WhatsApp tanpa repot.",
     rating: 5,
-    avatar: "👩‍❤️‍👨",
-    event: "Wedding White Blue"
+    event: "Undangan Pernikahan",
   },
   {
     id: 2,
     name: "Bapak Ahmad Subagja",
-    role: "Orang Tua Wali",
-    quote: "Praktis sekali. Kami kirim undangan lewat WhatsApp ke ratusan kerabat hanya dalam 5 menit. Respon tamu cepat terkumpul dan kami tahu pasti siapa saja yang hadir.",
+    initials: "AS",
+    role: "Orang Tua Wali — Cimahi",
+    quote:
+      "Pengerjaannya cepat dan admin sangat responsif saat kami minta revisi jam acara. Tamu yang datang juga mudah menemukan lokasi karena tombol Google Maps langsung akurat.",
     rating: 5,
-    avatar: "👨",
-    event: "Undangan Syukuran Khitan"
+    event: "Undangan Khitanan",
   },
   {
     id: 3,
     name: "Rian Hidayat",
-    role: "Panitia Event Ultah",
-    quote: "Suka banget sama template minimalisnya. Keren dan responsif banget di handphone temen-temen. Tombol petunjuk arah Google Maps-nya juga sangat akurat.",
+    initials: "RH",
+    role: "Penyelenggara Acara — Jakarta",
+    quote:
+      "Kami pakai paket PRO dengan scanner QR di pintu masuk. Penerima tamu cukup buka browser HP tanpa instal aplikasi, dan rekap kehadiran langsung bisa dicetak ke PDF.",
     rating: 5,
-    avatar: "🧑",
-    event: "Modern Minimalist Birthday"
-  }
+    event: "Paket PRO & QR Scanner",
+  },
 ];
 
 export const faqs: FAQItem[] = [
   {
     id: 1,
-    question: "Bagaimana cara melakukan pemesanan?",
-    answer: "Caranya sangat mudah. Cukup klik tombol 'PESAN SEKARANG' untuk terhubung ke WhatsApp Admin kami. Pilih template favorit Anda, lalu kirimkan data acara seperti nama, tanggal, waktu, dan lokasi. Tim kami akan menyiapkan draft undangan Anda dalam hitungan menit."
+    question: "Bagaimana cara memesan undangan digital di Bintarti?",
+    answer:
+      "Anda bisa memilih tema favorit di halaman Katalog, lalu mengisi data acara melalui halaman Formulir atau langsung menghubungi Admin melalui WhatsApp. Setelah data lengkap, tim kami segera memproses undangan Anda.",
   },
   {
     id: 2,
     question: "Berapa lama proses pengerjaan undangan?",
-    answer: "Proses pembuatan undangan digital di Bintarti cepat 1x24 Jam Sesuai No urut orderan. Begitu data Anda kirimkan lengkap, undangan digital Anda siap dipublikasikan dan bisa langsung dibagikan."
+    answer:
+      "Pengerjaan standar selesai dalam 1×24 jam sesuai nomor urut pesanan setelah data dan foto diterima lengkap.",
   },
   {
     id: 3,
-    question: "Apakah saya bisa memesan desain custom khusus?",
-    answer: "Tentu saja! Anda bisa memilih template custom atau meminta modifikasi latar musik, susunan acara, galeri foto sesuai keinginan."
+    question: "Apa perbedaan Paket Regular dan Paket PRO?",
+    answer:
+      "Paket Regular sudah mencakup seluruh fitur undangan lengkap (link nama tamu tanpa batas, panel kirim WA, RSVP, galeri, musik, amplop digital). Paket PRO menambahkan sistem buku tamu digital QR Code, scanner kamera HP ber-PIN untuk penerima tamu, grafik analitik real-time, log jam hadir, dan laporan PDF siap cetak.",
   },
   {
     id: 4,
-    question: "Apakah ada batas revisi data setelah undangan aktif?",
-    answer: "Tidak ada batasan! Kami memberikan garansi revisi data tanpa batas. Anda bisa mengubah tanggal, waktu, lokasi, menambahkan galeri foto baru, atau memperbarui informasi RSVP kapan saja secara gratis melalui dashboard mandiri atau dibantu admin."
-  }
+    question: "Apakah bisa revisi data setelah undangan jadi?",
+    answer:
+      "Bisa. Anda mendapatkan fasilitas revisi data (seperti perubahan jadwal, alamat, tambahan foto, atau koreksi penulisan nama) tanpa biaya tambahan.",
+  },
+  {
+    id: 5,
+    question: "Berapa lama masa aktif undangan digital?",
+    answer:
+      "Undangan aktif hingga 3 bulan setelah tanggal acara selesai, sehingga Anda dan tamu masih dapat melihat galeri serta mengunduh rekap buku tamu dengan leluasa.",
+  },
 ];
