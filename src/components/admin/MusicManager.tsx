@@ -13,6 +13,7 @@ import {
   Pause,
   X,
 } from "lucide-react";
+import { getAuthHeaders } from "./types";
 
 interface MusicItem {
   id: string;
@@ -117,7 +118,7 @@ export default function MusicManager() {
 
       const res = await fetch("/api/admin/music", {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: await getAuthHeaders(true),
         body: JSON.stringify(body),
       });
 
@@ -148,7 +149,7 @@ export default function MusicManager() {
     try {
       const res = await fetch("/api/admin/music", {
         method: "DELETE",
-        headers: { "Content-Type": "application/json" },
+        headers: await getAuthHeaders(true),
         body: JSON.stringify({ id }),
       });
 

@@ -16,7 +16,7 @@ import {
   X,
   Menu,
 } from "lucide-react";
-import type { AdminTab } from "./types";
+import { type AdminTab, getAuthHeaders } from "./types";
 
 interface AdminSidebarProps {
   isSidebarOpen: boolean;
@@ -76,7 +76,10 @@ export default function AdminSidebar({
     }
 
     try {
-      const res = await fetch("/api/admin/revalidate", { method: "POST" });
+      const res = await fetch("/api/admin/revalidate", {
+        method: "POST",
+        headers: await getAuthHeaders(),
+      });
       const data = await res.json();
 
       if (res.ok) {

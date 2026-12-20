@@ -4056,9 +4056,14 @@ export default function ThemePreviewPage() {
   const loadMediaFolders = async () => {
     setIsMediaLoading(true);
     try {
-      const res = await fetch('/api/admin/media');
-      const data = await res.json();
-      setMediaFolders(data || []);
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch('/api/admin/media', {
+        headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setMediaFolders(Array.isArray(data) ? data : []);
+      }
       setMediaFolderPage(1);
     } catch(e) {
       console.error(e);
@@ -4069,9 +4074,14 @@ export default function ThemePreviewPage() {
   const loadMediaFiles = async (folder: string) => {
     setIsMediaLoading(true);
     try {
-      const res = await fetch(`/api/admin/media?folder=${folder}`);
-      const data = await res.json();
-      setMediaFiles(data || []);
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`/api/admin/media?folder=${encodeURIComponent(folder)}`, {
+        headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setMediaFiles(Array.isArray(data) ? data : []);
+      }
       setSelectedMediaFolder(folder);
       setMediaFilePage(1);
     } catch(e) {

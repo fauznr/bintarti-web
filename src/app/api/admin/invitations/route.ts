@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabase } from "../../../../utils/supabase";
-import { uploadBase64ToStorage } from "../../../../utils/storage";
+import { uploadBase64ToStorage, deleteInvitationStorageFolder } from "../../../../utils/storage";
 import { generateInvitationSlug, calculateExpiryDate } from "../../../../utils/invitation";
 import { validateSession } from "../../../../utils/auth";
 
@@ -303,7 +303,10 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ success: true });
+    // Clean up orphaned uploaded photos in Supabase Storage for this invitation
+    const deletedStorageFiles = await deleteInvitationStorageFolder(id);
+
+    return NextResponse.json({ success: true, deletedStorageFiles });
   } catch (error: any) {
     console.error("Admin delete error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });

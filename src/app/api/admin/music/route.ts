@@ -1,19 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { validateSession } from "../../../../utils/auth";
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "",
-  {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-  }
-);
+export const dynamic = "force-dynamic";
 
+function getSupabaseAdmin() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder-project.supabase.co",
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+      "placeholder-anon-key",
+    {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    }
+  );
+}
+
+// Public read-only catalog (used by /formulir, /sandbox-tema, and /admin)
 export async function GET() {
   try {
+    const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("music_catalog")
       .select("*")
@@ -27,7 +36,12 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  if (!(await validateSession(req))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
+    const supabase = getSupabaseAdmin();
     const body = await req.json();
     const { label, url } = body;
 
@@ -49,7 +63,12 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
+  if (!(await validateSession(req))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
+    const supabase = getSupabaseAdmin();
     const body = await req.json();
     const { id, label, url } = body;
 
@@ -72,7 +91,12 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  if (!(await validateSession(req))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
+    const supabase = getSupabaseAdmin();
     const body = await req.json();
     const { id } = body;
 
@@ -80,10 +104,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "ID is required" }, { status: 400 });
     }
 
-    const { error } = await supabase
-      .from("music_catalog")
-      .delete()
-      .eq("id", id);
+    const { error } = await supabase.from("music_catalog").delete().eq("id", id);
 
     if (error) throw error;
     return NextResponse.json({ success: true });

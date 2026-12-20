@@ -79,7 +79,10 @@ export default function MediaManager() {
   const fetchFolders = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await fetch("/api/admin/media", { cache: "no-store" });
+      const res = await fetch("/api/admin/media", {
+        headers: await getAuthHeaders(),
+        cache: "no-store",
+      });
       const data = await res.json();
       if (res.ok) {
         setFolders(Array.isArray(data) ? data : []);
@@ -97,6 +100,7 @@ export default function MediaManager() {
     setIsLoadingFiles(true);
     try {
       const res = await fetch(`/api/admin/media?folder=${encodeURIComponent(folderName)}`, {
+        headers: await getAuthHeaders(),
         cache: "no-store",
       });
       const data = await res.json();
@@ -135,7 +139,7 @@ export default function MediaManager() {
     try {
       const res = await fetch("/api/admin/media", {
         method: "DELETE",
-        headers: { "Content-Type": "application/json" },
+        headers: await getAuthHeaders(true),
         body: JSON.stringify({ path }),
       });
       const data = await res.json();
@@ -163,7 +167,7 @@ export default function MediaManager() {
     try {
       const res = await fetch("/api/admin/media", {
         method: "DELETE",
-        headers: { "Content-Type": "application/json" },
+        headers: await getAuthHeaders(true),
         body: JSON.stringify({ folder: true, folderPath: folderName }),
       });
       const data = await res.json();
