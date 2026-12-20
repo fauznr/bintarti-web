@@ -184,3 +184,83 @@ export function isInvitationExpired(expiryDate: string | null | undefined): bool
   if (isNaN(parsed.getTime())) return false;
   return parsed < new Date();
 }
+
+export interface UpcomingEventInfo {
+  dateStr: string;
+  daysUntil: number;
+  label: string;
+  eventKind?: string;
+}
+
+function parseLocalDateStart(dateStr?: string | null): Date | null {
+  if (!dateStr) return null;
+  const trimmed = String(dateStr).trim();
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const y = parseInt(isoMatch[1], 10);
+    const m = parseInt(isoMatch[2], 10);
+    const d = parseInt(isoMatch[3], 10);
+    const dt = new Date(y, m - 1, d);
+    return isNaN(dt.getTime()) ? null : dt;
+  }
+  const fallback = new Date(trimmed);
+  if (isNaN(fallback.getTime())) return null;
+  return new Date(fallback.getFullYear(), fallback.getMonth(), fallback.getDate());
+}
+
+export function getEffectiveEventDate(item: AdminInvitation): string {
+  return (
+    item.eventDate ||
+    item.weddingData?.akadDate ||
+    item.weddingData?.resepsiDate ||
+    ""
+  );
+}
+
+/**
+ * Returns upcoming event info if the invitation is active (not expired)
+ * and has an event date between today (0 days) and `withinDays` ahead (default 7).
+ */
+export function getUpcomingActiveEvent(
+  item: AdminInvitation,
+  withinDays = 7
+): UpcomingEventInfo | null {
+  if (isInvitationExpired(item.expiryDate)) return null;
+
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const msPerDay = 24 * 60 * 60 * 1000;
+
+  const candidates: { dateStr: string; eventKind?: string }[] = [];
+  if (item.weddingData?.akadDate) {
+    candidates.push({ dateStr: item.weddingData.akadDate, eventKind: "Akad" });
+  }
+  if (item.weddingData?.resepsiDate) {
+    candidates.push({ dateStr: item.weddingData.resepsiDate, eventKind: "Resepsi" });
+  }
+  if (item.eventDate) {
+    candidates.push({ dateStr: item.eventDate });
+  }
+
+  let best: UpcomingEventInfo | null = null;
+
+  for (const c of candidates) {
+    const dt = parseLocalDateStart(c.dateStr);
+    if (!dt) continue;
+    const diffDays = Math.round((dt.getTime() - todayStart) / msPerDay);
+    if (diffDays >= 0 && diffDays <= withinDays) {
+      if (!best || diffDays < best.daysUntil) {
+        const label =
+          diffDays === 0 ? "Hari Ini" : diffDays === 1 ? "Besok" : `H-${diffDays}`;
+        best = {
+          dateStr: c.dateStr,
+          daysUntil: diffDays,
+          label,
+          eventKind: c.eventKind,
+        };
+      }
+    }
+  }
+
+  return best;
+}

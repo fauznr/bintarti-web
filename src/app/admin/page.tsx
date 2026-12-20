@@ -21,6 +21,8 @@ import {
   getWhatsAppLink,
   getAuthHeaders,
   isInvitationExpired,
+  getUpcomingActiveEvent,
+  getEffectiveEventDate,
 } from "../../components/admin/types";
 import {
   Lock,
@@ -50,6 +52,7 @@ import {
   EyeOff,
   FileText,
   Calendar,
+  CalendarClock,
   ShieldAlert,
   Send,
 } from "lucide-react";
@@ -123,6 +126,7 @@ export default function AdminDashboard() {
   const [savingRows, setSavingRows] = useState<Record<string, boolean>>({});
   const [expandedLinksId, setExpandedLinksId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [isUpcomingExpanded, setIsUpcomingExpanded] = useState(true);
 
   // Modals
   const [selectedInvitation, setSelectedInvitation] = useState<AdminInvitation | null>(null);
@@ -457,9 +461,24 @@ export default function AdminDashboard() {
     }
   };
 
+  // Active invitations whose event takes place within the next 7 days (today..H-7)
+  const upcomingWeekInvitations = useMemo(() => {
+    return invitations
+      .filter((item) => !(item.fullName && item.fullName.includes("Default Theme")))
+      .map((item) => ({
+        item,
+        upcoming: getUpcomingActiveEvent(item, 7),
+      }))
+      .filter(
+        (entry): entry is { item: AdminInvitation; upcoming: NonNullable<ReturnType<typeof getUpcomingActiveEvent>> } =>
+          entry.upcoming !== null
+      )
+      .sort((a, b) => a.upcoming.daysUntil - b.upcoming.daysUntil);
+  }, [invitations]);
+
   // Filtered invitations
   const filteredInvitations = useMemo(() => {
-    return invitations.filter((item) => {
+    const list = invitations.filter((item) => {
       if (item.fullName && item.fullName.includes("Default Theme")) return false;
       const query = searchQuery.toLowerCase().trim();
       const matchesSearch =
@@ -480,9 +499,20 @@ export default function AdminDashboard() {
       const expired = isInvitationExpired(item.expiryDate);
       if (expiryFilter === "active") matchesExpiry = !expired;
       else if (expiryFilter === "expired") matchesExpiry = expired;
+      else if (expiryFilter === "upcoming7d") matchesExpiry = getUpcomingActiveEvent(item, 7) !== null;
 
       return matchesSearch && matchesStatus && matchesType && matchesExpiry;
     });
+
+    if (expiryFilter === "upcoming7d") {
+      return [...list].sort((a, b) => {
+        const ua = getUpcomingActiveEvent(a, 7)?.daysUntil ?? 99;
+        const ub = getUpcomingActiveEvent(b, 7)?.daysUntil ?? 99;
+        return ua - ub;
+      });
+    }
+
+    return list;
   }, [invitations, searchQuery, statusFilter, typeFilter, expiryFilter]);
 
   const itemsPerPage = 10;
@@ -523,6 +553,12 @@ export default function AdminDashboard() {
     setStatusFilter("all");
     setTypeFilter("all");
     setExpiryFilter("all");
+  };
+
+  const getCountdownBadgeClass = (daysUntil: number) => {
+    if (daysUntil === 0) return "bg-rose-600 text-white border-rose-600";
+    if (daysUntil === 1) return "bg-amber-100 text-amber-800 border-amber-200";
+    return "bg-indigo-50 text-indigo-700 border-indigo-200";
   };
 
   const getStatusBadgeClass = (status: string) => {
@@ -868,6 +904,171 @@ export default function AdminDashboard() {
                     </button>
                   </div>
 
+                  {/* Upcoming Active Invitations (Next 7 Days) */}
+                  <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                    <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/70">
+                      <button
+                        type="button"
+                        onClick={() => setIsUpcomingExpanded((prev) => !prev)}
+                        className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
+                      >
+                        <div
+                          className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                            upcomingWeekInvitations.length > 0
+                              ? "bg-indigo-600 text-white"
+                              : "bg-slate-200/80 text-slate-500"
+                          }`}
+                        >
+                          <CalendarClock className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h2 className="text-xs sm:text-sm font-black text-slate-900">
+                              Acara 7 Hari Ke Depan
+                            </h2>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                upcomingWeekInvitations.length > 0
+                                  ? "bg-indigo-100 text-indigo-700"
+                                  : "bg-slate-200 text-slate-600"
+                              }`}
+                            >
+                              {upcomingWeekInvitations.length} Undangan Aktif
+                            </span>
+                            {(() => {
+                              const pendingUpcoming = upcomingWeekInvitations.filter(
+                                (u) => (u.item.status || "").toLowerCase() !== "selesai"
+                              ).length;
+                              if (pendingUpcoming === 0) return null;
+                              return (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">
+                                  {pendingUpcoming} Belum Selesai
+                                </span>
+                              );
+                            })()}
+                          </div>
+                          <p className="text-[11px] text-slate-500 mt-0.5">
+                            {upcomingWeekInvitations.length > 0
+                              ? "Daftar undangan aktif yang jadwal acaranya berlangsung hari ini hingga 7 hari ke depan."
+                              : "Tidak ada acara undangan aktif dalam 7 hari ke depan."}
+                          </p>
+                        </div>
+                      </button>
+
+                      {upcomingWeekInvitations.length > 0 && (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpiryFilter((prev) =>
+                                prev === "upcoming7d" ? "all" : "upcoming7d"
+                              )
+                            }
+                            className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-colors cursor-pointer ${
+                              expiryFilter === "upcoming7d"
+                                ? "bg-indigo-600 border-indigo-600 text-white"
+                                : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                            }`}
+                          >
+                            {expiryFilter === "upcoming7d" ? "Menampilkan 7 Hari" : "Filter Daftar"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setIsUpcomingExpanded((prev) => !prev)}
+                            className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-900 cursor-pointer"
+                            aria-label="Tampilkan atau sembunyikan daftar acara 7 hari ke depan"
+                          >
+                            {isUpcomingExpanded ? (
+                              <ChevronUp className="w-4 h-4" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4" />
+                            )}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {upcomingWeekInvitations.length > 0 && isUpcomingExpanded && (
+                      <div className="p-3 sm:p-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                        {upcomingWeekInvitations.map(({ item, upcoming }) => {
+                          const statusLower = (item.status || "").toLowerCase();
+                          return (
+                            <div
+                              key={item.id}
+                              className="flex items-center justify-between gap-2.5 p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white transition-colors"
+                            >
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span
+                                    className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold border shrink-0 ${getCountdownBadgeClass(
+                                      upcoming.daysUntil
+                                    )}`}
+                                  >
+                                    {upcoming.label}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedInvitation(item)}
+                                    className="font-extrabold text-xs text-slate-900 hover:text-primary truncate text-left cursor-pointer"
+                                  >
+                                    {item.fullName}
+                                  </button>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-500">
+                                  <span className="font-semibold text-slate-700">
+                                    {formatFriendlyDate(upcoming.dateStr)}
+                                  </span>
+                                  {upcoming.eventKind && (
+                                    <span className="text-[10px] font-bold text-slate-500">
+                                      ({upcoming.eventKind})
+                                    </span>
+                                  )}
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${getStatusBadgeClass(
+                                      item.status
+                                    )}`}
+                                  >
+                                    {item.status || "Diproses"}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedInvitation(item)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold cursor-pointer"
+                                  title="Buka detail undangan"
+                                >
+                                  Detail
+                                </button>
+                                {item.whatsapp && (
+                                  <a
+                                    href={getWhatsAppLink(
+                                      item.whatsapp,
+                                      statusLower === "selesai"
+                                        ? `Halo ${item.fullName}, mengingatkan bahwa acara Anda akan berlangsung pada ${formatFriendlyDate(
+                                            upcoming.dateStr
+                                          )}. Semoga persiapan berjalan lancar!`
+                                        : undefined
+                                    )}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="p-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+                                    title="Hubungi klien via WhatsApp"
+                                  >
+                                    <Phone className="w-3.5 h-3.5" />
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
                   {/* Unsaved Changes Reminder */}
                   {unsavedCount > 0 && (
                     <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs font-bold">
@@ -922,6 +1123,7 @@ export default function AdminDashboard() {
                       >
                         <option value="all">Masa Aktif</option>
                         <option value="active">Aktif</option>
+                        <option value="upcoming7d">Acara 7 Hari Ke Depan</option>
                         <option value="expired">Kedaluwarsa</option>
                       </select>
 
@@ -1004,6 +1206,8 @@ export default function AdminDashboard() {
                           const currentIsPro =
                             edits.isPro !== undefined ? edits.isPro : item.isPro;
                           const expired = isInvitationExpired(item.expiryDate);
+                          const upcomingInfo = getUpcomingActiveEvent(item, 7);
+                          const effectiveDate = getEffectiveEventDate(item);
                           const linksOpen = expandedLinksId === id;
 
                           return (
@@ -1047,27 +1251,38 @@ export default function AdminDashboard() {
                                     <span className="font-semibold text-slate-700">
                                       {item.theme || "Tanpa Tema"}
                                     </span>
-                                    {item.eventDate && (
+                                    {effectiveDate && (
                                       <span className="inline-flex items-center gap-1">
                                         <Calendar className="w-3 h-3 text-slate-400" />
-                                        {formatFriendlyDate(item.eventDate)}
+                                        {formatFriendlyDate(effectiveDate)}
                                       </span>
                                     )}
                                   </div>
                                 </div>
 
-                                {/* Expiry Pill */}
-                                {item.expiryDate && (
-                                  <span
-                                    className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase shrink-0 ${
-                                      expired
-                                        ? "bg-red-100 text-red-700"
-                                        : "bg-emerald-100 text-emerald-700"
-                                    }`}
-                                  >
-                                    {expired ? "Expired" : "Aktif"}
-                                  </span>
-                                )}
+                                {/* Expiry & Upcoming 7-Day Pill */}
+                                <div className="flex flex-col items-end gap-1 shrink-0">
+                                  {item.expiryDate && (
+                                    <span
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                                        expired
+                                          ? "bg-red-100 text-red-700"
+                                          : "bg-emerald-100 text-emerald-700"
+                                      }`}
+                                    >
+                                      {expired ? "Expired" : "Aktif"}
+                                    </span>
+                                  )}
+                                  {upcomingInfo && (
+                                    <span
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${getCountdownBadgeClass(
+                                        upcomingInfo.daysUntil
+                                      )}`}
+                                    >
+                                      Acara {upcomingInfo.label}
+                                    </span>
+                                  )}
+                                </div>
                               </div>
 
                               {/* Contact & Order Info */}
@@ -1339,6 +1554,8 @@ export default function AdminDashboard() {
                                 const currentIsPro =
                                   edits.isPro !== undefined ? edits.isPro : item.isPro;
                                 const expired = isInvitationExpired(item.expiryDate);
+                                const upcomingInfo = getUpcomingActiveEvent(item, 7);
+                                const effectiveDate = getEffectiveEventDate(item);
 
                                 return (
                                   <tr
@@ -1379,6 +1596,15 @@ export default function AdminDashboard() {
                                               {expired ? "Expired" : "Aktif"}
                                             </span>
                                           )}
+                                          {upcomingInfo && (
+                                            <span
+                                              className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold border ${getCountdownBadgeClass(
+                                                upcomingInfo.daysUntil
+                                              )}`}
+                                            >
+                                              Acara {upcomingInfo.label}
+                                            </span>
+                                          )}
                                         </div>
 
                                         <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -1387,7 +1613,7 @@ export default function AdminDashboard() {
                                           </span>
                                           <span className="text-slate-300">•</span>
                                           <span>
-                                            {formatFriendlyDate(item.eventDate) || "Tgl belum set"}
+                                            {formatFriendlyDate(effectiveDate) || "Tgl belum set"}
                                             {item.eventTime
                                               ? ` (${formatFriendlyTime(item.eventTime)})`
                                               : ""}
