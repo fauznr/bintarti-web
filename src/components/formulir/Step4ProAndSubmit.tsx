@@ -1,0 +1,221 @@
+"use client";
+
+import { Turnstile } from "@marsidev/react-turnstile";
+import { Gift, CreditCard, ShieldCheck, CheckCircle2 } from "lucide-react";
+import {
+  type FormTab,
+  type FormulirData,
+  type PhotoUploadsState,
+  countUploadedPhotos,
+} from "./config";
+
+interface Step4Props {
+  activeTab: Exclude<FormTab, "Custom">;
+  formData: FormulirData;
+  photos: PhotoUploadsState;
+  turnstileToken: string;
+  onInputChange: (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => void;
+  onBankAccountChange: (
+    index: number,
+    field: "bankName" | "accountNumber" | "recipientName",
+    value: string
+  ) => void;
+  onTurnstileSuccess: (token: string) => void;
+}
+
+export default function Step4ProAndSubmit({
+  activeTab,
+  formData,
+  photos,
+  turnstileToken,
+  onInputChange,
+  onBankAccountChange,
+  onTurnstileSuccess,
+}: Step4Props) {
+  const isWedding = activeTab === "Wedding";
+  const totalPhotos = countUploadedPhotos(activeTab, photos);
+
+  const summaryName = isWedding
+    ? `${formData.groomNickname || formData.groomName || "-"} & ${
+        formData.brideNickname || formData.brideName || "-"
+      }`
+    : formData.fullName || "-";
+
+  const summaryDate = isWedding
+    ? formData.akadDate || formData.resepsiDate || "-"
+    : formData.eventDate || "-";
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+        <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+          <Gift className="w-4 h-4" />
+        </div>
+        <div>
+          <h2 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
+            Amplop Digital & Konfirmasi Kirim
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Isi rekening amplop digital (opsional), periksa ringkasan, lalu kirim pesanan.
+          </p>
+        </div>
+      </div>
+
+      {/* Digital Envelope Bank Accounts */}
+      <div className="space-y-3.5">
+        <div>
+          <label className="block text-xs font-extrabold text-slate-800 uppercase tracking-wider">
+            No. Rekening / E-Wallet Amplop Digital (Opsional, Maks. 2)
+          </label>
+          <p className="text-[11px] text-slate-500 mt-0.5">
+            Biarkan kosong jika tidak ingin menampilkan fitur amplop digital pada undangan.
+          </p>
+        </div>
+
+        <div className="space-y-3">
+          {formData.bankAccounts.map((acc, index) => (
+            <div
+              key={index}
+              className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80 space-y-3"
+            >
+              <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-slate-700 uppercase tracking-wider">
+                <CreditCard className="w-3.5 h-3.5 text-slate-500" />
+                Rekening Penerima {index + 1}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                    Nama Bank / E-Wallet
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Contoh: BCA, Mandiri, OVO"
+                    value={acc.bankName}
+                    onChange={(e) => onBankAccountChange(index, "bankName", e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                    No. Rekening / No. HP
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Nomor rekening atau e-wallet"
+                    value={acc.accountNumber}
+                    onChange={(e) => onBankAccountChange(index, "accountNumber", e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">
+                    Atas Nama
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Nama pemilik rekening"
+                    value={acc.recipientName}
+                    onChange={(e) => onBankAccountChange(index, "recipientName", e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Gift Address — Shown for Non-Wedding only (preserves exact existing rule) */}
+      {!isWedding && (
+        <div>
+          <label
+            htmlFor="giftAddress"
+            className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5"
+          >
+            Alamat Penerima Kado (Opsional)
+          </label>
+          <textarea
+            id="giftAddress"
+            name="giftAddress"
+            rows={3}
+            placeholder="Contoh: Bapak Rahmat / Ibu Sinta - Jl. Sersan Bajuri No. 99, RT 002 RW 003, Bandung"
+            value={formData.giftAddress}
+            onChange={onInputChange}
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+          />
+          <p className="text-[11px] text-slate-500 mt-1">
+            Abaikan jika tidak ingin mencantumkan alamat pengiriman kado fisik.
+          </p>
+        </div>
+      )}
+
+      {/* Pre-Submit Summary */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-slate-900 text-white space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-300">
+            Ringkasan Pesanan Anda
+          </h3>
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/15 text-slate-200">
+            {activeTab} • {formData.theme}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-1">
+          <div>
+            <span className="text-[10px] text-slate-400 block">Nama Acara</span>
+            <span className="font-bold block truncate mt-0.5">{summaryName}</span>
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-400 block">Tanggal Acara</span>
+            <span className="font-bold block truncate mt-0.5">{summaryDate}</span>
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-400 block">WhatsApp</span>
+            <span className="font-bold block truncate mt-0.5">{formData.whatsapp || "-"}</span>
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-400 block">Foto Terunggah</span>
+            <span className="font-bold block truncate mt-0.5">
+              {totalPhotos > 0 ? `${totalPhotos} file` : "Kirim via WA / Template"}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Additional Media Notice */}
+      <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 leading-relaxed">
+        Foto atau video tambahan juga tetap dapat dikirim langsung melalui chat WhatsApp admin
+        setelah formulir ini terkirim.
+      </div>
+
+      {/* Turnstile Verification */}
+      <div className="pt-2 flex flex-col items-center gap-2">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+          {turnstileToken ? (
+            <>
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <span className="text-emerald-700">Verifikasi keamanan selesai</span>
+            </>
+          ) : (
+            <>
+              <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
+              <span>Verifikasi keamanan sebelum mengirim</span>
+            </>
+          )}
+        </div>
+        <div className="flex justify-center w-full overflow-hidden">
+          <Turnstile
+            siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "1x00000000000000000000AA"}
+            onSuccess={onTurnstileSuccess}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -6,7 +6,7 @@ import { generateInvitationSlug, calculateExpiryDate } from "../../../utils/invi
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { activeTab, formData, profilePhoto, galleryPhotos, activitiesPhoto, emailConfirm, photoGroom, photoBride, photoStory, photoHero, photoClosing, saveTheDateBg, quoteBg, loveStoryBg, eventBg, dresscodeBg, ourMomentBg, giftBg, rsvpBg, qrBg, turnstileToken } = body;
+    const { activeTab, formData, profilePhoto, galleryPhotos, activitiesPhoto, emailConfirm, photoGroom, photoBride, photoStory, photoHero, photoClosing, ourStoryPhoto, saveTheDateBg, quoteBg, loveStoryBg, eventBg, dresscodeBg, ourMomentBg, giftBg, rsvpBg, qrBg, turnstileToken } = body;
 
     // Turnstile Validation
     if (!turnstileToken) {
@@ -98,6 +98,7 @@ export async function POST(request: Request) {
     let storyPhotoUrl = "";
     let heroPhotoUrl = "";
     let closingPhotoUrl = "";
+    let ourStoryPhotoUrl = "";
     let saveTheDateBgUrl = "";
     let quoteBgUrl = "";
     let loveStoryBgUrl = "";
@@ -160,6 +161,7 @@ export async function POST(request: Request) {
         }
       };
 
+      ourStoryPhotoUrl = await uploadExtra(ourStoryPhoto, "our_story_photo.webp");
       saveTheDateBgUrl = await uploadExtra(saveTheDateBg, "save_the_date_bg.webp");
       quoteBgUrl = await uploadExtra(quoteBg, "quote_bg.webp");
       loveStoryBgUrl = await uploadExtra(loveStoryBg, "love_story_bg.webp");
@@ -201,6 +203,7 @@ export async function POST(request: Request) {
         storyPhotoUrl:   storyPhotoUrl,
         heroPhotoUrl:    heroPhotoUrl,
         closingPhotoUrl: closingPhotoUrl,
+        ourStoryPhotoUrl: ourStoryPhotoUrl,
         saveTheDateBgUrl: saveTheDateBgUrl,
         quoteBgUrl: quoteBgUrl,
         loveStoryBgUrl: loveStoryBgUrl,

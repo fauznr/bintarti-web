@@ -1,0 +1,417 @@
+"use client";
+
+import { useState, useRef, useEffect } from "react";
+import Image from "next/image";
+import {
+  Phone,
+  AlertCircle,
+  Music,
+  ExternalLink,
+  Play,
+  Pause,
+  Loader2,
+  Trash2,
+  Check,
+  Info,
+} from "lucide-react";
+import {
+  type FormTab,
+  type FormulirData,
+  type MusicCatalogEntry,
+  THEMES_BY_TAB,
+  getWeddingThemeConfig,
+  resolvePlayableAudioUrl,
+} from "./config";
+
+interface Step1Props {
+  activeTab: Exclude<FormTab, "Custom">;
+  formData: FormulirData;
+  errors: Record<string, string>;
+  musicCatalog: MusicCatalogEntry[];
+  hasSavedDraft: boolean;
+  onInputChange: (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => void;
+  onResetDraft: () => void;
+  onNotify: (msg: string, type?: "success" | "error") => void;
+}
+
+export default function Step1ContactTheme({
+  activeTab,
+  formData,
+  errors,
+  musicCatalog,
+  hasSavedDraft,
+  onInputChange,
+  onResetDraft,
+  onNotify,
+}: Step1Props) {
+  const themeList = THEMES_BY_TAB[activeTab] || [];
+  const selectedTemplate = themeList.find((t) => t.name === formData.theme) || themeList[0];
+  const weddingCfg = activeTab === "Wedding" ? getWeddingThemeConfig(formData.theme) : null;
+
+  const filteredMusic = musicCatalog.filter(
+    (opt) =>
+      opt.category.toLowerCase() === activeTab.toLowerCase() ||
+      opt.category.toLowerCase() === "umum"
+  );
+
+  // Audio preview state
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    const handlePlaying = () => setLoadingId(null);
+    const handleEnded = () => {
+      setPlayingId(null);
+      setLoadingId(null);
+    };
+    const handleError = () => {
+      setPlayingId(null);
+      setLoadingId(null);
+      onNotify("Gagal memutar pratinjau lagu ini. Silakan pilih atau coba lagu lain.", "error");
+    };
+
+    audio.addEventListener("playing", handlePlaying);
+    audio.addEventListener("ended", handleEnded);
+    audio.addEventListener("error", handleError);
+    return () => {
+      audio.removeEventListener("playing", handlePlaying);
+      audio.removeEventListener("ended", handleEnded);
+      audio.removeEventListener("error", handleError);
+      audio.pause();
+    };
+  }, [onNotify]);
+
+  const togglePreviewSong = (e: React.MouseEvent, opt: MusicCatalogEntry) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (playingId === opt.id) {
+      audio.pause();
+      setPlayingId(null);
+      setLoadingId(null);
+      return;
+    }
+
+    const playable = resolvePlayableAudioUrl(opt.url);
+    if (!playable) return;
+
+    setPlayingId(opt.id);
+    setLoadingId(opt.id);
+    audio.src = playable;
+    audio.play().catch(() => {
+      setPlayingId(null);
+      setLoadingId(null);
+      onNotify("Gagal memutar pratinjau audio.", "error");
+    });
+  };
+
+  const tabLabelLower =
+    activeTab === "Khitan"
+      ? "khitan"
+      : activeTab === "Aqiqah"
+      ? "aqiqah"
+      : activeTab === "Wedding"
+      ? "pernikahan"
+      : "ulang tahun";
+
+  return (
+    <div className="space-y-6">
+      <audio ref={audioRef} className="hidden" preload="none" />
+
+      {/* Section Header */}
+      <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+            <Phone className="w-4 h-4" />
+          </div>
+          <div>
+            <h2 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
+              Kontak, Tema & Musik ({activeTab})
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Lengkapi kontak konfirmasi lalu pilih tema dan lagu latar undangan.
+            </p>
+          </div>
+        </div>
+
+        {hasSavedDraft && (
+          <button
+            type="button"
+            onClick={onResetDraft}
+            className="px-3 py-1.5 rounded-xl border border-red-200 hover:bg-red-50 text-red-600 font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+            title="Hapus isian draf saat ini"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Hapus Draf</span>
+            <span className="sm:hidden">Reset</span>
+          </button>
+        )}
+      </div>
+
+      {/* Contact Info Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label
+            htmlFor="whatsapp"
+            className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5"
+          >
+            Nomor WhatsApp *
+          </label>
+          <input
+            type="tel"
+            id="whatsapp"
+            name="whatsapp"
+            placeholder="Contoh: 081234567890"
+            value={formData.whatsapp}
+            onChange={onInputChange}
+            className={`w-full px-4 py-3 rounded-xl border text-sm bg-white focus:outline-none focus:ring-2 transition-all ${
+              errors.whatsapp
+                ? "border-rose-400 focus:ring-rose-200 focus:border-rose-500"
+                : "border-slate-200 focus:ring-primary/20 focus:border-primary"
+            }`}
+          />
+          <p className="text-[11px] text-slate-500 mt-1.5">
+            Nomor WhatsApp aktif untuk konfirmasi pesanan undangan {tabLabelLower}.
+          </p>
+          {errors.whatsapp && (
+            <p className="text-xs text-rose-600 font-semibold mt-1 flex items-center gap-1">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {errors.whatsapp}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label
+            htmlFor="shopeeOrder"
+            className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5"
+          >
+            No. Pesanan / Akun Shopee *
+          </label>
+          <input
+            type="text"
+            id="shopeeOrder"
+            name="shopeeOrder"
+            placeholder="Contoh: 260612ABC123 atau @akunshopee"
+            value={formData.shopeeOrder}
+            onChange={onInputChange}
+            className={`w-full px-4 py-3 rounded-xl border text-sm bg-white focus:outline-none focus:ring-2 transition-all ${
+              errors.shopeeOrder
+                ? "border-rose-400 focus:ring-rose-200 focus:border-rose-500"
+                : "border-slate-200 focus:ring-primary/20 focus:border-primary"
+            }`}
+          />
+          <p className="text-[11px] text-slate-500 mt-1.5">
+            Isi nomor pesanan Shopee jika sudah checkout, atau nama akun Shopee/pemesan.
+          </p>
+          {errors.shopeeOrder && (
+            <p className="text-xs text-rose-600 font-semibold mt-1 flex items-center gap-1">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {errors.shopeeOrder}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Theme Selection + Live Preview Card */}
+      <div className="space-y-3 pt-2 border-t border-slate-100">
+        <div>
+          <label
+            htmlFor="theme"
+            className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5"
+          >
+            Pilih Tema Undangan *
+          </label>
+          <select
+            id="theme"
+            name="theme"
+            value={formData.theme}
+            onChange={onInputChange}
+            className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer"
+          >
+            {themeList.map((tpl) => (
+              <option key={tpl.id} value={tpl.name}>
+                {tpl.name} {tpl.name === "Wedding 1" ? "(Terpopuler)" : ""}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Selected Theme Preview Card */}
+        {selectedTemplate && (
+          <div className="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-3.5 sm:p-4 flex flex-col sm:flex-row gap-4">
+            {selectedTemplate.previewImage && (
+              <div className="relative w-full sm:w-28 h-40 sm:h-36 rounded-xl overflow-hidden border border-slate-200 bg-slate-200 shrink-0">
+                <Image
+                  src={selectedTemplate.previewImage}
+                  alt={selectedTemplate.name}
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 640px) 100vw, 120px"
+                />
+              </div>
+            )}
+
+            <div className="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <h3 className="text-sm font-black text-slate-900">{selectedTemplate.name}</h3>
+                  {selectedTemplate.demoUrl && (
+                    <a
+                      href={selectedTemplate.demoUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+                    >
+                      Lihat Demo <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {selectedTemplate.description}
+                </p>
+              </div>
+
+              {weddingCfg && (
+                <div className="bg-white rounded-xl border border-slate-200/80 p-3 space-y-1.5">
+                  <p className="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
+                    <Info className="w-3.5 h-3.5 text-primary shrink-0" />
+                    Isian langkah berikutnya otomatis menyesuaikan {formData.theme}:
+                  </p>
+                  <ul className="space-y-1">
+                    {weddingCfg.featureSummary.map((line) => (
+                      <li
+                        key={line}
+                        className="text-[11px] text-slate-600 flex items-start gap-1.5"
+                      >
+                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Music Selection with Live Preview */}
+      <div className="space-y-2.5 pt-2 border-t border-slate-100">
+        <div className="flex items-center justify-between gap-2">
+          <label className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider">
+            Pilih Musik Latar
+          </label>
+          <span className="text-[11px] text-slate-400 font-medium">
+            Klik tombol putar untuk pratinjau
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {filteredMusic.map((opt) => {
+            const isSelected = formData.music === opt.url;
+            const isPlayingThis = playingId === opt.id;
+            const isLoadingThis = loadingId === opt.id;
+
+            return (
+              <label
+                key={opt.id}
+                className={`flex items-center justify-between gap-2.5 p-3 rounded-xl border cursor-pointer transition-all ${
+                  isSelected
+                    ? "border-slate-900 bg-slate-900/5 ring-1 ring-slate-900/10"
+                    : "border-slate-200/80 bg-white hover:bg-slate-50"
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <input
+                    type="radio"
+                    name="music"
+                    value={opt.url}
+                    checked={isSelected}
+                    onChange={onInputChange}
+                    className="w-4 h-4 text-slate-900 focus:ring-slate-900/20 shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <span className="text-xs font-bold text-slate-800 block truncate">
+                      {opt.label}
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={(e) => togglePreviewSong(e, opt)}
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                    isPlayingThis
+                      ? "bg-slate-900 text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                  title={isPlayingThis ? "Jeda pratinjau" : "Putar pratinjau"}
+                  aria-label={`Putar ${opt.label}`}
+                >
+                  {isLoadingThis ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : isPlayingThis ? (
+                    <Pause className="w-3.5 h-3.5" />
+                  ) : (
+                    <Play className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </label>
+            );
+          })}
+
+          {/* Custom Music Option */}
+          <label
+            className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all sm:col-span-2 ${
+              formData.music === "Lainnya"
+                ? "border-slate-900 bg-slate-900/5 ring-1 ring-slate-900/10"
+                : "border-slate-200/80 bg-white hover:bg-slate-50"
+            }`}
+          >
+            <input
+              type="radio"
+              name="music"
+              value="Lainnya"
+              checked={formData.music === "Lainnya"}
+              onChange={onInputChange}
+              className="w-4 h-4 text-slate-900 focus:ring-slate-900/20 shrink-0"
+            />
+            <Music className="w-4 h-4 text-slate-400 shrink-0" />
+            <span className="text-xs font-bold text-slate-800">
+              Musik Lainnya / Request Judul Lagu Sendiri
+            </span>
+          </label>
+        </div>
+
+        {formData.music === "Lainnya" && (
+          <div className="pt-1">
+            <input
+              type="text"
+              name="customMusic"
+              placeholder="Contoh: Maher Zain - Baraka Allahu Lakuma (atau link YouTube)"
+              value={formData.customMusic}
+              onChange={onInputChange}
+              className={`w-full px-4 py-2.5 rounded-xl border text-sm bg-white focus:outline-none focus:ring-2 transition-all ${
+                errors.customMusic
+                  ? "border-rose-400 focus:ring-rose-200 focus:border-rose-500"
+                  : "border-slate-200 focus:ring-primary/20 focus:border-primary"
+              }`}
+            />
+            {errors.customMusic && (
+              <p className="text-xs text-rose-600 font-semibold mt-1 flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {errors.customMusic}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

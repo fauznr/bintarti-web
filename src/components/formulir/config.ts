@@ -1,0 +1,718 @@
+import { templates, type Template } from "../../data/katalog";
+
+export type FormTab = "Khitan" | "Aqiqah" | "Wedding" | "Birthday" | "Custom";
+
+export interface LoveStoryItem {
+  year: string;
+  title: string;
+  description: string;
+}
+
+export interface ScheduleItem {
+  time: string;
+  description: string;
+}
+
+export interface BankAccountItem {
+  bankName: string;
+  accountNumber: string;
+  recipientName: string;
+}
+
+export interface DresscodeItem {
+  name: string;
+  hex: string;
+}
+
+export interface MusicCatalogEntry {
+  id: string;
+  category: string;
+  label: string;
+  url: string;
+}
+
+export interface FormulirData {
+  // Bagian 1: Kontak & Tema
+  whatsapp: string;
+  shopeeOrder: string;
+  theme: string;
+  music: string;
+  customMusic: string;
+
+  // Bagian 2: Data Utama (Khitan / Aqiqah / Birthday)
+  birthdayAge: string;
+  fullName: string;
+  nickname: string;
+  parentsName: string;
+  childGender: string;
+  childOrder: string;
+  eventDate: string;
+  eventTime: string;
+  eventLocation: string;
+
+  // Bagian 2 Khusus Wedding
+  groomName: string;
+  groomNickname: string;
+  groomInstagram: string;
+  groomParents: string;
+  brideName: string;
+  brideNickname: string;
+  brideInstagram: string;
+  brideParents: string;
+  akadDate: string;
+  akadTime: string;
+  akadTitle: string;
+  akadLocation: string;
+  akadGmaps: string;
+  resepsiDate: string;
+  resepsiTime: string;
+  resepsiTitle: string;
+  resepsiLocation: string;
+  resepsiGmaps: string;
+  loveStory: string;
+  dresscodes: DresscodeItem[];
+  loveStoryList: LoveStoryItem[];
+
+  // Bagian 3: Data Tambahan
+  scheduleList: ScheduleItem[];
+  schedule: string;
+  invitedGuests: string;
+  youtubeVideo: string;
+
+  // Bagian 4: Fitur Pro
+  bankAccounts: BankAccountItem[];
+  giftAddress: string;
+}
+
+export interface PhotoUploadsState {
+  profile: string;
+  gallery: string[];
+  activities: string;
+  photoCover: string;
+  photoHero: string;
+  photoStory: string;
+  photoGroom: string;
+  photoBride: string;
+  photoClosing: string;
+  ourStoryPhoto: string;
+  saveTheDateBg: string;
+  quoteBg: string;
+  loveStoryBg: string;
+  eventBg: string;
+  dresscodeBg: string;
+  ourMomentBg: string;
+  giftBg: string;
+  rsvpBg: string;
+  qrBg: string;
+}
+
+export type SinglePhotoKey = Exclude<keyof PhotoUploadsState, "gallery">;
+
+export interface WeddingThemeConfig {
+  ceremonyHeading: string;
+  ceremonyShort: string;
+  hasLoveStoryYear: boolean;
+  coverLabel: string;
+  coverDescription: string;
+  hasPhotoStory: boolean;
+  hasClosingPhoto: boolean;
+  hasWedding6Backgrounds: boolean;
+  galleryLabel: string;
+  galleryWaLabel: string;
+  galleryButtonLabel: string;
+  galleryDescription: string;
+  featureSummary: string[];
+}
+
+export interface BgSlotConfig {
+  key: SinglePhotoKey;
+  label: string;
+  description: string;
+  portrait?: boolean;
+}
+
+export const THEMES_BY_TAB: Record<Exclude<FormTab, "Custom">, Template[]> = {
+  Khitan: templates.filter((t) => t.category === "Khitan"),
+  Aqiqah: templates.filter((t) => t.category === "Aqiqah"),
+  Wedding: templates.filter((t) => t.category === "Wedding"),
+  Birthday: templates.filter((t) => t.category === "Birthday"),
+};
+
+export function getDefaultThemeForTab(tab: FormTab): string {
+  if (tab === "Khitan") return THEMES_BY_TAB.Khitan[0]?.name || "Khitan 1";
+  if (tab === "Aqiqah") return THEMES_BY_TAB.Aqiqah[0]?.name || "Aqiqah Cloud Soft Blue";
+  if (tab === "Wedding") return THEMES_BY_TAB.Wedding[0]?.name || "Wedding 1";
+  if (tab === "Birthday") return THEMES_BY_TAB.Birthday[0]?.name || "Birthday 1";
+  return "";
+}
+
+export function getWeddingThemeConfig(themeName: string): WeddingThemeConfig {
+  const t = (themeName || "").trim();
+
+  if (t === "Wedding 1") {
+    return {
+      ceremonyHeading: "Akad Nikah / Pemberkatan",
+      ceremonyShort: "Akad Nikah",
+      hasLoveStoryYear: true,
+      coverLabel: "Foto A: Cover Sampul Depan",
+      coverDescription:
+        'Foto ini tampil saat pertama kali tamu membuka link undangan (sebelum klik "Buka Undangan"). Hanya 1 foto — bukan background slideshow.',
+      hasPhotoStory: false,
+      hasClosingPhoto: false,
+      hasWedding6Backgrounds: false,
+      galleryLabel: "Foto C: Galeri Foto & Background Slideshow",
+      galleryWaLabel: "Foto C (Galeri & Background Slideshow)",
+      galleryButtonLabel: "Pilih Foto Galeri & Slideshow",
+      galleryDescription:
+        "Unggah foto prewedding Anda di sini. Foto-foto ini akan ditampilkan di galeri undangan sekaligus dijadikan background slideshow.",
+      featureSummary: [
+        "Timeline Our Story dengan kolom Tahun",
+        "Foto A khusus Cover Sampul Depan",
+        "Galeri otomatis jadi background slideshow",
+      ],
+    };
+  }
+
+  if (t === "Wedding 2") {
+    return {
+      ceremonyHeading: "Akad Nikah / Pemberkatan",
+      ceremonyShort: "Akad Nikah",
+      hasLoveStoryYear: false,
+      coverLabel: "Foto A: Cover Sampul Depan & Background",
+      coverDescription:
+        'Foto ini tampil saat pertama kali tamu membuka link undangan (sebelum klik "Buka Undangan"), dan juga digunakan sebagai background statis di seluruh halaman undangan.',
+      hasPhotoStory: true,
+      hasClosingPhoto: false,
+      hasWedding6Backgrounds: false,
+      galleryLabel: "Foto C: Galeri Foto",
+      galleryWaLabel: "Foto C (Galeri Album)",
+      galleryButtonLabel: "Pilih Foto Galeri",
+      galleryDescription: "Unggah foto-foto prewedding Anda untuk ditampilkan di album galeri.",
+      featureSummary: [
+        "Foto A sebagai Cover & Background statis",
+        "Slot khusus Foto Our Story",
+        "Timeline Our Story tanpa kolom Tahun",
+      ],
+    };
+  }
+
+  if (t === "Wedding 3") {
+    return {
+      ceremonyHeading: "Pemberkatan",
+      ceremonyShort: "Pemberkatan",
+      hasLoveStoryYear: false,
+      coverLabel: "Foto A: Cover Sampul Depan",
+      coverDescription:
+        'Foto ini tampil saat pertama kali tamu membuka link undangan (sebelum klik "Buka Undangan"). Hanya 1 foto — bukan background slideshow.',
+      hasPhotoStory: true,
+      hasClosingPhoto: true,
+      hasWedding6Backgrounds: false,
+      galleryLabel: "Foto C: Galeri Foto",
+      galleryWaLabel: "Foto C (Galeri Album)",
+      galleryButtonLabel: "Pilih Foto Galeri",
+      galleryDescription: "Unggah foto-foto prewedding Anda untuk ditampilkan di album galeri.",
+      featureSummary: [
+        "Acara utama berlabel Pemberkatan",
+        "Slot khusus Foto Our Story & Foto Penutup",
+        "Album Galeri hingga 10 foto",
+      ],
+    };
+  }
+
+  if (t === "Wedding 4") {
+    return {
+      ceremonyHeading: "Akad Nikah / Pemberkatan",
+      ceremonyShort: "Akad Nikah",
+      hasLoveStoryYear: false,
+      coverLabel: "Foto A: Cover Sampul Depan (Bingkai Pertama)",
+      coverDescription:
+        'Foto ini tampil di halaman pertama dalam bingkai saat tamu membuka link undangan (sebelum klik "Buka Undangan").',
+      hasPhotoStory: false,
+      hasClosingPhoto: false,
+      hasWedding6Backgrounds: false,
+      galleryLabel: "Foto C: Galeri Foto & Background Slideshow",
+      galleryWaLabel: "Foto C (Galeri & Background Slideshow)",
+      galleryButtonLabel: "Pilih Foto Galeri & Slideshow",
+      galleryDescription:
+        "Unggah foto prewedding Anda di sini. Foto-foto ini akan ditampilkan di galeri undangan sekaligus dijadikan background slideshow.",
+      featureSummary: [
+        "Foto A untuk bingkai sampul pertama",
+        "Galeri otomatis jadi background slideshow",
+        "Timeline Our Story ringkas",
+      ],
+    };
+  }
+
+  if (t === "Wedding 5") {
+    return {
+      ceremonyHeading: "Akad Nikah / Pemberkatan",
+      ceremonyShort: "Akad Nikah",
+      hasLoveStoryYear: true,
+      coverLabel: "Foto A: Cover Sampul Depan",
+      coverDescription:
+        'Foto ini tampil saat pertama kali tamu membuka link undangan (sebelum klik "Buka Undangan"). Hanya 1 foto — bukan background slideshow.',
+      hasPhotoStory: false,
+      hasClosingPhoto: false,
+      hasWedding6Backgrounds: false,
+      galleryLabel: "Foto C: Galeri Foto & Background Slideshow",
+      galleryWaLabel: "Foto C (Galeri & Background Slideshow)",
+      galleryButtonLabel: "Pilih Foto Galeri & Slideshow",
+      galleryDescription:
+        "Unggah foto prewedding Anda di sini. Foto-foto ini akan ditampilkan di galeri undangan sekaligus dijadikan background slideshow.",
+      featureSummary: [
+        "Timeline Our Story dengan kolom Tahun",
+        "Foto A khusus Cover Sampul Depan",
+        "Galeri otomatis jadi background slideshow",
+      ],
+    };
+  }
+
+  if (t === "Wedding 6") {
+    return {
+      ceremonyHeading: "Akad Nikah / Pemberkatan",
+      ceremonyShort: "Akad Nikah",
+      hasLoveStoryYear: false,
+      coverLabel: "Foto A: Cover Sampul Depan",
+      coverDescription:
+        'Foto utama saat pertama kali tamu membuka undangan. Jika background per seksi di bawah dibiarkan kosong, Foto A otomatis dipakai sebagai pengganti.',
+      hasPhotoStory: false,
+      hasClosingPhoto: false,
+      hasWedding6Backgrounds: true,
+      galleryLabel: "Foto B: Galeri Foto",
+      galleryWaLabel: "Foto B (Galeri Foto)",
+      galleryButtonLabel: "Pilih Foto Galeri",
+      galleryDescription: "Unggah foto-foto prewedding Anda untuk seksi Our Moment / Galeri.",
+      featureSummary: [
+        "Mendukung 10 slot foto background per seksi (opsional)",
+        "Slot Foto Tengah Kisah Cinta (A Peak of Love)",
+        "Galeri album hingga 10 foto",
+      ],
+    };
+  }
+
+  if (t === "Wedding 7" || t === "Wedding 8") {
+    return {
+      ceremonyHeading: "Akad Nikah / Pemberkatan",
+      ceremonyShort: "Akad Nikah",
+      hasLoveStoryYear: false,
+      coverLabel: "Foto A: Cover Sampul Depan",
+      coverDescription:
+        'Foto ini tampil saat pertama kali tamu membuka link undangan (sebelum klik "Buka Undangan").',
+      hasPhotoStory: false,
+      hasClosingPhoto: false,
+      hasWedding6Backgrounds: false,
+      galleryLabel: "Foto B: Galeri Foto",
+      galleryWaLabel: "Foto B (Galeri Foto)",
+      galleryButtonLabel: "Pilih Foto Galeri",
+      galleryDescription:
+        "Unggah foto-foto prewedding Anda di sini. Khusus Wedding 7 dan Wedding 8, foto pertama dari galeri ini akan menjadi foto utama (highlight) jika tidak ada foto cover.",
+      featureSummary: [
+        "Foto A untuk Cover Sampul Depan",
+        "Foto pertama galeri jadi highlight jika cover kosong",
+        "Album galeri hingga 10 foto",
+      ],
+    };
+  }
+
+  // Fallback for any future wedding theme
+  return {
+    ceremonyHeading: "Akad Nikah / Pemberkatan",
+    ceremonyShort: "Akad Nikah",
+    hasLoveStoryYear: false,
+    coverLabel: "Foto A: Cover Sampul Depan",
+    coverDescription:
+      'Foto ini tampil saat pertama kali tamu membuka link undangan (sebelum klik "Buka Undangan").',
+    hasPhotoStory: true,
+    hasClosingPhoto: false,
+    hasWedding6Backgrounds: false,
+    galleryLabel: "Foto C: Galeri Foto",
+    galleryWaLabel: "Foto C (Galeri Album)",
+    galleryButtonLabel: "Pilih Foto Galeri",
+    galleryDescription: "Unggah foto-foto prewedding Anda di sini (maksimal 10 foto).",
+    featureSummary: ["Foto Cover & Profil Mempelai", "Timeline Our Story", "Galeri hingga 10 foto"],
+  };
+}
+
+export const WEDDING_6_BG_SLOTS: BgSlotConfig[] = [
+  {
+    key: "quoteBg",
+    label: "1. Background Ayat / Kutipan",
+    description: "Latar belakang bagian kutipan ayat suci.",
+  },
+  {
+    key: "ourStoryPhoto",
+    label: "Foto Tengah Kisah Cinta (A Peak of Love)",
+    description: "Foto utama di tengah linimasa kisah cinta.",
+    portrait: true,
+  },
+  {
+    key: "loveStoryBg",
+    label: "2. Background Kisah Cinta / Love Story",
+    description: "Latar belakang awal bagian linimasa kisah cinta.",
+  },
+  {
+    key: "saveTheDateBg",
+    label: "3. Background Save The Date",
+    description: "Latar belakang bagian hitung mundur tanggal acara.",
+  },
+  {
+    key: "eventBg",
+    label: "4. Background Detail Acara / Event",
+    description: "Latar belakang teks jadwal Akad & Resepsi.",
+  },
+  {
+    key: "dresscodeBg",
+    label: "5. Background Panduan Pakaian / Dresscode",
+    description: 'Latar seksi "A Guide to Attire" (Dresscode).',
+  },
+  {
+    key: "ourMomentBg",
+    label: "6. Background Our Moment / Gallery",
+    description: "Latar belakang pembingkai foto-foto galeri.",
+  },
+  {
+    key: "giftBg",
+    label: "7. Background Buku Tamu / Gift",
+    description: "Latar seksi pengiriman ucapan dan dompet digital.",
+  },
+  {
+    key: "rsvpBg",
+    label: "8. Background RSVP",
+    description: "Latar formulir konfirmasi kehadiran tamu.",
+  },
+  {
+    key: "photoClosing",
+    label: "9. Background Penutup",
+    description: "Latar belakang halaman penutup undangan.",
+  },
+];
+
+export const DEFAULT_LOVE_STORY: LoveStoryItem[] = [
+  {
+    year: "2021",
+    title: "Awal Bertemu",
+    description: "Pertama kali kami dipertemukan dan mulai saling mengenal.",
+  },
+  {
+    year: "2023",
+    title: "Menjalin Hubungan",
+    description: "Setelah menjalin komunikasi yang intens, kami memutuskan untuk berkomitmen bersama.",
+  },
+  {
+    year: "2025",
+    title: "Momen Lamaran",
+    description: "Dengan restu kedua orang tua, kami mengikat janji dalam prosesi lamaran.",
+  },
+  {
+    year: "2026",
+    title: "Pernikahan Suci",
+    description: "Momen sakral saat kami mengikat janji suci pernikahan.",
+  },
+];
+
+export function createInitialFormData(tab: FormTab, music = ""): FormulirData {
+  return {
+    whatsapp: "",
+    shopeeOrder: "",
+    theme: getDefaultThemeForTab(tab),
+    music,
+    customMusic: "",
+
+    birthdayAge: "",
+    fullName: "",
+    nickname: "",
+    parentsName: "",
+    childGender: "Putra",
+    childOrder: "",
+    eventDate: "",
+    eventTime: "",
+    eventLocation: "",
+
+    groomName: "",
+    groomNickname: "",
+    groomInstagram: "",
+    groomParents: "",
+    brideName: "",
+    brideNickname: "",
+    brideInstagram: "",
+    brideParents: "",
+    akadDate: "",
+    akadTime: "",
+    akadTitle: "",
+    akadLocation: "",
+    akadGmaps: "",
+    resepsiDate: "",
+    resepsiTime: "",
+    resepsiTitle: "",
+    resepsiLocation: "",
+    resepsiGmaps: "",
+    loveStory: "",
+    dresscodes: [
+      { name: "Black", hex: "#171717" },
+      { name: "Charcoal", hex: "#737373" },
+      { name: "Silver", hex: "#D4D4D4" },
+      { name: "White", hex: "#FFFFFF" },
+    ],
+    loveStoryList: DEFAULT_LOVE_STORY.map((item) => ({ ...item })),
+
+    scheduleList: [{ time: "", description: "" }],
+    schedule: "",
+    invitedGuests: "",
+    youtubeVideo: "",
+
+    bankAccounts: [
+      { bankName: "", accountNumber: "", recipientName: "" },
+      { bankName: "", accountNumber: "", recipientName: "" },
+    ],
+    giftAddress: "",
+  };
+}
+
+export function createInitialPhotos(): PhotoUploadsState {
+  return {
+    profile: "",
+    gallery: [],
+    activities: "",
+    photoCover: "",
+    photoHero: "",
+    photoStory: "",
+    photoGroom: "",
+    photoBride: "",
+    photoClosing: "",
+    ourStoryPhoto: "",
+    saveTheDateBg: "",
+    quoteBg: "",
+    loveStoryBg: "",
+    eventBg: "",
+    dresscodeBg: "",
+    ourMomentBg: "",
+    giftBg: "",
+    rsvpBg: "",
+    qrBg: "",
+  };
+}
+
+export function getDefaultMusicUrl(tab: FormTab, catalog: MusicCatalogEntry[]): string {
+  if (catalog.length === 0) return "";
+  const exact = catalog.find((m) => m.category.toLowerCase() === tab.toLowerCase());
+  if (exact) return exact.url;
+  const umum = catalog.find((m) => m.category.toLowerCase() === "umum");
+  return umum ? umum.url : "Lainnya";
+}
+
+export function resolvePlayableAudioUrl(rawUrl: string): string {
+  const trimmed = (rawUrl || "").trim();
+  if (trimmed.includes("drive.google.com")) {
+    const match = trimmed.match(/[-\w]{25,}/);
+    if (match) return `/api/proxy-audio?id=${match[0]}`;
+  }
+  return trimmed;
+}
+
+export function compressImageFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new window.Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        let width = img.width;
+        let height = img.height;
+
+        const MAX_WIDTH = 1000;
+        const MAX_HEIGHT = 1000;
+        if (width > height) {
+          if (width > MAX_WIDTH) {
+            height *= MAX_WIDTH / width;
+            width = MAX_WIDTH;
+          }
+        } else {
+          if (height > MAX_HEIGHT) {
+            width *= MAX_HEIGHT / height;
+            height = MAX_HEIGHT;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve("");
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0, width, height);
+
+        let quality = 0.8;
+        const mime =
+          file.type === "image/png" || file.type === "image/webp" ? "image/webp" : "image/jpeg";
+        let base64 = canvas.toDataURL(mime, quality);
+
+        while (base64.length * 0.75 > 200 * 1024 && quality > 0.3) {
+          quality -= 0.1;
+          base64 = canvas.toDataURL(mime, quality);
+        }
+
+        resolve(base64);
+      };
+      img.onerror = () => reject(new Error("Gagal membaca gambar"));
+      img.src = e.target?.result as string;
+    };
+    reader.onerror = () => reject(new Error("Gagal membaca file"));
+    reader.readAsDataURL(file);
+  });
+}
+
+export function countUploadedPhotos(tab: FormTab, photos: PhotoUploadsState): number {
+  let count = photos.gallery.length;
+  if (tab === "Wedding") {
+    const keys: SinglePhotoKey[] = [
+      "photoCover",
+      "photoHero",
+      "photoStory",
+      "photoGroom",
+      "photoBride",
+      "photoClosing",
+      "ourStoryPhoto",
+      "saveTheDateBg",
+      "quoteBg",
+      "loveStoryBg",
+      "eventBg",
+      "dresscodeBg",
+      "ourMomentBg",
+      "giftBg",
+      "rsvpBg",
+      "qrBg",
+    ];
+    keys.forEach((k) => {
+      if (photos[k]) count++;
+    });
+  } else {
+    if (photos.profile) count++;
+    if (photos.activities) count++;
+  }
+  return count;
+}
+
+export function generateWhatsAppSummary(
+  activeTab: FormTab,
+  formData: FormulirData,
+  photos: PhotoUploadsState,
+  musicCatalog: MusicCatalogEntry[]
+): string {
+  const matchedSong = musicCatalog.find((m) => m.url === formData.music);
+  const musicText =
+    formData.music === "Lainnya"
+      ? formData.customMusic
+      : matchedSong
+      ? matchedSong.label
+      : formData.music;
+
+  const isWedding = activeTab === "Wedding";
+  const isBirthday = activeTab === "Birthday";
+  const isAqiqah = activeTab === "Aqiqah";
+  const themeCfg = getWeddingThemeConfig(formData.theme);
+
+  let text = `*DATA FORMULIR UNDANGAN ${
+    isWedding ? "PERNIKAHAN (WEDDING)" : isBirthday ? "ULANG TAHUN" : isAqiqah ? "AQIQAH" : "KHITAN"
+  } - BINTARTI*\n`;
+  text += `===================================\n\n`;
+
+  text += `*BAGIAN 1: INFO PEMBELI & TEMA*\n`;
+  text += `• No. WhatsApp: ${formData.whatsapp}\n`;
+  text += `• No. Pesanan Shopee: ${formData.shopeeOrder}\n`;
+  text += `• Tema Pilihan: ${formData.theme}\n`;
+  text += `• Musik Latar: ${musicText || "-"}\n\n`;
+
+  if (isWedding) {
+    text += `*BAGIAN 2: DATA MEMPELAI & ACARA PERNIKAHAN*\n`;
+    text += `• Mempelai Pria: ${formData.groomName} (${formData.groomNickname})\n`;
+    if (formData.groomInstagram) text += `  IG Pria: ${formData.groomInstagram}\n`;
+    text += `  Orang Tua Pria: ${formData.groomParents}\n\n`;
+    text += `• Mempelai Wanita: ${formData.brideName} (${formData.brideNickname})\n`;
+    if (formData.brideInstagram) text += `  IG Wanita: ${formData.brideInstagram}\n`;
+    text += `  Orang Tua Wanita: ${formData.brideParents}\n\n`;
+    text += `• Acara ${themeCfg.ceremonyHeading}:\n`;
+    text += `  Hari/Tgl: ${formData.akadDate}\n`;
+    text += `  Jam: ${formData.akadTime}\n`;
+    text += `  Tempat: ${formData.akadLocation}\n`;
+    if (formData.akadGmaps) text += `  Maps: ${formData.akadGmaps}\n`;
+    text += `\n• Acara Resepsi:\n`;
+    text += `  Hari/Tgl: ${formData.resepsiDate}\n`;
+    text += `  Jam: ${formData.resepsiTime}\n`;
+    text += `  Tempat: ${formData.resepsiLocation}\n`;
+    if (formData.resepsiGmaps) text += `  Maps: ${formData.resepsiGmaps}\n`;
+    text += `\n`;
+
+    text += `*BAGIAN 3: STATUS UNGGAH FOTO*\n`;
+    text += `• Foto A (Cover Sampul Depan): ${photos.photoCover ? "Terunggah" : "Menggunakan Template"}\n`;
+    if (themeCfg.hasPhotoStory) {
+      text += `• Foto Our Story: ${photos.photoStory ? "Terunggah" : "-"}\n`;
+    }
+    text += `• Foto Profil Pria & Wanita: ${photos.photoGroom || photos.photoBride ? "Terunggah" : "-"}\n`;
+    if (themeCfg.hasClosingPhoto) {
+      text += `• Foto Halaman Penutup: ${photos.photoClosing ? "Terunggah" : "-"}\n`;
+    }
+    if (themeCfg.hasWedding6Backgrounds) {
+      WEDDING_6_BG_SLOTS.forEach((slot) => {
+        text += `• ${slot.label}: ${photos[slot.key] ? "Terunggah" : "-"}\n`;
+      });
+    }
+    text += `• ${themeCfg.galleryWaLabel}: ${photos.gallery.length} foto terunggah\n\n`;
+
+    const storyLines = formData.loveStoryList
+      .map((s) => {
+        if (themeCfg.hasLoveStoryYear) {
+          return `  [${s.year || "-"}] ${s.title || "-"}: ${s.description || "-"}`;
+        }
+        return `  ${s.title || "-"}: ${s.description || "-"}`;
+      })
+      .join("\n");
+    text += `*PERJALANAN CINTA (OUR STORY)*\n`;
+    text += `• Timeline Kisah Cinta:\n${storyLines || "-"}\n`;
+    if (formData.youtubeVideo) text += `• Video Prewedding (YouTube): ${formData.youtubeVideo}\n`;
+    text += `\n`;
+  } else {
+    text += `*BAGIAN 2: DATA UTAMA ${isBirthday ? "ULANG TAHUN" : isAqiqah ? "AQIQAH" : "KHITAN"}*\n`;
+    if (isBirthday) {
+      text += `• Ulang Tahun Ke: ${formData.birthdayAge}\n`;
+    }
+    text += `• Nama Lengkap Anak: ${formData.fullName}\n`;
+    text += `• Nama Panggilan: ${formData.nickname}\n`;
+    text += `• Nama Orang Tua: ${formData.parentsName}\n`;
+    const childOrderVal = formData.childOrder ? `${formData.childGender} ${formData.childOrder}` : "-";
+    text += `• Anak Ke: ${childOrderVal}\n`;
+    text += `• Hari, Tanggal Acara: ${formData.eventDate}\n`;
+    text += `• Waktu Acara: ${formData.eventTime}\n`;
+    text += `• Tempat / Alamat Acara: ${formData.eventLocation}\n\n`;
+
+    text += `*BAGIAN 3: DATA TAMBAHAN*\n`;
+    const scheduleStr = formData.scheduleList
+      .map((s) => (s.time || s.description ? (s.time ? `[${s.time}] ${s.description}` : s.description) : ""))
+      .filter(Boolean)
+      .join("\n");
+    text += `• Activities & Highlights:\n${scheduleStr || "-"}\n\n`;
+    text += `• Turut Mengundang:\n${formData.invitedGuests || "-"}\n`;
+    text += `• Foto Profil: ${photos.profile ? "Terunggah" : "-"}\n`;
+    text += `• Galeri Foto: ${photos.gallery.length} foto terunggah\n\n`;
+  }
+
+  text += `*BAGIAN 4: FITUR PROFESSIONAL*\n`;
+  let bankAccountText = "";
+  formData.bankAccounts.forEach((acc, idx) => {
+    if (acc.bankName || acc.accountNumber || acc.recipientName) {
+      bankAccountText += `  [Rekening ${idx + 1}] ${acc.bankName || "-"} - ${
+        acc.accountNumber || "-"
+      } a.n. ${acc.recipientName || "-"}\n`;
+    }
+  });
+  text += `• No. Rekening Amplop Digital:\n${bankAccountText.trim() || "-"}\n`;
+  if (!isWedding && formData.giftAddress.trim()) {
+    text += `• Alamat Penerima Kado: ${formData.giftAddress.trim()}\n`;
+  }
+  text += `\n===================================\n`;
+  text += `_Berkas Foto/Video Galeri tambahan dapat dikirimkan melalui chat ini._`;
+
+  return encodeURIComponent(text);
+}
