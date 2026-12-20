@@ -1,28 +1,35 @@
 "use client";
 
-import { useState, ReactNode } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
   Search,
   Menu,
   X,
   Phone,
   CheckCircle2,
   Clock,
-  ExternalLink,
-  FileSearch,
+  RefreshCw,
   Inbox,
-  RefreshCw
+  Heart,
+  Baby,
+  Cake,
+  Users,
+  Calendar,
+  AlertCircle,
+  History,
+  Info,
 } from "lucide-react";
-
 
 interface InvitationResult {
   found: boolean;
   id?: string;
-  source: string; // "Khitan" or "Birthday"
+  source: string;
   namaAnak: string;
   tema: string;
   status: string;
@@ -31,64 +38,116 @@ interface InvitationResult {
   tanggalAcara: string;
   waktuAcara: string;
   tempatAcara: string;
+  isPro?: boolean;
+  expiryDate?: string | null;
 }
 
-export default function CekUndangan() {
+function formatFriendlyDate(dateStr?: string): string {
+  if (!dateStr) return "";
+  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return dateStr;
+  const [, y, m, d] = match;
+  const dt = new Date(parseInt(y, 10), parseInt(m, 10) - 1, parseInt(d, 10));
+  if (isNaN(dt.getTime())) return dateStr;
+  const months = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "Mei",
+    "Jun",
+    "Jul",
+    "Agu",
+    "Sep",
+    "Okt",
+    "Nov",
+    "Des",
+  ];
+  return `${parseInt(d, 10)} ${months[dt.getMonth()]} ${y}`;
+}
+
+function getInvitationId(result: InvitationResult): string {
+  if (result.id) return result.id;
+  const link = result.linkTamu || result.linkUndangan || "";
+  try {
+    const url = new URL(link);
+    let pathname = url.pathname.replace(/^\/|\/$/g, "");
+    if (pathname.startsWith("cek-undangan/")) {
+      pathname = pathname.replace(/^cek-undangan\//, "");
+    }
+    if (pathname) return pathname;
+  } catch {
+    // ignore URL parse error
+  }
+  return `${(result.source || "undangan").toLowerCase()}_${(result.namaAnak || "tamu")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "-")}`;
+}
+
+export default function CekUndanganPage() {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchType, setSearchType] = useState<"whatsapp" | "shopee">("whatsapp");
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [results, setResults] = useState<InvitationResult[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
+  const [recentInvitation, setRecentInvitation] = useState<InvitationResult | null>(null);
 
-  const getInvitationId = (result: InvitationResult) => {
-    if (result.id) return result.id;
-    const link = result.linkTamu || result.linkUndangan || "";
+  useEffect(() => {
     try {
-      const url = new URL(link);
-      let pathname = url.pathname.replace(/^\/|\/$/g, "");
-      if (pathname.startsWith("cek-undangan/")) {
-        pathname = pathname.replace(/^cek-undangan\//, "");
+      const raw = localStorage.getItem("bintarti_active_invitation_latest");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && (parsed.id || parsed.namaAnak)) {
+          setRecentInvitation(parsed);
+        }
       }
-      if (pathname) {
-        return pathname;
-      }
-    } catch (e) {
-      // ignore URL parsing error
+    } catch {
+      // ignore storage error
     }
-    return `${result.source.toLowerCase()}_${result.namaAnak.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
-  };
+  }, []);
 
-  const handleSearch = async () => {
-    if (!searchQuery.trim()) return;
+  const handleSearch = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const cleaned = searchQuery.trim();
+    if (!cleaned) return;
 
     setIsSearching(true);
     setHasSearched(true);
+    setSearchError(null);
     setResults([]);
 
     try {
       const params = new URLSearchParams({
         type: searchType,
-        query: searchQuery.trim(),
-        _t: Date.now().toString()
+        query: cleaned,
+        _t: Date.now().toString(),
       });
 
-      const res = await fetch(`/api/invitations/search?${params.toString()}`, { cache: "no-store" });
+      const res = await fetch(`/api/invitations/search?${params.toString()}`, {
+        cache: "no-store",
+      });
+
+      if (!res.ok) {
+        throw new Error("Gagal menghubungi server. Silakan coba lagi.");
+      }
+
+      const data = await res.json();
       let allResults: InvitationResult[] = [];
-      
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data)) {
-          allResults = data;
-        } else if (data && data.found) {
-          allResults = [data];
-        }
+      if (Array.isArray(data)) {
+        allResults = data;
+      } else if (data && data.found) {
+        allResults = [data];
       }
 
       setResults(allResults);
     } catch (err) {
       console.error("Search error:", err);
+      setSearchError(
+        err instanceof Error ? err.message : "Terjadi kesalahan saat mencari undangan."
+      );
       setResults([]);
     } finally {
       setIsSearching(false);
@@ -97,330 +156,462 @@ export default function CekUndangan() {
 
   const handleManage = (result: InvitationResult) => {
     const id = getInvitationId(result);
-    // Save to localStorage so child page can load it instantly
     const savedData = {
       ...result,
-      originalSearchQuery: searchQuery.trim(),
-      originalSearchType: searchType
+      id,
+      originalSearchQuery: searchQuery.trim() || undefined,
+      originalSearchType: searchType,
     };
-    localStorage.setItem(`bintarti_active_invitation_${id}`, JSON.stringify(savedData));
-    localStorage.setItem("bintarti_active_invitation_latest", JSON.stringify(savedData));
-    // Redirect
-    router.push(`/cek-undangan/${id}`);
+    try {
+      localStorage.setItem(`bintarti_active_invitation_${id}`, JSON.stringify(savedData));
+      localStorage.setItem("bintarti_active_invitation_latest", JSON.stringify(savedData));
+    } catch {
+      // ignore storage error
+    }
+    router.push(`/cek-undangan/${encodeURIComponent(id)}`);
   };
 
-  const getStatusConfig = (status: string) => {
-    const s = status.toLowerCase();
-    const configs: Record<string, { color: string; icon: ReactNode; label: string }> = {
-      selesai: {
-        color: "bg-emerald-50 text-emerald-700 border-emerald-200",
-        icon: <CheckCircle2 className="w-4 h-4" />,
-        label: "Selesai"
-      },
-      revisi: {
-        color: "bg-amber-50 text-amber-700 border-amber-200",
-        icon: <RefreshCw className="w-4 h-4" />,
-        label: "Revisi"
-      }
-    };
-    return configs[s] || {
-      color: "bg-blue-50 text-blue-700 border-blue-200",
-      icon: <Clock className="w-4 h-4" />,
-      label: "Diproses"
+  const renderCategoryIcon = (source: string) => {
+    const s = (source || "").toLowerCase();
+    if (s.includes("wedding")) {
+      return (
+        <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+          <Heart className="w-4 h-4" />
+        </div>
+      );
+    }
+    if (s.includes("khitan")) {
+      return (
+        <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+          <Baby className="w-4 h-4" />
+        </div>
+      );
+    }
+    if (s.includes("aqiqah")) {
+      return (
+        <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+          <Users className="w-4 h-4" />
+        </div>
+      );
+    }
+    return (
+      <div className="w-10 h-10 rounded-xl bg-pink-50 border border-pink-100 text-pink-700 flex items-center justify-center shrink-0">
+        <Cake className="w-4 h-4" />
+      </div>
+    );
+  };
+
+  const getStatusMeta = (status: string) => {
+    const s = (status || "").toLowerCase();
+    if (s === "selesai") {
+      return {
+        className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+        label: "Selesai",
+      };
+    }
+    if (s === "revisi") {
+      return {
+        className: "bg-amber-50 text-amber-700 border-amber-200",
+        icon: <RefreshCw className="w-3.5 h-3.5" />,
+        label: "Revisi",
+      };
+    }
+    return {
+      className: "bg-blue-50 text-blue-700 border-blue-200",
+      icon: <Clock className="w-3.5 h-3.5" />,
+      label: "Diproses",
     };
   };
 
   return (
-    <div className="min-h-screen text-slate-900 font-sans selection:bg-primary/20 selection:text-primary bg-slate-50/50">
-      {/* Navbar */}
-      <header className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b border-slate-200/80 transition-all duration-300">
-        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-10 h-10 rounded-xl overflow-hidden group-hover:scale-105 transition-transform duration-300 shadow-md border border-slate-100 flex items-center justify-center bg-white p-0.5">
-              <Image src="/logo.png" alt="Bintarti Logo" width={40} height={40} className="w-full h-full object-contain" priority />
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col">
+      {/* Sticky Header */}
+      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-sm border-b border-slate-200/80">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-2.5 shrink-0">
+            <div className="w-9 h-9 rounded-xl overflow-hidden border border-slate-200 flex items-center justify-center bg-white p-0.5">
+              <Image
+                src="/logo.png"
+                alt="Bintarti"
+                width={36}
+                height={36}
+                className="w-full h-full object-contain"
+                priority
+              />
             </div>
-            <div className="flex flex-col">
-              <span className="text-xl font-bold tracking-wide bg-gradient-to-r from-primary to-blue-500 bg-clip-text text-transparent font-accent">
+            <div className="leading-tight">
+              <span className="text-base font-extrabold text-slate-950 font-accent block">
                 Bintarti
               </span>
-              <span className="text-[10px] text-slate-800 font-bold -mt-1">
+              <span className="text-[10px] font-semibold text-slate-500 block">
                 Undangan Digital
               </span>
             </div>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-800">
-            <Link href="/" className="hover:text-primary transition-colors flex items-center gap-1">
-              <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
+          <nav className="hidden md:flex items-center gap-6 text-xs font-bold text-slate-600">
+            <Link
+              href="/"
+              className="hover:text-slate-950 transition-colors inline-flex items-center gap-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Beranda
             </Link>
-            <a href="/katalog" className="hover:text-primary transition-colors">
-              Katalog
-            </a>
-            <a href="/formulir" className="hover:text-primary transition-colors">
-              Formulir
-            </a>
+            <Link href="/katalog" className="hover:text-slate-950 transition-colors">
+              Katalog Tema
+            </Link>
+            <Link href="/formulir" className="hover:text-slate-950 transition-colors">
+              Formulir Pesanan
+            </Link>
           </nav>
 
-          <div className="hidden md:flex items-center gap-4">
+          <div className="hidden md:flex items-center">
             <a
               href="https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20ingin%20cek%20status%20undangan%20saya"
               target="_blank"
               rel="noopener noreferrer"
-              className="px-5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-sm transition-all duration-300 flex items-center gap-2"
+              className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
             >
-              <Phone className="w-4 h-4 text-emerald-500" /> Bantuan Admin
+              <Phone className="w-3.5 h-3.5 text-emerald-600" /> Bantuan Admin
             </a>
           </div>
 
-          <div className="flex items-center gap-3 md:hidden">
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 transition-colors"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="md:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
+            aria-label="Buka menu navigasi"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
         </div>
 
-        {/* Mobile menu drawer */}
         {mobileMenuOpen && (
-          <div className="mobile-menu-enter md:hidden absolute top-20 left-0 w-full bg-white/95 backdrop-blur-lg border-b border-slate-200 shadow-xl py-6 px-6 flex flex-col gap-4 z-50">
-            <Link href="/" className="text-slate-800 font-bold py-2 border-b border-slate-200 flex items-center gap-2">
+          <div className="md:hidden bg-white border-b border-slate-200 px-4 py-4 space-y-1.5 shadow-lg">
+            <Link
+              href="/"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-50"
+            >
               <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
             </Link>
-            <a href="/katalog" className="text-slate-800 font-bold py-2 border-b border-slate-200">
-              Katalog
-            </a>
-            <a href="/formulir" className="text-slate-800 font-bold py-2 border-b border-slate-200">
-              Formulir
-            </a>
+            <Link
+              href="/katalog"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-2.5 px-3 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-50"
+            >
+              Katalog Tema
+            </Link>
+            <Link
+              href="/formulir"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-2.5 px-3 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-50"
+            >
+              Formulir Pesanan
+            </Link>
             <a
               href="https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20ingin%20cek%20status%20undangan%20saya"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-center flex items-center justify-center gap-2"
+              className="mt-2 w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-2"
             >
-              <Phone className="w-4 h-4 text-emerald-500" /> Tanya Admin via WA
+              <Phone className="w-3.5 h-3.5" /> Tanya Admin via WhatsApp
             </a>
           </div>
         )}
       </header>
 
       {/* Main Content */}
-      <main className="max-w-3xl mx-auto px-6 py-12">
-        {/* Title */}
-        <div className="text-center mb-10">
-          <span className="px-4 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider">
-            Lacak Pesanan
+      <main className="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
+        {/* Heading */}
+        <div className="text-center">
+          <span className="inline-block px-3 py-1 rounded-full bg-slate-200/70 text-slate-700 text-[11px] font-extrabold uppercase tracking-wider">
+            Panel Klien
           </span>
-          <h1 className="text-3xl md:text-4xl font-extrabold text-slate-800 mt-3 font-heading">
-            Cek Status Undangan
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-2.5 tracking-tight">
+            Cek &amp; Kelola Undangan
           </h1>
-          <p className="text-slate-600 text-sm max-w-lg mx-auto mt-2">
-            Masukkan nomor WhatsApp atau nomor pesanan Shopee Anda untuk melihat status undangan dan mendapatkan link undangan.
+          <p className="text-slate-500 text-xs sm:text-sm max-w-md mx-auto mt-1.5 leading-relaxed">
+            Masukkan nomor WhatsApp atau nomor pesanan Shopee untuk melacak status undangan dan
+            membuka panel kelola daftar tamu.
           </p>
         </div>
 
-        {/* Search Card */}
-        <div className="bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-100 overflow-hidden">
-          <div className="bg-slate-50 border-b border-slate-100 px-6 py-4 md:px-8">
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                <FileSearch className="w-5 h-5" />
+        {/* Recent Invitation Shortcut (if saved in browser) */}
+        {recentInvitation && !hasSearched && (
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 flex items-center justify-between gap-3 shadow-xs">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                <History className="w-4 h-4" />
               </div>
-              <div>
-                <h3 className="font-bold text-slate-800">Cari Undangan Anda</h3>
-                <p className="text-xs text-slate-400">Pilih metode pencarian dan masukkan data Anda</p>
+              <div className="min-w-0">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                  Terakhir Dibuka
+                </span>
+                <p className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
+                  {recentInvitation.namaAnak || recentInvitation.id}
+                </p>
               </div>
             </div>
-          </div>
-
-          <div className="p-6 md:p-8 space-y-5">
-            {/* Search Type Toggle */}
-            <div className="flex gap-2 bg-slate-100 p-1 rounded-xl">
-              <button
-                onClick={() => { setSearchType("whatsapp"); setSearchQuery(""); }}
-                className={`flex-1 py-2.5 rounded-lg font-bold text-sm transition-all duration-300 ${
-                  searchType === "whatsapp"
-                    ? "bg-white text-primary shadow-sm"
-                    : "text-slate-500 hover:text-slate-700"
-                }`}
-              >
-                No. WhatsApp
-              </button>
-              <button
-                onClick={() => { setSearchType("shopee"); setSearchQuery(""); }}
-                className={`flex-1 py-2.5 rounded-lg font-bold text-sm transition-all duration-300 ${
-                  searchType === "shopee"
-                    ? "bg-white text-primary shadow-sm"
-                    : "text-slate-500 hover:text-slate-700"
-                }`}
-              >
-                No. Pesanan Shopee
-              </button>
-            </div>
-
-            {/* Search Input */}
-            <div className="relative">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                placeholder={
-                  searchType === "whatsapp"
-                    ? "Masukkan nomor WhatsApp, contoh: 081234567890"
-                    : "Masukkan nomor pesanan Shopee, contoh: 260612ABC123"
-                }
-                className="w-full px-4 py-3.5 pr-12 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-              />
-              <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-300" />
-            </div>
-
-            {/* Search Button */}
             <button
-              onClick={handleSearch}
-              disabled={isSearching || !searchQuery.trim()}
-              className="w-full py-3.5 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-sm shadow-md shadow-primary/10 hover:shadow-lg hover:shadow-primary/20 transition-all duration-300 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              type="button"
+              onClick={() => handleManage(recentInvitation)}
+              className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
             >
-              {isSearching ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  Mencari...
-                </>
-              ) : (
-                <>
-                  <Search className="w-4 h-4" /> Cari Undangan
-                </>
-              )}
+              Buka Panel <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
-        </div>
+        )}
 
-        {/* Results Area */}
-        <>
-          {isSearching && (
-            <div className="mt-8 space-y-4 fade-in">
-              <div className="bg-white rounded-2xl border border-slate-100 p-6 animate-pulse">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-slate-200" />
-                  <div className="space-y-2 flex-1">
-                    <div className="h-4 bg-slate-200 rounded-lg w-1/3" />
-                    <div className="h-3 bg-slate-100 rounded-lg w-1/4" />
-                  </div>
-                  <div className="h-7 bg-slate-200 rounded-full w-20" />
-                </div>
-                <div className="space-y-2">
-                  <div className="h-3 bg-slate-100 rounded w-full" />
-                  <div className="h-3 bg-slate-100 rounded w-2/3" />
-                </div>
-              </div>
-              <p className="text-center text-xs text-slate-500 mt-6 bg-slate-50 rounded-xl p-3 border border-slate-100 animate-pulse font-sans leading-relaxed">
-                ⚙️ Menghubungkan ke database Google Sheets... <br />
-                <span className="text-[11px] text-slate-400">Proses pencarian pertama setelah beberapa lama mungkin membutuhkan waktu 2-3 detik untuk inisialisasi server. Terima kasih atas kesabaran Anda.</span>
-              </p>
-            </div>
-          )}
+        {/* Search Card */}
+        <form
+          onSubmit={handleSearch}
+          className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs p-5 sm:p-7 space-y-4"
+        >
+          {/* Segmented Toggle */}
+          <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => {
+                setSearchType("whatsapp");
+                setSearchQuery("");
+                setSearchError(null);
+              }}
+              className={`py-2.5 rounded-lg font-bold text-xs sm:text-sm transition-all cursor-pointer ${
+                searchType === "whatsapp"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              No. WhatsApp
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchType("shopee");
+                setSearchQuery("");
+                setSearchError(null);
+              }}
+              className={`py-2.5 rounded-lg font-bold text-xs sm:text-sm transition-all cursor-pointer ${
+                searchType === "shopee"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              No. Pesanan Shopee
+            </button>
+          </div>
 
-          {!isSearching && hasSearched && results.length === 0 && (
-            <div className="mt-8 bg-white rounded-3xl border border-slate-100 p-8 md:p-12 text-center shadow-lg shadow-slate-100 flex flex-col items-center fade-in">
-              <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-5">
-                <Inbox className="w-8 h-8" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-800">Data Tidak Ditemukan</h3>
-              <p className="text-slate-500 text-sm mt-2 max-w-sm leading-relaxed">
-                Kami tidak menemukan data undangan dengan {searchType === "whatsapp" ? "nomor WhatsApp" : "nomor pesanan Shopee"} tersebut. Pastikan data yang Anda masukkan sudah benar atau hubungi admin untuk bantuan.
-              </p>
-              <a
-                href="https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20ingin%20mengecek%20status%20undangan%20saya%20tapi%20data%20tidak%20ditemukan."
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-6 px-6 py-3 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-sm shadow-md transition-all flex items-center gap-2"
+          {/* Input */}
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type={searchType === "whatsapp" ? "tel" : "text"}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={
+                searchType === "whatsapp"
+                  ? "Contoh: 081234567890"
+                  : "Contoh: 260612ABC123 atau akun Shopee"
+              }
+              className="w-full pl-10 pr-9 py-3 rounded-xl border border-slate-200 text-sm bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-colors"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                aria-label="Hapus pencarian"
               >
-                <Phone className="w-4 h-4" /> Hubungi Admin
-              </a>
-            </div>
-          )}
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
 
-          {!isSearching && results.length > 0 && (
-            <div className="mt-8 space-y-6 fade-in">
-              {results.map((result, idx) => {
-                const statusCfg = getStatusConfig(result.status);
-                return (
-                  <div
-                    key={idx}
-                    className="bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-100 overflow-hidden scale-in"
-                  >
-                    {/* Result Header */}
-                    <div className="bg-slate-50 border-b border-slate-100 px-6 py-4 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                          result.source === "Khitan" ? "bg-blue-50 text-blue-500" : "bg-pink-50 text-pink-500"
-                        }`}>
-                          {result.source === "Khitan" ? "🎉" : "🎂"}
+          <button
+            type="submit"
+            disabled={isSearching || !searchQuery.trim()}
+            className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {isSearching ? (
+              <>
+                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                Mencari Data Undangan...
+              </>
+            ) : (
+              <>
+                <Search className="w-4 h-4" /> Cari Undangan
+              </>
+            )}
+          </button>
+        </form>
+
+        {/* Loading Skeleton */}
+        {isSearching && (
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-5 animate-pulse space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-slate-200" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3.5 bg-slate-200 rounded w-1/2" />
+                <div className="h-2.5 bg-slate-100 rounded w-1/3" />
+              </div>
+              <div className="h-6 w-16 rounded-full bg-slate-200" />
+            </div>
+            <div className="h-10 bg-slate-100 rounded-xl w-full" />
+          </div>
+        )}
+
+        {/* Network Error */}
+        {!isSearching && searchError && (
+          <div className="bg-red-50 border border-red-200 text-red-700 rounded-2xl p-4 flex items-start gap-2.5 text-xs font-semibold">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{searchError}</span>
+          </div>
+        )}
+
+        {/* Empty Result */}
+        {!isSearching && !searchError && hasSearched && results.length === 0 && (
+          <div className="bg-white rounded-3xl border border-slate-200/80 p-8 text-center shadow-xs">
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <Inbox className="w-6 h-6" />
+            </div>
+            <h2 className="text-base font-black text-slate-900">Undangan Tidak Ditemukan</h2>
+            <p className="text-slate-500 text-xs sm:text-sm mt-1.5 max-w-sm mx-auto leading-relaxed">
+              Pastikan {searchType === "whatsapp" ? "nomor WhatsApp" : "nomor pesanan Shopee"} sama
+              persis dengan yang Anda tulis di formulir pemesanan.
+            </p>
+            <a
+              href="https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20ingin%20cek%20undangan%20saya%20tapi%20data%20belum%20ditemukan."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Phone className="w-3.5 h-3.5" /> Hubungi Admin Bintarti
+            </a>
+          </div>
+        )}
+
+        {/* Results List */}
+        {!isSearching && results.length > 0 && (
+          <div className="space-y-4">
+            <p className="text-xs font-bold text-slate-500">
+              Ditemukan {results.length} undangan:
+            </p>
+
+            {results.map((result, idx) => {
+              const statusMeta = getStatusMeta(result.status);
+              const isExpired = result.expiryDate
+                ? new Date(result.expiryDate) < new Date()
+                : false;
+
+              return (
+                <div
+                  key={result.id || idx}
+                  className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden"
+                >
+                  <div className="p-4 sm:p-5 border-b border-slate-100 flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {renderCategoryIcon(result.source)}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <h2 className="font-black text-slate-900 text-sm sm:text-base truncate">
+                            {result.namaAnak || "Undangan Anda"}
+                          </h2>
+                          {result.isPro && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[9px] font-extrabold uppercase">
+                              PRO
+                            </span>
+                          )}
                         </div>
-                        <div>
-                          <h3 className="font-bold text-slate-800">{result.namaAnak || "—"}</h3>
-                          <p className="text-xs text-slate-400">Undangan {result.source}</p>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 mt-0.5">
+                          <span className="font-semibold text-slate-700">
+                            {result.source || "Undangan"} • {result.tema || "Tema Pilihan"}
+                          </span>
+                          {result.tanggalAcara && (
+                            <span className="inline-flex items-center gap-1">
+                              <Calendar className="w-3 h-3 text-slate-400" />
+                              {formatFriendlyDate(result.tanggalAcara)}
+                            </span>
+                          )}
                         </div>
                       </div>
-                      <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border ${statusCfg.color}`}>
-                        {statusCfg.icon} {statusCfg.label}
-                      </span>
                     </div>
 
-                    {/* Result Body */}
-                    <div className="p-6 space-y-4">
-                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-100/80">
-                        <div>
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Tema Pilihan</span>
-                          <span className="text-sm font-bold text-slate-700">{result.tema || "—"}</span>
-                        </div>
-                        <button
-                          onClick={() => handleManage(result)}
-                          className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-sm shadow-primary/10 hover:shadow-md cursor-pointer"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" /> Kelola Undangan & Tamu
-                        </button>
-                      </div>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${statusMeta.className}`}
+                      >
+                        {statusMeta.icon} {statusMeta.label}
+                      </span>
+                      {isExpired && (
+                        <span className="text-[10px] font-bold text-red-600">Masa aktif habis</span>
+                      )}
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </>
 
-        {/* Info Section */}
-        <div className="mt-12 bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
-          <h3 className="font-bold text-slate-800 text-sm mb-3">ℹ️ Informasi Penting</h3>
-          <ul className="space-y-2 text-xs text-slate-500 leading-relaxed">
+                  <div className="p-4 sm:p-5 bg-slate-50/50 flex flex-col sm:flex-row gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => handleManage(result)}
+                      className="flex-1 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      Kelola Undangan &amp; Tamu <ArrowRight className="w-4 h-4" />
+                    </button>
+
+                    {result.linkUndangan && (
+                      <a
+                        href={result.linkUndangan}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="py-2.5 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        Buka Undangan <ArrowUpRight className="w-4 h-4" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Helpful Guide */}
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 space-y-2.5">
+          <h3 className="font-extrabold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
+            <Info className="w-3.5 h-3.5 text-slate-500" /> Panduan Singkat
+          </h3>
+          <ul className="space-y-2 text-xs text-slate-600 leading-relaxed">
             <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0" />
-              Gunakan nomor WhatsApp atau nomor pesanan Shopee yang sama saat Anda mengisi formulir.
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
+              <span>
+                Gunakan nomor WhatsApp atau nomor pesanan Shopee yang sama saat pengisian formulir.
+              </span>
             </li>
             <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0" />
-              Link undangan akan tersedia setelah admin menyelesaikan pembuatan undangan Anda.
-            </li>
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0" />
-              Anda dapat mengelola nama-nama penerima undangan (tamu), memantau konfirmasi kedatangan, dan membagikan undangan di halaman kelola masing-masing.
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
+              <span>
+                Setelah masuk Panel Kelola, Anda bisa menambah nama tamu, mengirim link undangan
+                personal via WA, memantau RSVP, hingga membuka Scanner QR (paket PRO).
+              </span>
             </li>
           </ul>
         </div>
       </main>
 
       {/* Footer */}
-      <footer className="bg-slate-900 text-slate-400 py-12 mt-20 border-t border-slate-800">
-        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
+      <footer className="bg-white border-t border-slate-200/80 py-6 mt-10">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <div className="flex items-center gap-2">
-            <Image src="/logo.png" alt="Bintarti Logo" width={32} height={32} className="w-8 h-8 rounded-lg bg-white p-0.5 object-contain" />
-            <span className="text-white font-bold tracking-wide font-accent">Bintarti Undangan Digital</span>
+            <Image
+              src="/logo.png"
+              alt="Bintarti"
+              width={24}
+              height={24}
+              className="w-6 h-6 rounded-md object-contain"
+            />
+            <span className="font-bold text-slate-800">Bintarti Undangan Digital</span>
           </div>
-          <p className="text-xs text-slate-400">
-            &copy; {new Date().getFullYear()} Bintarti. All rights reserved.
-          </p>
+          <p>&copy; {new Date().getFullYear()} Bintarti. Seluruh hak cipta dilindungi.</p>
         </div>
       </footer>
     </div>

@@ -1,30 +1,56 @@
 "use client";
 
-import { useEffect, useRef, useState, Suspense } from "react";
+import { useEffect, useRef, useState, useMemo, useCallback, Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { 
-  Camera, 
-  CheckCircle2, 
-  AlertCircle, 
-  Loader2, 
-  Lock, 
-  LogOut, 
-  UserCheck, 
-  Volume2, 
+import {
+  Camera,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  Lock,
+  LogOut,
+  Volume2,
   VolumeX,
   RefreshCw,
   Home,
-  SwitchCamera
+  SwitchCamera,
+  QrCode,
+  UserCheck,
+  Search,
+  UserPlus,
+  X,
+  Users,
 } from "lucide-react";
 
-// Web Audio API success beep helper — uses a persistent AudioContext
-// to comply with Safari's strict autoplay policy (context must be created/resumed
-// inside a direct user-interaction handler, not an async callback).
+interface GuestItem {
+  id?: string;
+  invitationId?: string;
+  name: string;
+  code: string;
+  sent?: boolean;
+  present?: boolean;
+  checkinTime?: string | null;
+}
+
+interface InvitationDetails {
+  found?: boolean;
+  id?: string;
+  source?: string;
+  namaAnak?: string;
+  expiryDate?: string | null;
+}
+
+type ScannerMode = "qr" | "manual";
+type ScanStatus = "idle" | "starting" | "scanning" | "processing" | "success" | "error" | "duplicate";
+
+// Persistent AudioContext helper (Safari iOS requires creation/resume on user tap)
 const createOrResumeAudioCtx = async (ref: React.MutableRefObject<AudioContext | null>) => {
   if (!ref.current) {
-    ref.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return null;
+    ref.current = new AudioCtx();
   }
   if (ref.current.state === "suspended") {
     await ref.current.resume();
@@ -32,91 +58,159 @@ const createOrResumeAudioCtx = async (ref: React.MutableRefObject<AudioContext |
   return ref.current;
 };
 
-const playBeepSound = async (audioCtxRef: React.MutableRefObject<AudioContext | null>) => {
+const playTone = async (
+  audioCtxRef: React.MutableRefObject<AudioContext | null>,
+  type: "success" | "warn" = "success"
+) => {
   try {
     const ctx = await createOrResumeAudioCtx(audioCtxRef);
+    if (!ctx) return;
 
     const oscillator = ctx.createOscillator();
     const gainNode = ctx.createGain();
 
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(880, ctx.currentTime); // A5 note
-    gainNode.gain.setValueAtTime(0.1, ctx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.15);
+    oscillator.type = type === "success" ? "sine" : "triangle";
+    oscillator.frequency.setValueAtTime(type === "success" ? 880 : 440, ctx.currentTime);
+    gainNode.gain.setValueAtTime(0.12, ctx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
 
     oscillator.connect(gainNode);
     gainNode.connect(ctx.destination);
 
     oscillator.start(ctx.currentTime);
-    oscillator.stop(ctx.currentTime + 0.15);
+    oscillator.stop(ctx.currentTime + 0.18);
   } catch (err) {
-    console.error("Audio beep failed:", err);
+    console.error("Audio tone failed:", err);
   }
 };
+
+function encodeGuestCode(name: string): string {
+  try {
+    return btoa(unescape(encodeURIComponent(name.trim())));
+  } catch {
+    return btoa(name.trim());
+  }
+}
+
+function decodeGuestCode(code: string): string {
+  try {
+    return decodeURIComponent(escape(atob(code)));
+  } catch {
+    try {
+      return atob(code);
+    } catch {
+      return "Tamu Undangan";
+    }
+  }
+}
 
 function ScannerContent() {
   const searchParams = useSearchParams();
   const invitationId = searchParams.get("id") || "";
 
+  // Auth state
   const [pin, setPin] = useState("");
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [resolvedId, setResolvedId] = useState("");
-  const [pinError, setPinError] = useState(false);
+  const [pinErrorMsg, setPinErrorMsg] = useState<string | null>(null);
   const [isSubmittingPin, setIsSubmittingPin] = useState(false);
-  
-  // Scanner state
+
+  // Mode & Camera state
+  const [activeMode, setActiveMode] = useState<ScannerMode>("qr");
   const [isHtml5QrcodeLoaded, setIsHtml5QrcodeLoaded] = useState(false);
-  const [scanStatus, setScanStatus] = useState<"idle" | "scanning" | "processing" | "success" | "error" | "duplicate">("idle");
-  const [scannedGuest, setScannedGuest] = useState<any>(null);
-  const [duplicateGuest, setDuplicateGuest] = useState<any>(null);
+  const [scanStatus, setScanStatus] = useState<ScanStatus>("idle");
+  const [scannedGuest, setScannedGuest] = useState<{ name: string } | null>(null);
+  const [duplicateGuest, setDuplicateGuest] = useState<{
+    name: string;
+    checkinTime?: string;
+  } | null>(null);
   const [scanErrorMsg, setScanErrorMsg] = useState("");
-  const [checkedInCount, setCheckedInCount] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [facingMode, setFacingMode] = useState<"user" | "environment">("environment");
-  const [presentGuests, setPresentGuests] = useState<any[]>([]);
-  const [invitationDetails, setInvitationDetails] = useState<any>(null);
-  const isExpired = invitationDetails?.expiryDate ? new Date(invitationDetails.expiryDate) < new Date() : false;
-  
+
+  // Guest data & manual check-in state
+  const [allGuests, setAllGuests] = useState<GuestItem[]>([]);
+  const [isLoadingGuests, setIsLoadingGuests] = useState(false);
+  const [invitationDetails, setInvitationDetails] = useState<InvitationDetails | null>(null);
+  const [manualSearch, setManualSearch] = useState("");
+  const [manualFilter, setManualFilter] = useState<"pending" | "all">("pending");
+  const [checkingInCode, setCheckingInCode] = useState<string | null>(null);
+  const [walkInName, setWalkInName] = useState("");
+  const [isAddingWalkIn, setIsAddingWalkIn] = useState(false);
+  const [logSearch, setLogSearch] = useState("");
+
+  // Non-blocking toast
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+
+  const isExpired = invitationDetails?.expiryDate
+    ? new Date(invitationDetails.expiryDate) < new Date()
+    : false;
+
   const qrScannerRef = useRef<any>(null);
-  // Persistent AudioContext ref — pre-warmed on first user interaction
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isHandlingScanRef = useRef(false);
+  const soundEnabledRef = useRef(soundEnabled);
   const scannerContainerId = "qr-reader-viewport";
 
-  const getTypeHint = () => {
-    if (invitationDetails?.source) {
-      return invitationDetails.source;
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3200);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const showToast = useCallback((message: string, type: "success" | "error" = "success") => {
+    setToast({ message, type });
+  }, []);
+
+  const clearTimers = useCallback(() => {
+    if (resumeTimerRef.current) {
+      clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
     }
+    if (startTimerRef.current) {
+      clearTimeout(startTimerRef.current);
+      startTimerRef.current = null;
+    }
+  }, []);
+
+  const getTypeHint = useCallback(() => {
+    if (invitationDetails?.source) return invitationDetails.source;
     const activeId = resolvedId || invitationId || "";
     const prefix = activeId.split("_")[0]?.toLowerCase();
-    if (["khitan", "birthday", "aqiqah", "wedding"].includes(prefix)) {
-      return prefix;
-    }
+    if (["khitan", "birthday", "aqiqah", "wedding"].includes(prefix)) return prefix;
     return "";
-  };
+  }, [invitationDetails, resolvedId, invitationId]);
 
-  const loadPresentGuests = async (targetId: string) => {
+  const loadGuests = useCallback(async (targetId: string) => {
+    setIsLoadingGuests(true);
     try {
-      const res = await fetch(`/api/guests?invitationId=${encodeURIComponent(targetId)}&_t=${Date.now()}`, {
-        cache: "no-store"
-      });
+      const res = await fetch(
+        `/api/guests?invitationId=${encodeURIComponent(targetId)}&_t=${Date.now()}`,
+        { cache: "no-store" }
+      );
       if (res.ok) {
-        const list = await res.json();
-        const presentList = list
-          .filter((g: any) => g.present && g.checkinTime)
-          .sort((a: any, b: any) => new Date(b.checkinTime).getTime() - new Date(a.checkinTime).getTime());
-        setPresentGuests(presentList);
-        setCheckedInCount(presentList.length);
+        const list: GuestItem[] = await res.json();
+        setAllGuests(Array.isArray(list) ? list : []);
       }
     } catch (err) {
-      console.error("Error loading present guests:", err);
+      console.error("Error loading guests:", err);
+    } finally {
+      setIsLoadingGuests(false);
     }
-  };
+  }, []);
 
-  const loadInvitationDetails = async (targetId: string) => {
+  const loadInvitationDetails = useCallback(async (targetId: string) => {
     try {
-      const res = await fetch(`/api/invitations/search?type=slug&query=${encodeURIComponent(targetId)}&_t=${Date.now()}`, {
-        cache: "no-store"
-      });
+      const res = await fetch(
+        `/api/invitations/search?type=slug&query=${encodeURIComponent(targetId)}&_t=${Date.now()}`,
+        { cache: "no-store" }
+      );
       if (res.ok) {
         const data = await res.json();
         if (data && data.found) {
@@ -126,32 +220,58 @@ function ScannerContent() {
     } catch (err) {
       console.error("Error loading invitation details:", err);
     }
-  };
+  }, []);
 
-  // Load present guests list and invitation details once authorized
+  const presentGuests = useMemo(() => {
+    return allGuests
+      .filter((g) => g.present)
+      .sort((a, b) => {
+        const ta = a.checkinTime ? new Date(a.checkinTime).getTime() : 0;
+        const tb = b.checkinTime ? new Date(b.checkinTime).getTime() : 0;
+        return tb - ta;
+      });
+  }, [allGuests]);
+
+  const filteredLogGuests = useMemo(() => {
+    const q = logSearch.toLowerCase().trim();
+    if (!q) return presentGuests;
+    return presentGuests.filter((g) => g.name.toLowerCase().includes(q));
+  }, [presentGuests, logSearch]);
+
+  const filteredManualGuests = useMemo(() => {
+    const q = manualSearch.toLowerCase().trim();
+    return allGuests
+      .filter((g) => (manualFilter === "pending" ? !g.present : true))
+      .filter((g) => (!q ? true : g.name.toLowerCase().includes(q)));
+  }, [allGuests, manualFilter, manualSearch]);
+
+  // Check session auth on mount
+  useEffect(() => {
+    if (!invitationId) return;
+    try {
+      const sessionAuth = sessionStorage.getItem(`receptionist_authorized_${invitationId}`);
+      const sessionResolvedId = sessionStorage.getItem(`receptionist_resolved_id_${invitationId}`);
+      if (sessionAuth === "true" && sessionResolvedId) {
+        setIsAuthorized(true);
+        setResolvedId(sessionResolvedId);
+      }
+    } catch {
+      // ignore
+    }
+  }, [invitationId]);
+
+  // Load guests & details once authorized
   useEffect(() => {
     if (isAuthorized && (resolvedId || invitationId)) {
       const targetId = resolvedId || invitationId;
-      loadPresentGuests(targetId);
+      loadGuests(targetId);
       loadInvitationDetails(targetId);
     }
-  }, [isAuthorized, resolvedId, invitationId]);
-
-  // Check login session on mount
-  useEffect(() => {
-    if (!invitationId) return;
-    const sessionAuth = sessionStorage.getItem(`receptionist_authorized_${invitationId}`);
-    const sessionResolvedId = sessionStorage.getItem(`receptionist_resolved_id_${invitationId}`);
-    if (sessionAuth === "true" && sessionResolvedId) {
-      setIsAuthorized(true);
-      setResolvedId(sessionResolvedId);
-    }
-  }, [invitationId]);
+  }, [isAuthorized, resolvedId, invitationId, loadGuests, loadInvitationDetails]);
 
   // Dynamically load html5-qrcode script
   useEffect(() => {
     if (!isAuthorized) return;
-
     if ((window as any).Html5Qrcode) {
       setIsHtml5QrcodeLoaded(true);
       return;
@@ -160,340 +280,482 @@ function ScannerContent() {
     const script = document.createElement("script");
     script.src = "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js";
     script.async = true;
-    script.onload = () => {
-      setIsHtml5QrcodeLoaded(true);
-    };
+    script.onload = () => setIsHtml5QrcodeLoaded(true);
     script.onerror = () => {
-      setScanErrorMsg("Gagal memuat library pemindai kamera.");
+      setScanErrorMsg(
+        "Gagal memuat pustaka kamera. Periksa koneksi internet atau gunakan tab Check-in Manual."
+      );
       setScanStatus("error");
     };
     document.body.appendChild(script);
 
     return () => {
-      // Clean up script if unmounted before load
       if (document.body.contains(script)) {
         document.body.removeChild(script);
       }
     };
   }, [isAuthorized]);
 
-  // Start scanner once script is loaded
+  const stopScanning = useCallback(async () => {
+    clearTimers();
+    const scanner = qrScannerRef.current;
+    if (scanner && scanner.isScanning) {
+      try {
+        await scanner.stop();
+      } catch (err) {
+        console.error("Error stopping scanner:", err);
+      }
+    }
+  }, [clearTimers]);
+
+  const startScanningRef = useRef<(mode?: "user" | "environment") => Promise<void>>(async () => {});
+
+  const handleScanSuccess = useCallback(
+    async (decodedText: string) => {
+      if (isHandlingScanRef.current) return;
+      isHandlingScanRef.current = true;
+
+      await stopScanning();
+      setScanStatus("processing");
+
+      try {
+        let scannedInvitationId = "";
+        let code = "";
+
+        if (decodedText.startsWith("http://") || decodedText.startsWith("https://")) {
+          const url = new URL(decodedText);
+          scannedInvitationId = url.searchParams.get("id") || "";
+          code = url.searchParams.get("code") || "";
+
+          if (!scannedInvitationId) {
+            const segments = url.pathname.split("/").filter(Boolean);
+            if (segments.length > 0) {
+              scannedInvitationId = segments[segments.length - 1];
+            }
+          }
+          if (!code && url.hash) {
+            let rawHash = url.hash;
+            if (rawHash.startsWith("#")) rawHash = rawHash.substring(1);
+            if (rawHash.startsWith("/")) rawHash = rawHash.substring(1);
+            code = rawHash.split("?")[0];
+          }
+        } else {
+          const parts = decodedText.split(",");
+          if (parts.length >= 2) {
+            scannedInvitationId = parts[0].trim();
+            code = parts[1].trim();
+          }
+        }
+
+        if (!scannedInvitationId || !code) {
+          throw new Error("Format QR Code tidak valid.");
+        }
+
+        const typeHint = getTypeHint();
+        const activeEventId = resolvedId || invitationId;
+
+        // Strict isolation check: verify QR belongs to this event
+        if (scannedInvitationId !== invitationId && scannedInvitationId !== resolvedId) {
+          const checkRes = await fetch(
+            `/api/guests?invitationId=${encodeURIComponent(
+              scannedInvitationId
+            )}&type=${encodeURIComponent(typeHint)}&_t=${Date.now()}`,
+            { cache: "no-store" }
+          );
+          if (checkRes.ok) {
+            const list = await checkRes.json();
+            if (list.length > 0 && list[0].invitationId !== activeEventId) {
+              throw new Error("QR Code ini bukan milik acara ini.");
+            }
+          } else {
+            throw new Error("QR Code tidak berlaku untuk acara ini.");
+          }
+        }
+
+        // Resolve guest name (fast lookup from local state, fallback to base64 decode)
+        let guestName = allGuests.find((g) => g.code === code)?.name || "";
+        if (!guestName) {
+          guestName = decodeGuestCode(code);
+        }
+
+        // Perform check-in PATCH API
+        const patchRes = await fetch("/api/guests", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            invitationId: scannedInvitationId,
+            code,
+            present: true,
+            type: typeHint,
+          }),
+          cache: "no-store",
+        });
+
+        if (patchRes.ok) {
+          const data = await patchRes.json();
+          const finalName = data?.guest?.name || guestName;
+          if (soundEnabledRef.current) {
+            playTone(audioCtxRef, "success");
+          }
+          setScannedGuest({ name: finalName });
+          setScanStatus("success");
+          loadGuests(activeEventId);
+
+          resumeTimerRef.current = setTimeout(() => {
+            startScanningRef.current();
+          }, 3000);
+        } else if (patchRes.status === 409) {
+          const errData = await patchRes.json();
+          if (soundEnabledRef.current) {
+            playTone(audioCtxRef, "warn");
+          }
+          setDuplicateGuest({
+            name: errData.guestName || guestName,
+            checkinTime: errData.checkinTime,
+          });
+          setScanStatus("duplicate");
+
+          resumeTimerRef.current = setTimeout(() => {
+            setDuplicateGuest(null);
+            startScanningRef.current();
+          }, 4000);
+        } else {
+          const errData = await patchRes.json().catch(() => ({}));
+          throw new Error(errData.error || "Gagal melakukan konfirmasi check-in.");
+        }
+      } catch (err: any) {
+        console.error("Scan processing error:", err);
+        if (soundEnabledRef.current) {
+          playTone(audioCtxRef, "warn");
+        }
+        setScanErrorMsg(err?.message || "Gagal memproses QR Code.");
+        setScanStatus("error");
+      } finally {
+        isHandlingScanRef.current = false;
+      }
+    },
+    [stopScanning, getTypeHint, invitationId, resolvedId, allGuests, loadGuests]
+  );
+
+  const startScanning = useCallback(
+    async (mode?: "user" | "environment") => {
+      clearTimers();
+      const activeModeFacing = mode === "user" || mode === "environment" ? mode : facingMode;
+
+      setScannedGuest(null);
+      setDuplicateGuest(null);
+      setScanErrorMsg("");
+      setScanStatus("starting");
+
+      startTimerRef.current = setTimeout(async () => {
+        try {
+          const Html5Qrcode = (window as any).Html5Qrcode;
+          const containerEl = document.getElementById(scannerContainerId);
+          if (!Html5Qrcode || !containerEl) return;
+
+          if (!qrScannerRef.current) {
+            qrScannerRef.current = new Html5Qrcode(scannerContainerId);
+          }
+
+          if (qrScannerRef.current.isScanning) {
+            await qrScannerRef.current.stop();
+          }
+
+          const config = {
+            fps: 10,
+            qrbox: (width: number, height: number) => {
+              const size = Math.max(160, Math.min(width, height) * 0.72);
+              return { width: size, height: size };
+            },
+          };
+
+          await qrScannerRef.current.start(
+            { facingMode: activeModeFacing },
+            config,
+            handleScanSuccess,
+            () => {
+              // ignore per-frame decode misses
+            }
+          );
+
+          setScanStatus("scanning");
+        } catch (err: any) {
+          console.error("Camera start error:", err);
+          const msg =
+            err?.name === "NotAllowedError"
+              ? "Izin kamera ditolak. Aktifkan izin kamera di browser HP Anda atau gunakan tab Check-in Manual."
+              : err?.name === "NotFoundError"
+              ? "Kamera tidak ditemukan pada perangkat ini. Anda dapat menggunakan tab Check-in Manual."
+              : "Tidak dapat mengakses kamera. Pastikan izin kamera aktif dan tidak sedang dipakai aplikasi lain.";
+          setScanErrorMsg(msg);
+          setScanStatus("error");
+        }
+      }, 250);
+    },
+    [clearTimers, facingMode, handleScanSuccess]
+  );
+
+  useEffect(() => {
+    startScanningRef.current = startScanning;
+  }, [startScanning]);
+
+  // Start/stop camera cleanly based on auth, script readiness, expiry, and activeMode
   useEffect(() => {
     if (!isAuthorized || !isHtml5QrcodeLoaded || isExpired) return;
 
-    startScanning();
+    if (activeMode === "qr") {
+      startScanning();
+    } else {
+      stopScanning();
+      setScanStatus("idle");
+    }
 
     return () => {
       stopScanning();
     };
-  }, [isAuthorized, isHtml5QrcodeLoaded, isExpired]);
+  }, [isAuthorized, isHtml5QrcodeLoaded, isExpired, activeMode, startScanning, stopScanning]);
 
   const handlePinSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!invitationId) return;
+    if (!invitationId || !pin.trim()) return;
 
-    // Pre-warm AudioContext inside this direct user-interaction handler
-    // so Safari allows audio to play later during async scan callbacks.
-    try { await createOrResumeAudioCtx(audioCtxRef); } catch (_) {}
+    try {
+      await createOrResumeAudioCtx(audioCtxRef);
+    } catch {
+      // ignore
+    }
 
-    setPinError(false);
+    setPinErrorMsg(null);
     setIsSubmittingPin(true);
 
     try {
       const res = await fetch("/api/checkin/verify-pin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ invitationId, pin }),
-        cache: "no-store"
+        body: JSON.stringify({ invitationId, pin: pin.trim() }),
+        cache: "no-store",
       });
 
       const data = await res.json();
       if (res.ok && data.success) {
         setIsAuthorized(true);
         setResolvedId(data.invitationId);
-        setPinError(false);
-        sessionStorage.setItem(`receptionist_authorized_${invitationId}`, "true");
-        sessionStorage.setItem(`receptionist_resolved_id_${invitationId}`, data.invitationId);
+        setPinErrorMsg(null);
+        try {
+          sessionStorage.setItem(`receptionist_authorized_${invitationId}`, "true");
+          sessionStorage.setItem(`receptionist_resolved_id_${invitationId}`, data.invitationId);
+        } catch {
+          // ignore
+        }
       } else {
-        setPinError(true);
+        setPinErrorMsg(data.error || "PIN Otorisasi Salah!");
         setPin("");
-        setTimeout(() => setPinError(false), 2000);
       }
     } catch (err) {
       console.error("PIN verification error:", err);
-      setPinError(true);
-      setPin("");
-      setTimeout(() => setPinError(false), 2000);
+      setPinErrorMsg("Gagal terhubung ke server. Coba beberapa saat lagi.");
     } finally {
       setIsSubmittingPin(false);
     }
   };
 
-  const handleLogout = () => {
-    stopScanning();
+  const handleLogout = async () => {
+    await stopScanning();
+    qrScannerRef.current = null;
     setIsAuthorized(false);
     setResolvedId("");
-    sessionStorage.removeItem(`receptionist_authorized_${invitationId}`);
-    sessionStorage.removeItem(`receptionist_resolved_id_${invitationId}`);
-  };
-
-  const startScanning = async (mode?: "user" | "environment") => {
-    const activeMode = (mode === "user" || mode === "environment") ? mode : facingMode;
+    setPin("");
+    setPinErrorMsg(null);
     try {
-      setScanStatus("scanning");
-      setScannedGuest(null);
-
-      // Delay slightly to ensure viewport element is ready in DOM
-      setTimeout(async () => {
-        const Html5Qrcode = (window as any).Html5Qrcode;
-        if (!Html5Qrcode) return;
-
-        if (!qrScannerRef.current) {
-          qrScannerRef.current = new Html5Qrcode(scannerContainerId);
-        }
-
-        const config = { 
-          fps: 10, 
-          qrbox: (width: number, height: number) => {
-            const size = Math.min(width, height) * 0.7;
-            return { width: size, height: size };
-          }
-        };
-
-        await qrScannerRef.current.start(
-          { facingMode: activeMode },
-          config,
-          onScanSuccess,
-          onScanFailure
-        );
-      }, 300);
-    } catch (err: any) {
-      console.error("Error starting camera scanner:", err);
-      setScanErrorMsg("Tidak dapat mengakses kamera. Pastikan izin kamera telah diberikan.");
-      setScanStatus("error");
+      sessionStorage.removeItem(`receptionist_authorized_${invitationId}`);
+      sessionStorage.removeItem(`receptionist_resolved_id_${invitationId}`);
+    } catch {
+      // ignore
     }
   };
 
-  const toggleCamera = async () => {
+  const handleToggleCamera = async () => {
     const nextMode = facingMode === "environment" ? "user" : "environment";
     setFacingMode(nextMode);
-    
-    try {
-      await stopScanning();
-    } catch (e) {
-      console.error(e);
-    }
-    
+    await stopScanning();
     startScanning(nextMode);
   };
 
-  const stopScanning = async () => {
-    if (qrScannerRef.current && qrScannerRef.current.isScanning) {
-      try {
-        await qrScannerRef.current.stop();
-      } catch (err) {
-        console.error("Error stopping scanner:", err);
-      }
-    }
-  };
-
-  const onScanSuccess = async (decodedText: string) => {
-    // Pause scanning immediately on detection
-    await stopScanning();
-    setScanStatus("processing");
+  const handleManualCheckIn = async (guest: GuestItem) => {
+    const targetId = resolvedId || invitationId;
+    if (!targetId) return;
 
     try {
-      // Parse QR code text (expected format: URL containing id and code query parameters,
-      // or fallback path: /cek-undangan/[id]/#[base64Code])
-      let scannedInvitationId = "";
-      let code = "";
+      await createOrResumeAudioCtx(audioCtxRef);
+    } catch {
+      // ignore
+    }
 
-      if (decodedText.startsWith("http://") || decodedText.startsWith("https://")) {
-        const url = new URL(decodedText);
-        scannedInvitationId = url.searchParams.get("id") || "";
-        code = url.searchParams.get("code") || "";
-
-        // Fallback for paths with hash like: /cek-undangan/[id]/#[base64Code]
-        if (!scannedInvitationId) {
-          const segments = url.pathname.split("/").filter(Boolean);
-          if (segments.length > 0) {
-            scannedInvitationId = segments[segments.length - 1];
-          }
-        }
-        if (!code && url.hash) {
-          let rawHash = url.hash;
-          if (rawHash.startsWith("#")) {
-            rawHash = rawHash.substring(1);
-          }
-          if (rawHash.startsWith("/")) {
-            rawHash = rawHash.substring(1);
-          }
-          code = rawHash.split("?")[0];
-        }
-      } else {
-        // Fallback: parse comma separated string "id,code"
-        const parts = decodedText.split(",");
-        if (parts.length >= 2) {
-          scannedInvitationId = parts[0].trim();
-          code = parts[1].trim();
-        }
-      }
-
-      if (!scannedInvitationId || !code) {
-        throw new Error("Format Barcode/QR Code tidak valid.");
-      }
-
-      // STRICT ISOLATION CHECK: Validate that the scanned guest belongs to this event
-      if (scannedInvitationId !== invitationId && scannedInvitationId !== resolvedId) {
-        const typeHint = getTypeHint();
-        const checkRes = await fetch(`/api/guests?invitationId=${encodeURIComponent(scannedInvitationId)}&type=${encodeURIComponent(typeHint)}&_t=${Date.now()}`, {
-          cache: "no-store"
-        });
-        if (checkRes.ok) {
-          const list = await checkRes.json();
-          if (list.length > 0 && list[0].invitationId !== resolvedId) {
-            throw new Error("Barcode tidak berlaku untuk acara ini!");
-          }
-        } else {
-          throw new Error("Barcode tidak berlaku untuk acara ini!");
-        }
-      }
-
-      // 1. Fetch guest name from database
-      const typeHint = getTypeHint();
-      const fetchRes = await fetch(`/api/guests?invitationId=${encodeURIComponent(scannedInvitationId)}&type=${encodeURIComponent(typeHint)}&_t=${Date.now()}`, {
-        cache: "no-store"
-      });
-
-      let guestName = "";
-      if (fetchRes.ok) {
-        const list = await fetchRes.json();
-        const found = list.find((g: any) => g.code === code);
-        if (found) {
-          guestName = found.name;
-        }
-      }
-
-      // If not found in database, decode name from base64 code fallback
-      if (!guestName) {
-        try {
-          guestName = decodeURIComponent(escape(atob(code)));
-        } catch {
-          guestName = atob(code);
-        }
-      }
-
-      // 2. Perform check-in PATCH API
-      const patchRes = await fetch("/api/guests", {
+    setCheckingInCode(guest.code);
+    try {
+      const res = await fetch("/api/guests", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          invitationId: scannedInvitationId,
-          code,
+          invitationId: targetId,
+          code: guest.code,
           present: true,
-          type: typeHint
+          type: getTypeHint(),
         }),
-        cache: "no-store"
+        cache: "no-store",
       });
 
-      if (patchRes.ok) {
-        if (soundEnabled) {
-          playBeepSound(audioCtxRef);
-        }
-        setScannedGuest({ name: guestName });
-        setScanStatus("success");
-        loadPresentGuests(resolvedId || invitationId);
-
-        // Resume scanning automatically after 3 seconds
-        setTimeout(() => {
-          startScanning();
-        }, 3000);
-      } else if (patchRes.status === 409) {
-        // Guest already checked in — show duplicate warning
-        const errData = await patchRes.json();
-        setDuplicateGuest({
-          name: errData.guestName || guestName,
-          checkinTime: errData.checkinTime
-        });
-        setScanStatus("duplicate");
-
-        // Resume scanning automatically after 4 seconds
-        setTimeout(() => {
-          setDuplicateGuest(null);
-          startScanning();
-        }, 4000);
+      if (res.ok) {
+        if (soundEnabledRef.current) playTone(audioCtxRef, "success");
+        showToast(`${guest.name} berhasil check-in.`, "success");
+        await loadGuests(targetId);
+      } else if (res.status === 409) {
+        showToast(`${guest.name} sudah check-in sebelumnya.`, "error");
+        await loadGuests(targetId);
       } else {
-        const errData = await patchRes.json();
-        throw new Error(errData.error || "Gagal melakukan konfirmasi check-in.");
+        const err = await res.json().catch(() => ({}));
+        showToast(err.error || "Gagal check-in tamu.", "error");
       }
-    } catch (err: any) {
-      console.error("Scan processing error:", err);
-      setScanErrorMsg(err.message || "Gagal memproses QR Code.");
-      setScanStatus("error");
+    } catch {
+      showToast("Terjadi kesalahan koneksi saat check-in.", "error");
+    } finally {
+      setCheckingInCode(null);
     }
   };
 
-  const onScanFailure = (error: any) => {
-    // Silently ignore scan frame failures (normal behavior for html5-qrcode)
+  const handleWalkInCheckIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = walkInName.trim();
+    const targetId = resolvedId || invitationId;
+    if (!cleaned || !targetId) return;
+
+    try {
+      await createOrResumeAudioCtx(audioCtxRef);
+    } catch {
+      // ignore
+    }
+
+    setIsAddingWalkIn(true);
+    try {
+      const code = encodeGuestCode(cleaned);
+      const res = await fetch("/api/guests", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          invitationId: targetId,
+          code,
+          present: true,
+          type: getTypeHint(),
+        }),
+        cache: "no-store",
+      });
+
+      if (res.ok) {
+        if (soundEnabledRef.current) playTone(audioCtxRef, "success");
+        setWalkInName("");
+        showToast(`Tamu langsung "${cleaned}" berhasil didaftarkan & check-in.`, "success");
+        await loadGuests(targetId);
+      } else if (res.status === 409) {
+        showToast(`"${cleaned}" sudah tercatat hadir sebelumnya.`, "error");
+        await loadGuests(targetId);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.error || "Gagal mencatat tamu langsung.", "error");
+      }
+    } catch {
+      showToast("Terjadi kesalahan koneksi.", "error");
+    } finally {
+      setIsAddingWalkIn(false);
+    }
   };
 
-  // If invitationId is not provided in URL
+  const eventLabel = invitationDetails
+    ? `${
+        invitationDetails.source === "Khitan"
+          ? "Khitanan"
+          : invitationDetails.source === "Birthday"
+          ? "Ulang Tahun"
+          : invitationDetails.source === "Aqiqah"
+          ? "Aqiqah"
+          : invitationDetails.source === "Wedding"
+          ? "Pernikahan"
+          : "Acara"
+      } ${invitationDetails.namaAnak || ""}`.trim()
+    : "Memuat detail acara...";
+
+  // Missing invitationId in URL
   if (!invitationId) {
     return (
-      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-100 p-6 md:p-8 text-center shadow-2xl shadow-slate-200/50 flex flex-col items-center justify-center gap-6 fade-in">
-        <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto shadow-inner border border-amber-100">
-          <AlertCircle className="w-8 h-8" />
+      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 p-7 text-center shadow-xs space-y-5">
+        <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
+          <AlertCircle className="w-7 h-7" />
         </div>
         <div>
-          <h3 className="text-xl font-bold text-slate-800">Akses Scanner Ditolak</h3>
-          <p className="text-slate-500 text-xs mt-2 leading-relaxed font-semibold">
-            Tautan pemindai tidak valid. Harap gunakan tautan scanner penerima tamu resmi yang terdapat pada dasbor kelola undangan Anda.
+          <h1 className="text-lg font-black text-slate-900">Tautan Scanner Tidak Valid</h1>
+          <p className="text-slate-500 text-xs mt-1.5 leading-relaxed">
+            Gunakan tautan Scanner Penerima Tamu resmi dari Panel Kelola Undangan Anda.
           </p>
         </div>
-        <Link href="/cek-undangan" className="w-full py-3.5 rounded-xl bg-indigo-650 hover:bg-indigo-700 text-white font-bold text-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+        <Link
+          href="/cek-undangan"
+          className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors"
+        >
           Cari Undangan Saya
         </Link>
       </div>
     );
   }
 
-  return (
-    <div className="w-full max-w-md bg-white rounded-3xl border border-slate-100 p-6 md:p-8 text-center shadow-2xl shadow-slate-200/50 flex flex-col items-center justify-center fade-in">
-      
-      {/* 1. Login/Authentication Screen */}
-      {!isAuthorized && (
-        <form onSubmit={handlePinSubmit} className="space-y-6 w-full py-4">
-          <div className="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto shadow-inner border border-indigo-100">
-            <Lock className="w-8 h-8" />
+  // PIN Authentication Screen
+  if (!isAuthorized) {
+    return (
+      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 text-center shadow-xs">
+        <form onSubmit={handlePinSubmit} className="space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-slate-900 text-white flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-800">Scanner Otorisasi</h3>
-            <p className="text-slate-400 text-xs mt-1">Masukkan PIN Penerima Tamu untuk mengaktifkan kamera scanner</p>
+            <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold uppercase tracking-wider">
+              Scanner Penerima Tamu PRO
+            </span>
+            <h1 className="text-xl font-black text-slate-900 mt-2">Otorisasi PIN</h1>
+            <p className="text-slate-500 text-xs mt-1 leading-relaxed">
+              Masukkan PIN Resepsionis dari panel kelola undangan untuk mengaktifkan scanner.
+            </p>
           </div>
 
           <div className="space-y-2">
             <input
               type="password"
-              placeholder="Masukkan 4 Digit PIN"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="one-time-code"
+              placeholder="Masukkan PIN (4 digit)"
               maxLength={6}
               value={pin}
               disabled={isSubmittingPin}
-              onChange={(e) => setPin(e.target.value)}
-              className={`w-full px-4 py-3 rounded-xl border text-center font-bold text-lg focus:outline-none focus:ring-2 bg-slate-50/50 transition-all ${
-                pinError 
-                  ? "border-red-500 focus:ring-red-200 text-red-600" 
-                  : "border-slate-200 focus:ring-indigo-100 focus:border-indigo-500 text-slate-850"
+              onChange={(e) => {
+                setPin(e.target.value);
+                if (pinErrorMsg) setPinErrorMsg(null);
+              }}
+              className={`w-full px-4 py-3.5 rounded-xl border text-center font-black text-xl tracking-[0.35em] focus:outline-none focus:ring-2 bg-slate-50 focus:bg-white transition-all ${
+                pinErrorMsg
+                  ? "border-red-400 focus:ring-red-200 text-red-700"
+                  : "border-slate-200 focus:ring-slate-900/15 focus:border-slate-900 text-slate-900"
               }`}
             />
-            {pinError && (
-              <p className="text-[10px] text-red-500 font-bold uppercase tracking-wider">PIN Otorisasi Salah!</p>
+            {pinErrorMsg && (
+              <p className="text-xs text-red-600 font-semibold bg-red-50 border border-red-100 rounded-xl px-3 py-2 flex items-center justify-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{pinErrorMsg}</span>
+              </p>
             )}
           </div>
 
           <button
             type="submit"
-            disabled={isSubmittingPin}
-            className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white font-bold text-sm shadow-lg shadow-indigo-100 transition-all cursor-pointer flex items-center justify-center gap-2"
+            disabled={isSubmittingPin || !pin.trim()}
+            className="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
           >
             {isSubmittingPin ? (
               <>
@@ -504,264 +766,577 @@ function ScannerContent() {
             )}
           </button>
         </form>
-      )}
+      </div>
+    );
+  }
 
-      {/* 2. Active Scanner Screen */}
-      {isAuthorized && !isExpired && (
-        <div className="space-y-4 w-full relative">
-          
-          {/* Welcome Event Banner */}
-          <div className="text-center py-3.5 px-4 bg-gradient-to-r from-indigo-50/60 via-blue-50/40 to-slate-50/50 rounded-2xl border border-indigo-100/40">
-            <span className="text-[9px] font-black text-indigo-500/80 uppercase tracking-widest block font-accent">
-              Selamat Datang Di Acara
-            </span>
-            <h2 className="text-sm font-extrabold text-slate-800 uppercase tracking-wide mt-1 leading-tight font-sans">
-              {invitationDetails 
-                ? `${
-                    invitationDetails.source === 'Khitan' ? 'Khitanan' :
-                    invitationDetails.source === 'Birthday' ? 'Birthday' :
-                    invitationDetails.source === 'Aqiqah' ? 'Aqiqah' :
-                    invitationDetails.source === 'Wedding' ? 'Pernikahan' :
-                    'Acara'
-                  } ${invitationDetails.namaAnak}` 
-                : 'Memuat Detail Acara...'}
-            </h2>
-          </div>
+  // Expired Invitation Screen
+  if (isExpired) {
+    return (
+      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 p-7 text-center shadow-xs space-y-5">
+        <div className="w-14 h-14 rounded-2xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mx-auto">
+          <Lock className="w-7 h-7" />
+        </div>
+        <div>
+          <h1 className="text-lg font-black text-slate-900">Masa Aktif Undangan Berakhir</h1>
+          <p className="text-slate-600 text-xs mt-2 leading-relaxed">
+            Undangan ini telah kedaluwarsa pada{" "}
+            <strong>
+              {invitationDetails?.expiryDate
+                ? new Date(invitationDetails.expiryDate).toLocaleDateString("id-ID", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })
+                : "-"}
+            </strong>
+            . Fitur scanner dinonaktifkan secara otomatis. Hubungi admin untuk perpanjangan.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm cursor-pointer transition-colors"
+        >
+          Keluar dari Scanner
+        </button>
+      </div>
+    );
+  }
 
-          {/* Header Dashboard Controls */}
-          <div className="flex justify-between items-center bg-slate-50 p-2.5 rounded-2xl border border-slate-100">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-              <span className="text-[10px] font-extrabold text-slate-650 uppercase tracking-wider truncate">
-                Check-in: {checkedInCount} Tamu
-              </span>
-            </div>
-            
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={toggleCamera}
-                disabled={scanStatus !== "scanning"}
-                className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-500 transition-all shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                title={facingMode === "environment" ? "Gunakan Kamera Depan" : "Gunakan Kamera Belakang"}
-              >
-                <SwitchCamera className={`w-3.5 h-3.5 ${facingMode === "user" ? "text-indigo-600" : "text-slate-500"}`} />
-              </button>
-
-              <button
-                type="button"
-                onClick={async () => {
-                  // Pre-warm AudioContext on this direct tap so Safari unlocks audio
-                  try { await createOrResumeAudioCtx(audioCtxRef); } catch (_) {}
-                  setSoundEnabled(!soundEnabled);
-                }}
-                className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-500 transition-all shadow-sm cursor-pointer"
-                title={soundEnabled ? "Matikan Suara Beep" : "Aktifkan Suara Beep"}
-              >
-                {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-emerald-500" /> : <VolumeX className="w-3.5 h-3.5 text-slate-450" />}
-              </button>
-              
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-red-50 text-slate-500 hover:text-red-500 transition-all shadow-sm cursor-pointer"
-                title="Kunci Scanner"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Camera Scan Viewport Container */}
-          <div className="relative w-full aspect-square rounded-2xl overflow-hidden bg-slate-950 border-2 border-slate-100 shadow-inner flex items-center justify-center">
-            {/* Viewport DOM element required by html5-qrcode */}
-            <div id={scannerContainerId} className="w-full h-full object-cover [&_video]:object-cover" />
-
-            {/* Custom styled scanning box guide */}
-            {scanStatus === "scanning" && (
-              <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
-                <div className="w-[70%] aspect-square border-2 border-dashed border-indigo-400 rounded-2xl relative">
-                  {/* Glowing corners */}
-                  <div className="absolute -top-1 -left-1 w-4 h-4 border-t-4 border-l-4 border-indigo-500 rounded-tl-lg" />
-                  <div className="absolute -top-1 -right-1 w-4 h-4 border-t-4 border-r-4 border-indigo-500 rounded-tr-lg" />
-                  <div className="absolute -bottom-1 -left-1 w-4 h-4 border-b-4 border-l-4 border-indigo-500 rounded-bl-lg" />
-                  <div className="absolute -bottom-1 -right-1 w-4 h-4 border-b-4 border-r-4 border-indigo-500 rounded-br-lg" />
-                  
-                  {/* Laser line effect */}
-                  <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-indigo-500 to-transparent animate-bounce shadow-md shadow-indigo-500/50" />
-                </div>
-                <div className="absolute bottom-4 bg-black/60 backdrop-blur-md px-3.5 py-1.5 rounded-full text-[10px] font-bold text-indigo-200 border border-indigo-500/30 flex items-center gap-1">
-                  <Camera className="w-3 h-3 animate-pulse" /> Posisikan QR Code di Tengah Box
-                </div>
-              </div>
-            )}
-
-            {/* Processing Overlay */}
-            {scanStatus === "processing" && (
-              <div className="absolute inset-0 bg-slate-900/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3 z-10">
-                <Loader2 className="w-10 h-10 animate-spin text-indigo-500" />
-                <span className="text-xs font-bold text-white tracking-wide">Memverifikasi Data Tamu...</span>
-              </div>
-            )}
-
-            {/* Success Overlay Screen */}
-            {scanStatus === "success" && scannedGuest && (
-              <div className="absolute inset-0 bg-emerald-600/95 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-white z-10 animate-scale-in">
-                <div className="w-16 h-16 rounded-full bg-white text-emerald-600 flex items-center justify-center shadow-lg mb-4">
-                  <CheckCircle2 className="w-10 h-10" />
-                </div>
-                <h4 className="text-lg font-black tracking-wide uppercase">Check-in Sukses</h4>
-                <p className="text-xs text-emerald-100 opacity-90 mt-0.5">Selamat Datang di Acara Kami</p>
-                
-                <div className="w-full mt-5 px-4 py-3 bg-white/10 rounded-xl border border-white/20 text-center">
-                  <span className="text-[9px] font-bold uppercase tracking-wider opacity-70 block">Nama Tamu</span>
-                  <span className="text-base font-extrabold block truncate mt-0.5 uppercase tracking-wide">
-                    {scannedGuest.name}
-                  </span>
-                </div>
-                <span className="text-[8px] text-emerald-250 mt-4 tracking-wider font-semibold animate-pulse">
-                  Membuka kamera kembali dalam 3 detik...
-                </span>
-              </div>
-            )}
-
-            {/* Duplicate Check-in Warning Overlay */}
-            {scanStatus === "duplicate" && duplicateGuest && (
-              <div className="absolute inset-0 bg-amber-500/95 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-white z-10 animate-scale-in">
-                <div className="w-16 h-16 rounded-full bg-white text-amber-500 flex items-center justify-center shadow-lg mb-4">
-                  <AlertCircle className="w-10 h-10" />
-                </div>
-                <h4 className="text-lg font-black tracking-wide uppercase">Sudah Check-in!</h4>
-                <p className="text-xs text-amber-100 opacity-90 mt-0.5">Tamu ini sudah hadir sebelumnya</p>
-
-                <div className="w-full mt-5 px-4 py-3 bg-white/15 rounded-xl border border-white/25 text-center">
-                  <span className="text-[9px] font-bold uppercase tracking-wider opacity-70 block">Nama Tamu</span>
-                  <span className="text-base font-extrabold block truncate mt-0.5 uppercase tracking-wide">
-                    {duplicateGuest.name}
-                  </span>
-                  {duplicateGuest.checkinTime && (
-                    <span className="text-[10px] text-amber-100 mt-1 block opacity-80">
-                      Check-in:{" "}
-                      {new Date(duplicateGuest.checkinTime).toLocaleTimeString("id-ID", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        second: "2-digit"
-                      })}
-                    </span>
-                  )}
-                </div>
-                <span className="text-[8px] text-amber-100 mt-4 tracking-wider font-semibold animate-pulse">
-                  Membuka kamera kembali dalam 4 detik...
-                </span>
-              </div>
-            )}
-
-            {/* Error Overlay Screen */}
-            {scanStatus === "error" && (
-              <div className="absolute inset-0 bg-red-650/95 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-white z-10 animate-scale-in">
-                <div className="w-16 h-16 rounded-full bg-white text-red-650 flex items-center justify-center shadow-lg mb-4">
-                  <AlertCircle className="w-10 h-10" />
-                </div>
-                <h4 className="text-lg font-black tracking-wide uppercase">Pemindaian Gagal</h4>
-                <p className="text-xs text-red-100 opacity-90 mt-0.5">{scanErrorMsg}</p>
-                
-                <button
-                  type="button"
-                  onClick={() => startScanning()}
-                  className="mt-6 px-4 py-2 bg-white text-red-650 hover:bg-slate-50 font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" /> Ulangi Pindai
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Check-in Log List */}
-          <div className="w-full pt-4 border-t border-slate-100 mt-4 text-left">
-            <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5 font-accent">
-              📋 Log Kehadiran Tamu (Terbaru)
-            </h4>
-            
-            {presentGuests.length === 0 ? (
-              <div className="py-6 text-center text-slate-400 text-xs font-semibold flex flex-col items-center justify-center gap-1 bg-slate-50 rounded-xl border border-slate-100">
-                <span>Belum ada tamu check-in</span>
-              </div>
+  // Active Scanner Dashboard (Responsive: Stacked on HP, 2-Column on Laptop)
+  return (
+    <div className="w-full max-w-5xl space-y-4">
+      {/* Toast Notification */}
+      {toast && (
+        <div className="fixed top-4 right-4 left-4 sm:left-auto z-50 flex justify-center sm:justify-end pointer-events-none">
+          <div
+            className={`pointer-events-auto flex items-center gap-2 px-4 py-3 rounded-2xl shadow-xl text-xs font-bold border max-w-md ${
+              toast.type === "error"
+                ? "bg-red-600 text-white border-red-700"
+                : "bg-slate-900 text-white border-slate-800"
+            }`}
+          >
+            {toast.type === "error" ? (
+              <AlertCircle className="w-4 h-4 shrink-0" />
             ) : (
-              <div className="max-h-36 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl">
-                {presentGuests.map((guest, idx) => (
-                  <div key={guest.code || idx} className="flex items-center justify-between px-3 py-2 bg-white hover:bg-slate-50 transition-colors">
-                    <div className="min-w-0 flex-1 pr-2">
-                      <span className="text-xs font-bold text-slate-700 truncate block uppercase tracking-wide">
-                        {guest.name}
-                      </span>
-                    </div>
-                    <span className="text-[9px] font-extrabold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded shrink-0">
-                      {guest.checkinTime ? new Date(guest.checkinTime).toLocaleTimeString("id-ID", { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : "Masuk"}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             )}
+            <span>{toast.message}</span>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              className="ml-1 p-0.5 hover:bg-white/15 rounded cursor-pointer"
+              aria-label="Tutup notifikasi"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
       )}
 
-      {/* 3. Expired Scanner Screen */}
-      {isAuthorized && isExpired && (
-        <div className="space-y-6 w-full py-6">
-          <div className="w-16 h-16 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center mx-auto shadow-inner border border-red-100">
-            <Lock className="w-8 h-8" />
+      {/* Event Top Bar */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:px-5 sm:py-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold uppercase">
+              Aktif
+            </span>
+            <span className="text-[11px] font-bold text-slate-500">
+              Hadir: <strong className="text-slate-900">{presentGuests.length}</strong> /{" "}
+              {allGuests.length} Tamu
+            </span>
           </div>
-          <div>
-            <h3 className="text-xl font-bold text-slate-800">Scanner Kedaluwarsa</h3>
-            <p className="text-slate-500 text-xs mt-2 leading-relaxed">
-              Masa aktif undangan ini telah berakhir pada <strong>{new Date(invitationDetails.expiryDate).toLocaleDateString("id-ID", { day: 'numeric', month: 'long', year: 'numeric' })}</strong>.
-            </p>
-            <p className="text-slate-400 text-xs mt-2 leading-relaxed font-semibold">
-              Pemindaian barcode penerima tamu dinonaktifkan secara otomatis (3 bulan setelah acara selesai). Silakan hubungi admin untuk perpanjangan masa aktif.
-            </p>
-          </div>
+          <h1 className="text-sm sm:text-base font-black text-slate-900 truncate mt-1">
+            {eventLabel}
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {activeMode === "qr" && (
+            <button
+              type="button"
+              onClick={handleToggleCamera}
+              disabled={scanStatus === "processing"}
+              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              title="Ganti Kamera Depan / Belakang"
+            >
+              <SwitchCamera className="w-4 h-4" />
+              <span className="hidden sm:inline">
+                {facingMode === "environment" ? "Kamera Belakang" : "Kamera Depan"}
+              </span>
+            </button>
+          )}
+
           <button
-            onClick={handleLogout}
-            className="w-full py-3.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm transition-all cursor-pointer"
+            type="button"
+            onClick={async () => {
+              try {
+                await createOrResumeAudioCtx(audioCtxRef);
+              } catch {
+                // ignore
+              }
+              setSoundEnabled((prev) => !prev);
+            }}
+            className={`p-2 rounded-xl border transition-colors cursor-pointer ${
+              soundEnabled
+                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                : "bg-white border-slate-200 text-slate-400"
+            }`}
+            title={soundEnabled ? "Suara Beep Aktif" : "Suara Beep Mati"}
+            aria-label="Toggle suara beep"
           >
-            Keluar dari Sistem
+            {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => loadGuests(resolvedId || invitationId)}
+            className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
+            title="Segarkan daftar tamu"
+            aria-label="Segarkan daftar tamu"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoadingGuests ? "animate-spin" : ""}`} />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-100 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            title="Kunci & Keluar Scanner"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Kunci</span>
           </button>
         </div>
-      )}
+      </div>
+
+      {/* Main 2-Column Responsive Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* Left: Scanner / Manual Check-in Panel */}
+        <div className="lg:col-span-7 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-4">
+          {/* Mode Switcher: Pindai QR vs Check-in Manual */}
+          <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setActiveMode("qr")}
+              className={`py-2.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                activeMode === "qr"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <QrCode className="w-4 h-4" /> Pindai QR Code
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveMode("manual")}
+              className={`py-2.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                activeMode === "manual"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <UserCheck className="w-4 h-4" /> Check-in Manual
+            </button>
+          </div>
+
+          {activeMode === "qr" ? (
+            <div className="space-y-3">
+              {/* Camera Viewport */}
+              <div className="relative w-full max-w-md mx-auto aspect-square rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 flex items-center justify-center">
+                <div
+                  id={scannerContainerId}
+                  className="w-full h-full [&_video]:object-cover [&_video]:w-full [&_video]:h-full"
+                />
+
+                {/* Starting Camera State */}
+                {scanStatus === "starting" && (
+                  <div className="absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center gap-2.5 text-white z-10 p-6">
+                    <Loader2 className="w-8 h-8 animate-spin text-white" />
+                    <span className="text-xs font-bold">Mengaktifkan kamera...</span>
+                  </div>
+                )}
+
+                {/* Clean Viewfinder Reticle when Scanning */}
+                {scanStatus === "scanning" && (
+                  <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
+                    <div className="w-[70%] aspect-square rounded-2xl relative border border-white/30">
+                      <div className="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-4 border-l-4 border-white rounded-tl-xl" />
+                      <div className="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-4 border-r-4 border-white rounded-tr-xl" />
+                      <div className="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-4 border-l-4 border-white rounded-bl-xl" />
+                      <div className="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-4 border-r-4 border-white rounded-br-xl" />
+                    </div>
+                    <div className="absolute bottom-3.5 bg-slate-950/75 px-3.5 py-1.5 rounded-full text-[11px] font-bold text-white inline-flex items-center gap-1.5 border border-white/15">
+                      <Camera className="w-3.5 h-3.5" /> Arahkan QR Code tamu ke dalam kotak
+                    </div>
+                  </div>
+                )}
+
+                {/* Processing Overlay */}
+                {scanStatus === "processing" && (
+                  <div className="absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center gap-3 z-20 p-6 text-white">
+                    <Loader2 className="w-9 h-9 animate-spin text-white" />
+                    <span className="text-xs font-bold">Memverifikasi data tamu...</span>
+                  </div>
+                )}
+
+                {/* Success Overlay */}
+                {scanStatus === "success" && scannedGuest && (
+                  <div className="absolute inset-0 bg-emerald-600 flex flex-col items-center justify-center p-6 text-white z-20 text-center">
+                    <div className="w-14 h-14 rounded-full bg-white text-emerald-600 flex items-center justify-center mb-3 shadow-md">
+                      <CheckCircle2 className="w-8 h-8" />
+                    </div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-100">
+                      Check-in Berhasil
+                    </p>
+                    <h2 className="text-lg sm:text-xl font-black mt-1 break-words max-w-full">
+                      {scannedGuest.name}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => startScanning()}
+                      className="mt-5 px-5 py-2.5 rounded-xl bg-white text-emerald-700 hover:bg-emerald-50 font-bold text-xs inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+                    >
+                      <QrCode className="w-4 h-4" /> Scan Tamu Berikutnya
+                    </button>
+                    <span className="text-[10px] text-emerald-100 mt-2.5">
+                      Otomatis lanjut dalam 3 detik...
+                    </span>
+                  </div>
+                )}
+
+                {/* Duplicate Overlay */}
+                {scanStatus === "duplicate" && duplicateGuest && (
+                  <div className="absolute inset-0 bg-amber-500 flex flex-col items-center justify-center p-6 text-white z-20 text-center">
+                    <div className="w-14 h-14 rounded-full bg-white text-amber-600 flex items-center justify-center mb-3 shadow-md">
+                      <AlertCircle className="w-8 h-8" />
+                    </div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-amber-50">
+                      Sudah Check-in Sebelumnya
+                    </p>
+                    <h2 className="text-lg sm:text-xl font-black mt-1 break-words max-w-full">
+                      {duplicateGuest.name}
+                    </h2>
+                    {duplicateGuest.checkinTime && (
+                      <p className="text-xs text-amber-50 mt-1 font-semibold">
+                        Tercatat masuk pukul{" "}
+                        {new Date(duplicateGuest.checkinTime).toLocaleTimeString("id-ID", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          second: "2-digit",
+                        })}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => startScanning()}
+                      className="mt-5 px-5 py-2.5 rounded-xl bg-white text-amber-700 hover:bg-amber-50 font-bold text-xs inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+                    >
+                      <QrCode className="w-4 h-4" /> Scan Tamu Berikutnya
+                    </button>
+                  </div>
+                )}
+
+                {/* Error Overlay (Fixed solid red-600 background!) */}
+                {scanStatus === "error" && (
+                  <div className="absolute inset-0 bg-red-600 flex flex-col items-center justify-center p-6 text-white z-20 text-center">
+                    <div className="w-14 h-14 rounded-full bg-white text-red-600 flex items-center justify-center mb-3 shadow-md">
+                      <AlertCircle className="w-8 h-8" />
+                    </div>
+                    <h2 className="text-base font-black uppercase">Pemindaian Gagal</h2>
+                    <p className="text-xs text-red-50 mt-1.5 leading-relaxed max-w-xs">
+                      {scanErrorMsg}
+                    </p>
+                    <div className="flex flex-wrap justify-center gap-2 mt-5">
+                      <button
+                        type="button"
+                        onClick={() => startScanning()}
+                        className="px-4 py-2 rounded-xl bg-white text-red-700 hover:bg-red-50 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" /> Ulangi Pindai
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveMode("manual")}
+                        className="px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 border border-white/25 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <UserCheck className="w-3.5 h-3.5" /> Check-in Manual
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <p className="text-[11px] text-slate-500 text-center">
+                Tamu lupa membawa QR Code? Beralih ke tab{" "}
+                <button
+                  type="button"
+                  onClick={() => setActiveMode("manual")}
+                  className="font-bold text-slate-900 underline cursor-pointer"
+                >
+                  Check-in Manual
+                </button>{" "}
+                untuk mencari nama tamu secara cepat.
+              </p>
+            </div>
+          ) : (
+            /* Manual Check-in Mode (for guests without QR / walk-in) */
+            <div className="space-y-4">
+              {/* Walk-in Quick Register */}
+              <form
+                onSubmit={handleWalkInCheckIn}
+                className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2"
+              >
+                <label className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                  <UserPlus className="w-3.5 h-3.5 text-slate-500" />
+                  Catat Tamu Langsung (Belum Terdaftar)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Ketik nama tamu walk-in..."
+                    value={walkInName}
+                    onChange={(e) => setWalkInName(e.target.value)}
+                    className="flex-1 min-w-0 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isAddingWalkIn || !walkInName.trim()}
+                    className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-45 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  >
+                    {isAddingWalkIn ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    )}
+                    Check-in
+                  </button>
+                </div>
+              </form>
+
+              {/* Search Registered Guests */}
+              <div className="space-y-2.5">
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      placeholder="Cari nama tamu terdaftar..."
+                      value={manualSearch}
+                      onChange={(e) => setManualSearch(e.target.value)}
+                      className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                    />
+                    {manualSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setManualSearch("")}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="inline-flex rounded-xl bg-slate-100 p-0.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setManualFilter("pending")}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
+                        manualFilter === "pending"
+                          ? "bg-white text-slate-900 shadow-2xs"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      Belum Hadir ({allGuests.length - presentGuests.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setManualFilter("all")}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
+                        manualFilter === "all"
+                          ? "bg-white text-slate-900 shadow-2xs"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      Semua ({allGuests.length})
+                    </button>
+                  </div>
+                </div>
+
+                {filteredManualGuests.length === 0 ? (
+                  <div className="py-10 text-center bg-slate-50 rounded-2xl border border-slate-200/70 text-xs text-slate-500 font-medium">
+                    {allGuests.length === 0
+                      ? "Belum ada daftar tamu terdaftar. Gunakan kotak Tamu Langsung di atas."
+                      : "Tidak ada tamu yang cocok dengan pencarian."}
+                  </div>
+                ) : (
+                  <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 border border-slate-200/80 rounded-2xl">
+                    {filteredManualGuests.map((guest, idx) => (
+                      <div
+                        key={guest.code || idx}
+                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-white hover:bg-slate-50/70"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-900 truncate">{guest.name}</p>
+                          <p className="text-[10px] text-slate-400">
+                            {guest.present
+                              ? `Hadir pukul ${
+                                  guest.checkinTime
+                                    ? new Date(guest.checkinTime).toLocaleTimeString("id-ID", {
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                      })
+                                    : "-"
+                                }`
+                              : "Belum check-in"}
+                          </p>
+                        </div>
+
+                        {guest.present ? (
+                          <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold shrink-0">
+                            Hadir
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleManualCheckIn(guest)}
+                            disabled={checkingInCode === guest.code}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0 disabled:opacity-50 cursor-pointer"
+                          >
+                            {checkingInCode === guest.code ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            )}
+                            Check-in
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Right: Live Attendance Log */}
+        <div className="lg:col-span-5 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Users className="w-4 h-4 text-slate-500" />
+              <h2 className="text-xs sm:text-sm font-black text-slate-900">
+                Log Kehadiran ({presentGuests.length})
+              </h2>
+            </div>
+            <span className="text-[10px] font-bold text-slate-400 uppercase">Terbaru di atas</span>
+          </div>
+
+          {presentGuests.length > 5 && (
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Cari di log kehadiran..."
+                value={logSearch}
+                onChange={(e) => setLogSearch(e.target.value)}
+                className="w-full pl-8 pr-7 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+              />
+              {logSearch && (
+                <button
+                  type="button"
+                  onClick={() => setLogSearch("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {filteredLogGuests.length === 0 ? (
+            <div className="py-10 text-center text-slate-400 text-xs font-semibold bg-slate-50 rounded-2xl border border-slate-100">
+              {presentGuests.length === 0
+                ? "Belum ada tamu yang check-in."
+                : "Nama tamu tidak ditemukan di log."}
+            </div>
+          ) : (
+            <div className="max-h-72 lg:max-h-[420px] overflow-y-auto divide-y divide-slate-100 border border-slate-200/70 rounded-2xl">
+              {filteredLogGuests.map((guest, idx) => (
+                <div
+                  key={guest.code || idx}
+                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-white hover:bg-slate-50/70"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900 truncate">{guest.name}</p>
+                  </div>
+                  <span className="text-[10px] font-extrabold font-mono text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-md shrink-0">
+                    {guest.checkinTime
+                      ? new Date(guest.checkinTime).toLocaleTimeString("id-ID", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          second: "2-digit",
+                        })
+                      : "Hadir"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
 export default function ScannerPage() {
   return (
-    <div className="min-h-screen text-slate-900 font-sans bg-slate-50/50 flex flex-col items-center justify-center p-6">
-      {/* Header Logo */}
-      <div className="flex items-center gap-2 mb-8">
-        <Image src="/logo.png" alt="Bintarti Logo" width={32} height={32} className="rounded-lg bg-white p-0.5 object-contain shadow-sm" />
-        <span className="font-bold tracking-wide bg-gradient-to-r from-primary to-blue-500 bg-clip-text text-transparent font-accent">
-          Bintarti Undangan Digital
-        </span>
-      </div>
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col">
+      {/* Compact Header */}
+      <header className="w-full bg-white border-b border-slate-200/80">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+          <Link href="/" className="flex items-center gap-2">
+            <Image
+              src="/logo.png"
+              alt="Bintarti"
+              width={28}
+              height={28}
+              className="w-7 h-7 rounded-lg object-contain border border-slate-200 p-0.5 bg-white"
+            />
+            <span className="text-sm font-black text-slate-900">Bintarti Scanner</span>
+          </Link>
 
-      <Suspense fallback={
-        <div className="w-full max-w-md bg-white rounded-3xl border border-slate-100 p-12 text-center shadow-xl shadow-slate-200/50 flex flex-col items-center justify-center gap-4">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <p className="text-sm text-slate-500 font-semibold">Memuat scanner...</p>
+          <div className="flex items-center gap-4 text-xs font-bold text-slate-600">
+            <Link
+              href="/cek-undangan"
+              className="hover:text-slate-900 transition-colors"
+            >
+              Panel Undangan
+            </Link>
+            <Link
+              href="/"
+              className="hover:text-slate-900 transition-colors inline-flex items-center gap-1"
+            >
+              <Home className="w-3.5 h-3.5" /> Beranda
+            </Link>
+          </div>
         </div>
-      }>
-        <ScannerContent />
-      </Suspense>
+      </header>
 
-      <div className="mt-8 text-[10px] text-slate-400 font-semibold flex items-center gap-4">
-        <Link href="/" className="hover:text-primary transition-colors flex items-center gap-1">
-          <Home className="w-3.5 h-3.5" /> Beranda
-        </Link>
-        <span>•</span>
-        <Link href="/cek-undangan" className="hover:text-primary transition-colors">
-          Cek Undangan
-        </Link>
-      </div>
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
+        <Suspense
+          fallback={
+            <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 p-10 text-center shadow-xs flex flex-col items-center justify-center gap-3">
+              <Loader2 className="w-7 h-7 animate-spin text-slate-900" />
+              <p className="text-xs text-slate-500 font-semibold">Memuat scanner...</p>
+            </div>
+          }
+        >
+          <ScannerContent />
+        </Suspense>
+      </main>
     </div>
   );
 }
