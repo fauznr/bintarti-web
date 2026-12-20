@@ -743,10 +743,12 @@ export default function AdminDashboard() {
               )}
 
               {/* SUB-MANAGER TABS */}
-              {activeAdminTab === "media" && <MediaManager />}
-              {activeAdminTab === "music" && <MusicManager />}
-              {activeAdminTab === "guestbook" && <GuestbookManager />}
-              {activeAdminTab === "analytics" && <AnalyticsDashboard />}
+              {activeAdminTab === "media" && <MediaManager onNotify={showToast} />}
+              {activeAdminTab === "music" && (
+                <MusicManager onNotify={showToast} onCatalogChanged={loadMusicCatalog} />
+              )}
+              {activeAdminTab === "guestbook" && <GuestbookManager onNotify={showToast} />}
+              {activeAdminTab === "analytics" && <AnalyticsDashboard onNotify={showToast} />}
 
               {/* TAB: DASHBOARD */}
               {activeAdminTab === "dashboard" && (

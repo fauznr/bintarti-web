@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
   Music,
   Plus,
@@ -11,9 +11,19 @@ import {
   Search,
   Play,
   Pause,
+  Square,
   X,
+  Copy,
+  Check,
+  RefreshCw,
+  Volume2,
 } from "lucide-react";
 import { getAuthHeaders } from "./types";
+
+interface MusicManagerProps {
+  onNotify?: (message: string, type?: "success" | "error") => void;
+  onCatalogChanged?: () => void;
+}
 
 interface MusicItem {
   id: string;
@@ -23,20 +33,60 @@ interface MusicItem {
 
 const CATEGORIES = ["Semua", "Wedding", "Khitan", "Aqiqah", "Birthday", "Umum"] as const;
 
-export default function MusicManager() {
+function parseMusicLabel(rawLabel: string) {
+  if (rawLabel.includes("||")) {
+    const [cat, ...rest] = rawLabel.split("||");
+    return { cat: (cat || "Umum").trim(), title: rest.join("||").trim() || rawLabel };
+  }
+  return { cat: "Umum", title: rawLabel };
+}
+
+function resolvePlayableUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (trimmed.includes("drive.google.com")) {
+    const match = trimmed.match(/[-\w]{25,}/);
+    if (match) {
+      return `/api/proxy-audio?id=${match[0]}`;
+    }
+  }
+  return trimmed;
+}
+
+function formatTime(sec: number): string {
+  if (!isFinite(sec) || sec < 0) return "0:00";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+export default function MusicManager({ onNotify, onCatalogChanged }: MusicManagerProps) {
   const [musics, setMusics] = useState<MusicItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isAdding, setIsAdding] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("Semua");
-  const [playingId, setPlayingId] = useState<string | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  // Audio player state
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [activeTrack, setActiveTrack] = useState<{
+    id: string;
+    title: string;
+    cat: string;
+    url: string;
+  } | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [loadingAudioId, setLoadingAudioId] = useState<string | null>(null);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  // Add/Edit form state
   const [formData, setFormData] = useState({ id: "", category: "Wedding", label: "", url: "" });
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  const fetchMusics = async () => {
+  const fetchMusics = useCallback(async () => {
     setIsLoading(true);
     try {
       const res = await fetch("/api/admin/music", { cache: "no-store" });
@@ -48,64 +98,160 @@ export default function MusicManager() {
           )
         );
       } else {
-        alert(data.error || "Gagal memuat katalog musik");
+        onNotify?.(data.error || "Gagal memuat katalog musik.", "error");
       }
     } catch (e) {
       console.error(e);
+      onNotify?.("Terjadi kesalahan koneksi saat memuat musik.", "error");
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [onNotify]);
 
   useEffect(() => {
     fetchMusics();
-  }, []);
+  }, [fetchMusics]);
 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
-    const handleEnded = () => setPlayingId(null);
+    const handlePlaying = () => {
+      setIsPlaying(true);
+      setLoadingAudioId(null);
+    };
+    const handlePause = () => {
+      setIsPlaying(false);
+    };
+    const handleEnded = () => {
+      setIsPlaying(false);
+      setCurrentTime(0);
+    };
+    const handleTimeUpdate = () => {
+      setCurrentTime(audio.currentTime || 0);
+    };
+    const handleLoadedMetadata = () => {
+      setDuration(audio.duration || 0);
+    };
+    const handleError = () => {
+      setLoadingAudioId(null);
+      setIsPlaying(false);
+      onNotify?.("Audio gagal dimuat. Periksa format URL atau izin akses file.", "error");
+    };
+
+    audio.addEventListener("playing", handlePlaying);
+    audio.addEventListener("pause", handlePause);
     audio.addEventListener("ended", handleEnded);
+    audio.addEventListener("timeupdate", handleTimeUpdate);
+    audio.addEventListener("loadedmetadata", handleLoadedMetadata);
+    audio.addEventListener("error", handleError);
+
     return () => {
+      audio.removeEventListener("playing", handlePlaying);
+      audio.removeEventListener("pause", handlePause);
       audio.removeEventListener("ended", handleEnded);
+      audio.removeEventListener("timeupdate", handleTimeUpdate);
+      audio.removeEventListener("loadedmetadata", handleLoadedMetadata);
+      audio.removeEventListener("error", handleError);
       audio.pause();
     };
-  }, []);
+  }, [onNotify]);
 
-  const parseMusicLabel = (rawLabel: string) => {
-    if (rawLabel.includes("||")) {
-      const [cat, ...rest] = rawLabel.split("||");
-      return { cat: cat || "Umum", title: rest.join("||") || rawLabel };
+  const stopAudio = () => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
     }
-    return { cat: "Umum", title: rawLabel };
+    setActiveTrack(null);
+    setIsPlaying(false);
+    setLoadingAudioId(null);
+    setCurrentTime(0);
+    setDuration(0);
   };
 
-  const togglePlay = (music: MusicItem) => {
-    if (playingId === music.id) {
-      audioRef.current?.pause();
-      setPlayingId(null);
-    } else if (audioRef.current) {
-      let audioUrl = music.url;
-      if (audioUrl.includes("drive.google.com")) {
-        const match = audioUrl.match(/[-\w]{25,}/);
-        if (match) {
-          audioUrl = `/api/proxy-audio?id=${match[0]}`;
-        }
+  const playTrack = (track: { id: string; title: string; cat: string; url: string }) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (activeTrack?.id === track.id) {
+      if (isPlaying) {
+        audio.pause();
+      } else {
+        setLoadingAudioId(track.id);
+        audio.play().catch(() => {
+          setLoadingAudioId(null);
+          onNotify?.("Gagal melanjutkan audio.", "error");
+        });
       }
-      audioRef.current.src = audioUrl;
-      audioRef.current.play().catch((e) => {
-        console.error("Error playing audio:", e);
-        alert("Gagal memutar audio. Pastikan format link benar dan dapat diakses.");
-        setPlayingId(null);
-      });
-      setPlayingId(music.id);
+      return;
     }
+
+    const playableUrl = resolvePlayableUrl(track.url);
+    if (!playableUrl) {
+      onNotify?.("URL lagu kosong atau tidak valid.", "error");
+      return;
+    }
+
+    setActiveTrack(track);
+    setCurrentTime(0);
+    setDuration(0);
+    setLoadingAudioId(track.id);
+    audio.src = playableUrl;
+    audio.play().catch((err) => {
+      console.error("Audio play error:", err);
+      setLoadingAudioId(null);
+      setIsPlaying(false);
+      onNotify?.("Gagal memutar audio. Pastikan link dapat diakses publik.", "error");
+    });
+  };
+
+  const handleTogglePlayItem = (music: MusicItem) => {
+    const { cat, title } = parseMusicLabel(music.label);
+    playTrack({ id: music.id, title, cat, url: music.url });
+  };
+
+  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const nextTime = Number(e.target.value);
+    if (audioRef.current && isFinite(nextTime)) {
+      audioRef.current.currentTime = nextTime;
+      setCurrentTime(nextTime);
+    }
+  };
+
+  const handleCopyUrl = async (music: MusicItem) => {
+    try {
+      await navigator.clipboard.writeText(music.url);
+      setCopiedId(music.id);
+      onNotify?.("URL lagu berhasil disalin.", "success");
+      setTimeout(() => {
+        setCopiedId((prev) => (prev === music.id ? null : prev));
+      }, 2000);
+    } catch {
+      onNotify?.("Gagal menyalin URL.", "error");
+    }
+  };
+
+  const openAddModal = () => {
+    setEditingId(null);
+    setFormData({ id: "", category: "Wedding", label: "", url: "" });
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (music: MusicItem) => {
+    const { cat, title } = parseMusicLabel(music.label);
+    setFormData({ id: music.id, category: cat, label: title, url: music.url });
+    setEditingId(music.id);
+    setIsModalOpen(true);
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.label.trim() || !formData.url.trim() || !formData.category) return;
+    if (!formData.label.trim() || !formData.url.trim() || !formData.category) {
+      onNotify?.("Lengkapi kategori, judul lagu, dan URL.", "error");
+      return;
+    }
 
     setIsSaving(true);
     try {
@@ -126,118 +272,237 @@ export default function MusicManager() {
       if (res.ok) {
         if (isEdit) {
           setMusics((prev) => prev.map((m) => (m.id === editingId ? data : m)));
+          if (activeTrack?.id === editingId) {
+            setActiveTrack({
+              id: editingId,
+              title: formData.label.trim(),
+              cat: formData.category,
+              url: formData.url.trim(),
+            });
+          }
+          onNotify?.("Lagu berhasil diperbarui.", "success");
         } else {
           setMusics((prev) => [...prev, data]);
+          onNotify?.("Lagu baru berhasil ditambahkan ke katalog.", "success");
         }
-        setIsAdding(false);
+        setIsModalOpen(false);
         setEditingId(null);
         setFormData({ id: "", category: "Wedding", label: "", url: "" });
+        onCatalogChanged?.();
       } else {
-        alert(data.error || "Gagal menyimpan musik");
+        onNotify?.(data.error || "Gagal menyimpan musik.", "error");
       }
     } catch (e) {
       console.error(e);
+      onNotify?.("Terjadi kesalahan koneksi saat menyimpan.", "error");
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleDelete = async (id: string, label: string) => {
-    const { title } = parseMusicLabel(label);
+  const handleDelete = async (music: MusicItem) => {
+    const { title } = parseMusicLabel(music.label);
     if (!confirm(`Hapus lagu "${title}" dari katalog global?`)) return;
 
+    setDeletingId(music.id);
     try {
       const res = await fetch("/api/admin/music", {
         method: "DELETE",
         headers: await getAuthHeaders(true),
-        body: JSON.stringify({ id }),
+        body: JSON.stringify({ id: music.id }),
       });
 
       if (res.ok) {
-        if (playingId === id) {
-          audioRef.current?.pause();
-          setPlayingId(null);
+        if (activeTrack?.id === music.id) {
+          stopAudio();
         }
-        setMusics((prev) => prev.filter((m) => m.id !== id));
+        setMusics((prev) => prev.filter((m) => m.id !== music.id));
+        onNotify?.(`Lagu "${title}" berhasil dihapus.`, "success");
+        onCatalogChanged?.();
       } else {
         const data = await res.json();
-        alert(data.error || "Gagal menghapus musik");
+        onNotify?.(data.error || "Gagal menghapus musik.", "error");
       }
     } catch (e) {
       console.error(e);
+      onNotify?.("Terjadi kesalahan koneksi saat menghapus.", "error");
+    } finally {
+      setDeletingId(null);
     }
   };
 
-  const startEdit = (music: MusicItem) => {
-    const { cat, title } = parseMusicLabel(music.label);
-    setFormData({ id: music.id, category: cat, label: title, url: music.url });
-    setEditingId(music.id);
-    setIsAdding(true);
-  };
+  const categoryCounts = useMemo(() => {
+    const map: Record<string, number> = { Semua: musics.length };
+    CATEGORIES.slice(1).forEach((c) => {
+      map[c] = 0;
+    });
+    musics.forEach((m) => {
+      const { cat } = parseMusicLabel(m.label);
+      const matched = CATEGORIES.find((c) => c.toLowerCase() === cat.toLowerCase());
+      const key = matched || "Umum";
+      map[key] = (map[key] || 0) + 1;
+    });
+    return map;
+  }, [musics]);
 
-  const filteredMusics = musics.filter((m) => {
-    const { cat, title } = parseMusicLabel(m.label);
-    const matchesCat =
-      categoryFilter === "Semua" || cat.toLowerCase() === categoryFilter.toLowerCase();
-    const matchesSearch =
-      !searchQuery.trim() ||
-      title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      cat.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCat && matchesSearch;
-  });
+  const filteredMusics = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    return musics.filter((m) => {
+      const { cat, title } = parseMusicLabel(m.label);
+      const matchesCat =
+        categoryFilter === "Semua" || cat.toLowerCase() === categoryFilter.toLowerCase();
+      const matchesSearch =
+        !q ||
+        title.toLowerCase().includes(q) ||
+        cat.toLowerCase().includes(q) ||
+        m.url.toLowerCase().includes(q);
+      return matchesCat && matchesSearch;
+    });
+  }, [musics, categoryFilter, searchQuery]);
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center p-16 text-slate-400 gap-2">
+      <div className="flex flex-col items-center justify-center min-h-[320px] text-slate-400 gap-2.5">
         <Loader2 className="w-7 h-7 animate-spin text-primary" />
         <span className="text-xs font-semibold">Memuat katalog musik...</span>
       </div>
     );
   }
 
-  return (
-    <div className="space-y-5">
-      <audio ref={audioRef} className="hidden" />
+  const isPreviewGdrive = formData.url.includes("drive.google.com");
 
-      {/* Header & Controls */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-              <Music className="w-5 h-5 text-primary" /> Katalog Musik ({musics.length})
-            </h2>
-            <p className="text-xs text-slate-500">
-              Kelola lagu latar untuk formulir, dashboard, dan Visual Designer.
-            </p>
+  return (
+    <div className="space-y-4">
+      <audio ref={audioRef} className="hidden" preload="none" />
+
+      {/* Active Mini Audio Player Bar */}
+      {activeTrack && (
+        <div className="sticky top-0 z-20 bg-slate-900 text-white rounded-2xl p-3.5 sm:px-5 sm:py-3.5 shadow-lg border border-slate-800 space-y-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => playTrack(activeTrack)}
+                className="w-9 h-9 rounded-xl bg-white text-slate-900 hover:bg-slate-100 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                aria-label={isPlaying ? "Jeda lagu" : "Putar lagu"}
+              >
+                {loadingAudioId === activeTrack.id ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : isPlaying ? (
+                  <Pause className="w-4 h-4" />
+                ) : (
+                  <Play className="w-4 h-4" />
+                )}
+              </button>
+
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <Volume2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <p className="text-xs sm:text-sm font-bold truncate">{activeTrack.title}</p>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  {activeTrack.cat} •{" "}
+                  {loadingAudioId === activeTrack.id
+                    ? "Memuat audio..."
+                    : isPlaying
+                    ? "Sedang diputar"
+                    : "Dijeda"}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={stopAudio}
+              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer shrink-0"
+              title="Hentikan & tutup pemutar"
+              aria-label="Hentikan audio"
+            >
+              <Square className="w-3.5 h-3.5" />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setIsAdding(true);
-              setEditingId(null);
-              setFormData({ id: "", category: "Wedding", label: "", url: "" });
-            }}
-            className="self-start sm:self-auto px-4 py-2.5 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-xs transition-colors inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
-          >
-            <Plus className="w-4 h-4" /> Tambah Lagu
-          </button>
+          <div className="flex items-center gap-2.5">
+            <span className="text-[10px] font-mono text-slate-400 w-9 text-right shrink-0">
+              {formatTime(currentTime)}
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={duration || 100}
+              step={1}
+              value={Math.min(currentTime, duration || 100)}
+              onChange={handleSeek}
+              disabled={!duration}
+              className="flex-1 h-1.5 accent-white bg-white/20 rounded-full cursor-pointer"
+              aria-label="Posisi audio"
+            />
+            <span className="text-[10px] font-mono text-slate-400 w-9 shrink-0">
+              {formatTime(duration)}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Controls Card */}
+      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs p-4 sm:p-5 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+              <Music className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-sm sm:text-base font-black text-slate-900 leading-tight">
+                Katalog Lagu ({musics.length})
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                Tersedia otomatis di formulir klien, panel admin, dan editor tema.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={fetchMusics}
+              className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 cursor-pointer shrink-0"
+              title="Segarkan katalog"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={openAddModal}
+              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-xs transition-colors inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+            >
+              <Plus className="w-4 h-4" /> Tambah Lagu
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 border-t border-slate-100">
-          <div className="flex overflow-x-auto gap-1.5 no-scrollbar">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-3 border-t border-slate-100">
+          <div className="flex overflow-x-auto gap-1.5 no-scrollbar pb-0.5">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setCategoryFilter(cat)}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                   categoryFilter === cat
                     ? "bg-slate-900 text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
-                {cat}
+                <span>{cat}</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.5 rounded-md ${
+                    categoryFilter === cat
+                      ? "bg-white/20 text-white"
+                      : "bg-white text-slate-500"
+                  }`}
+                >
+                  {categoryCounts[cat] ?? 0}
+                </span>
               </button>
             ))}
           </div>
@@ -246,16 +511,17 @@ export default function MusicManager() {
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Cari judul lagu..."
+              placeholder="Cari judul atau kategori..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 pr-8 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 w-full bg-slate-50/50 focus:bg-white"
+              className="pl-9 pr-8 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary w-full bg-slate-50/50 focus:bg-white"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                aria-label="Hapus pencarian"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -264,90 +530,20 @@ export default function MusicManager() {
         </div>
       </div>
 
-      {/* Add/Edit Form */}
-      {isAdding && (
-        <form
-          onSubmit={handleSave}
-          className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-5 space-y-4"
-        >
-          <div className="flex items-center justify-between">
-            <h3 className="font-black text-slate-900 text-sm">
-              {editingId ? "Edit Lagu" : "Tambah Lagu Baru"}
-            </h3>
-            <button
-              type="button"
-              onClick={() => setIsAdding(false)}
-              className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div>
-              <label className="text-[11px] font-bold text-slate-500 block mb-1">Kategori</label>
-              <select
-                value={formData.category}
-                onChange={(e) => setFormData((prev) => ({ ...prev, category: e.target.value }))}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 text-xs bg-white font-semibold"
-              >
-                <option value="Wedding">Wedding</option>
-                <option value="Aqiqah">Aqiqah</option>
-                <option value="Khitan">Khitan</option>
-                <option value="Birthday">Birthday</option>
-                <option value="Umum">Umum (Semua)</option>
-              </select>
-            </div>
-            <div className="sm:col-span-2">
-              <label className="text-[11px] font-bold text-slate-500 block mb-1">Judul Lagu</label>
-              <input
-                type="text"
-                required
-                value={formData.label}
-                onChange={(e) => setFormData((prev) => ({ ...prev, label: e.target.value }))}
-                placeholder="Contoh: Maher Zain - Rahmatun Lil Alameen"
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 text-xs"
-              />
-            </div>
-          </div>
-          <div>
-            <label className="text-[11px] font-bold text-slate-500 block mb-1">
-              URL (Google Drive / Direct Link MP3)
-            </label>
-            <input
-              type="text"
-              required
-              value={formData.url}
-              onChange={(e) => setFormData((prev) => ({ ...prev, url: e.target.value }))}
-              placeholder="https://drive.google.com/file/d/..."
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 text-xs font-mono"
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => setIsAdding(false)}
-              className="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-bold cursor-pointer"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="px-4 py-2 rounded-xl bg-primary hover:bg-blue-600 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
-            >
-              {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              {isSaving ? "Menyimpan..." : "Simpan Lagu"}
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* Empty State */}
+      {/* Track List */}
       {filteredMusics.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-12 text-center text-slate-500 text-xs font-medium">
-          {musics.length === 0
-            ? "Katalog musik masih kosong. Klik Tambah Lagu untuk memulai."
-            : "Lagu yang dicari tidak ditemukan."}
+        <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 p-12 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <Music className="w-6 h-6" />
+          </div>
+          <p className="text-sm font-bold text-slate-800">
+            {musics.length === 0 ? "Katalog musik masih kosong" : "Lagu tidak ditemukan"}
+          </p>
+          <p className="text-xs text-slate-500 mt-1">
+            {musics.length === 0
+              ? "Klik Tambah Lagu untuk mengisi daftar musik undangan."
+              : "Coba ubah kategori atau kata kunci pencarian."}
+          </p>
         </div>
       ) : (
         <>
@@ -355,28 +551,39 @@ export default function MusicManager() {
           <div className="md:hidden space-y-2.5">
             {filteredMusics.map((music) => {
               const { cat, title } = parseMusicLabel(music.label);
-              const isPlaying = playingId === music.id;
+              const isCurrent = activeTrack?.id === music.id;
+              const isThisPlaying = isCurrent && isPlaying;
+              const isThisLoading = loadingAudioId === music.id;
+              const isDeletingThis = deletingId === music.id;
+
               return (
                 <div
                   key={music.id}
-                  className={`bg-white rounded-2xl border p-3.5 flex items-center justify-between gap-3 ${
-                    isPlaying ? "border-primary bg-blue-50/30" : "border-slate-200/80"
+                  className={`bg-white rounded-2xl border p-3.5 space-y-2.5 transition-colors ${
+                    isCurrent ? "border-slate-900 bg-slate-50/70" : "border-slate-200/80"
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-3">
                     <button
                       type="button"
-                      onClick={() => togglePlay(music)}
+                      onClick={() => handleTogglePlayItem(music)}
                       className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
-                        isPlaying
-                          ? "bg-primary text-white"
-                          : "bg-slate-100 text-slate-700 hover:bg-blue-50 hover:text-primary"
+                        isCurrent
+                          ? "bg-slate-900 text-white"
+                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                       }`}
-                      title={isPlaying ? "Jeda Lagu" : "Putar Lagu"}
+                      title={isThisPlaying ? "Jeda Lagu" : "Putar Lagu"}
                     >
-                      {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                      {isThisLoading ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : isThisPlaying ? (
+                        <Pause className="w-4 h-4" />
+                      ) : (
+                        <Play className="w-4 h-4" />
+                      )}
                     </button>
-                    <div className="min-w-0">
+
+                    <div className="min-w-0 flex-1">
                       <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] uppercase font-extrabold tracking-wider mb-0.5">
                         {cat}
                       </span>
@@ -384,22 +591,46 @@ export default function MusicManager() {
                       <p className="text-[10px] text-slate-400 font-mono truncate">{music.url}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+
+                  <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100">
                     <button
                       type="button"
-                      onClick={() => startEdit(music)}
-                      className="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer"
-                      title="Edit Lagu"
+                      onClick={() => handleCopyUrl(music)}
+                      className={`py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                        copiedId === music.id
+                          ? "bg-emerald-600 text-white"
+                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                      }`}
                     >
-                      <Edit2 className="w-4 h-4" />
+                      {copiedId === music.id ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" /> Tersalin
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" /> Salin URL
+                        </>
+                      )}
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDelete(music.id, music.label)}
-                      className="p-2 text-red-500 hover:bg-red-50 rounded-xl transition-colors cursor-pointer"
-                      title="Hapus Lagu"
+                      onClick={() => openEditModal(music)}
+                      className="py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Edit2 className="w-3.5 h-3.5" /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(music)}
+                      disabled={isDeletingThis}
+                      className="py-1.5 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 disabled:opacity-50 cursor-pointer"
+                    >
+                      {isDeletingThis ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5" />
+                      )}
+                      Hapus
                     </button>
                   </div>
                 </div>
@@ -413,58 +644,82 @@ export default function MusicManager() {
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 border-b border-slate-100 text-[10px] text-slate-500 font-extrabold uppercase tracking-wider">
                   <tr>
-                    <th className="px-5 py-3.5">Judul Lagu</th>
-                    <th className="px-5 py-3.5">URL Sumber</th>
-                    <th className="px-5 py-3.5 text-right w-36">Aksi</th>
+                    <th className="px-5 py-3.5 w-14">Putar</th>
+                    <th className="px-4 py-3.5">Judul Lagu</th>
+                    <th className="px-4 py-3.5">URL Sumber</th>
+                    <th className="px-5 py-3.5 text-right w-40">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
                   {filteredMusics.map((music) => {
                     const { cat, title } = parseMusicLabel(music.label);
-                    const isPlaying = playingId === music.id;
+                    const isCurrent = activeTrack?.id === music.id;
+                    const isThisPlaying = isCurrent && isPlaying;
+                    const isThisLoading = loadingAudioId === music.id;
+                    const isDeletingThis = deletingId === music.id;
 
                     return (
                       <tr
                         key={music.id}
                         className={`transition-colors ${
-                          isPlaying ? "bg-blue-50/40" : "hover:bg-slate-50/60"
+                          isCurrent ? "bg-slate-50" : "hover:bg-slate-50/60"
                         }`}
                       >
-                        <td className="px-5 py-3.5 font-bold text-slate-800">
+                        <td className="px-5 py-3">
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePlayItem(music)}
+                            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+                              isCurrent
+                                ? "bg-slate-900 text-white"
+                                : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900"
+                            }`}
+                            title={isThisPlaying ? "Jeda Lagu" : "Putar Lagu"}
+                          >
+                            {isThisLoading ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : isThisPlaying ? (
+                              <Pause className="w-4 h-4" />
+                            ) : (
+                              <Play className="w-4 h-4" />
+                            )}
+                          </button>
+                        </td>
+                        <td className="px-4 py-3 font-bold text-slate-900">
                           <div className="flex items-center gap-2">
                             <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] uppercase font-extrabold tracking-wider shrink-0">
                               {cat}
                             </span>
-                            <span>{title}</span>
+                            <span className="truncate max-w-xs">{title}</span>
                           </div>
                         </td>
-                        <td className="px-5 py-3.5">
+                        <td className="px-4 py-3">
                           <div className="flex items-center gap-2 text-slate-500 text-[11px] font-mono bg-slate-50 border border-slate-100 px-2.5 py-1.5 rounded-lg truncate max-w-sm">
                             <LinkIcon className="w-3.5 h-3.5 shrink-0 text-slate-400" />
                             <span className="truncate">{music.url}</span>
                           </div>
                         </td>
-                        <td className="px-5 py-3.5">
+                        <td className="px-5 py-3">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               type="button"
-                              onClick={() => togglePlay(music)}
+                              onClick={() => handleCopyUrl(music)}
                               className={`p-2 rounded-xl transition-colors cursor-pointer ${
-                                isPlaying
-                                  ? "text-white bg-primary"
-                                  : "text-slate-500 hover:text-primary hover:bg-blue-50"
+                                copiedId === music.id
+                                  ? "bg-emerald-600 text-white"
+                                  : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
                               }`}
-                              title={isPlaying ? "Jeda Lagu" : "Putar Lagu"}
+                              title="Salin URL"
                             >
-                              {isPlaying ? (
-                                <Pause className="w-4 h-4" />
+                              {copiedId === music.id ? (
+                                <Check className="w-4 h-4" />
                               ) : (
-                                <Play className="w-4 h-4" />
+                                <Copy className="w-4 h-4" />
                               )}
                             </button>
                             <button
                               type="button"
-                              onClick={() => startEdit(music)}
+                              onClick={() => openEditModal(music)}
                               className="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer"
                               title="Edit Lagu"
                             >
@@ -472,11 +727,16 @@ export default function MusicManager() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleDelete(music.id, music.label)}
-                              className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer"
+                              onClick={() => handleDelete(music)}
+                              disabled={isDeletingThis}
+                              className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
                               title="Hapus Lagu"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              {isDeletingThis ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : (
+                                <Trash2 className="w-4 h-4" />
+                              )}
                             </button>
                           </div>
                         </td>
@@ -488,6 +748,145 @@ export default function MusicManager() {
             </div>
           </div>
         </>
+      )}
+
+      {/* Add / Edit Modal (works comfortably on HP & Laptop without losing scroll position) */}
+      {isModalOpen && (
+        <div
+          className="fixed inset-0 z-[65] bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setIsModalOpen(false)}
+        >
+          <form
+            onSubmit={handleSave}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl overflow-hidden"
+          >
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="font-black text-slate-900 text-sm sm:text-base">
+                {editingId ? "Edit Lagu" : "Tambah Lagu Baru"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="p-1.5 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-900 cursor-pointer"
+                aria-label="Tutup modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-600 block mb-1.5">
+                    Kategori
+                  </label>
+                  <select
+                    value={formData.category}
+                    onChange={(e) =>
+                      setFormData((prev) => ({ ...prev, category: e.target.value }))
+                    }
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-xs bg-white font-semibold"
+                  >
+                    <option value="Wedding">Wedding</option>
+                    <option value="Khitan">Khitan</option>
+                    <option value="Aqiqah">Aqiqah</option>
+                    <option value="Birthday">Birthday</option>
+                    <option value="Umum">Umum (Semua)</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="text-[11px] font-bold text-slate-600 block mb-1.5">
+                    Judul Lagu
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.label}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, label: e.target.value }))}
+                    placeholder="Contoh: Maher Zain - Baraka Allahu Lakuma"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[11px] font-bold text-slate-600">
+                    URL (Google Drive / Direct Link MP3)
+                  </label>
+                  {isPreviewGdrive && (
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
+                      Google Drive terdeteksi
+                    </span>
+                  )}
+                </div>
+                <input
+                  type="text"
+                  required
+                  value={formData.url}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, url: e.target.value }))}
+                  placeholder="https://drive.google.com/file/d/... atau https://.../lagu.mp3"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-xs font-mono"
+                />
+                <p className="text-[11px] text-slate-400 mt-1.5">
+                  Pastikan file Google Drive diatur ke &ldquo;Siapa saja yang memiliki link&rdquo;.
+                </p>
+              </div>
+
+              {/* Test Audio Preview inside Modal */}
+              {formData.url.trim() && (
+                <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <span className="text-xs font-semibold text-slate-600">
+                    Uji putar link sebelum disimpan
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      playTrack({
+                        id: editingId || "__preview__",
+                        title: formData.label.trim() || "Pratinjau Lagu",
+                        cat: formData.category,
+                        url: formData.url.trim(),
+                      })
+                    }
+                    className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  >
+                    {loadingAudioId === (editingId || "__preview__") ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : activeTrack?.id === (editingId || "__preview__") && isPlaying ? (
+                      <Pause className="w-3.5 h-3.5" />
+                    ) : (
+                      <Play className="w-3.5 h-3.5" />
+                    )}
+                    {activeTrack?.id === (editingId || "__preview__") && isPlaying
+                      ? "Jeda"
+                      : "Tes Putar"}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="px-5 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="px-5 py-2.5 rounded-xl bg-primary hover:bg-blue-600 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              >
+                {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {isSaving ? "Menyimpan..." : editingId ? "Simpan Perubahan" : "Simpan Lagu"}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );

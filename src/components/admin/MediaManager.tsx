@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   FolderOpen,
   Image as ImageIcon,
@@ -8,11 +8,21 @@ import {
   Trash2,
   ExternalLink,
   ChevronRight,
+  ChevronLeft,
   Search,
   RefreshCw,
+  Copy,
+  Check,
+  X,
+  ArrowLeft,
+  Maximize2,
 } from "lucide-react";
 import Image from "next/image";
 import { getAuthHeaders } from "./types";
+
+interface MediaManagerProps {
+  onNotify?: (message: string, type?: "success" | "error") => void;
+}
 
 interface MediaFile {
   id: string;
@@ -26,40 +36,50 @@ interface MediaFolder {
   name: string;
 }
 
-const TABS = [
+interface InvitationLite {
+  id: string;
+  fullName?: string;
+  type?: string;
+  whatsapp?: string;
+}
+
+const CATEGORY_TABS = [
+  { id: "all", label: "Semua" },
+  { id: "wedding", label: "Pernikahan" },
   { id: "khitan", label: "Khitan" },
   { id: "birthday", label: "Ulang Tahun" },
   { id: "aqiqah", label: "Aqiqah" },
-  { id: "wedding", label: "Pernikahan" },
   { id: "custom", label: "Custom" },
 ] as const;
 
-type MediaCategory = (typeof TABS)[number]["id"];
+type MediaCategory = (typeof CATEGORY_TABS)[number]["id"];
+type SourceTab = "customer" | "default";
 
-export default function MediaManager() {
+const ITEMS_PER_PAGE = 12;
+
+export default function MediaManager({ onNotify }: MediaManagerProps) {
   const [folders, setFolders] = useState<MediaFolder[]>([]);
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
   const [files, setFiles] = useState<MediaFile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingFiles, setIsLoadingFiles] = useState(false);
   const [deletingPath, setDeletingPath] = useState<string | null>(null);
-  const [invitations, setInvitations] = useState<any[]>([]);
+  const [invitations, setInvitations] = useState<InvitationLite[]>([]);
 
-  const [activeDefaultTab, setActiveDefaultTab] = useState<MediaCategory>("wedding");
-  const [activeCustomerTab, setActiveCustomerTab] = useState<MediaCategory>("wedding");
+  const [sourceTab, setSourceTab] = useState<SourceTab>("customer");
+  const [categoryTab, setCategoryTab] = useState<MediaCategory>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [fileSearch, setFileSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
 
-  const [defaultSearch, setDefaultSearch] = useState("");
-  const [customerSearch, setCustomerSearch] = useState("");
-  const [defaultPage, setDefaultPage] = useState(1);
-  const [customerPage, setCustomerPage] = useState(1);
+  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
 
-  useEffect(() => {
-    setDefaultPage(1);
-  }, [activeDefaultTab, defaultSearch]);
-
-  useEffect(() => {
-    setCustomerPage(1);
-  }, [activeCustomerTab, customerSearch]);
+  const invById = useMemo(() => {
+    const map = new Map<string, InvitationLite>();
+    invitations.forEach((i) => map.set(i.id, i));
+    return map;
+  }, [invitations]);
 
   const fetchInvitations = useCallback(async () => {
     try {
@@ -87,52 +107,169 @@ export default function MediaManager() {
       if (res.ok) {
         setFolders(Array.isArray(data) ? data : []);
       } else {
-        alert(data.error || "Gagal memuat folder media");
+        onNotify?.(data.error || "Gagal memuat folder media.", "error");
       }
     } catch (e) {
       console.error(e);
+      onNotify?.("Terjadi kesalahan koneksi saat memuat media.", "error");
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [onNotify]);
 
-  const fetchFiles = async (folderName: string) => {
-    setIsLoadingFiles(true);
-    try {
-      const res = await fetch(`/api/admin/media?folder=${encodeURIComponent(folderName)}`, {
-        headers: await getAuthHeaders(),
-        cache: "no-store",
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setFiles(Array.isArray(data) ? data : []);
-      } else {
-        alert(data.error || "Gagal memuat isi folder");
+  const fetchFiles = useCallback(
+    async (folderName: string) => {
+      setIsLoadingFiles(true);
+      try {
+        const res = await fetch(`/api/admin/media?folder=${encodeURIComponent(folderName)}`, {
+          headers: await getAuthHeaders(),
+          cache: "no-store",
+        });
+        const data = await res.json();
+        if (res.ok) {
+          setFiles(Array.isArray(data) ? data : []);
+        } else {
+          onNotify?.(data.error || "Gagal memuat isi folder.", "error");
+        }
+      } catch (e) {
+        console.error(e);
+        onNotify?.("Gagal mengambil daftar file.", "error");
+      } finally {
+        setIsLoadingFiles(false);
       }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsLoadingFiles(false);
-    }
-  };
+    },
+    [onNotify]
+  );
 
   useEffect(() => {
     fetchFolders();
     fetchInvitations();
   }, [fetchFolders, fetchInvitations]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [sourceTab, categoryTab, searchQuery]);
+
+  const isDefaultTheme = useCallback(
+    (name: string) => /^(khitan|birthday|aqiqah|wedding)-\d+$/.test(name) || name.startsWith("theme-"),
+    []
+  );
+
+  const getCategory = useCallback(
+    (name: string, isDefault: boolean): Exclude<MediaCategory, "all"> => {
+      if (isDefault) {
+        if (name.startsWith("khitan-")) return "khitan";
+        if (name.startsWith("birthday-")) return "birthday";
+        if (name.startsWith("aqiqah-")) return "aqiqah";
+        if (name.startsWith("wedding-")) return "wedding";
+        return "custom";
+      }
+      const inv = invById.get(name);
+      if (inv) {
+        const typeLower = (inv.type || "").toLowerCase();
+        if (typeLower.includes("khitan")) return "khitan";
+        if (typeLower.includes("birthday") || typeLower.includes("ulang tahun")) return "birthday";
+        if (typeLower.includes("aqiqah")) return "aqiqah";
+        if (typeLower.includes("wedding") || typeLower.includes("pernikahan")) return "wedding";
+        return "custom";
+      }
+      if (name.startsWith("wedding_") || name.startsWith("wedding-")) return "wedding";
+      if (name.startsWith("khitan_") || name.startsWith("khitan-")) return "khitan";
+      if (name.startsWith("birthday_") || name.startsWith("birthday-")) return "birthday";
+      if (name.startsWith("aqiqah_") || name.startsWith("aqiqah-")) return "aqiqah";
+      return "custom";
+    },
+    [invById]
+  );
+
+  const defaultFolders = useMemo(
+    () => folders.filter((f) => isDefaultTheme(f.name)),
+    [folders, isDefaultTheme]
+  );
+  const customerFolders = useMemo(
+    () => folders.filter((f) => !isDefaultTheme(f.name)),
+    [folders, isDefaultTheme]
+  );
+
+  const activeSourceFolders = sourceTab === "customer" ? customerFolders : defaultFolders;
+  const isDefaultSource = sourceTab === "default";
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<MediaCategory, number> = {
+      all: activeSourceFolders.length,
+      wedding: 0,
+      khitan: 0,
+      birthday: 0,
+      aqiqah: 0,
+      custom: 0,
+    };
+    activeSourceFolders.forEach((f) => {
+      const cat = getCategory(f.name, isDefaultSource);
+      counts[cat]++;
+    });
+    return counts;
+  }, [activeSourceFolders, getCategory, isDefaultSource]);
+
+  const filteredFolders = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    return activeSourceFolders.filter((f) => {
+      if (categoryTab !== "all" && getCategory(f.name, isDefaultSource) !== categoryTab) {
+        return false;
+      }
+      if (!q) return true;
+      const inv = invById.get(f.name);
+      return (
+        f.name.toLowerCase().includes(q) ||
+        (inv?.fullName || "").toLowerCase().includes(q) ||
+        (inv?.whatsapp || "").toLowerCase().includes(q)
+      );
+    });
+  }, [activeSourceFolders, categoryTab, getCategory, isDefaultSource, searchQuery, invById]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredFolders.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const paginatedFolders = useMemo(() => {
+    const start = (safePage - 1) * ITEMS_PER_PAGE;
+    return filteredFolders.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredFolders, safePage]);
+
+  const filteredFiles = useMemo(() => {
+    const q = fileSearch.toLowerCase().trim();
+    if (!q) return files;
+    return files.filter((f) => f.name.toLowerCase().includes(q));
+  }, [files, fileSearch]);
+
   const handleSelectFolder = (folderName: string) => {
     setSelectedFolder(folderName);
+    setFileSearch("");
+    setPreviewIndex(null);
     fetchFiles(folderName);
   };
 
-  const handleDelete = async (file: MediaFile) => {
-    if (
-      !confirm(
-        `Hapus file ${file.name} secara permanen? Tindakan ini tidak dapat dibatalkan.`
-      )
-    )
+  const handleCopyUrl = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedUrl(url);
+      onNotify?.("URL media berhasil disalin.", "success");
+      setTimeout(() => {
+        setCopiedUrl((prev) => (prev === url ? null : prev));
+      }, 2000);
+    } catch {
+      onNotify?.("Gagal menyalin URL ke clipboard.", "error");
+    }
+  };
+
+  const handleDeleteFile = async (file: MediaFile) => {
+    if (!confirm(`Hapus file "${file.name}" secara permanen? Tindakan ini tidak dapat dibatalkan.`)) {
       return;
+    }
 
     const path = `${file.folderPath}/${file.name}`;
     setDeletingPath(path);
@@ -145,11 +282,14 @@ export default function MediaManager() {
       const data = await res.json();
       if (res.ok) {
         setFiles((prev) => prev.filter((f) => f.name !== file.name));
+        setPreviewIndex(null);
+        onNotify?.(`File "${file.name}" berhasil dihapus.`, "success");
       } else {
-        alert(data.error || "Gagal menghapus file");
+        onNotify?.(data.error || "Gagal menghapus file.", "error");
       }
     } catch (e) {
       console.error(e);
+      onNotify?.("Terjadi kesalahan koneksi saat menghapus file.", "error");
     } finally {
       setDeletingPath(null);
     }
@@ -158,10 +298,11 @@ export default function MediaManager() {
   const handleDeleteFolder = async (folderName: string) => {
     if (
       !confirm(
-        `Hapus seluruh folder ${folderName} beserta isinya? Tindakan ini tidak dapat dibatalkan.`
+        `Hapus seluruh folder "${folderName}" beserta semua file di dalamnya? Tindakan ini tidak dapat dibatalkan.`
       )
-    )
+    ) {
       return;
+    }
 
     setDeletingPath(`folder_${folderName}`);
     try {
@@ -173,11 +314,18 @@ export default function MediaManager() {
       const data = await res.json();
       if (res.ok) {
         setFolders((prev) => prev.filter((f) => f.name !== folderName));
+        if (selectedFolder === folderName) {
+          setSelectedFolder(null);
+          setFiles([]);
+          setPreviewIndex(null);
+        }
+        onNotify?.(`Folder "${folderName}" berhasil dihapus.`, "success");
       } else {
-        alert(data.error || "Gagal menghapus folder");
+        onNotify?.(data.error || "Gagal menghapus folder.", "error");
       }
     } catch (e) {
       console.error(e);
+      onNotify?.("Terjadi kesalahan koneksi saat menghapus folder.", "error");
     } finally {
       setDeletingPath(null);
     }
@@ -185,325 +333,519 @@ export default function MediaManager() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center p-16 text-slate-400 gap-2">
+      <div className="flex flex-col items-center justify-center min-h-[320px] text-slate-400 gap-2.5">
         <Loader2 className="w-7 h-7 animate-spin text-primary" />
         <span className="text-xs font-semibold">Memuat folder media...</span>
       </div>
     );
   }
 
-  const isDefaultTheme = (name: string) =>
-    /^(khitan|birthday|aqiqah|wedding)-\d+$/.test(name) || name.startsWith("theme-");
-
-  const getCategory = (name: string, isDefault: boolean): MediaCategory => {
-    if (isDefault) {
-      if (name.startsWith("khitan-")) return "khitan";
-      if (name.startsWith("birthday-")) return "birthday";
-      if (name.startsWith("aqiqah-")) return "aqiqah";
-      if (name.startsWith("wedding-")) return "wedding";
-      return "custom";
-    } else {
-      const inv = invitations.find((i) => i.id === name);
-      if (inv) {
-        const typeLower = (inv.type || "").toLowerCase();
-        if (typeLower.includes("khitan")) return "khitan";
-        if (typeLower.includes("birthday") || typeLower.includes("ulang tahun"))
-          return "birthday";
-        if (typeLower.includes("aqiqah")) return "aqiqah";
-        if (typeLower.includes("wedding") || typeLower.includes("pernikahan"))
-          return "wedding";
-        return "custom";
-      }
-      if (name.startsWith("wedding_") || name.startsWith("wedding-")) return "wedding";
-      if (name.startsWith("khitan_") || name.startsWith("khitan-")) return "khitan";
-      if (name.startsWith("birthday_") || name.startsWith("birthday-")) return "birthday";
-      if (name.startsWith("aqiqah_") || name.startsWith("aqiqah-")) return "aqiqah";
-      return "custom";
-    }
-  };
-
-  const defaultFolders = folders.filter((f) => isDefaultTheme(f.name));
-  const customerFolders = folders.filter((f) => !isDefaultTheme(f.name));
-
-  const filteredDefault = defaultFolders
-    .filter((f) => getCategory(f.name, true) === activeDefaultTab)
-    .filter((f) => f.name.toLowerCase().includes(defaultSearch.toLowerCase()));
-
-  const filteredCustomer = customerFolders
-    .filter((f) => getCategory(f.name, false) === activeCustomerTab)
-    .filter((f) => f.name.toLowerCase().includes(customerSearch.toLowerCase()));
-
-  const renderTabs = (
-    activeTab: MediaCategory,
-    setActiveTab: (tab: MediaCategory) => void,
-    sourceFolders: MediaFolder[],
-    isDefault: boolean
-  ) => (
-    <div className="flex overflow-x-auto gap-1.5 px-4 py-3 bg-white border-b border-slate-100 no-scrollbar">
-      {TABS.map((tab) => {
-        const count = sourceFolders.filter((f) => getCategory(f.name, isDefault) === tab.id).length;
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
-              activeTab === tab.id
-                ? "bg-slate-900 text-white"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-            }`}
-          >
-            {tab.label}
-            <span
-              className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                activeTab === tab.id ? "bg-white/20 text-white" : "bg-white text-slate-500"
-              }`}
-            >
-              {count}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  const renderFolderList = (
-    folderList: MediaFolder[],
-    page: number,
-    setPage: (p: number) => void
-  ) => {
-    const totalPages = Math.ceil(folderList.length / 10);
-    const startIndex = (page - 1) * 10;
-    const paginatedList = folderList.slice(startIndex, startIndex + 10);
-
-    return (
-      <div className="divide-y divide-slate-100">
-        {paginatedList.length === 0 ? (
-          <div className="p-8 text-center text-slate-500 text-xs font-medium">
-            Tidak ada folder di kategori ini.
-          </div>
-        ) : (
-          paginatedList.map((folder) => {
-            const matchedInv = invitations.find((i) => i.id === folder.name);
-            return (
-              <div
-                key={folder.name}
-                className="w-full flex items-center justify-between p-3.5 sm:p-4 hover:bg-slate-50 transition-colors gap-3"
-              >
-                <button
-                  type="button"
-                  onClick={() => handleSelectFolder(folder.name)}
-                  className="flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer"
-                >
-                  <div className="p-2 bg-blue-50 text-blue-600 rounded-xl shrink-0">
-                    <FolderOpen className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-bold text-slate-800 text-xs sm:text-sm truncate">
-                      {matchedInv?.fullName || folder.name}
-                    </p>
-                    <p className="text-[11px] text-slate-400 font-mono truncate">{folder.name}</p>
-                  </div>
-                </button>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteFolder(folder.name);
-                    }}
-                    disabled={deletingPath === `folder_${folder.name}`}
-                    className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
-                    title="Hapus Folder"
-                  >
-                    {deletingPath === `folder_${folder.name}` ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Trash2 className="w-4 h-4" />
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectFolder(folder.name)}
-                    className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
-                    aria-label="Buka folder"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            );
-          })
-        )}
-
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between p-4 bg-slate-50/70">
-            <span className="text-xs text-slate-500 font-medium">
-              Hal. {page} / {totalPages}
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setPage(Math.max(1, page - 1))}
-                disabled={page === 1}
-                className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700 disabled:opacity-50 cursor-pointer"
-              >
-                Sebelumnya
-              </button>
-              <button
-                type="button"
-                onClick={() => setPage(Math.min(totalPages, page + 1))}
-                disabled={page === totalPages}
-                className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700 disabled:opacity-50 cursor-pointer"
-              >
-                Berikutnya
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  };
+  const selectedFolderInv = selectedFolder ? invById.get(selectedFolder) : undefined;
+  const previewFile =
+    previewIndex !== null && filteredFiles[previewIndex] ? filteredFiles[previewIndex] : null;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-            <ImageIcon className="w-5 h-5 text-primary" /> Pengelola Media
-          </h2>
-          <p className="text-xs text-slate-500">
-            Kelola foto bawaan tema dan foto unggahan undangan klien.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            fetchFolders();
-            fetchInvitations();
-          }}
-          className="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-        >
-          <RefreshCw className="w-3.5 h-3.5" /> Segarkan
-        </button>
-      </div>
-
+    <div className="space-y-4">
       {!selectedFolder ? (
-        <div className="space-y-5">
-          {/* Customer Media First (most frequently managed) */}
-          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-            <div className="p-4 bg-slate-50 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="font-extrabold text-slate-800 text-sm">
-                Media Undangan Klien ({customerFolders.length})
+        <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+          {/* Top Switcher + Search + Refresh */}
+          <div className="p-4 sm:p-5 border-b border-slate-100 space-y-3.5 bg-slate-50/60">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              {/* Segmented Switch: Customer vs Default */}
+              <div className="inline-grid grid-cols-2 p-1 rounded-xl bg-slate-200/70 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSourceTab("customer");
+                    setCategoryTab("all");
+                  }}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    sourceTab === "customer"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Undangan Klien ({customerFolders.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSourceTab("default");
+                    setCategoryTab("all");
+                  }}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    sourceTab === "default"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Tema Bawaan ({defaultFolders.length})
+                </button>
               </div>
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Cari folder klien..."
-                  value={customerSearch}
-                  onChange={(e) => setCustomerSearch(e.target.value)}
-                  className="pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 w-full sm:w-64 bg-white"
-                />
+
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1 sm:w-64">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder={
+                      sourceTab === "customer"
+                        ? "Cari nama klien / slug..."
+                        : "Cari nama folder tema..."
+                    }
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      aria-label="Hapus pencarian"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    fetchFolders();
+                    fetchInvitations();
+                  }}
+                  className="p-2 sm:px-3 sm:py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  title="Segarkan folder"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Segarkan</span>
+                </button>
               </div>
             </div>
-            {renderTabs(activeCustomerTab, setActiveCustomerTab, customerFolders, false)}
-            {renderFolderList(filteredCustomer, customerPage, setCustomerPage)}
+
+            {/* Category Pills */}
+            <div className="flex overflow-x-auto gap-1.5 no-scrollbar pb-0.5">
+              {CATEGORY_TABS.map((tab) => {
+                const count = categoryCounts[tab.id];
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setCategoryTab(tab.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                      categoryTab === tab.id
+                        ? "bg-slate-900 text-white"
+                        : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 rounded-md ${
+                        categoryTab === tab.id
+                          ? "bg-white/20 text-white"
+                          : "bg-slate-100 text-slate-500"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Default Theme Media */}
-          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-            <div className="p-4 bg-slate-50 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="font-extrabold text-slate-800 text-sm">
-                Media Tema Bawaan ({defaultFolders.length})
+          {/* Folder List */}
+          {paginatedFolders.length === 0 ? (
+            <div className="p-12 text-center">
+              <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                <FolderOpen className="w-6 h-6" />
               </div>
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Cari folder tema..."
-                  value={defaultSearch}
-                  onChange={(e) => setDefaultSearch(e.target.value)}
-                  className="pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 w-full sm:w-64 bg-white"
-                />
-              </div>
-            </div>
-            {renderTabs(activeDefaultTab, setActiveDefaultTab, defaultFolders, true)}
-            {renderFolderList(filteredDefault, defaultPage, setDefaultPage)}
-          </div>
-        </div>
-      ) : (
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-4 sm:p-6">
-          <button
-            type="button"
-            onClick={() => setSelectedFolder(null)}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-primary mb-4 transition-colors cursor-pointer"
-          >
-            <ChevronRight className="w-4 h-4 rotate-180" /> Kembali ke Daftar Folder
-          </button>
-
-          <h3 className="font-black text-base sm:text-lg text-slate-900 mb-4 flex items-center gap-2 break-all">
-            <FolderOpen className="w-5 h-5 text-blue-500 shrink-0" /> {selectedFolder}
-          </h3>
-
-          {isLoadingFiles ? (
-            <div className="flex items-center justify-center p-10 text-slate-400">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-            </div>
-          ) : files.length === 0 ? (
-            <div className="p-8 text-center text-slate-500 border-2 border-dashed border-slate-200 rounded-2xl text-xs font-medium">
-              Folder ini kosong.
+              <p className="text-sm font-bold text-slate-800">Folder tidak ditemukan</p>
+              <p className="text-xs text-slate-500 mt-1">
+                Coba ganti kategori atau ubah kata kunci pencarian.
+              </p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
-              {files.map((file) => (
-                <div
-                  key={file.name}
-                  className="group bg-slate-50 rounded-2xl overflow-hidden border border-slate-200 flex flex-col"
-                >
-                  <div className="relative aspect-square bg-slate-100">
-                    <Image
-                      src={file.publicUrl}
-                      alt={file.name}
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 768px) 50vw, 25vw"
-                    />
-                  </div>
-                  {/* Always visible compact footer so touch/mobile works effortlessly */}
-                  <div className="p-2.5 bg-white border-t border-slate-100 space-y-2">
-                    <p className="text-slate-700 text-[11px] font-semibold truncate" title={file.name}>
-                      {file.name}
-                    </p>
-                    <div className="flex gap-1.5">
-                      <a
-                        href={file.publicUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex-1 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 text-xs font-bold flex items-center justify-center gap-1 transition-colors"
-                        title="Buka gambar"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
+            <div className="divide-y divide-slate-100">
+              {paginatedFolders.map((folder) => {
+                const matchedInv = invById.get(folder.name);
+                const cat = getCategory(folder.name, isDefaultSource);
+                const isDeletingThis = deletingPath === `folder_${folder.name}`;
+
+                return (
+                  <div
+                    key={folder.name}
+                    className="flex items-center justify-between p-3.5 sm:px-5 sm:py-3.5 hover:bg-slate-50/80 transition-colors gap-3"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSelectFolder(folder.name)}
+                      className="flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer"
+                    >
+                      <div className="w-10 h-10 bg-blue-50 border border-blue-100 text-blue-600 rounded-xl flex items-center justify-center shrink-0">
+                        <FolderOpen className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <p className="font-bold text-slate-900 text-xs sm:text-sm truncate">
+                            {matchedInv?.fullName || folder.name}
+                          </p>
+                          <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0 hidden sm:inline-block">
+                            {cat}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-400 font-mono truncate">
+                          {folder.name}
+                        </p>
+                      </div>
+                    </button>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
-                        onClick={() => handleDelete(file)}
-                        disabled={deletingPath === `${file.folderPath}/${file.name}`}
-                        className="flex-1 py-1.5 bg-red-50 hover:bg-red-500 text-red-600 hover:text-white rounded-lg text-xs font-bold flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer"
-                        title="Hapus gambar"
+                        onClick={() => handleSelectFolder(folder.name)}
+                        className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer hidden sm:inline-flex items-center gap-1"
                       >
-                        {deletingPath === `${file.folderPath}/${file.name}` ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        Buka <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteFolder(folder.name);
+                        }}
+                        disabled={isDeletingThis}
+                        className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
+                        title="Hapus Folder"
+                        aria-label={`Hapus folder ${folder.name}`}
+                      >
+                        {isDeletingThis ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
                         ) : (
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectFolder(folder.name)}
+                        className="sm:hidden p-2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        aria-label="Buka folder"
+                      >
+                        <ChevronRight className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 bg-slate-50/70 border-t border-slate-100">
+              <span className="text-xs text-slate-500 font-semibold">
+                Hal. {safePage} / {totalPages} ({filteredFolders.length} folder)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={safePage === 1}
+                  className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  Sebelumnya
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={safePage === totalPages}
+                  className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700 disabled:opacity-40 cursor-pointer"
+                >
+                  Berikutnya
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Folder Detail View */
+        <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+          {/* Folder Header */}
+          <div className="p-4 sm:p-5 border-b border-slate-100 bg-slate-50/60 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedFolder(null);
+                  setPreviewIndex(null);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Kembali
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => fetchFiles(selectedFolder)}
+                  className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isLoadingFiles ? "animate-spin" : ""}`} />
+                  <span className="hidden sm:inline">Segarkan</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteFolder(selectedFolder)}
+                  disabled={deletingPath === `folder_${selectedFolder}`}
+                  className="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-100 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {deletingPath === `folder_${selectedFolder}` ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Trash2 className="w-3.5 h-3.5" />
+                  )}
+                  <span>Hapus Folder</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="font-black text-sm sm:text-base text-slate-900 flex items-center gap-2 truncate">
+                  <FolderOpen className="w-4 h-4 text-blue-600 shrink-0" />
+                  <span className="truncate">
+                    {selectedFolderInv?.fullName || selectedFolder}
+                  </span>
+                </h3>
+                <p className="text-[11px] text-slate-500 font-mono truncate mt-0.5">
+                  {selectedFolder} • {files.length} file
+                </p>
+              </div>
+
+              {files.length > 4 && (
+                <div className="relative w-full sm:w-56">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="Filter nama file..."
+                    value={fileSearch}
+                    onChange={(e) => setFileSearch(e.target.value)}
+                    className="w-full pl-8 pr-7 py-1.5 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  />
+                  {fileSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setFileSearch("")}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* File Grid */}
+          <div className="p-4 sm:p-5">
+            {isLoadingFiles ? (
+              <div className="flex flex-col items-center justify-center py-14 text-slate-400 gap-2">
+                <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                <span className="text-xs font-semibold">Memuat daftar gambar...</span>
+              </div>
+            ) : filteredFiles.length === 0 ? (
+              <div className="p-10 text-center text-slate-500 border-2 border-dashed border-slate-200 rounded-2xl text-xs font-medium">
+                <ImageIcon className="w-7 h-7 text-slate-300 mx-auto mb-2" />
+                {files.length === 0 ? "Folder ini kosong." : "Tidak ada file yang cocok."}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                {filteredFiles.map((file, idx) => {
+                  const isCopied = copiedUrl === file.publicUrl;
+                  const isDeletingFile = deletingPath === `${file.folderPath}/${file.name}`;
+
+                  return (
+                    <div
+                      key={file.name}
+                      className="group bg-white rounded-2xl overflow-hidden border border-slate-200/90 flex flex-col shadow-2xs"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setPreviewIndex(idx)}
+                        className="relative aspect-square bg-slate-100 w-full overflow-hidden cursor-pointer block"
+                        title="Klik untuk perbesar"
+                      >
+                        <Image
+                          src={file.publicUrl}
+                          alt={file.name}
+                          fill
+                          className="object-cover transition-transform duration-300 group-hover:scale-105"
+                          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                        />
+                        <span className="absolute top-2 right-2 p-1.5 rounded-lg bg-slate-900/65 text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                          <Maximize2 className="w-3.5 h-3.5" />
+                        </span>
+                      </button>
+
+                      <div className="p-2.5 border-t border-slate-100 space-y-2">
+                        <p
+                          className="text-slate-700 text-[11px] font-semibold truncate"
+                          title={file.name}
+                        >
+                          {file.name}
+                        </p>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyUrl(file.publicUrl)}
+                            className={`py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center transition-colors cursor-pointer ${
+                              isCopied
+                                ? "bg-emerald-600 text-white"
+                                : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                            }`}
+                            title="Salin URL gambar"
+                          >
+                            {isCopied ? (
+                              <Check className="w-3.5 h-3.5" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                          <a
+                            href={file.publicUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 text-[11px] font-bold flex items-center justify-center transition-colors"
+                            title="Buka di tab baru"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteFile(file)}
+                            disabled={isDeletingFile}
+                            className="py-1.5 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white rounded-lg text-[11px] font-bold flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer"
+                            title="Hapus gambar"
+                          >
+                            {isDeletingFile ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Modal for Image Preview */}
+      {previewFile && previewIndex !== null && (
+        <div
+          className="fixed inset-0 z-[65] bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+          onClick={() => setPreviewIndex(null)}
+        >
+          <div
+            className="bg-white rounded-2xl sm:rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[90dvh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-black text-slate-900 truncate">
+                  {previewFile.name}
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  {previewIndex + 1} dari {filteredFiles.length} gambar
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewIndex(null)}
+                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer shrink-0"
+                aria-label="Tutup pratinjau"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="relative bg-slate-900 flex-1 min-h-[260px] sm:min-h-[420px] flex items-center justify-center overflow-hidden">
+              <Image
+                src={previewFile.publicUrl}
+                alt={previewFile.name}
+                fill
+                className="object-contain p-2"
+                sizes="90vw"
+              />
+
+              {filteredFiles.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPreviewIndex(
+                        (previewIndex - 1 + filteredFiles.length) % filteredFiles.length
+                      )
+                    }
+                    className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-lg cursor-pointer"
+                    aria-label="Gambar sebelumnya"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewIndex((previewIndex + 1) % filteredFiles.length)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-lg cursor-pointer"
+                    aria-label="Gambar berikutnya"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </>
+              )}
+            </div>
+
+            <div className="p-3.5 sm:p-4 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 flex-1 sm:flex-none">
+                <button
+                  type="button"
+                  onClick={() => handleCopyUrl(previewFile.publicUrl)}
+                  className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  {copiedUrl === previewFile.publicUrl ? (
+                    <>
+                      <Check className="w-3.5 h-3.5" /> Tersalin
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" /> Salin URL
+                    </>
+                  )}
+                </button>
+                <a
+                  href={previewFile.publicUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" /> Buka Asli
+                </a>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleDeleteFile(previewFile)}
+                disabled={deletingPath === `${previewFile.folderPath}/${previewFile.name}`}
+                className="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-100 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Hapus
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
