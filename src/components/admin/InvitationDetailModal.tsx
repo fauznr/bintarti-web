@@ -1240,8 +1240,9 @@ export default function InvitationDetailModal({
                       : ""
                   }
                   onChange={(e) => {
+                    // Split only on newlines so base64 data URIs (which contain a comma after `;base64,`) are never corrupted
                     const lines = e.target.value
-                      .split(/[\n,]+/)
+                      .split(/\r?\n/)
                       .map((s) => s.trim())
                       .filter(Boolean);
                     handleFieldChange("galleryImages", lines);

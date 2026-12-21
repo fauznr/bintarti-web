@@ -1,17 +1,20 @@
-import { MetadataRoute } from 'next';
+import { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
-      userAgent: '*',
-      allow: '/',
+      userAgent: "*",
+      allow: "/",
       disallow: [
-        '/admin/', 
-        '/api/', 
-        '/cek-undangan/', 
-        '/formulir/'
+        "/admin/",
+        "/api/",
+        "/cek-undangan/",
+        "/checkin/",
+        "/formulir/",
+        "/sandbox-tema/",
+        "/demo/",
       ],
     },
-    sitemap: 'https://bintarti.store/sitemap.xml',
+    sitemap: "https://bintarti.store/sitemap.xml",
   };
 }

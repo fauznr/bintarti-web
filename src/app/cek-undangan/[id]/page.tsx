@@ -85,6 +85,7 @@ export default function KelolaUndangan() {
   const [customTemplateText, setCustomTemplateText] = useState("");
   const hasUserEditedTemplateRef = useRef(false);
   const resultSourceRef = useRef<string>("");
+  const messageTemplateRef = useRef<string>("formal");
 
   const isExpired = result?.expiryDate ? new Date(result.expiryDate) < new Date() : false;
   const isCompleted = (result?.status || "").toLowerCase() === "selesai";
@@ -92,6 +93,10 @@ export default function KelolaUndangan() {
   useEffect(() => {
     resultSourceRef.current = result?.source || "";
   }, [result?.source]);
+
+  useEffect(() => {
+    messageTemplateRef.current = messageTemplate;
+  }, [messageTemplate]);
 
   const loadGuests = useCallback(async (slug: string, showSpinner = true) => {
     if (showSpinner) setIsLoadingGuests(true);
@@ -167,7 +172,7 @@ export default function KelolaUndangan() {
           if (!hasUserEditedTemplateRef.current) {
             const isWedding = foundResult.source?.toLowerCase().includes("wedding");
             const dict = isWedding ? WHATSAPP_TEMPLATES_WEDDING : WHATSAPP_TEMPLATES;
-            setCustomTemplateText(dict[messageTemplate] || dict.formal);
+            setCustomTemplateText(dict[messageTemplateRef.current] || dict.formal);
           }
           loadGuests(slug, false);
         } else {
@@ -180,7 +185,7 @@ export default function KelolaUndangan() {
         setIsLoadingDetails(false);
       }
     },
-    [loadGuests, messageTemplate]
+    [loadGuests]
   );
 
   // Initial Load

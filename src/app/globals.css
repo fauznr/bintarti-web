@@ -185,3 +185,12 @@ h1, h2, h3, h4, h5, h6 {
 .animate-spin-slow {
   animation: spinSlow 8s linear infinite;
 }
+
+/* Hide scrollbars cleanly for horizontal tab strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

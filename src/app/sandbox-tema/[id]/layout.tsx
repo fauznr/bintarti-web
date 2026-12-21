@@ -29,7 +29,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     if (!invitation) {
       return {
         title: 'Undangan Spesial Bintarti',
-        description: 'Undangan Spesial Bintarti'
+        description: 'Undangan Spesial Bintarti',
+        robots: { index: false, follow: false },
       };
     }
     
@@ -79,6 +80,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {
       title,
       description,
+      robots: { index: false, follow: false },
       openGraph: {
         title,
         description,
@@ -96,7 +98,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     console.error('Error generating metadata:', error);
     return {
       title: 'Undangan Spesial Bintarti',
-      description: 'Undangan Spesial Bintarti'
+      description: 'Undangan Spesial Bintarti',
+      robots: { index: false, follow: false },
     };
   }
 }

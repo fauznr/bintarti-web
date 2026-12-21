@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
+import AdminPWARegister from "@/components/AdminPWARegister";
 
 export const metadata: Metadata = {
   title: "Cek Status Undangan Digital - Bintarti",
   description: "Cek status pembuatan, masa aktif, pin resepsionis, dan kelola tamu undangan digital Anda di Bintarti.",
-  keywords: ["cek status undangan", "kelola tamu undangan", "pin resepsionis undangan", "dashboard undangan digital"],
+  robots: { index: false, follow: false },
 };
-import AdminPWARegister from "@/components/AdminPWARegister";
 
 export default function CekUndanganLayout({
   children,

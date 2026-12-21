@@ -6399,17 +6399,30 @@ export default function ThemePreviewPage() {
     
     setIsSavingDbConfig(true);
     try {
+      const patchPayload: Record<string, any> = {
+        id: themeId,
+        layoutConfig: layoutConfig,
+        music: (layoutConfig as any).global?.musicUrl,
+      };
+      if (isCustomInvitation && invitationData) {
+        if (invitationData.full_name !== undefined) patchPayload.fullName = invitationData.full_name;
+        if (invitationData.nickname !== undefined) patchPayload.nickname = invitationData.nickname;
+        if (invitationData.parents_name !== undefined) patchPayload.parentsName = invitationData.parents_name;
+        if (invitationData.birthday_age !== undefined) patchPayload.birthdayAge = invitationData.birthday_age;
+        if (invitationData.child_order !== undefined) patchPayload.childOrder = invitationData.child_order;
+        if (invitationData.event_location !== undefined) patchPayload.eventLocation = invitationData.event_location;
+        if (invitationData.schedule !== undefined) patchPayload.schedule = invitationData.schedule;
+        if (invitationData.invited_guests !== undefined) patchPayload.invitedGuests = invitationData.invited_guests;
+        if (invitationData.gift_address !== undefined) patchPayload.giftAddress = invitationData.gift_address;
+      }
+
       const res = await fetch("/api/admin/invitations", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${session.access_token}`
         },
-        body: JSON.stringify({
-          id: themeId,
-          layoutConfig: layoutConfig,
-          music: (layoutConfig as any).global?.musicUrl
-        })
+        body: JSON.stringify(patchPayload)
       });
 
       if (res.ok) {
