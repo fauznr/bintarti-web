@@ -17,8 +17,7 @@ import {
   FolderKanban,
   Send,
 } from "lucide-react";
-import { supabase } from "../../utils/supabase";
-import { getWhatsAppLink } from "./types";
+import { getWhatsAppLink, getAuthHeaders } from "./types";
 
 interface GuestbookManagerProps {
   onNotify?: (message: string, type?: "success" | "error") => void;
@@ -107,13 +106,13 @@ export default function GuestbookManager({ onNotify }: GuestbookManagerProps) {
   const fetchComments = useCallback(async () => {
     setIsLoading(true);
     try {
-      const { data, error } = await supabase
-        .from("guest_comments")
-        .select("*, invitations(id, full_name, type, whatsapp)")
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      setComments((data as unknown as GuestComment[]) || []);
+      const res = await fetch("/api/admin/comments", {
+        headers: await getAuthHeaders(),
+        cache: "no-store",
+      });
+      if (!res.ok) throw new Error("Failed to fetch comments");
+      const data = await res.json();
+      setComments(Array.isArray(data) ? (data as GuestComment[]) : []);
     } catch (err) {
       console.error("Error fetching comments:", err);
       onNotify?.("Gagal memuat ucapan tamu.", "error");
@@ -141,8 +140,14 @@ export default function GuestbookManager({ onNotify }: GuestbookManagerProps) {
 
     setIsDeleting(comment.id);
     try {
-      const { error } = await supabase.from("guest_comments").delete().eq("id", comment.id);
-      if (error) throw error;
+      const res = await fetch(`/api/admin/comments?id=${encodeURIComponent(String(comment.id))}`, {
+        method: "DELETE",
+        headers: await getAuthHeaders(),
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error || "Gagal menghapus ucapan");
+      }
       setComments((prev) => prev.filter((c) => c.id !== comment.id));
       onNotify?.("Ucapan berhasil dihapus.", "success");
     } catch (err) {

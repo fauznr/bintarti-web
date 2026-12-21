@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
-import { supabase } from "../../../../utils/supabase";
+import { getSupabaseAdmin } from "../../../../utils/supabaseAdmin";
 import { uploadBase64ToStorage, deleteInvitationStorageFolder } from "../../../../utils/storage";
 import { generateInvitationSlug, calculateExpiryDate } from "../../../../utils/invitation";
 import { validateSession } from "../../../../utils/auth";
@@ -16,6 +16,7 @@ export async function GET(request: Request) {
   }
 
   try {
+    const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("invitations")
       .select("*")
@@ -210,6 +211,7 @@ export async function PATCH(request: Request) {
     }
 
     // Check if the record exists in the database
+    const supabase = getSupabaseAdmin();
     const { data: existing, error: checkError } = await supabase
       .from("invitations")
       .select("id")
@@ -294,6 +296,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "Valid invitation ID is required" }, { status: 400 });
     }
 
+    const supabase = getSupabaseAdmin();
     const { error } = await supabase
       .from("invitations")
       .delete()
@@ -387,6 +390,7 @@ export async function POST(request: Request) {
       link_tamu: `https://bintarti.store/sandbox-tema/${generatedId}#`
     };
 
+    const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("invitations")
       .insert([insertData])

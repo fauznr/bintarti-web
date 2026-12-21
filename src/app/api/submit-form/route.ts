@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
-import { supabase } from "../../../utils/supabase";
+import { getSupabaseAdmin } from "../../../utils/supabaseAdmin";
 import { uploadBase64ToStorage } from "../../../utils/storage";
 import { generateInvitationSlug, calculateExpiryDate } from "../../../utils/invitation";
 
@@ -241,6 +241,7 @@ export async function POST(request: Request) {
     }
 
     // Insert new row into Supabase invitations table
+    const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("invitations")
       .insert({

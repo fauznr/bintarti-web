@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { supabase } from "../../../utils/supabase";
+import { getSupabaseAdmin } from "../../../utils/supabaseAdmin";
 import { validateSession } from "../../../utils/auth";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +46,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid push subscription object" }, { status: 400 });
     }
 
+    const supabase = getSupabaseAdmin();
     const { error } = await supabase
       .from("push_subscriptions")
       .upsert(

@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { supabase } from "../../../utils/supabase";
+import { getSupabaseAdmin } from "../../../utils/supabaseAdmin";
 import { resolveInvitationId, resolveInvitationRow } from "../../../utils/invitation";
 import { validateSession } from "../../../utils/auth";
 
@@ -99,8 +100,10 @@ export async function DELETE(request: Request) {
       }
     }
 
+    const supabaseAdmin = getSupabaseAdmin();
+
     // 1. Verify the comment belongs to this invitation before deleting
-    const { data: comment, error: fetchError } = await supabase
+    const { data: comment, error: fetchError } = await supabaseAdmin
       .from("guest_comments")
       .select("invitation_id")
       .eq("id", commentId)
@@ -115,7 +118,7 @@ export async function DELETE(request: Request) {
     }
 
     // 2. Perform deletion
-    const { error: deleteError } = await supabase
+    const { error: deleteError } = await supabaseAdmin
       .from("guest_comments")
       .delete()
       .eq("id", commentId);
