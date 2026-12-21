@@ -1,23 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { getSupabaseAdmin } from "../../../../utils/supabaseAdmin";
 import { validateSession } from "../../../../utils/auth";
 
 export const dynamic = "force-dynamic";
-
-function getSupabaseAdmin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder-project.supabase.co",
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-      "placeholder-anon-key",
-    {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    }
-  );
-}
 
 function isUnsafePath(p: string): boolean {
   return !p || p.includes("..") || p.startsWith("/") || p.startsWith("\\");
@@ -49,7 +34,7 @@ export async function GET(req: NextRequest) {
       if (error) throw error;
 
       const filesWithUrls = (data || [])
-        .filter((file) => file.id)
+        .filter((file) => file.id && file.name !== ".emptyFolderPlaceholder")
         .map((file) => {
           const {
             data: { publicUrl },

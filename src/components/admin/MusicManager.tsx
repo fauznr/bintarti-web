@@ -41,13 +41,25 @@ function parseMusicLabel(rawLabel: string) {
   return { cat: "Umum", title: rawLabel };
 }
 
+function isGoogleDriveUrl(url: string): boolean {
+  const lower = url.toLowerCase();
+  return (
+    lower.includes("drive.google.com") ||
+    lower.includes("docs.google.com") ||
+    lower.includes("drive.usercontent.google.com")
+  );
+}
+
 function resolvePlayableUrl(rawUrl: string): string {
   const trimmed = rawUrl.trim();
-  if (trimmed.includes("drive.google.com")) {
-    const match = trimmed.match(/[-\w]{25,}/);
-    if (match) {
-      return `/api/proxy-audio?id=${match[0]}`;
-    }
+  if (!trimmed) return "";
+  if (isGoogleDriveUrl(trimmed)) {
+    const dMatch = trimmed.match(/\/d\/([a-zA-Z0-9_-]{15,})/);
+    if (dMatch?.[1]) return `/api/proxy-audio?id=${dMatch[1]}`;
+    const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+    if (idParamMatch?.[1]) return `/api/proxy-audio?id=${idParamMatch[1]}`;
+    const fallbackMatch = trimmed.match(/[-\w]{25,}/);
+    if (fallbackMatch?.[0]) return `/api/proxy-audio?id=${fallbackMatch[0]}`;
   }
   return trimmed;
 }
@@ -113,6 +125,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
   }, [fetchMusics]);
 
   useEffect(() => {
+    if (isLoading) return;
     const audio = audioRef.current;
     if (!audio) return;
 
@@ -155,7 +168,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
       audio.removeEventListener("error", handleError);
       audio.pause();
     };
-  }, [onNotify]);
+  }, [onNotify, isLoading]);
 
   const stopAudio = () => {
     const audio = audioRef.current;
@@ -175,7 +188,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
     const audio = audioRef.current;
     if (!audio) return;
 
-    if (activeTrack?.id === track.id) {
+    if (activeTrack?.id === track.id && activeTrack?.url === track.url) {
       if (isPlaying) {
         audio.pause();
       } else {
@@ -273,12 +286,17 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
         if (isEdit) {
           setMusics((prev) => prev.map((m) => (m.id === editingId ? data : m)));
           if (activeTrack?.id === editingId) {
-            setActiveTrack({
-              id: editingId,
-              title: formData.label.trim(),
-              cat: formData.category,
-              url: formData.url.trim(),
-            });
+            const nextUrl = formData.url.trim();
+            if (activeTrack.url !== nextUrl) {
+              stopAudio();
+            } else {
+              setActiveTrack({
+                id: editingId,
+                title: formData.label.trim(),
+                cat: formData.category,
+                url: nextUrl,
+              });
+            }
           }
           onNotify?.("Lagu berhasil diperbarui.", "success");
         } else {
@@ -369,7 +387,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
     );
   }
 
-  const isPreviewGdrive = formData.url.includes("drive.google.com");
+  const isPreviewGdrive = isGoogleDriveUrl(formData.url);
 
   return (
     <div className="space-y-4">

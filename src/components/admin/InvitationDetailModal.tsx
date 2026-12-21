@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   X,
@@ -66,6 +66,8 @@ export default function InvitationDetailModal({
   const [modalExpiryDate, setModalExpiryDate] = useState(
     invitation.expiryDate ? invitation.expiryDate.split("T")[0] : ""
   );
+  const activeTheme = modalDetails.theme || invitation.theme || "";
+  const initializedIdRef = useRef<string | null>(null);
 
   const [isSavingDetails, setIsSavingDetails] = useState(false);
   const [isSavingExpiryDate, setIsSavingExpiryDate] = useState(false);
@@ -75,8 +77,10 @@ export default function InvitationDetailModal({
   const [galleryLoading, setGalleryLoading] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Initialize form whenever invitation id changes
+  // Initialize form ONLY when opening a different invitation so saving expiry/note never wipes unsaved edits in other tabs
   useEffect(() => {
+    if (initializedIdRef.current === invitation.id) return;
+    initializedIdRef.current = invitation.id;
     setAdminNote(invitation.notes || "");
     setModalExpiryDate(invitation.expiryDate ? invitation.expiryDate.split("T")[0] : "");
     setModalDetails({
@@ -306,6 +310,19 @@ export default function InvitationDetailModal({
               : payload.galleryImages ?? invitation.galleryImages,
         };
 
+        setModalDetails((prev) => ({
+          ...prev,
+          fullName: merged.fullName || "",
+          eventDate: merged.eventDate || "",
+          eventTime: merged.eventTime || "",
+          eventLocation: merged.eventLocation || "",
+          music: merged.music || "",
+          childPhotoUrl: merged.childPhotoUrl || "",
+          activitiesPhotoUrl: merged.activitiesPhotoUrl || "",
+          galleryImages: merged.galleryImages || [],
+          weddingData: merged.weddingData ? { ...merged.weddingData } : {},
+        }));
+
         onUpdated(merged);
         onNotify("Detail undangan berhasil disimpan.", "success");
       } else {
@@ -353,7 +370,7 @@ export default function InvitationDetailModal({
       let finalNotes = adminNote;
       if (isWedding) {
         finalNotes = JSON.stringify({
-          ...(modalDetails.weddingData || invitation.weddingData || {}),
+          ...(invitation.weddingData || {}),
           adminNoteText: adminNote,
         });
       }
@@ -436,7 +453,7 @@ export default function InvitationDetailModal({
                 )}
               </div>
               <p className="text-[11px] text-slate-500 font-medium truncate">
-                {invitation.type} • {invitation.theme || "Tanpa Tema"} •{" "}
+                {invitation.type} • {activeTheme || "Tanpa Tema"} •{" "}
                 <span className="font-mono text-slate-400">{invitation.id}</span>
               </p>
             </div>
@@ -632,7 +649,7 @@ export default function InvitationDetailModal({
                     <>
                       <div className="sm:col-span-2 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/70 space-y-3">
                         <p className="text-xs font-extrabold text-slate-700">
-                          {invitation.theme === "Wedding 3" ? "Pemberkatan" : "Akad Nikah"}
+                          {activeTheme === "Wedding 3" ? "Pemberkatan" : "Akad Nikah"}
                         </p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
@@ -776,32 +793,23 @@ export default function InvitationDetailModal({
                                 <X className="w-3.5 h-3.5" />
                               </button>
                             </div>
-                            <div
-                              className={`grid ${
-                                invitation.theme === "Wedding 1" || invitation.theme === "Wedding 5"
-                                  ? "grid-cols-1 sm:grid-cols-2"
-                                  : "grid-cols-1"
-                              } gap-2.5`}
-                            >
-                              {(invitation.theme === "Wedding 1" ||
-                                invitation.theme === "Wedding 5") && (
-                                <div>
-                                  <label className={labelClass}>Tahun</label>
-                                  <input
-                                    type="text"
-                                    value={story.year || ""}
-                                    onChange={(e) => {
-                                      const newStory = [
-                                        ...(modalDetails.weddingData?.loveStory || []),
-                                      ];
-                                      newStory[idx] = { ...newStory[idx], year: e.target.value };
-                                      handleWeddingDataChange("loveStory", newStory);
-                                    }}
-                                    placeholder="2021"
-                                    className={inputClass}
-                                  />
-                                </div>
-                              )}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              <div>
+                                <label className={labelClass}>Tahun</label>
+                                <input
+                                  type="text"
+                                  value={story.year || ""}
+                                  onChange={(e) => {
+                                    const newStory = [
+                                      ...(modalDetails.weddingData?.loveStory || []),
+                                    ];
+                                    newStory[idx] = { ...newStory[idx], year: e.target.value };
+                                    handleWeddingDataChange("loveStory", newStory);
+                                  }}
+                                  placeholder="2021"
+                                  className={inputClass}
+                                />
+                              </div>
                               <div>
                                 <label className={labelClass}>Judul Momen</label>
                                 <input
@@ -965,7 +973,7 @@ export default function InvitationDetailModal({
                     <div>
                       <h5 className="font-bold text-slate-800 text-xs">
                         Foto A: Cover Sampul Depan (Lockscreen)
-                        {invitation.theme === "Wedding 2" ? " & Background" : ""}
+                        {activeTheme === "Wedding 2" ? " & Background" : ""}
                       </h5>
                       <p className="text-[11px] text-slate-500 mt-0.5">
                         1 Foto Portrait (9:16) yang tampil saat tamu pertama membuka link undangan.
@@ -1015,7 +1023,7 @@ export default function InvitationDetailModal({
                     </div>
 
                     {!["Wedding 1", "Wedding 4", "Wedding 5", "Wedding 6", "Wedding 7"].includes(
-                      invitation.theme
+                      activeTheme
                     ) && (
                       <div className="pt-2 border-t border-slate-200/70">
                         <label className={labelClass}>Foto Bagian Love Story (URL)</label>
@@ -1031,7 +1039,7 @@ export default function InvitationDetailModal({
                   </div>
 
                   {/* Groom & Bride Photos */}
-                  {invitation.theme !== "Wedding 7" && (
+                  {activeTheme !== "Wedding 7" && (
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
                       <h5 className="font-bold text-slate-800 text-xs">
                         Foto Profil Kedua Mempelai (Opsional)
@@ -1066,7 +1074,7 @@ export default function InvitationDetailModal({
                   )}
 
                   {/* Wedding 6 Extra Backgrounds */}
-                  {invitation.theme === "Wedding 6" && (
+                  {activeTheme === "Wedding 6" && (
                     <div className="bg-amber-50/70 p-4 rounded-2xl border border-amber-200 space-y-3">
                       <h5 className="font-bold text-amber-900 text-xs">
                         Pengaturan Background Tambahan (Wedding 6)
@@ -1089,7 +1097,7 @@ export default function InvitationDetailModal({
                   )}
 
                   {/* Wedding 3 Closing Photo */}
-                  {invitation.theme === "Wedding 3" && (
+                  {activeTheme === "Wedding 3" && (
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
                       <label className={labelClass}>Foto Halaman Penutup (URL)</label>
                       <input
@@ -1221,7 +1229,7 @@ export default function InvitationDetailModal({
                     <h5 className="font-bold text-slate-800 text-xs">
                       Galeri Foto (Maks. 10)
                       {isWedding &&
-                      ["Wedding 1", "Wedding 4", "Wedding 5"].includes(invitation.theme)
+                      ["Wedding 1", "Wedding 4", "Wedding 5"].includes(activeTheme)
                         ? " & Background Slideshow"
                         : ""}
                     </h5>

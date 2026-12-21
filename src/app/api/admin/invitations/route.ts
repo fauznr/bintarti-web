@@ -167,7 +167,11 @@ export async function PATCH(request: Request) {
     if (childPhotoUrl !== undefined) {
       if (childPhotoUrl && childPhotoUrl.startsWith("data:")) {
         console.log("Admin uploading new child photo...");
-        const newUrl = await uploadBase64ToStorage(childPhotoUrl, id, "profile.webp");
+        const newUrl = await uploadBase64ToStorage(
+          childPhotoUrl,
+          id,
+          `profile_${Date.now()}.webp`
+        );
         updates.child_photo_url = newUrl;
       } else {
         updates.child_photo_url = childPhotoUrl ? childPhotoUrl.trim() : null;
@@ -194,7 +198,11 @@ export async function PATCH(request: Request) {
     if (activitiesPhotoUrl !== undefined) {
       if (activitiesPhotoUrl && activitiesPhotoUrl.startsWith("data:")) {
         console.log("Admin uploading new activities photo...");
-        const newUrl = await uploadBase64ToStorage(activitiesPhotoUrl, id, "activities.webp");
+        const newUrl = await uploadBase64ToStorage(
+          activitiesPhotoUrl,
+          id,
+          `activities_${Date.now()}.webp`
+        );
         updates.activities_photo_url = newUrl;
       } else {
         updates.activities_photo_url = activitiesPhotoUrl ? activitiesPhotoUrl.trim() : null;
@@ -364,6 +372,47 @@ export async function POST(request: Request) {
 
     const calculatedExpiry = calculateExpiryDate(eventDate);
 
+    // Initialize structured Wedding JSON in notes so Wedding 1–8 views & Detail Modal work immediately
+    let initialNotes: string | null = null;
+    if (String(type).toLowerCase().includes("wedding")) {
+      const coupleParts = String(fullName)
+        .split(/\s*(?:&|dan)\s*/i)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const groomName = coupleParts[0] || fullName.trim();
+      const brideName = coupleParts[1] || "";
+
+      let parsedBanks: any[] = [];
+      if (bankAccount && typeof bankAccount === "string") {
+        try {
+          const parsed = JSON.parse(bankAccount);
+          if (Array.isArray(parsed)) {
+            parsedBanks = parsed.filter(
+              (b: any) =>
+                String(b?.bankName || "").trim() !== "" ||
+                String(b?.accountNumber || "").trim() !== "" ||
+                String(b?.recipientName || "").trim() !== ""
+            );
+          }
+        } catch {
+          // ignore non-JSON bankAccount
+        }
+      }
+
+      initialNotes = JSON.stringify({
+        groomName,
+        groomNickname: groomName.split(" ")[0] || groomName,
+        brideName,
+        brideNickname: brideName ? brideName.split(" ")[0] : "",
+        akadDate: eventDate ? eventDate.trim() : "",
+        akadTime: eventTime ? eventTime.trim() : "",
+        akadLocation: eventLocation ? eventLocation.trim() : "",
+        akadGmaps: mapsLink ? mapsLink.trim() : "",
+        bankAccounts: parsedBanks,
+        adminNoteText: "",
+      });
+    }
+
     const insertData = {
       id: generatedId,
       type,
@@ -389,8 +438,9 @@ export async function POST(request: Request) {
       status: status || "Diproses",
       receptionist_pin: pinCode,
       expiry_date: calculatedExpiry,
-      link_undangan: `https://bintarti.store/sandbox-tema/${generatedId}`,
-      link_tamu: `https://bintarti.store/sandbox-tema/${generatedId}#`
+      notes: initialNotes,
+      link_undangan: `https://bintarti.store/${generatedId}`,
+      link_tamu: `https://bintarti.store/${generatedId}?to=`
     };
 
     const supabase = getSupabaseAdmin();

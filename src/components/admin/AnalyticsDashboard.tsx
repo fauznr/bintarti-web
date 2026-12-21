@@ -16,8 +16,7 @@ import {
   UserCheck,
   TrendingUp,
 } from "lucide-react";
-import { supabase } from "../../utils/supabase";
-import { isInvitationExpired } from "./types";
+import { getAuthHeaders, isInvitationExpired } from "./types";
 
 interface AnalyticsDashboardProps {
   onNotify?: (message: string, type?: "success" | "error") => void;
@@ -68,34 +67,25 @@ export default function AnalyticsDashboard({ onNotify }: AnalyticsDashboardProps
   const fetchData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [commentsRes, invRes, guestsRes] = await Promise.all([
-        supabase
-          .from("guest_comments")
-          .select("id, invitation_id, rsvp_status, created_at"),
-        supabase
-          .from("invitations")
-          .select("id, type, full_name, created_at, theme, status, is_pro, expiry_date")
-          .not("full_name", "ilike", "%Tema Template%")
-          .not("full_name", "ilike", "%Default Theme%"),
-        supabase
-          .from("guests")
-          .select("id, invitation_id, sent, present, created_at"),
-      ]);
+      const res = await fetch(`/api/admin/analytics?_t=${Date.now()}`, {
+        headers: await getAuthHeaders(),
+        cache: "no-store",
+      });
 
-      if (commentsRes.error) throw commentsRes.error;
-      if (invRes.error) throw invRes.error;
-
-      setComments((commentsRes.data as GuestCommentRow[]) || []);
-      setInvitations((invRes.data as InvitationRow[]) || []);
-
-      if (guestsRes.error) {
-        console.warn("Guest table analytics unavailable:", guestsRes.error.message);
-        setGuests([]);
-        setHasGuestData(false);
-      } else {
-        setGuests((guestsRes.data as GuestRow[]) || []);
-        setHasGuestData(true);
+      if (res.status === 401) {
+        onNotify?.("Sesi admin telah berakhir. Silakan login ulang.", "error");
+        return;
       }
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "Gagal memuat data analitik.");
+      }
+
+      setComments(Array.isArray(data.comments) ? (data.comments as GuestCommentRow[]) : []);
+      setInvitations(Array.isArray(data.invitations) ? (data.invitations as InvitationRow[]) : []);
+      setGuests(Array.isArray(data.guests) ? (data.guests as GuestRow[]) : []);
+      setHasGuestData(Boolean(data.hasGuestData));
     } catch (err) {
       console.error("Error fetching analytics data:", err);
       onNotify?.("Gagal memuat data analitik. Silakan coba lagi.", "error");

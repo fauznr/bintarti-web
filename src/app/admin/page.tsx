@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
 import { supabase } from "../../utils/supabase";
 import MediaManager from "../../components/admin/MediaManager";
@@ -126,6 +126,7 @@ export default function AdminDashboard() {
   const [savingRows, setSavingRows] = useState<Record<string, boolean>>({});
   const [expandedLinksId, setExpandedLinksId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const downloadCleanupRef = useRef<(() => void) | null>(null);
   const [isUpcomingExpanded, setIsUpcomingExpanded] = useState(true);
 
   // Modals
@@ -176,6 +177,14 @@ export default function AdminDashboard() {
         cache: "no-store",
       });
 
+      if (res.status === 401) {
+        sessionStorage.removeItem("bintarti_admin_authenticated");
+        setIsAuthenticated(false);
+        setInvitations([]);
+        showToast("Sesi admin telah berakhir. Silakan login ulang.", "error");
+        return false;
+      }
+
       if (res.ok) {
         const data = await res.json();
         const processedData: AdminInvitation[] = (Array.isArray(data) ? data : []).map(
@@ -215,13 +224,34 @@ export default function AdminDashboard() {
   }, [loadMusicCatalog]);
 
   useEffect(() => {
+    let active = true;
     supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!active) return;
       if (session) {
         setIsAuthenticated(true);
         fetchInvitations();
       }
       setIsLoadingAuth(false);
     });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (event === "SIGNED_OUT" || !session) {
+        sessionStorage.removeItem("bintarti_admin_authenticated");
+        setIsAuthenticated(false);
+        setInvitations([]);
+      } else if (event === "SIGNED_IN") {
+        setIsAuthenticated(true);
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+      downloadCleanupRef.current?.();
+    };
   }, [fetchInvitations]);
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
@@ -232,8 +262,8 @@ export default function AdminDashboard() {
       setSettingsMsg({ text: "Kata sandi baru minimal 6 karakter.", type: "error" });
       return;
     }
-    if (confirmPassword && newPassword !== confirmPassword) {
-      setSettingsMsg({ text: "Konfirmasi kata sandi tidak cocok.", type: "error" });
+    if (!confirmPassword || newPassword !== confirmPassword) {
+      setSettingsMsg({ text: "Konfirmasi kata sandi wajib diisi dan harus cocok.", type: "error" });
       return;
     }
 
@@ -298,7 +328,7 @@ export default function AdminDashboard() {
     const namaAcara = item.fullName || "Acara Anda";
     const manageLink = `https://bintarti.store/cek-undangan/${item.id}`;
     const scannerLink = `https://bintarti.store/checkin/scan?id=${item.id}`;
-    const pinCode = item.receptionistPin || "2104";
+    const pinCode = item.receptionistPin || "(cek panel admin)";
 
     const proMessage = item.isPro
       ? `*Fitur Scanner Penerima Tamu (PRO)*:\nGunakan link pemindai & PIN berikut untuk penerima tamu Anda di hari-H:\n🔗 ${scannerLink}\n🔑 PIN Otorisasi Receptionist: *${pinCode}*`
@@ -326,6 +356,14 @@ export default function AdminDashboard() {
         headers: await getAuthHeaders(true),
         body: JSON.stringify({ id, ...edits }),
       });
+
+      if (res.status === 401) {
+        sessionStorage.removeItem("bintarti_admin_authenticated");
+        setIsAuthenticated(false);
+        setInvitations([]);
+        showToast("Sesi admin telah berakhir. Silakan login ulang.", "error");
+        return;
+      }
 
       if (res.ok) {
         const originalItem = invitations.find((item) => item.id === id);
@@ -377,6 +415,11 @@ export default function AdminDashboard() {
   };
 
   const handleDownloadCover = (item: AdminInvitation) => {
+    if (downloadingId) {
+      showToast("Sedang mengunduh cover lain. Tunggu hingga selesai.", "error");
+      return;
+    }
+
     setDownloadingId(item.id);
 
     const filename = encodeURIComponent(item.shopeeOrder || item.id);
@@ -400,9 +443,13 @@ export default function AdminDashboard() {
       setDownloadingId(null);
       window.removeEventListener("message", onMessage);
       clearTimeout(fallbackTimeout);
+      if (downloadCleanupRef.current === cleanup) {
+        downloadCleanupRef.current = null;
+      }
     };
 
     const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
       if (
         e.data === "DOWNLOAD_COVER_DONE_" + item.id ||
         e.data === "DOWNLOAD_COVER_ERROR_" + item.id
@@ -416,6 +463,7 @@ export default function AdminDashboard() {
       }
     };
 
+    downloadCleanupRef.current = cleanup;
     fallbackTimeout = setTimeout(() => {
       cleanup();
       showToast("Proses download melebihi batas waktu (15 detik). Silakan coba lagi.", "error");
@@ -440,6 +488,14 @@ export default function AdminDashboard() {
           headers: await getAuthHeaders(),
         }
       );
+
+      if (res.status === 401) {
+        sessionStorage.removeItem("bintarti_admin_authenticated");
+        setIsAuthenticated(false);
+        setInvitations([]);
+        showToast("Sesi admin telah berakhir. Silakan login ulang.", "error");
+        return;
+      }
 
       if (res.ok) {
         setInvitations((prev) => prev.filter((item) => item.id !== invitationToDelete.id));
@@ -526,6 +582,12 @@ export default function AdminDashboard() {
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, statusFilter, typeFilter, expiryFilter]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
   // Statistics
   const stats = useMemo(() => {

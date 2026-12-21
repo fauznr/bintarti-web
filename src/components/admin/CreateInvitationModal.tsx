@@ -88,6 +88,20 @@ export default function CreateInvitationModal({
       const resData = await res.json();
       if (res.ok && resData.success && resData.invitation) {
         const inv = resData.invitation;
+        let parsedWeddingData: any = {};
+        let cleanNotes = inv.notes || "";
+        if (inv.type?.toLowerCase().includes("wedding") && inv.notes) {
+          try {
+            const parsed = JSON.parse(inv.notes);
+            if (parsed && typeof parsed === "object") {
+              const { adminNoteText, ...rest } = parsed;
+              parsedWeddingData = rest;
+              cleanNotes = adminNoteText || "";
+            }
+          } catch {
+            // plain text notes
+          }
+        }
         const newItem: AdminInvitation = {
           id: inv.id,
           type: inv.type,
@@ -112,7 +126,7 @@ export default function CreateInvitationModal({
           status: inv.status || "Diproses",
           linkUndangan: inv.link_undangan || "",
           linkTamu: inv.link_tamu || "",
-          notes: inv.notes || "",
+          notes: cleanNotes,
           receptionistPin: inv.receptionist_pin || "",
           isPro: !!inv.is_pro,
           expiryDate: inv.expiry_date || null,
@@ -120,7 +134,7 @@ export default function CreateInvitationModal({
           galleryImages: inv.gallery_images || [],
           activitiesPhotoUrl: inv.activities_photo_url || "",
           layoutConfig: inv.layout_config || null,
-          weddingData: {},
+          weddingData: parsedWeddingData,
           createdAt: inv.created_at,
         };
         onCreated(newItem);
