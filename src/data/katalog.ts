@@ -20,7 +20,7 @@ export const templates: Template[] = [
     bgColor: "bg-zinc-950",
     textColor: "text-zinc-100",
     fontFamily: "font-serif",
-    description: "Desain undangan pernikahan eksklusif berkonsep Monochrome Black & White modern yang terinspirasi dari Jessica Bevitation.",
+    description: "Desain undangan pernikahan eksklusif berkonsep Monochrome Black & White modern dengan tipografi editorial elegan.",
     previewImage: "/wedding1-thumb.jpg",
     demoUrl: "/wedding-1"
   },
@@ -32,7 +32,7 @@ export const templates: Template[] = [
     bgColor: "bg-[#FAF7F2]",
     textColor: "text-[#2D2A26]",
     fontFamily: "font-serif",
-    description: "Tema pernikahan estetik bernuansa terracotta botanical dan bingkai arch minimalis terinspirasi dari Adea Bevitation.",
+    description: "Tema pernikahan estetik bernuansa terracotta botanical dan bingkai arch minimalis yang hangat dan elegan.",
     previewImage: "/wedding2-thumb.jpg",
     demoUrl: "/wedding-2"
   },
@@ -126,7 +126,7 @@ export const templates: Template[] = [
     category: "Khitan",
     accentColor: "#92400E",
     bgColor: "bg-amber-50/40",
-    textColor: "text-amber-955",
+    textColor: "text-amber-950",
     fontFamily: "font-serif",
     description: "Sentuhan estetis tradisional jawa bermotif kertas kuno dengan hiasan wayang kulit yang sakral.",
     previewImage: "/khitan2.jpg",
@@ -140,7 +140,7 @@ export const templates: Template[] = [
     bgColor: "bg-teal-50/70",
     textColor: "text-teal-900",
     fontFamily: "font-sans",
-    description: "Keindahan nuansa hijau tosca islami dipadukan ornamen lentera gantung lan kubah masjid yang damai.",
+    description: "Keindahan nuansa hijau tosca islami dipadukan ornamen lentera gantung dan kubah masjid yang damai.",
     previewImage: "/khitan3.jpg",
     demoUrl: "/khitan-3"
   },

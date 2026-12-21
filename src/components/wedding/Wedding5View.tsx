@@ -19,6 +19,17 @@ import {
   Scan,
   X
 } from "lucide-react";
+import {
+  safeJsonParse,
+  parseWeddingAudioUrl,
+  parseYoutubeEmbedId,
+  filterValidBankAccounts,
+  safeFormatIndonesianDate,
+  downloadWeddingIcs,
+  parseLocalDate,
+  formatRsvpStatusWithPax,
+  buildInstagramUrl,
+} from "./weddingHelpers";
 
 interface Wedding5ViewProps {
   invitationData?: any;
@@ -87,27 +98,31 @@ export default function Wedding5View({
   const [currentBgIndex, setCurrentBgIndex] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  const weddingNotes = invitationData?.notes ? (typeof invitationData.notes === "string" ? JSON.parse(invitationData.notes) : invitationData.notes) : {};
+  const isDemoMode = isDemo || !invitationData?.id;
+  const activeInvitationId = invitationData?.id || themeId;
+  const weddingNotes = safeJsonParse<Record<string, any>>(invitationData?.notes, {});
   const isPro = !!invitationData?.is_pro || !!weddingNotes?.isPro;
-  
-  const youtubeVideo = weddingNotes?.youtubeVideo || "https://www.youtube.com/watch?v=u_FvAolXhI0";
-  const videoLink = typeof isDemo !== "undefined" && isDemo ? "https://www.youtube.com/embed/5qap5aO4i9A?rel=0" : (invitationData?.video_link || "");
 
-  let bankAccounts: any[] = [{ bankName: "BANK BCA", accountNumber: "1234567890", recipientName: "Farhan" }, { bankName: "OVO / E-WALLET", accountNumber: "081234567890", recipientName: "Nabila" }];
-  try {
-    if (weddingNotes?.bankAccounts && Array.isArray(weddingNotes.bankAccounts)) {
-      bankAccounts = weddingNotes.bankAccounts;
-    } else {
-      if (invitationData?.bank_account) {
-        const parsed = JSON.parse(invitationData.bank_account as string);
-        if (Array.isArray(parsed)) {
-          bankAccounts = parsed;
-        }
-      }
+  const youtubeEmbedId = parseYoutubeEmbedId(
+    weddingNotes?.youtubeVideo || invitationData?.video_link || (isDemoMode ? "https://www.youtube.com/watch?v=u_FvAolXhI0" : "")
+  );
+
+  const bankAccounts = (() => {
+    const fromNotes = filterValidBankAccounts(weddingNotes?.bankAccounts);
+    if (fromNotes.length > 0) return fromNotes;
+    if (invitationData?.bank_account) {
+      const parsed = safeJsonParse<any[]>(invitationData.bank_account, []);
+      const valid = filterValidBankAccounts(parsed);
+      if (valid.length > 0) return valid;
     }
-  } catch (e) {
-    // ignore
-  }
+    if (isDemoMode) {
+      return [
+        { bankName: "BANK BCA", accountNumber: "1234567890", recipientName: "Farhan" },
+        { bankName: "OVO / E-WALLET", accountNumber: "081234567890", recipientName: "Nabila" }
+      ];
+    }
+    return [];
+  })();
 
   const fallbackGallery = [
     "/wedding5-hero.jpg",
@@ -121,57 +136,42 @@ export default function Wedding5View({
   const safeGalleryImages = (invitationData?.gallery_images && Array.isArray(invitationData.gallery_images) && invitationData.gallery_images.length > 0)
     ? invitationData.gallery_images
     : fallbackGallery;
+
   // Dynamic Variables
-  const groomNameFull = invitationData?.full_name?.split("&")[0]?.trim() || "Farhan Mahendra";
-  const brideNameFull = invitationData?.full_name?.split("&")[1]?.trim() || "Nabila Zhafira";
-  const groomNick = invitationData?.nickname?.split("&")[0]?.trim() || "Farhan";
-  const brideNick = invitationData?.nickname?.split("&")[1]?.trim() || "Nabila";
+  const groomNameFull = weddingNotes?.groomName || invitationData?.full_name?.split("&")[0]?.trim() || "Farhan Mahendra";
+  const brideNameFull = weddingNotes?.brideName || invitationData?.full_name?.split("&")[1]?.trim() || "Nabila Zhafira";
+  const groomNick = weddingNotes?.groomNickname || invitationData?.nickname?.split("&")[0]?.trim() || groomNameFull.split(" ")[0] || "Farhan";
+  const brideNick = weddingNotes?.brideNickname || invitationData?.nickname?.split("&")[1]?.trim() || brideNameFull.split(" ")[0] || "Nabila";
+
+  const groomIgRaw = weddingNotes?.groomInstagram || weddingNotes?.groomIg || (isDemoMode ? "farhan_mahendra" : "");
+  const brideIgRaw = weddingNotes?.brideInstagram || weddingNotes?.brideIg || (isDemoMode ? "nabila_zhafira" : "");
+  const groomInstagramUrl = buildInstagramUrl(groomIgRaw);
+  const brideInstagramUrl = buildInstagramUrl(brideIgRaw);
   
   const akadDate = weddingNotes?.akadDate || invitationData?.event_date || "2026-11-22";
   const resepsiDate = weddingNotes?.resepsiDate || invitationData?.event_date || "2026-11-22";
 
-  const formatEventDate = (dateStr: string) => {
-    if (!dateStr) return "";
-    try {
-      const d = new Date(dateStr + "T00:00:00");
-      return d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-    } catch (e) {
-      return dateStr;
-    }
-  };
+  const akadDateDisplay = safeFormatIndonesianDate(akadDate, "Minggu, 22 November 2026");
+  const resepsiDateDisplay = safeFormatIndonesianDate(resepsiDate, akadDateDisplay);
 
-  const akadDateDisplay = formatEventDate(akadDate);
-  const resepsiDateDisplay = formatEventDate(resepsiDate);
-
-  const groomName = weddingNotes?.groomName || groomNick;
-  const brideName = weddingNotes?.brideName || brideNick;
   const groomParents = weddingNotes?.groomParents || "Bapak Drs. Priyono & Ibu Sri Utami";
   const brideParents = weddingNotes?.brideParents || "Bapak H. Mansur & Ibu Hj. Fatimah";
-  
-  const quoteText = weddingNotes?.quoteText || "{quoteText}";
-  const quoteSource = weddingNotes?.quoteSource || "{quoteSource}";
+
+  const akadTime = weddingNotes?.akadTime || invitationData?.event_time || "08:00 WIB - 10:00 WIB";
+  const akadLocation = weddingNotes?.akadLocation || invitationData?.event_location || "Masjid Ghede Kauman, Yogyakarta";
+  const akadGmaps = weddingNotes?.akadGmaps || invitationData?.maps_link || (isDemoMode ? "https://maps.google.com/?q=Masjid+Ghede+Kauman+Yogyakarta" : "");
+
+  const resepsiTime = weddingNotes?.resepsiTime || invitationData?.event_time || "11:00 WIB - 13:00 WIB";
+  const resepsiLocation = weddingNotes?.resepsiLocation || invitationData?.event_location || "Pendopo Royal Ambarrukmo, Yogyakarta";
+  const resepsiGmaps = weddingNotes?.resepsiGmaps || invitationData?.maps_link || (isDemoMode ? "https://maps.google.com/?q=Pendopo+Royal+Ambarrukmo+Yogyakarta" : "");
   
   // Update targetDate dynamically
-  const targetDate = new Date((akadDate || "2026-11-22") + "T08:00:00").getTime();
+  const parsedTargetDate = parseLocalDate(akadDate);
+  const targetDate = parsedTargetDate
+    ? new Date(parsedTargetDate.getFullYear(), parsedTargetDate.getMonth(), parsedTargetDate.getDate(), 8, 0, 0).getTime()
+    : new Date("2026-11-22T08:00:00").getTime();
 
-
-  const getYoutubeEmbedId = (url: string) => {
-    if (!url) return "5qap5aO4i9A";
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-    const match = url.match(regExp);
-    return (match && match[2].length === 11) ? match[2] : "5qap5aO4i9A";
-  };
-
-  const parseGDriveUrl = (url: string) => {
-    if (!url) return "";
-    if (url.includes("drive.google.com")) {
-      const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
-      if (match && match[1]) {
-        return `/api/proxy-audio?id=${match[1]}`;
-      }
-    }
-    return url;
-  };
+  const parseGDriveUrl = parseWeddingAudioUrl;
 
   // Background photos for dynamic crossfade slideshow (Dynamic Customer Photos with Fallbacks)
   const bgPhotos = (invitationData?.gallery_images && invitationData.gallery_images.length > 0)
@@ -191,21 +191,20 @@ export default function Wedding5View({
   }, [bgPhotos.length]);
 
   // RSVP Form State
-  const [rsvpName, setRsvpName] = useState(guestName !== "Budi Setiawan" ? guestName : "");
+  const [rsvpName, setRsvpName] = useState(guestName !== "Tamu Undangan" ? guestName : "");
   const [rsvpStatus, setRsvpStatus] = useState("Hadir");
   const [rsvpCount, setRsvpCount] = useState("1");
   const [rsvpMessage, setRsvpMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
-  const [comments, setComments] = useState<Array<{ name: string; attendance: string; message: string; comment?: string; created_at?: string }>>([]);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [comments, setComments] = useState<Array<{ name: string; attendance?: string; rsvp_status?: string; message?: string; comment?: string; created_at?: string }>>([]);
 
-  // Countdown timer target (22 November 2026)
-  // targetDate is now dynamic above
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
   useEffect(() => {
     const updateCountdown = () => {
-      const now = new Date().getTime();
+      const now = Date.now();
       const difference = targetDate - now;
 
       if (difference > 0) {
@@ -223,13 +222,21 @@ export default function Wedding5View({
     updateCountdown();
     const timer = setInterval(updateCountdown, 1000);
     return () => clearInterval(timer);
+  }, [targetDate]);
+
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+    };
   }, []);
 
   // Load live comments
   useEffect(() => {
     async function fetchComments() {
       try {
-        const res = await fetch(`/api/comments?invitationId=${encodeURIComponent(themeId)}`);
+        const res = await fetch(`/api/comments?invitationId=${encodeURIComponent(activeInvitationId)}`);
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
@@ -241,7 +248,7 @@ export default function Wedding5View({
       }
     }
     fetchComments();
-  }, [themeId]);
+  }, [activeInvitationId]);
 
   const toggleAudio = () => {
     if (!audioRef.current) return;
@@ -254,13 +261,13 @@ export default function Wedding5View({
   };
 
   const handleOpenInvitation = () => {
+    if (audioRef.current) {
+      audioRef.current.play().then(() => setIsPlayingAudio(true)).catch(() => {});
+    }
     setIsClosingCover(true);
     setTimeout(() => {
       setIsOpened(true);
       setIsClosingCover(false);
-      if (audioRef.current) {
-        audioRef.current.play().then(() => setIsPlayingAudio(true)).catch(() => {});
-      }
     }, 600);
   };
 
@@ -270,39 +277,43 @@ export default function Wedding5View({
     setTimeout(() => setCopiedBank(null), 2500);
   };
 
-
   const handleSubmitRsvp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rsvpName.trim() || !rsvpMessage.trim()) return;
 
     setIsSubmitting(true);
+    setSubmitError(null);
+    const formattedStatus = formatRsvpStatusWithPax(rsvpStatus, rsvpCount);
     const newComment = {
-      name: rsvpName,
-      attendance: rsvpStatus === "Hadir" ? `Hadir (${rsvpCount} Orang)` : "Tidak Hadir",
-      message: rsvpMessage,
+      name: rsvpName.trim(),
+      attendance: formattedStatus,
+      rsvp_status: formattedStatus,
+      message: rsvpMessage.trim(),
+      comment: rsvpMessage.trim(),
       created_at: new Date().toISOString()
     };
 
     try {
-      await fetch("/api/comments", {
+      const res = await fetch("/api/comments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          invitationId: themeId,
-          name: rsvpName,
-          rsvpStatus: rsvpStatus,
-          comment: rsvpMessage
+          invitationId: activeInvitationId,
+          name: newComment.name,
+          rsvpStatus: formattedStatus,
+          comment: newComment.comment
         })
       });
-      setComments([newComment, ...comments]);
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error || "Gagal menyimpan ucapan");
+      }
+      setComments((prev) => [newComment, ...prev]);
       setRsvpMessage("");
       setSubmitSuccess(true);
       setTimeout(() => setSubmitSuccess(false), 4000);
-    } catch (err) {
-      setComments([newComment, ...comments]);
-      setRsvpMessage("");
-      setSubmitSuccess(true);
-      setTimeout(() => setSubmitSuccess(false), 4000);
+    } catch (err: any) {
+      setSubmitError(err?.message || "Gagal mengirim ucapan. Silakan coba lagi.");
     } finally {
       setIsSubmitting(false);
     }
@@ -553,14 +564,16 @@ export default function Wedding5View({
                   <p className="text-xs font-adea-lora text-[#3E2312] italic font-medium">
                     Putra dari {groomParents}
                   </p>
-                  <a 
-                    href={`https://instagram.com/${weddingNotes?.groomInstagram?.replace("@","") || "farhanmahendra"}`} 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
-                    className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#3E2312] bg-white/80 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-[#5C3A21] mt-2 hover:bg-[#3E2312] hover:text-white transition-all shadow-sm"
-                  >
-                    <svg className="w-3 h-3 text-current" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg> @{weddingNotes?.groomInstagram?.replace("@","") || "farhan_mahendra"}
-                  </a>
+                  {groomInstagramUrl && (
+                    <a 
+                      href={groomInstagramUrl} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#3E2312] bg-white/80 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-[#5C3A21] mt-2 hover:bg-[#3E2312] hover:text-white transition-all shadow-sm"
+                    >
+                      <svg className="w-3 h-3 text-current" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg> @{groomIgRaw.replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/$/, "")}
+                    </a>
+                  )}
                 </div>
               </div>
             </ScrollReveal>
@@ -597,14 +610,16 @@ export default function Wedding5View({
                   <p className="text-xs font-adea-lora text-[#3E2312] italic font-medium">
                     Putri dari {brideParents}
                   </p>
-                  <a 
-                    href={`https://instagram.com/${weddingNotes?.brideInstagram?.replace("@","") || "nabilazhafira"}`} 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
-                    className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#3E2312] bg-white/80 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-[#5C3A21] mt-2 hover:bg-[#3E2312] hover:text-white transition-all shadow-sm"
-                  >
-                    <svg className="w-3 h-3 text-current" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg> @{weddingNotes?.brideInstagram?.replace("@","") || "nabila_zhafira"}
-                  </a>
+                  {brideInstagramUrl && (
+                    <a 
+                      href={brideInstagramUrl} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#3E2312] bg-white/80 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-[#5C3A21] mt-2 hover:bg-[#3E2312] hover:text-white transition-all shadow-sm"
+                    >
+                      <svg className="w-3 h-3 text-current" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg> @{brideIgRaw.replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/$/, "")}
+                    </a>
+                  )}
                 </div>
               </div>
             </ScrollReveal>
@@ -669,22 +684,24 @@ export default function Wedding5View({
                   </div>
                   <div className="flex justify-center items-center gap-2 text-[#3E2312] text-xs font-extrabold">
                     <Clock className="w-4 h-4 text-[#3E2312]" />
-                    <span>{weddingNotes?.akadTime || "08:00 WIB - 10:00 WIB"}</span>
+                    <span>{akadTime}</span>
                   </div>
                   <div className="flex justify-center items-center gap-2 text-[#3E2312] text-xs font-extrabold">
                     <MapPin className="w-4 h-4 text-[#3E2312]" />
-                    <span>{weddingNotes?.akadLocation || "Masjid Ghede Kauman, Yogyakarta"}</span>
+                    <span>{akadLocation}</span>
                   </div>
                 </div>
 
-                <a 
-                  href={weddingNotes?.akadGmaps || "https://maps.google.com/?q=Masjid+Ghede+Kauman+Yogyakarta"} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#3E2312] hover:bg-[#5C3A21] text-[#FAF6F0] font-black text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer border-2 border-[#5C3A21]"
-                >
-                  <MapPin className="w-3.5 h-3.5 text-[#FAF6F0]" /> Buka Google Maps
-                </a>
+                {akadGmaps && (
+                  <a 
+                    href={akadGmaps} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#3E2312] hover:bg-[#5C3A21] text-[#FAF6F0] font-black text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer border-2 border-[#5C3A21]"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-[#FAF6F0]" /> Buka Google Maps
+                  </a>
+                )}
               </div>
             </ScrollReveal>
 
@@ -702,22 +719,24 @@ export default function Wedding5View({
                   </div>
                   <div className="flex justify-center items-center gap-2 text-[#3E2312] text-xs font-extrabold">
                     <Clock className="w-4 h-4 text-[#3E2312]" />
-                    <span>{weddingNotes?.resepsiTime || "11:00 WIB - 13:00 WIB"}</span>
+                    <span>{resepsiTime}</span>
                   </div>
                   <div className="flex justify-center items-center gap-2 text-[#3E2312] text-xs font-extrabold">
                     <MapPin className="w-4 h-4 text-[#3E2312]" />
-                    <span>{weddingNotes?.resepsiLocation || "Pendopo Royal Ambarrukmo, Yogyakarta"}</span>
+                    <span>{resepsiLocation}</span>
                   </div>
                 </div>
 
-                <a 
-                  href={weddingNotes?.resepsiGmaps || "https://maps.google.com/?q=Pendopo+Royal+Ambarrukmo+Yogyakarta"} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#3E2312] hover:bg-[#5C3A21] text-[#FAF6F0] font-black text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer border-2 border-[#5C3A21]"
-                >
-                  <MapPin className="w-3.5 h-3.5 text-[#FAF6F0]" /> Buka Google Maps
-                </a>
+                {resepsiGmaps && (
+                  <a 
+                    href={resepsiGmaps} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#3E2312] hover:bg-[#5C3A21] text-[#FAF6F0] font-black text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer border-2 border-[#5C3A21]"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-[#FAF6F0]" /> Buka Google Maps
+                  </a>
+                )}
               </div>
             </ScrollReveal>
           </section>
@@ -749,15 +768,16 @@ export default function Wedding5View({
 
             <ScrollReveal delay={250}>
               <button
-                onClick={() => {
-                  const icsData = `BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nSUMMARY:Pernikahan ${groomNick} & ${brideNick}\nLOCATION:${weddingNotes?.resepsiLocation || "Yogyakarta"}\nEND:VEVENT\nEND:VCALENDAR`;
-                  const blob = new Blob([icsData], { type: "text/calendar" });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = `Pernikahan_${groomNick}_${brideNick}.ics`;
-                  a.click();
-                }}
+                type="button"
+                onClick={() =>
+                  downloadWeddingIcs({
+                    title: `Pernikahan ${groomNick} & ${brideNick}`,
+                    location: resepsiLocation,
+                    dateStr: akadDate,
+                    timeStr: akadTime,
+                    filename: `Pernikahan_${groomNick}_${brideNick}.ics`,
+                  })
+                }
                 className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#3E2312] hover:bg-[#5C3A21] text-[#FAF6F0] border-2 border-[#5C3A21] text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm"
               >
                 <Calendar className="w-3.5 h-3.5 text-[#FAF6F0]" /> Simpan Ke Kalender (.ics)
@@ -777,7 +797,7 @@ export default function Wedding5View({
 
                 <div className="bg-white p-4 rounded-2xl inline-block shadow-md border border-[#5C3A21]/30">
                   <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${themeId}&code=${typeof window !== "undefined" && window.location.hash.substring(1) ? window.location.hash.substring(1) : btoa(unescape(encodeURIComponent(guestName || "Tamu Undangan")))}&type=Wedding`)}`}
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${activeInvitationId}&code=${typeof window !== "undefined" && window.location.hash.substring(1) ? window.location.hash.substring(1) : btoa(unescape(encodeURIComponent(guestName || "Tamu Undangan")))}&type=Wedding`)}`}
                     alt="QR Code Tamu"
                     className="w-44 h-44 mx-auto rounded-lg object-contain"
                   />
@@ -862,17 +882,19 @@ export default function Wedding5View({
             </div>
 
             {/* Video Prewedding Embed */}
-            <ScrollReveal delay={250}>
-              <div className="relative w-full aspect-video rounded-2xl overflow-hidden border-2 border-[#5C3A21] shadow-xl bg-black mt-4">
-                <iframe
-                  className="w-full h-full border-0"
-                  src={youtubeVideo ? `https://www.youtube.com/embed/${youtubeVideo.split('v=')[1]?.split('&')[0] || youtubeVideo.split('youtu.be/')[1]?.split('?')[0] || youtubeVideo}` : videoLink.includes('youtube.com/embed/') ? videoLink : `https://www.youtube.com/embed/${videoLink.split('v=')[1]?.split('&')[0] || videoLink.split('youtu.be/')[1]?.split('?')[0] || videoLink}`}
-                  title="Javanese Casual Prewedding Video"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                />
-              </div>
-            </ScrollReveal>
+            {youtubeEmbedId && (
+              <ScrollReveal delay={250}>
+                <div className="relative w-full aspect-video rounded-2xl overflow-hidden border-2 border-[#5C3A21] shadow-xl bg-black mt-4">
+                  <iframe
+                    className="w-full h-full border-0"
+                    src={`https://www.youtube.com/embed/${youtubeEmbedId}`}
+                    title="Prewedding Video"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                  />
+                </div>
+              </ScrollReveal>
+            )}
 
             {/* Lightbox Modal */}
             {selectedImage && (
@@ -899,6 +921,7 @@ export default function Wedding5View({
           </section>
 
           {/* 9. WEDDING GIFT / AMPLOP DIGITAL */}
+          {bankAccounts.length > 0 && (
           <section className="px-6 py-10 space-y-6 text-center relative z-10">
             <ScrollReveal>
               <div className="space-y-1">
@@ -914,39 +937,33 @@ export default function Wedding5View({
             </ScrollReveal>
 
             <div className="space-y-3.5 text-left">
-              
-              {bankAccounts.length > 0 ? (
-                bankAccounts.map((bank: any, idx: number) => (
-                  <ScrollReveal key={idx} delay={200 + idx * 100}>
-                    <div className="bg-white/60 backdrop-blur-xl p-5 rounded-3xl border-2 border-[#5C3A21]/40 text-left space-y-3 shadow-md">
-                      <div className="flex justify-between items-center">
-                        <span className="font-adea-forum text-base font-extrabold text-[#2A1E17] tracking-wider uppercase">{bank.bankName || "BANK"}</span>
-                        <span className="text-[9px] font-black text-[#FAF6F0] bg-[#3E2312] border border-[#5C3A21] px-2.5 py-0.5 rounded-full">VERIFIED</span>
-                      </div>
-                      <div>
-                        <span className="block text-[11px] text-[#3E2312] font-bold">Nomor Rekening:</span>
-                        <span className="text-base font-black text-[#2A1E17] tracking-wider">{bank.accountNumber}</span>
-                      </div>
-                      <div className="flex justify-between items-center pt-2 border-t border-[#5C3A21]/30">
-                        <span className="text-xs text-[#3E2C23] font-black">{bank.recipientName || bank.accountHolder}</span>
-                        <button
-                          onClick={() => copyToClipboard(bank.accountNumber, `bank-${idx}`)}
-                          className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#3E2312] hover:bg-[#5C3A21] text-[#FAF6F0] border border-[#5C3A21] text-[10px] font-extrabold transition-all cursor-pointer shadow-sm"
-                        >
-                          {copiedBank === `bank-${idx}` ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-[#FAF6F0]" />}
-                          {copiedBank === `bank-${idx}` ? "Tersalin!" : "Salin No. Rek"}
-                        </button>
-                      </div>
+              {bankAccounts.map((bank: any, idx: number) => (
+                <ScrollReveal key={idx} delay={200 + idx * 100}>
+                  <div className="bg-white/60 backdrop-blur-xl p-5 rounded-3xl border-2 border-[#5C3A21]/40 text-left space-y-3 shadow-md">
+                    <div className="flex justify-between items-center">
+                      <span className="font-adea-forum text-base font-extrabold text-[#2A1E17] tracking-wider uppercase">{bank.bankName || "BANK"}</span>
+                      <span className="text-[9px] font-black text-[#FAF6F0] bg-[#3E2312] border border-[#5C3A21] px-2.5 py-0.5 rounded-full">VERIFIED</span>
                     </div>
-                  </ScrollReveal>
-                ))
-              ) : (
-                <div className="text-center p-4 bg-white/40 rounded-xl border border-[#5C3A21]/20">
-                  <span className="text-sm font-semibold text-[#3E2312]">Belum ada data rekening</span>
-                </div>
-              )}
+                    <div>
+                      <span className="block text-[11px] text-[#3E2312] font-bold">Nomor Rekening:</span>
+                      <span className="text-base font-black text-[#2A1E17] tracking-wider">{bank.accountNumber}</span>
+                    </div>
+                    <div className="flex justify-between items-center pt-2 border-t border-[#5C3A21]/30">
+                      <span className="text-xs text-[#3E2C23] font-black">{bank.recipientName || bank.accountHolder || bank.accountName}</span>
+                      <button
+                        onClick={() => copyToClipboard(bank.accountNumber, `bank-${idx}`)}
+                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#3E2312] hover:bg-[#5C3A21] text-[#FAF6F0] border border-[#5C3A21] text-[10px] font-extrabold transition-all cursor-pointer shadow-sm"
+                      >
+                        {copiedBank === `bank-${idx}` ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-[#FAF6F0]" />}
+                        {copiedBank === `bank-${idx}` ? "Tersalin!" : "Salin No. Rek"}
+                      </button>
+                    </div>
+                  </div>
+                </ScrollReveal>
+              ))}
             </div>
           </section>
+          )}
 
           {/* 10. RSVP & WISHES GUESTBOOK FEED */}
           <section className="px-6 py-10 space-y-6 text-center relative z-10">
@@ -1037,6 +1054,11 @@ export default function Wedding5View({
                     Matur nuwun! Pesan lan konfirmasi rawuh panjenengan sampun tersimpan ✨
                   </div>
                 )}
+                {submitError && (
+                  <div className="p-3 bg-rose-50 border border-rose-300 rounded-xl text-rose-700 text-xs text-center font-bold">
+                    {submitError}
+                  </div>
+                )}
               </form>
             </ScrollReveal>
 
@@ -1049,7 +1071,7 @@ export default function Wedding5View({
                     <div key={index} className="bg-white/60 backdrop-blur-xl p-3.5 rounded-2xl border border-[#5C3A21]/40 space-y-1 shadow-sm">
                       <div className="flex justify-between items-center">
                         <span className="font-extrabold text-xs text-[#2A1E17]">{item.name}</span>
-                        <span className="text-[9px] text-[#FAF6F0] bg-[#3E2312] border border-[#5C3A21] px-2 py-0.5 rounded-full font-bold">{item.attendance}</span>
+                        <span className="text-[9px] text-[#FAF6F0] bg-[#3E2312] border border-[#5C3A21] px-2 py-0.5 rounded-full font-bold">{item.rsvp_status || item.attendance || "Hadir"}</span>
                       </div>
                       <p className="text-xs text-[#3E2312] leading-relaxed font-medium font-adea-lora">{item.comment || item.message}</p>
                     </div>
@@ -1111,7 +1133,7 @@ export default function Wedding5View({
 
                 <div className="bg-white p-4 rounded-2xl inline-block shadow-md border border-[#5C3A21]/30">
                   <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${themeId}&code=${typeof window !== "undefined" && window.location.hash.substring(1) ? window.location.hash.substring(1) : btoa(unescape(encodeURIComponent(guestName || "Tamu Undangan")))}&type=Wedding`)}`}
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${activeInvitationId}&code=${typeof window !== "undefined" && window.location.hash.substring(1) ? window.location.hash.substring(1) : btoa(unescape(encodeURIComponent(guestName || "Tamu Undangan")))}&type=Wedding`)}`}
                     alt="QR Code Presensi"
                     className="w-48 h-48 mx-auto rounded-lg object-contain"
                   />

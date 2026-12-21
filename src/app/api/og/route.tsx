@@ -65,10 +65,29 @@ export async function GET(request: NextRequest) {
     const subTitle = isWedding ? 'The Wedding of' : isBirthday ? 'Birthday Celebration' : `Tasyakuran ${invitation.type || ''}`;
     const dateStr = invitation.event_date || '';
     
-    // Determine Photo
-    let photoUrl = invitation.child_photo_url;
-    if (isWedding && weddingNotes.photoHeroUrl) {
-      photoUrl = weddingNotes.photoHeroUrl;
+    // Determine Photo (restrict external URLs to trusted hosts to prevent SSRF)
+    const rawPhotoUrl =
+      (isWedding &&
+        (weddingNotes.heroPhotoUrl ||
+          weddingNotes.photoHeroUrl ||
+          weddingNotes.groomPhotoUrl)) ||
+      invitation.child_photo_url ||
+      "";
+    let photoUrl = "";
+    if (typeof rawPhotoUrl === "string" && rawPhotoUrl.trim()) {
+      try {
+        const parsed = new URL(rawPhotoUrl);
+        if (
+          parsed.protocol === "https:" &&
+          (parsed.hostname.endsWith(".supabase.co") ||
+            parsed.hostname === "bintarti.store" ||
+            parsed.hostname.endsWith(".bintarti.store"))
+        ) {
+          photoUrl = parsed.toString();
+        }
+      } catch {
+        // ignore invalid URL
+      }
     }
     
     // Style configurations based on event type
@@ -197,6 +216,9 @@ export async function GET(request: NextRequest) {
       {
         width: 1200,
         height: 630,
+        headers: {
+          "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+        },
       }
     );
   } catch (e: any) {

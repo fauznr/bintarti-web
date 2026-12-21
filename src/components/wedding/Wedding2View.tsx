@@ -20,6 +20,16 @@ import {
   Scan,
   X
 } from "lucide-react";
+import {
+  parseWeddingAudioUrl,
+  parseYoutubeEmbedId,
+  filterValidBankAccounts,
+  safeFormatIndonesianDate,
+  downloadWeddingIcs,
+  isAttendingRsvp,
+  formatRsvpStatusWithPax,
+  buildInstagramUrl,
+} from "./weddingHelpers";
 
 // Multi-variant ScrollReveal for Wedding 2
 // Variants: fade-up | flip-up | slide-left | slide-right | zoom-pop | drop
@@ -147,7 +157,9 @@ export default function Wedding2View({
   const bridePhoto     = weddingNotes?.bridePhotoUrl     || invitationData?.bride_photo_url || "/wedding-moody-bg3.jpg";
   const lockscreenNames= `${groomNickname} & ${brideNickname}`;
   const isPro          = !!invitationData?.is_pro || !!weddingNotes?.isPro;
-  const youtubeVideo   = weddingNotes?.youtubeVideo || "https://www.youtube.com/watch?v=u_FvAolXhI0";
+  const isDemo         = !invitationData?.id || String(invitationData.id).startsWith("wedding-");
+  const youtubeVideo   = weddingNotes?.youtubeVideo || invitationData?.video_link || (isDemo ? "https://www.youtube.com/watch?v=u_FvAolXhI0" : "");
+  const youtubeEmbedId = parseYoutubeEmbedId(youtubeVideo);
 
   const akadDate       = weddingNotes?.akadDate          || invitationData?.event_date    || "2026-10-25";
   const akadTime       = weddingNotes?.akadTime          || invitationData?.event_time    || "10:00 WIB - Selesai";
@@ -158,29 +170,22 @@ export default function Wedding2View({
   const mapsLink       = invitationData?.maps_link       || "https://maps.google.com";
   const akadGmapsLink  = weddingNotes?.akadGmaps         || mapsLink;
   const resepsiGmapsLink= weddingNotes?.resepsiGmaps      || mapsLink;
-  const isDemo         = !invitationData || Object.keys(invitationData).length === 0;
-  const videoLink      = isDemo ? "https://www.youtube.com/embed/5qap5aO4i9A?rel=0" : (invitationData?.video_link || "");
 
-  // Format event date for display (e.g. "Sabtu, 25 Oktober 2026")
-  const formatEventDate = (dateStr: string) => {
-    try {
-      const d = new Date(dateStr + "T00:00:00");
-      return d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-    } catch { return dateStr; }
-  };
-  const akadDateDisplay    = formatEventDate(akadDate);
-  const resepsiDateDisplay = formatEventDate(resepsiDate);
+  const akadDateDisplay    = safeFormatIndonesianDate(akadDate, akadDate);
+  const resepsiDateDisplay = safeFormatIndonesianDate(resepsiDate, resepsiDate);
 
-  // Bank accounts — prioritize notes.bankAccounts, then bank_account JSON column
+  // Bank accounts — prioritize notes.bankAccounts, then bank_account JSON column, filtering empty rows
   const bankAccounts: Array<{ bankName: string; accountNumber: string; recipientName: string }> = (() => {
     try {
-      if (weddingNotes?.bankAccounts && Array.isArray(weddingNotes.bankAccounts) && weddingNotes.bankAccounts.length > 0)
-        return weddingNotes.bankAccounts;
+      const fromNotes = filterValidBankAccounts(weddingNotes?.bankAccounts);
+      if (fromNotes.length > 0) return fromNotes;
       if (invitationData?.bank_account) {
         const parsed = JSON.parse(invitationData.bank_account as string);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        const fromCol = filterValidBankAccounts(parsed);
+        if (fromCol.length > 0) return fromCol;
       }
     } catch {}
+    if (!isDemo) return [];
     return [
       { bankName: "BANK BCA", accountNumber: "1234567890", recipientName: groomNickname },
       { bankName: "OVO / E-WALLET", accountNumber: "081234567890", recipientName: brideNickname }
@@ -250,38 +255,45 @@ export default function Wedding2View({
     return () => clearInterval(timer);
   }, [akadDate]);
 
-  // Handle Cover Open
+  // Cleanup audio on unmount
+  useEffect(() => {
+    const audio = audioRef.current;
+    return () => {
+      audio?.pause();
+    };
+  }, []);
+
+  // Handle Cover Open (synchronous play() inside click handler for iOS Safari)
   const handleOpenInvitation = () => {
+    if (audioRef.current) {
+      audioRef.current.play().then(() => setIsPlayingAudio(true)).catch(() => {});
+    }
     setIsClosingCover(true);
     setTimeout(() => {
       setIsOpened(true);
       setIsClosingCover(false);
-      if (audioRef.current) {
-        audioRef.current.play().then(() => setIsPlayingAudio(true)).catch(() => {});
-      }
     }, 600);
   };
 
   // Toggle Audio
   const toggleAudio = () => {
-    if (audioRef.current) {
-      if (isPlayingAudio) {
-        audioRef.current.pause();
-        setIsPlayingAudio(false);
-      } else {
-        audioRef.current.play();
-        setIsPlayingAudio(true);
-      }
+    if (!audioRef.current) return;
+    if (isPlayingAudio) {
+      audioRef.current.pause();
+      setIsPlayingAudio(false);
+    } else {
+      audioRef.current.play().then(() => setIsPlayingAudio(true)).catch(() => {});
     }
   };
 
   // RSVP Form & Wishes Feed State
-  const [rsvpName, setRsvpName] = useState("");
+  const [rsvpName, setRsvpName] = useState(guestName !== "Tamu Undangan" ? guestName : "");
   const [rsvpCount, setRsvpCount] = useState("1");
   const [rsvpStatus, setRsvpAttendance] = useState("Hadir");
   const [rsvpMessage, setRsvpMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [comments, setComments] = useState<any[]>(() => {
     if (invitationData && invitationData.id && !invitationData.id.startsWith("wedding-")) {
@@ -299,14 +311,14 @@ export default function Wedding2View({
         id: 2,
         name: "Dimas Anggara",
         attendance: "Hadir",
-        message: `Selamat brader! Semoga lancar acaranya dan bahagia selalu! 🥂`,
+        message: `Selamat brader! Semoga lancar acaranya dan bahagia selalu!`,
         created_at: new Date(Date.now() - 3600000 * 6).toISOString()
       }
     ];
   });
 
   useEffect(() => {
-    fetch("/api/comments?invitationId=" + themeId)
+    fetch(`/api/comments?invitationId=${encodeURIComponent(themeId)}`)
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
@@ -322,36 +334,34 @@ export default function Wedding2View({
     if (!rsvpName.trim() || !rsvpMessage.trim()) return;
 
     setIsSubmitting(true);
+    setSubmitError(null);
+    const formattedStatus = formatRsvpStatusWithPax(rsvpStatus, rsvpCount);
     const newComment = {
       id: Date.now(),
-      name: rsvpName,
-      rsvp_status: rsvpStatus,
-      comment: rsvpMessage,
+      name: rsvpName.trim(),
+      rsvp_status: formattedStatus,
+      comment: rsvpMessage.trim(),
       created_at: new Date().toISOString()
     };
 
     try {
-      await fetch("/api/comments", {
+      const res = await fetch("/api/comments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           invitationId: themeId,
-          name: rsvpName,
-          rsvpStatus: rsvpStatus,
-          comment: rsvpMessage
+          name: newComment.name,
+          rsvpStatus: formattedStatus,
+          comment: newComment.comment
         })
       });
-      setComments([newComment, ...comments]);
-      setRsvpName("");
+      if (!res.ok) throw new Error("Gagal menyimpan ucapan.");
+      setComments((prev) => [newComment, ...prev]);
       setRsvpMessage("");
       setSubmitSuccess(true);
       setTimeout(() => setSubmitSuccess(false), 4000);
     } catch {
-      setComments([newComment, ...comments]);
-      setRsvpName("");
-      setRsvpMessage("");
-      setSubmitSuccess(true);
-      setTimeout(() => setSubmitSuccess(false), 4000);
+      setSubmitError("Gagal mengirim ucapan. Silakan coba lagi.");
     } finally {
       setIsSubmitting(false);
     }
@@ -391,7 +401,7 @@ export default function Wedding2View({
       <audio 
         ref={audioRef} 
         loop 
-        src={parseGDriveUrl(invitationData?.music || invitationData?.music_url || "https://drive.google.com/file/d/1J1jrhW12n1f0dhqWpYaJD9rLu6fqOa8s/view?usp=drive_link")} 
+        src={parseWeddingAudioUrl(invitationData?.music || invitationData?.music_url || "https://drive.google.com/file/d/1J1jrhW12n1f0dhqWpYaJD9rLu6fqOa8s/view?usp=drive_link")} 
       />
 
       {/* ─────────────────────────────────────────────────────────────────
@@ -448,7 +458,7 @@ export default function Wedding2View({
           </div>
 
           <div className="relative z-10 pb-2 text-[9px] font-adea-montserrat text-[#A0958C] tracking-wider text-center uppercase">
-            bevitation.com / bintarti.store
+            bintarti.store
           </div>
         </div>
       )}
@@ -548,14 +558,16 @@ export default function Wedding2View({
                 <div className="space-y-1">
                   <h3 className="text-xl font-adea-forum text-[#2E2B2A] font-semibold tracking-wider uppercase">{groomFullName}</h3>
                   <p className="text-xs font-adea-lora text-[#7A7269] italic">{groomParents}</p>
+                  {groomInstagram && (
                   <a 
-                    href="https://instagram.com" 
+                    href={buildInstagramUrl(groomInstagram)} 
                     target="_blank" 
                     rel="noopener noreferrer" 
                     className="inline-flex items-center gap-1.5 text-[10px] font-adea-montserrat font-medium text-[#2E2B2A] bg-[#FFF] px-3.5 py-1 rounded-full border border-[#D9CDBC] mt-2 hover:bg-[#2E2B2A] hover:text-white transition-all"
                   >
-                    <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg> {groomInstagram || "Instagram"}
+                    <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg> {groomInstagram}
                   </a>
+                  )}
                 </div>
               </div>
             </ScrollReveal>
@@ -581,14 +593,16 @@ export default function Wedding2View({
                 <div className="space-y-1">
                   <h3 className="text-xl font-adea-forum text-[#2E2B2A] font-semibold tracking-wider uppercase">{brideFullName}</h3>
                   <p className="text-xs font-adea-lora text-[#7A7269] italic">{brideParents}</p>
+                  {brideInstagram && (
                   <a 
-                    href="https://instagram.com" 
+                    href={buildInstagramUrl(brideInstagram)} 
                     target="_blank" 
                     rel="noopener noreferrer" 
                     className="inline-flex items-center gap-1.5 text-[10px] font-adea-montserrat font-medium text-[#2E2B2A] bg-[#FFF] px-3.5 py-1 rounded-full border border-[#D9CDBC] mt-2 hover:bg-[#2E2B2A] hover:text-white transition-all"
                   >
-                    <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg> {brideInstagram || "Instagram"}
+                    <svg className="w-3 h-3 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg> {brideInstagram}
                   </a>
+                  )}
                 </div>
               </div>
             </ScrollReveal>
@@ -632,15 +646,15 @@ export default function Wedding2View({
 
             <ScrollReveal delay={250} variant="fade-up">
               <button
-                onClick={() => {
-                  const icsData = `BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nSUMMARY:Pernikahan ${groomNickname} & ${brideNickname}\nLOCATION:${akadLocation.split(",")[0]}\nEND:VEVENT\nEND:VCALENDAR`;
-                  const blob = new Blob([icsData], { type: "text/calendar" });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = "Pernikahan_Adea_Novia.ics";
-                  a.click();
-                }}
+                onClick={() =>
+                  downloadWeddingIcs({
+                    title: `Pernikahan ${groomNickname} & ${brideNickname}`,
+                    location: akadLocation,
+                    dateStr: akadDate,
+                    timeStr: akadTime,
+                    filename: `Pernikahan_${groomNickname}_${brideNickname}`,
+                  })
+                }
                 className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white text-zinc-950 text-xs font-adea-montserrat font-bold uppercase tracking-wider shadow-xl hover:bg-zinc-200 transition-all cursor-pointer"
               >
                 <Calendar className="w-3.5 h-3.5 text-zinc-950" /> Simpan di Kalender
@@ -781,18 +795,13 @@ export default function Wedding2View({
             </div>
 
             {/* YouTube Prewedding Video Embed Below Photos */}
-            {(youtubeVideo || videoLink) && (
+            {youtubeEmbedId && (
               <ScrollReveal delay={200} variant="flip-up">
                 <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-[#D9CDBC] shadow-md bg-stone-900 mt-4">
                   <iframe
                     id="youtube-player-iframe"
                     className="w-full h-full border-0"
-                    src={(() => {
-                      const baseSrc = youtubeVideo 
-                        ? `https://www.youtube.com/embed/${youtubeVideo.split('v=')[1]?.split('&')[0] || youtubeVideo.split('youtu.be/')[1]?.split('?')[0] || youtubeVideo}` 
-                        : videoLink;
-                      return baseSrc.includes('?') ? `${baseSrc}&enablejsapi=1` : `${baseSrc}?enablejsapi=1`;
-                    })()}
+                    src={`https://www.youtube.com/embed/${youtubeEmbedId}?rel=0`}
                     title="Cinematic Prewedding Video"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                     allowFullScreen
@@ -860,6 +869,7 @@ export default function Wedding2View({
           )}
 
           {/* 8. WEDDING GIFT - SOLID CANVAS */}
+          {bankAccounts.length > 0 && (
           <section className="px-6 py-12 space-y-6 text-center border-t border-[#E5DBCF] bg-[#FAF7F2] relative z-10">
             <ScrollReveal variant="slide-left">
               <div className="space-y-2">
@@ -885,11 +895,11 @@ export default function Wedding2View({
                     <div className="flex justify-between items-center pt-2 border-t border-[#E5DBCF]">
                       <span className="text-xs text-[#6B635B]">a.n. {bank.recipientName}</span>
                       <button
-                        onClick={() => copyToClipboard(bank.accountNumber, bank.accountNumber)}
+                        onClick={() => copyToClipboard(bank.accountNumber, `bank-${idx}`)}
                         className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#3D3A37] text-white text-[10px] font-medium hover:bg-[#2E2B2A] transition-all cursor-pointer"
                       >
-                        {copiedBank === bank.accountNumber ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                        {copiedBank === bank.accountNumber ? "Tersalin!" : "Salin Rekening"}
+                        {copiedBank === `bank-${idx}` ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                        {copiedBank === `bank-${idx}` ? "Tersalin!" : "Salin Rekening"}
                       </button>
                     </div>
                   </div>
@@ -897,6 +907,7 @@ export default function Wedding2View({
               ))}
             </div>
           </section>
+          )}
 
           {/* 9. RSVP FORM & WISHES FEED - TRANSPARENT BACKGROUND */}
           <section className="px-6 py-12 space-y-6 text-center bg-transparent relative z-10 border-t border-white/20 text-white font-adea-montserrat">
@@ -985,7 +996,12 @@ export default function Wedding2View({
 
                 {submitSuccess && (
                   <div className="p-3 rounded-xl bg-emerald-900/80 border border-emerald-500/30 text-emerald-200 text-xs font-semibold text-center">
-                    Terima kasih! Pesan dan konfirmasi kehadiran Anda telah tersimpan. ❤️
+                    Terima kasih! Pesan dan konfirmasi kehadiran Anda telah tersimpan.
+                  </div>
+                )}
+                {submitError && (
+                  <div className="p-3 rounded-xl bg-red-900/80 border border-red-500/30 text-red-100 text-xs font-semibold text-center">
+                    {submitError}
                   </div>
                 )}
               </form>
@@ -1001,7 +1017,7 @@ export default function Wedding2View({
                       <div className="flex justify-between items-center">
                         <span className="font-semibold text-xs text-white">{item.name}</span>
                         <span className={`text-[9px] font-bold px-2.5 py-0.5 rounded-full ${
-                          (item.rsvp_status || item.attendance)?.includes("Hadir") ? "bg-emerald-900/80 text-emerald-200 border border-emerald-500/30" : "bg-amber-900/80 text-amber-200 border border-amber-500/30"
+                          isAttendingRsvp(item.rsvp_status || item.attendance) ? "bg-emerald-900/80 text-emerald-200 border border-emerald-500/30" : "bg-amber-900/80 text-amber-200 border border-amber-500/30"
                         }`}>
                           {item.rsvp_status || item.attendance || "Hadir"}
                         </span>
@@ -1033,10 +1049,6 @@ export default function Wedding2View({
                 </div>
               </div>
             </ScrollReveal>
-
-            <div className="pt-8 text-[10px] font-adea-montserrat text-zinc-300 tracking-wider uppercase border-t border-white/20">
-              Bintarti Digital Wedding Invitation • 2026
-            </div>
           </section>
 
           {/* FOOTER */}

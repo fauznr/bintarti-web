@@ -31,6 +31,18 @@ import {
   QrCode,
   Scan
 } from "lucide-react";
+import {
+  safeJsonParse,
+  parseWeddingAudioUrl,
+  parseYoutubeEmbedId,
+  filterValidBankAccounts,
+  safeFormatIndonesianDate,
+  downloadWeddingIcs,
+  parseLocalDate,
+  isAttendingRsvp,
+  buildInstagramUrl,
+  formatRsvpStatusWithPax,
+} from "./weddingHelpers";
 
 interface Wedding3ViewProps {
   invitationData?: any;
@@ -110,22 +122,7 @@ export default function Wedding3View({
   themeId = "wedding-3"
 }: Wedding3ViewProps) {
   const [isOpened, setIsOpened] = useState(false);
-
-  const parseGDriveUrl = (url: string) => {
-    if (!url) return "";
-    if (url.includes('drive.google.com') && url.includes('id=')) {
-      const match = url.match(/id=([^&]+)/);
-      if (match && match[1]) {
-        return `/api/proxy-audio?id=${match[1]}`;
-      }
-    } else if (url.includes('drive.google.com/file/d/')) {
-      const match = url.match(/file\/d\/([^/]+)/);
-      if (match && match[1]) {
-        return `/api/proxy-audio?id=${match[1]}`;
-      }
-    }
-    return url;
-  };
+  const parseGDriveUrl = parseWeddingAudioUrl;
   const [isClosingCover, setIsClosingCover] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [copiedBank, setCopiedBank] = useState<string | null>(null);
@@ -134,53 +131,36 @@ export default function Wedding3View({
   const [showQrModal, setShowQrModal] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  const formatDateIndonesian = (dateStr: string) => {
-    if (!dateStr || !dateStr.includes('-')) return dateStr;
-    try {
-      const date = new Date(dateStr);
-      return date.toLocaleDateString('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      });
-    } catch(e) {
-      return dateStr;
-    }
-  };
+  const isDemo = !invitationData?.id;
+  const activeInvitationId = invitationData?.id || themeId;
 
   // Parse weddingNotes from JSON
-  const weddingNotes = (() => {
-    if (invitationData?.notes) {
-      try {
-        const parsed = JSON.parse(invitationData.notes as string);
-        if (parsed && typeof parsed === "object") return parsed;
-      } catch (e) {
-        console.error("Failed to parse wedding notes", e);
-      }
-    }
-    return null;
-  })();
+  const weddingNotes = safeJsonParse<Record<string, any> | null>(invitationData?.notes, null);
 
   const nameParts = (invitationData?.full_name || "").split("&").map((n: string) => n.trim());
   const groomFullName  = weddingNotes?.groomName         || nameParts[0] || "Bagas Wicaksono, M.B.A.";
   const groomName      = weddingNotes?.groomNickname     || nameParts[0]?.split(" ")[0] || "Bagas";
   const groomParents   = weddingNotes?.groomParents      || "Bapak Dr. H. Hartono & Ibu Hj. Endang Sulastri";
   const groomPhoto     = weddingNotes?.groomPhotoUrl     || invitationData?.groom_photo_url || "/saferia_groom_portrait.jpg";
+  const groomInstagramUrl = buildInstagramUrl(weddingNotes?.groomInstagram || weddingNotes?.groomIg || (isDemo ? "bintarti.store" : ""));
   
   const brideFullName  = weddingNotes?.brideName         || nameParts[1] || "Cinta Bella, S.Kom.";
   const brideName      = weddingNotes?.brideNickname     || nameParts[1]?.split(" ")[0] || "Bella";
   const brideParents   = weddingNotes?.brideParents      || "Bapak Ir. H. Prabowo & Ibu Hj. Kusuma";
   const bridePhoto     = weddingNotes?.bridePhotoUrl     || invitationData?.bride_photo_url || "/saferia_bride_portrait.jpg";
+  const brideInstagramUrl = buildInstagramUrl(weddingNotes?.brideInstagram || weddingNotes?.brideIg || (isDemo ? "bintarti.store" : ""));
 
   const isPro          = !!invitationData?.is_pro || !!weddingNotes?.isPro;
-  const youtubeVideo   = weddingNotes?.youtubeVideo || "https://www.youtube.com/watch?v=u_FvAolXhI0";
+  const youtubeEmbedId = parseYoutubeEmbedId(
+    weddingNotes?.youtubeVideo || invitationData?.video_link || (isDemo ? "https://www.youtube.com/watch?v=u_FvAolXhI0" : "")
+  );
 
   const eventTypeLabel = invitationData?.theme === "Wedding 3" ? "Pemberkatan" : "Akad Nikah";
-  const akadDate       = formatDateIndonesian(weddingNotes?.akadDate || invitationData?.event_date || "2026-12-24");
+  const akadDateRaw    = weddingNotes?.akadDate || invitationData?.event_date || "2026-12-24";
+  const akadDate       = safeFormatIndonesianDate(akadDateRaw, "Kamis, 24 Desember 2026");
   const akadTime       = weddingNotes?.akadTime          || invitationData?.event_time    || "08.00 WIB";
   const akadLocation   = weddingNotes?.akadLocation      || invitationData?.event_location || "Plataran Heritage Borobudur, Magelang";
-  const resepsiDate    = formatDateIndonesian(weddingNotes?.resepsiDate || invitationData?.event_date || "2026-12-24");
+  const resepsiDate    = safeFormatIndonesianDate(weddingNotes?.resepsiDate || invitationData?.event_date || "2026-12-24", akadDate);
   const resepsiTime    = weddingNotes?.resepsiTime       || invitationData?.event_time    || "11.00 WIB - Selesai";
   const resepsiLocation= weddingNotes?.resepsiLocation   || invitationData?.event_location || "Plataran Heritage Borobudur, Magelang";
 
@@ -193,18 +173,20 @@ export default function Wedding3View({
   const closingPhoto = weddingNotes?.closingPhotoUrl || "/saferia_nature_couple.jpg";
 
   const bankAccounts = (() => {
-    try {
-      if (weddingNotes?.bankAccounts && Array.isArray(weddingNotes.bankAccounts) && weddingNotes.bankAccounts.length > 0)
-        return weddingNotes.bankAccounts;
-      if (invitationData?.bank_account) {
-        const parsed = JSON.parse(invitationData.bank_account as string);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch (e) {}
-    return [
-      { bankName: "BANK BCA", accountNumber: "1234567890", recipientName: groomName },
-      { bankName: "OVO / E-WALLET", accountNumber: "081234567890", recipientName: brideName }
-    ];
+    const fromNotes = filterValidBankAccounts(weddingNotes?.bankAccounts);
+    if (fromNotes.length > 0) return fromNotes;
+    if (invitationData?.bank_account) {
+      const parsed = safeJsonParse<any[]>(invitationData.bank_account, []);
+      const valid = filterValidBankAccounts(parsed);
+      if (valid.length > 0) return valid;
+    }
+    if (isDemo) {
+      return [
+        { bankName: "BANK BCA", accountNumber: "1234567890", recipientName: groomName },
+        { bankName: "OVO / E-WALLET", accountNumber: "081234567890", recipientName: brideName }
+      ];
+    }
+    return [];
   })();
 
   const loveStory = (() => {
@@ -245,13 +227,34 @@ export default function Wedding3View({
   const [comments, setComments] = useState<any[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Countdown State (Default 24 Dec 2026)
-  const targetDate = new Date("2026-12-24T08:00:00").getTime();
+  // Countdown State (Dynamic based on akadDateRaw)
+  const parsedEventDate = parseLocalDate(akadDateRaw);
+  const targetDate = parsedEventDate
+    ? new Date(parsedEventDate.getFullYear(), parsedEventDate.getMonth(), parsedEventDate.getDate(), 8, 0, 0).getTime()
+    : new Date("2026-12-24T08:00:00").getTime();
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      const distance = targetDate - new Date().getTime();
+    const fetchComments = async () => {
+      try {
+        const res = await fetch(`/api/comments?invitationId=${encodeURIComponent(activeInvitationId)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data)) {
+            setComments(data);
+          }
+        }
+      } catch (e) {
+        console.error("Failed to fetch comments:", e);
+      }
+    };
+    fetchComments();
+  }, [activeInvitationId]);
+
+  useEffect(() => {
+    const updateCountdown = () => {
+      const distance = targetDate - Date.now();
       if (distance > 0) {
         setTimeLeft({
           days: Math.floor(distance / (1000 * 60 * 60 * 24)),
@@ -259,19 +262,31 @@ export default function Wedding3View({
           minutes: Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60)),
           seconds: Math.floor((distance % (1000 * 60)) / 1000)
         });
+      } else {
+        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
       }
-    }, 1000);
+    };
+    updateCountdown();
+    const timer = setInterval(updateCountdown, 1000);
     return () => clearInterval(timer);
   }, [targetDate]);
 
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+    };
+  }, []);
+
   const handleOpenInvitation = () => {
+    if (audioRef.current) {
+      audioRef.current.play().then(() => setIsPlayingAudio(true)).catch(() => {});
+    }
     setIsClosingCover(true);
     setTimeout(() => {
       setIsOpened(true);
       setIsClosingCover(false);
-      if (audioRef.current) {
-        audioRef.current.play().then(() => setIsPlayingAudio(true)).catch(() => {});
-      }
     }, 600);
   };
 
@@ -281,8 +296,7 @@ export default function Wedding3View({
         audioRef.current.pause();
         setIsPlayingAudio(false);
       } else {
-        audioRef.current.play();
-        setIsPlayingAudio(true);
+        audioRef.current.play().then(() => setIsPlayingAudio(true)).catch(() => {});
       }
     }
   };
@@ -295,39 +309,41 @@ export default function Wedding3View({
 
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
-
   const handleSubmitRsvp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName.trim() || !formWish.trim()) return;
 
     setIsSubmitting(true);
+    setSubmitError(null);
+    const formattedStatus = formatRsvpStatusWithPax(formAttendance, formPax);
     const newComment = {
-      name: formName,
-      rsvp_status: formAttendance === "Hadir" ? `Hadir (${formPax} Orang)` : "Tidak Hadir",
-      comment: formWish,
+      name: formName.trim(),
+      rsvp_status: formattedStatus,
+      comment: formWish.trim(),
       created_at: new Date().toISOString()
     };
 
     try {
-      await fetch("/api/comments", {
+      const res = await fetch("/api/comments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          invitationId: themeId,
-          name: formName,
-          rsvpStatus: newComment.rsvp_status,
-          comment: formWish
+          invitationId: activeInvitationId,
+          name: newComment.name,
+          rsvpStatus: formattedStatus,
+          comment: newComment.comment
         })
       });
-      setComments([newComment, ...comments]);
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error || "Gagal menyimpan ucapan");
+      }
+      setComments((prev) => [newComment, ...prev]);
       setFormWish("");
       setSubmitSuccess(true);
       setTimeout(() => setSubmitSuccess(false), 4000);
-    } catch (err) {
-      setComments([newComment, ...comments]);
-      setFormWish("");
-      setSubmitSuccess(true);
-      setTimeout(() => setSubmitSuccess(false), 4000);
+    } catch (err: any) {
+      setSubmitError(err?.message || "Gagal mengirim ucapan. Silakan coba lagi.");
     } finally {
       setIsSubmitting(false);
     }
@@ -365,29 +381,6 @@ export default function Wedding3View({
         loop
         preload="auto"
       />
-
-      {/* QR MODAL */}
-      {showQrModal && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center p-6 bg-black/60 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-[#FAF7F2] p-8 w-full max-w-sm rounded-none border border-[#2C1A14]/20 shadow-2xl relative text-center">
-            <button 
-              onClick={() => setShowQrModal(false)}
-              className="absolute top-4 right-4 text-[#2C1A14] hover:text-black"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <h3 className="font-tenor text-sm font-bold text-[#2C1A14] tracking-widest mb-6">SCAN QR PRESENSI</h3>
-            <div className="w-48 h-48 mx-auto bg-white border border-[#2C1A14]/10 p-2 mb-4">
-              <div className="w-full h-full bg-slate-200 flex items-center justify-center text-[#2C1A14]/30">
-                <QrCode className="w-20 h-20" />
-              </div>
-            </div>
-            <p className="text-[10px] text-[#2C1A14]/60 font-inter tracking-wide uppercase">
-              Tunjukkan QR ini kepada penerima tamu
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* ======================================================== */}
       {/* COVER OVERLAY / LOCK SCREEN MODAL                        */}
@@ -562,15 +555,17 @@ export default function Wedding3View({
                 </p>
               </div>
 
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 border border-white bg-black/40 backdrop-blur-md hover:bg-white hover:text-black text-white text-[9px] font-tenor tracking-widest rounded-none transition-all shadow-md"
-              >
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-                <span>INSTAGRAM</span>
-              </a>
+              {groomInstagramUrl && (
+                <a
+                  href={groomInstagramUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 border border-white bg-black/40 backdrop-blur-md hover:bg-white hover:text-black text-white text-[9px] font-tenor tracking-widest rounded-none transition-all shadow-md"
+                >
+                  <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                  <span>INSTAGRAM</span>
+                </a>
+              )}
             </div>
           </ScrollReveal>
         </section>
@@ -613,15 +608,17 @@ export default function Wedding3View({
                 </p>
               </div>
 
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 border border-white bg-black/40 backdrop-blur-md hover:bg-white hover:text-black text-white text-[9px] font-tenor tracking-widest rounded-none transition-all shadow-md"
-              >
-                <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-                <span>INSTAGRAM</span>
-              </a>
+              {brideInstagramUrl && (
+                <a
+                  href={brideInstagramUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 border border-white bg-black/40 backdrop-blur-md hover:bg-white hover:text-black text-white text-[9px] font-tenor tracking-widest rounded-none transition-all shadow-md"
+                >
+                  <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                  <span>INSTAGRAM</span>
+                </a>
+              )}
             </div>
           </ScrollReveal>
         </section>
@@ -774,14 +771,22 @@ export default function Wedding3View({
                 </div>
               </div>
 
-              <a
-                href={`data:text/calendar;charset=utf8,BEGIN:VCALENDAR%0AVERSION:2.0%0ABEGIN:VEVENT%0ASUMMARY:Pernikahan ${groomName} & ${brideName}%0ADESCRIPTION:Pernikahan Suci ${groomName} & ${brideName}%0ALOCATION:${akadLocation}%0AEND:VEVENT%0AEND:VCALENDAR`}
-                download="wedding_calendar.ics"
-                className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#2C1A14] bg-white/80 backdrop-blur-md hover:bg-[#2C1A14] hover:text-white text-[#2C1A14] text-[10px] font-tenor tracking-widest rounded-none transition-all shadow-sm"
+              <button
+                type="button"
+                onClick={() =>
+                  downloadWeddingIcs({
+                    title: `Pernikahan ${groomName} & ${brideName}`,
+                    location: akadLocation,
+                    dateStr: akadDateRaw,
+                    timeStr: akadTime,
+                    filename: `Pernikahan_${groomName}_${brideName}.ics`,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#2C1A14] bg-white/80 backdrop-blur-md hover:bg-[#2C1A14] hover:text-white text-[#2C1A14] text-[10px] font-tenor tracking-widest rounded-none transition-all shadow-sm cursor-pointer"
               >
                 <Calendar className="w-3.5 h-3.5 fill-current" />
                 <span>SIMPAN DI KALENDER</span>
-              </a>
+              </button>
             </div>
           </ScrollReveal>
         </section>
@@ -801,7 +806,7 @@ export default function Wedding3View({
 
               <div className="bg-white p-4 inline-block border border-[#2C1A14]/30 shadow-md">
                 <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${themeId}&code=${typeof window !== "undefined" && window.location.hash.substring(1) ? window.location.hash.substring(1) : btoa(unescape(encodeURIComponent(guestName || "Tamu Undangan")))}&type=Wedding`)}`}
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${activeInvitationId}&code=${typeof window !== "undefined" && window.location.hash.substring(1) ? window.location.hash.substring(1) : btoa(unescape(encodeURIComponent(guestName || "Tamu Undangan")))}&type=Wedding`)}`}
                   alt="QR Code Presensi"
                   className="w-44 h-44 mx-auto object-contain"
                 />
@@ -883,11 +888,11 @@ export default function Wedding3View({
               </div>
 
               {/* YouTube Video Embed */}
-              {youtubeVideo && (
+              {youtubeEmbedId && (
                 <div className="pt-2">
                   <div className="relative w-full aspect-video rounded-none overflow-hidden shadow-md border border-[#2C1A14]/30">
                     <iframe
-                      src={youtubeVideo.includes("watch?v=") ? youtubeVideo.replace("watch?v=", "embed/") : youtubeVideo}
+                      src={`https://www.youtube.com/embed/${youtubeEmbedId}`}
                       title="Prewedding Video"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowFullScreen
@@ -926,6 +931,7 @@ export default function Wedding3View({
         {/* ======================================================== */}
         {/* SECTION 10: WEDDING GIFT / DIGITAL ENVELOPE              */}
         {/* ======================================================== */}
+        {bankAccounts.length > 0 && (
         <section className="py-16 px-6 text-center border-b border-[#2C1A14]/15 bg-white text-[#2C1A14]">
           <ScrollReveal>
             <div className="space-y-6 max-w-sm mx-auto">
@@ -947,7 +953,7 @@ export default function Wedding3View({
                     </div>
                     <div>
                       <p className="font-mono text-sm font-bold text-[#2C1A14]">{bank.accountNumber}</p>
-                      <p className="font-inter text-xs text-[#2C1A14]/70">a.n. {bank.recipientName}</p>
+                      <p className="font-inter text-xs text-[#2C1A14]/70">a.n. {bank.recipientName || bank.accountName || bank.accountHolder}</p>
                     </div>
                     <button
                       onClick={() => copyToClipboard(bank.accountNumber, accId)}
@@ -962,6 +968,7 @@ export default function Wedding3View({
             </div>
           </ScrollReveal>
         </section>
+        )}
 
         {/* ======================================================== */}
         {/* SECTION 11: RSVP & WISHES GUESTBOOK                      */}
@@ -1019,7 +1026,7 @@ export default function Wedding3View({
                 </div>
 
                 <div>
-                  <label className="block text-[#2C1A14] font-[#2C1A14] font-semibold mb-1">Ucapan & Doa Restu</label>
+                  <label className="block text-[#2C1A14] font-semibold mb-1">Ucapan & Doa Restu</label>
                   <textarea
                     rows={3}
                     required
@@ -1043,8 +1050,13 @@ export default function Wedding3View({
                 </button>
               </form>
               {submitSuccess && (
-                <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 text-xs py-2 px-3 mt-4 text-center animate-pulse">
+                <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 text-xs py-2 px-3 mt-4 text-center">
                   Terima kasih! Konfirmasi kehadiran Anda telah terkirim.
+                </div>
+              )}
+              {submitError && (
+                <div className="bg-rose-500/10 border border-rose-500/30 text-rose-700 text-xs py-2 px-3 mt-4 text-center">
+                  {submitError}
                 </div>
               )}
 
@@ -1059,12 +1071,12 @@ export default function Wedding3View({
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-[#2C1A14] font-ovo text-sm">{item.name}</span>
                         <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-none border ${
-                          item.rsvp_status?.includes("Hadir") && !item.rsvp_status?.includes("Tidak") ? "border-emerald-600 text-emerald-800" : "border-rose-600 text-rose-800"
+                          isAttendingRsvp(item.rsvp_status || item.attendance) ? "border-emerald-600 text-emerald-800" : "border-rose-600 text-rose-800"
                         }`}>
-                          {item.rsvp_status}
+                          {item.rsvp_status || item.attendance || "Hadir"}
                         </span>
                       </div>
-                      <p className="text-[#2C1A14]/80 leading-relaxed font-light text-xs">{item.comment}</p>
+                      <p className="text-[#2C1A14]/80 leading-relaxed font-light text-xs">{item.comment || item.message}</p>
                       <span className="text-[10px] text-[#2C1A14]/50 block">{new Date(item.created_at || new Date()).toLocaleDateString('id-ID')}</span>
                     </div>
                   ))}
@@ -1141,7 +1153,7 @@ export default function Wedding3View({
 
               <div className="bg-white p-4 inline-block border border-[#2C1A14]/20 shadow-md">
                 <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${themeId}&code=${typeof window !== "undefined" && window.location.hash.substring(1) ? window.location.hash.substring(1) : btoa(unescape(encodeURIComponent(guestName || "Tamu Undangan")))}&type=Wedding`)}`}
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${activeInvitationId}&code=${typeof window !== "undefined" && window.location.hash.substring(1) ? window.location.hash.substring(1) : btoa(unescape(encodeURIComponent(guestName || "Tamu Undangan")))}&type=Wedding`)}`}
                   alt="QR Code Presensi"
                   className="w-48 h-48 mx-auto object-contain"
                 />

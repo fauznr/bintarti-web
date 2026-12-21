@@ -27,13 +27,15 @@ import {
   Scan,
   X
 } from "lucide-react";
-
-declare global {
-  interface Window {
-    YT: any;
-    onYouTubeIframeAPIReady: () => void;
-  }
-}
+import {
+  parseWeddingAudioUrl,
+  parseYoutubeEmbedId,
+  filterValidBankAccounts,
+  safeFormatIndonesianDate,
+  downloadWeddingIcs,
+  parseLocalDate,
+  formatRsvpStatusWithPax,
+} from "./weddingHelpers";
 
 interface Wedding4ViewProps {
   invitationData?: any;
@@ -107,20 +109,7 @@ export default function Wedding4View({
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [showQrModal, setShowQrModal] = useState(false);
 
-  const formatDateIndonesian = (dateStr: string) => {
-    if (!dateStr || !dateStr.includes('-')) return dateStr;
-    try {
-      const date = new Date(dateStr);
-      return date.toLocaleDateString('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      });
-    } catch(e) {
-      return dateStr;
-    }
-  };
+  const formatDateIndonesian = (dateStr: string) => safeFormatIndonesianDate(dateStr, dateStr);
 
   const weddingNotes = (() => {
     if (invitationData?.notes) {
@@ -148,78 +137,42 @@ export default function Wedding4View({
   const brideIg        = weddingNotes?.brideInstagram           || "";
 
   const isPro          = !!invitationData?.is_pro || !!weddingNotes?.isPro;
-  const youtubeVideo   = weddingNotes?.youtubeVideo || "https://www.youtube.com/watch?v=u_FvAolXhI0";
-  const eventTypeLabel = weddingNotes?.akadLabel || (invitationData?.theme === "Wedding 4" ? "{eventTypeLabel}" : "Pemberkatan");
-  const akadDate       = formatDateIndonesian(weddingNotes?.akadDate || invitationData?.event_date || "2026-08-18");
+  const isDemo         = !invitationData?.id || String(invitationData.id).startsWith("wedding-");
+  const youtubeVideo   = weddingNotes?.youtubeVideo || invitationData?.video_link || (isDemo ? "https://www.youtube.com/watch?v=u_FvAolXhI0" : "");
+  const youtubeEmbedId = parseYoutubeEmbedId(youtubeVideo);
+  const eventTypeLabel = weddingNotes?.akadLabel || "Akad Nikah";
+  const akadDateRaw    = weddingNotes?.akadDate || invitationData?.event_date || "2026-08-18";
+  const akadDate       = formatDateIndonesian(akadDateRaw);
   const akadTime       = weddingNotes?.akadTime          || invitationData?.event_time    || "08.00 WIB";
-  const akadLocation   = weddingNotes?.akadLocation      || invitationData?.location      || "Masjid Ramlie Musofa";
-  const akadAddress    = weddingNotes?.akadAddress       || "{akadAddress}";
-  const akadMap        = weddingNotes?.akadGmaps        || "https://goo.gl/maps/";
+  const akadLocation   = weddingNotes?.akadLocation      || invitationData?.event_location || "Masjid Ramlie Musofa";
+  const akadAddress    = weddingNotes?.akadAddress       || "";
+  const akadMap        = weddingNotes?.akadGmaps         || invitationData?.maps_link || "https://maps.google.com";
 
   const resepsiDate    = formatDateIndonesian(weddingNotes?.resepsiDate || invitationData?.event_date || "2026-08-18");
-  const resepsiTime    = weddingNotes?.resepsiTime       || "11.00 WIB - 15.00 WIB";
-  const resepsiLocation= weddingNotes?.resepsiLocation   || "Glass House Ballroom";
-  const resepsiAddress = weddingNotes?.resepsiAddress    || "Park Hyatt Jakarta, {resepsiAddress}";
-  const resepsiMap     = weddingNotes?.resepsiGmaps     || "https://goo.gl/maps/";
+  const resepsiTime    = weddingNotes?.resepsiTime       || invitationData?.event_time    || "11.00 WIB - 15.00 WIB";
+  const resepsiLocation= weddingNotes?.resepsiLocation   || invitationData?.event_location || "Glass House Ballroom";
+  const resepsiAddress = weddingNotes?.resepsiAddress    || "";
+  const resepsiMap     = weddingNotes?.resepsiGmaps      || invitationData?.maps_link || "https://maps.google.com";
   
-  const targetDateRaw  = weddingNotes?.akadDate || invitationData?.event_date || "2026-08-18";
-  const targetDateObj  = new Date(targetDateRaw + "T08:00:00").getTime();
+  const targetDateRaw  = akadDateRaw;
+  const targetDateObj  = (() => {
+    const dt = parseLocalDate(targetDateRaw) || new Date(2026, 7, 18);
+    dt.setHours(8, 0, 0, 0);
+    return dt.getTime();
+  })();
 
-  const parseGDriveUrl = (url: string) => {
-    if (!url) return "";
-    if (url.includes('drive.google.com') && url.includes('id=')) {
-      const match = url.match(/id=([^&]+)/);
-      if (match && match[1]) {
-        return `/api/proxy-audio?id=${match[1]}`;
-      }
-    } else if (url.includes('drive.google.com/file/d/')) {
-      const match = url.match(/file\/d\/([^/]+)/);
-      if (match && match[1]) {
-        return `/api/proxy-audio?id=${match[1]}`;
-      }
-    }
-    return url;
-  };
-
+  const parseGDriveUrl = parseWeddingAudioUrl;
   
   // Audio ref
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  
+
   useEffect(() => {
-    if (!youtubeVideo) return;
-    
-    // Load YouTube IFrame API
-    const tag = document.createElement("script");
-    tag.src = "https://www.youtube.com/iframe_api";
-    const firstScriptTag = document.getElementsByTagName("script")[0];
-    if (firstScriptTag && firstScriptTag.parentNode) {
-      firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
-    }
-    
-    window.onYouTubeIframeAPIReady = () => {
-      if (iframeRef.current) {
-        new window.YT.Player(iframeRef.current, {
-          events: {
-            onStateChange: (event: any) => {
-              if (event.data === window.YT.PlayerState.PLAYING) {
-                if (audioRef.current && isPlayingAudio) {
-                  audioRef.current.pause();
-                }
-              } else if (
-                event.data === window.YT.PlayerState.PAUSED ||
-                event.data === window.YT.PlayerState.ENDED
-              ) {
-                if (audioRef.current && isPlayingAudio) {
-                  audioRef.current.play().catch(() => {});
-                }
-              }
-            }
-          }
-        });
-      }
+    const audio = audioRef.current;
+    return () => {
+      audio?.pause();
     };
-  }, [youtubeVideo, isPlayingAudio]);
+  }, []);
 
 
   // Form & Comments State
@@ -230,7 +183,7 @@ export default function Wedding4View({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
-  const [comments, setComments] = useState<Array<{ name: string; attendance: string; message: string; comment?: string; created_at: string }>>([]);
+  const [comments, setComments] = useState<Array<{ name: string; attendance?: string; rsvp_status?: string; message?: string; comment?: string; created_at: string }>>([]);
 
   // Background Photos Slideshow (Gen Z White Aesthetic Relaxed Couple Photos)
   const coverPhotoUrl = invitationData?.child_photo_url || invitationData?.childPhotoUrl || weddingNotes?.heroPhotoUrl || invitationData?.coverPhoto || invitationData?.cover_photo || "/wedding4-hero.jpg";
@@ -246,7 +199,7 @@ export default function Wedding4View({
     ? invitationData.love_story
     : (weddingNotes?.loveStory || []);
     
-  let parsedBanks = [];
+  let parsedBanks: any[] = [];
   try {
     if (invitationData?.bank_account && typeof invitationData.bank_account === "string") {
       parsedBanks = JSON.parse(invitationData.bank_account);
@@ -255,9 +208,19 @@ export default function Wedding4View({
     }
   } catch (e) {}
 
-  const bankAccounts = parsedBanks.length > 0 
-    ? parsedBanks 
-    : (weddingNotes?.bankAccounts || weddingNotes?.giftAccounts || [{ bankName: "BANK BCA", accountNumber: "1234567890", recipientName: groomName }, { bankName: "OVO / E-WALLET", accountNumber: "081234567890", recipientName: brideName }]);
+  const validFromNotes = filterValidBankAccounts(weddingNotes?.bankAccounts || weddingNotes?.giftAccounts);
+  const validFromCol = filterValidBankAccounts(parsedBanks);
+  const bankAccounts =
+    validFromNotes.length > 0
+      ? validFromNotes
+      : validFromCol.length > 0
+      ? validFromCol
+      : isDemo
+      ? [
+          { bankName: "BANK BCA", accountNumber: "1234567890", recipientName: groomName },
+          { bankName: "OVO / E-WALLET", accountNumber: "081234567890", recipientName: brideName },
+        ]
+      : [];
       
   // For standard Bintarti Gallery mapping
   const galleryImages = Array.isArray(invitationData?.gallery_images) && invitationData.gallery_images.length > 0 
@@ -299,7 +262,7 @@ export default function Wedding4View({
     updateCountdown();
     const timer = setInterval(updateCountdown, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [targetDateObj]);
 
   // Load live comments
   useEffect(() => {
@@ -330,13 +293,13 @@ export default function Wedding4View({
   };
 
   const handleOpenInvitation = () => {
+    if (audioRef.current) {
+      audioRef.current.play().then(() => setIsPlayingAudio(true)).catch(() => {});
+    }
     setIsClosingCover(true);
     setTimeout(() => {
       setIsOpened(true);
       setIsClosingCover(false);
-      if (audioRef.current) {
-        audioRef.current.play().then(() => setIsPlayingAudio(true)).catch(() => {});
-      }
     }, 600);
   };
 
@@ -346,39 +309,42 @@ export default function Wedding4View({
     setTimeout(() => setCopiedBank(null), 2500);
   };
 
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const handleSubmitRsvp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rsvpName.trim() || !rsvpMessage.trim()) return;
 
     setIsSubmitting(true);
+    setSubmitError(null);
+    const formattedStatus = formatRsvpStatusWithPax(rsvpStatus, rsvpCount);
     const newComment = {
-      name: rsvpName,
-      attendance: rsvpStatus === "Hadir" ? `Hadir (${rsvpCount} Orang)` : "Tidak Hadir",
-      message: rsvpMessage,
+      name: rsvpName.trim(),
+      rsvp_status: formattedStatus,
+      attendance: formattedStatus,
+      comment: rsvpMessage.trim(),
+      message: rsvpMessage.trim(),
       created_at: new Date().toISOString()
     };
 
     try {
-      await fetch("/api/comments", {
+      const res = await fetch("/api/comments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           invitationId: themeId,
-          name: rsvpName,
-          rsvpStatus: rsvpStatus,
-          comment: rsvpMessage
+          name: newComment.name,
+          rsvpStatus: formattedStatus,
+          comment: newComment.comment
         })
       });
-      setComments([newComment, ...comments]);
+      if (!res.ok) throw new Error("Gagal menyimpan ucapan.");
+      setComments((prev) => [newComment, ...prev]);
       setRsvpMessage("");
       setSubmitSuccess(true);
       setTimeout(() => setSubmitSuccess(false), 4000);
-    } catch (err) {
-      setComments([newComment, ...comments]);
-      setRsvpMessage("");
-      setSubmitSuccess(true);
-      setTimeout(() => setSubmitSuccess(false), 4000);
+    } catch {
+      setSubmitError("Gagal mengirim ucapan. Silakan coba lagi.");
     } finally {
       setIsSubmitting(false);
     }
@@ -810,15 +776,15 @@ export default function Wedding4View({
 
             <ScrollReveal delay={250}>
               <button
-                onClick={() => {
-                  const icsData = `BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nSUMMARY:Pernikahan ${groomName} & ${brideName}\nLOCATION:${resepsiLocation}, ${resepsiAddress}\nEND:VEVENT\nEND:VCALENDAR`;
-                  const blob = new Blob([icsData], { type: "text/calendar" });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = `Pernikahan_${groomName}_${brideName}.ics`;
-                  a.click();
-                }}
+                onClick={() =>
+                  downloadWeddingIcs({
+                    title: `Pernikahan ${groomName} & ${brideName}`,
+                    location: resepsiAddress ? `${resepsiLocation}, ${resepsiAddress}` : resepsiLocation,
+                    dateStr: akadDateRaw,
+                    timeStr: akadTime,
+                    filename: `Pernikahan_${groomName}_${brideName}`,
+                  })
+                }
                 className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-slate-100 text-slate-800 border border-slate-300 text-xs font-black uppercase tracking-wider hover:bg-slate-200 transition-all cursor-pointer"
               >
                 <Calendar className="w-3.5 h-3.5 text-slate-700" /> Simpan Ke Kalender (.ics)
@@ -921,16 +887,13 @@ export default function Wedding4View({
               })}
             </div>
 
-            {youtubeVideo && (
+            {youtubeEmbedId && (
               <ScrollReveal delay={250}>
                 <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-slate-200 shadow-xl bg-black mt-4">
                   <iframe
                     ref={iframeRef}
                     className="w-full h-full border-0"
-                    src={(() => {
-                      const baseSrc = `https://www.youtube.com/embed/${youtubeVideo.split('v=')[1]?.split('&')[0] || youtubeVideo.split('youtu.be/')[1]?.split('?')[0] || youtubeVideo}`;
-                      return baseSrc.includes('?') ? `${baseSrc}&enablejsapi=1` : `${baseSrc}?enablejsapi=1`;
-                    })()}
+                    src={`https://www.youtube.com/embed/${youtubeEmbedId}?rel=0`}
                     title="Prewedding Video"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                     allowFullScreen
@@ -964,6 +927,7 @@ export default function Wedding4View({
           </section>
 
           {/* 9. WEDDING GIFT / AMPLOP DIGITAL (PURE WHITE CARD & COPY TOAST) */}
+          {bankAccounts.length > 0 && (
           <section className="px-6 py-10 space-y-6 text-center bg-slate-50/50">
             <ScrollReveal>
               <div className="space-y-1">
@@ -1005,6 +969,7 @@ export default function Wedding4View({
               ))}
             </div>
           </section>
+          )}
 
           {/* 10. RSVP & WISHES GUESTBOOK FEED */}
           <section className="px-6 py-10 space-y-6 text-center bg-white">
@@ -1075,7 +1040,7 @@ export default function Wedding4View({
                     rows={3} 
                     value={rsvpMessage}
                     onChange={(e) => setRsvpMessage(e.target.value)}
-                    placeholder="Tulis ucapan terbaikmu untuk Kenzo & Valerie..."
+                    placeholder={`Tulis ucapan terbaikmu untuk ${groomName} & ${brideName}...`}
                     required
                     className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-slate-900 resize-none shadow-sm"
                   />
@@ -1095,6 +1060,11 @@ export default function Wedding4View({
                     Terima kasih! Pesan dan konfirmasi kehadiran Anda telah tersimpan.
                   </div>
                 )}
+                {submitError && (
+                  <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs text-center font-bold">
+                    {submitError}
+                  </div>
+                )}
               </form>
             </ScrollReveal>
 
@@ -1107,7 +1077,7 @@ export default function Wedding4View({
                     <div key={index} className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/90 space-y-1 shadow-sm">
                       <div className="flex justify-between items-center">
                         <span className="font-bold text-xs text-slate-900">{item.name}</span>
-                        <span className="text-[9px] text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-full font-bold">{item.attendance}</span>
+                        <span className="text-[9px] text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-full font-bold">{item.rsvp_status || item.attendance || "Hadir"}</span>
                       </div>
                       <p className="text-xs text-slate-600 leading-relaxed font-normal">{item.comment || item.message}</p>
                     </div>

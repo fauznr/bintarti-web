@@ -22,15 +22,20 @@ import {
   QrCode,
   Scan
 } from "lucide-react";
+import {
+  safeJsonParse,
+  parseWeddingAudioUrl,
+  parseYoutubeEmbedId,
+  filterValidBankAccounts,
+  safeFormatIndonesianDate,
+  downloadWeddingIcs,
+  parseLocalDate,
+  formatRsvpStatusWithPax,
+  safeDecodeWeddingGuest,
+  safeEncodeGuestCode,
+} from "./weddingHelpers";
 
-const parseGDriveUrl = (url?: string) => {
-  if (!url) return "";
-  const match = url.match(/[-\w]{25,}/);
-  if (match) {
-    return `/api/proxy-audio?id=${match[0]}`;
-  }
-  return url;
-};
+const parseGDriveUrl = parseWeddingAudioUrl;
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 interface Props {
@@ -39,69 +44,7 @@ interface Props {
   themeId?: string;
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-function safeDecodeGuestName(raw: string): string {
-  if (!raw) return "";
-  try {
-    return decodeURIComponent(raw);
-  } catch {
-    try {
-      const bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
-      return new TextDecoder("utf-8").decode(bytes);
-    } catch {
-      return raw;
-    }
-  }
-}
-
-// ─── Velocity Scroll Hook ─────────────────────────────────────────────────────
-function useVelocityScroll() {
-  const [velocity, setVelocity] = useState(0);
-  const [scrollY, setScrollY] = useState(0);
-  const lastScrollY = useRef(0);
-  const lastTime = useRef(0);
-
-  useEffect(() => {
-    lastTime.current = performance.now();
-    lastScrollY.current = window.scrollY;
-
-    let rafId: number;
-    let currentVel = 0;
-
-    const handleScroll = () => {
-      const now = performance.now();
-      const dt = Math.max(1, now - lastTime.current);
-      const currentY = window.scrollY;
-      const dy = currentY - lastScrollY.current;
-
-      // normalized velocity (px per frame ~60fps)
-      const rawVel = (dy / dt) * 16;
-      currentVel = Math.max(-15, Math.min(15, rawVel));
-
-      lastScrollY.current = currentY;
-      lastTime.current = now;
-      setScrollY(currentY);
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-
-    // Smooth inertia decay loop
-    const loop = () => {
-      currentVel *= 0.88;
-      if (Math.abs(currentVel) < 0.01) currentVel = 0;
-      setVelocity(currentVel);
-      rafId = requestAnimationFrame(loop);
-    };
-    rafId = requestAnimationFrame(loop);
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      cancelAnimationFrame(rafId);
-    };
-  }, []);
-
-  return { velocity, scrollY };
-}
+const safeDecodeGuestName = safeDecodeWeddingGuest;
 
 // ─── Scroll Reveal ───────────────────────────────────────────────────────────
 function useScrollReveal(delay: number = 0) {
@@ -158,31 +101,23 @@ function Reveal({
   );
 }
 
-// ─── Velocity Marquee Component ───────────────────────────────────────────────
-function VelocityMarquee({ text, velocity }: { text: string; velocity: number }) {
-  const [offset, setOffset] = useState(0);
-
-  useEffect(() => {
-    let animationFrameId: number;
-    const update = () => {
-      // Speed reacts to scroll velocity!
-      const speed = 0.6 + Math.abs(velocity) * 0.4;
-      setOffset((prev) => (prev + speed) % 600);
-      animationFrameId = requestAnimationFrame(update);
-    };
-    animationFrameId = requestAnimationFrame(update);
-    return () => cancelAnimationFrame(animationFrameId);
-  }, [velocity]);
-
+// ─── Smooth CSS Marquee Component (Zero JS Frame Re-renders) ─────────────────
+function VelocityMarquee({ text }: { text: string }) {
   return (
     <div className="overflow-hidden whitespace-nowrap py-2.5 border-y border-amber-900/30 bg-[#E8D9B5] relative z-30 shadow-md">
-      <div
-        className="inline-flex gap-8 font-mono text-[11px] font-black uppercase tracking-[0.25em] text-amber-950/80"
-        style={{
-          transform: `translateX(-${offset}px)`,
-          transition: "transform 0.05s linear",
-        }}
-      >
+      <style jsx>{`
+        @keyframes w8-marquee {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
+        }
+        .w8-marquee-track {
+          display: inline-flex;
+          width: max-content;
+          animation: w8-marquee 24s linear infinite;
+          will-change: transform;
+        }
+      `}</style>
+      <div className="w8-marquee-track gap-8 font-mono text-[11px] font-black uppercase tracking-[0.25em] text-amber-950/80">
         <span>{text}</span>
         <span>{text}</span>
         <span>{text}</span>
@@ -254,9 +189,16 @@ const WaxSeal = ({ className = "" }: { className?: string }) => (
 function Countdown({ targetDate }: { targetDate: string }) {
   const [time, setTime] = useState({ d: 0, h: 0, m: 0, s: 0 });
   useEffect(() => {
+    const parsedDt = parseLocalDate(targetDate);
+    const targetMs = parsedDt
+      ? new Date(parsedDt.getFullYear(), parsedDt.getMonth(), parsedDt.getDate(), 8, 0, 0).getTime()
+      : new Date("2026-12-20T08:00:00").getTime();
     const tick = () => {
-      const diff = new Date(targetDate).getTime() - Date.now();
-      if (diff <= 0) return;
+      const diff = targetMs - Date.now();
+      if (diff <= 0) {
+        setTime({ d: 0, h: 0, m: 0, s: 0 });
+        return;
+      }
       setTime({
         d: Math.floor(diff / 86400000),
         h: Math.floor((diff % 86400000) / 3600000),
@@ -299,42 +241,48 @@ function Countdown({ targetDate }: { targetDate: string }) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function Wedding8View({ invitationData, guestName, themeId = "wedding-8" }: Props) {
-  // ── Velocity Scroll Hook ──
-  const { velocity, scrollY } = useVelocityScroll();
+  const isDemo = !invitationData?.id || String(invitationData.id).startsWith("wedding-");
+  const activeInvitationId = invitationData?.id || themeId;
+
+  // ── Data ──
+  const weddingNotes = safeJsonParse<Record<string, any> | null>(invitationData?.notes, null);
+  const isPro = !!invitationData?.is_pro || !!weddingNotes?.isPro;
+
+  const guest = guestName ? safeDecodeGuestName(guestName) : "";
 
   // ── State ──
   const [isOpened, setIsOpened] = useState(false);
-  const isPro = !!invitationData?.is_pro;
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [copiedBank, setCopiedBank] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [showQrModal, setShowQrModal] = useState(false);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [comments, setComments] = useState<Array<{ name: string; attendance?: string; message?: string; rsvp_status?: string; comment?: string; created_at?: string; time?: string; }>>(() => {
-    if (invitationData && invitationData.id && !invitationData.id.startsWith("wedding-")) {
+    if (!isDemo) {
       return [];
     }
     return [
-      { name: "Budi Santoso", attendance: "Hadir", message: "Semoga langgeng hingga akhir hayat 💕", created_at: "2 jam lalu" },
+      { name: "Budi Santoso", attendance: "Hadir", message: "Semoga langgeng hingga akhir hayat", created_at: "2 jam lalu" },
       { name: "Rina Wulandari", attendance: "Hadir", message: "Bahagia selalu, moga rumah tangganya penuh berkah!", created_at: "5 jam lalu" },
-      { name: "Joko & Dewi", attendance: "Hadir", message: "Selamat menempuh hidup baru! 🎊", created_at: "1 hari lalu" },
+      { name: "Joko & Dewi", attendance: "Hadir", message: "Selamat menempuh hidup baru!", created_at: "1 hari lalu" },
     ];
   });
-  const [rsvpName, setRsvpName] = useState("");
+  const [rsvpName, setRsvpName] = useState(guest && guest !== "Tamu Undangan" ? guest : "");
   const [rsvpCount, setRsvpCount] = useState("1");
   const [rsvpStatus, setRsvpStatus] = useState("Hadir");
   const [rsvpMessage, setRsvpMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Load live comments
   useEffect(() => {
     async function fetchComments() {
       try {
-        const res = await fetch(`/api/comments?invitationId=${encodeURIComponent(themeId)}`);
+        const res = await fetch(`/api/comments?invitationId=${encodeURIComponent(activeInvitationId)}`);
         if (res.ok) {
           const data = await res.json();
-          if (Array.isArray(data)) {
+          if (Array.isArray(data) && (data.length > 0 || !isDemo)) {
             setComments(data);
           }
         }
@@ -343,20 +291,9 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
       }
     }
     fetchComments();
-  }, [themeId]);
+  }, [activeInvitationId, isDemo]);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
-
-  // ── Data ──
-  const weddingNotes = (() => {
-    try {
-      if (invitationData?.notes) {
-        const parsed = typeof invitationData.notes === "string" ? JSON.parse(invitationData.notes) : invitationData.notes;
-        if (parsed && typeof parsed === "object") return parsed;
-      }
-    } catch {}
-    return null;
-  })();
 
   const data = invitationData || {};
   const coupleNames = invitationData?.full_name || "Raka & Sinta";
@@ -366,17 +303,36 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
   const groomShort = weddingNotes?.groomNickname || groom.split(" ")[0];
   const brideShort = weddingNotes?.brideNickname || bride.split(" ")[0];
   
-  const akadDate = weddingNotes?.akadDate || data.akadDate || "2025-09-20";
-  const akadTime = weddingNotes?.akadTime || data.akadTime || "08.00 WIB";
-  const akadVenue = weddingNotes?.akadLocation || data.akadVenue || "Masjid Al-Ikhlas, Jakarta Selatan";
+  const akadDate = weddingNotes?.akadDate || data.akadDate || data.event_date || "2026-12-20";
+  const akadTime = weddingNotes?.akadTime || data.akadTime || data.event_time || "08.00 WIB";
+  const akadVenue = weddingNotes?.akadLocation || data.akadVenue || data.event_location || "Masjid Al-Ikhlas, Jakarta Selatan";
+  const akadGmaps = weddingNotes?.akadGmaps || data.maps_link || (isDemo ? "https://maps.google.com/?q=Masjid+Al-Ikhlas+Jakarta+Selatan" : "");
   
-  const resepsiDate = weddingNotes?.resepsiDate || data.resepsiDate || "2025-09-20";
-  const resepsiTime = weddingNotes?.resepsiTime || data.resepsiTime || "11.00 – 14.00 WIB";
-  const resepsiVenue = weddingNotes?.resepsiLocation || data.resepsiVenue || "Gedung Sasana Budaya, Jakarta";
-  
-  const musicUrl = parseGDriveUrl(data.music || data.musicUrl || data.music_url || "https://drive.google.com/file/d/1r7lOmps_NI1clBhXjKKyN4pliWRg9mLy/view?usp=drive_link");
+  const resepsiDate = weddingNotes?.resepsiDate || data.resepsiDate || akadDate;
+  const resepsiTime = weddingNotes?.resepsiTime || data.resepsiTime || data.event_time || "11.00 – 14.00 WIB";
+  const resepsiVenue = weddingNotes?.resepsiLocation || data.resepsiVenue || data.event_location || "Gedung Sasana Budaya, Jakarta";
+  const resepsiGmaps = weddingNotes?.resepsiGmaps || data.maps_link || akadGmaps;
 
-  const guest = guestName ? safeDecodeGuestName(guestName) : "";
+  const youtubeEmbedId = parseYoutubeEmbedId(weddingNotes?.youtubeVideo || data.video_link || "");
+
+  const bankAccounts = (() => {
+    const fromNotes = filterValidBankAccounts(weddingNotes?.bankAccounts);
+    if (fromNotes.length > 0) return fromNotes;
+    if (invitationData?.bank_account) {
+      const parsed = safeJsonParse<any[]>(invitationData.bank_account, []);
+      const valid = filterValidBankAccounts(parsed);
+      if (valid.length > 0) return valid;
+    }
+    if (isDemo) {
+      return [
+        { bankName: "BCA", accountNumber: "1234567890", recipientName: bride },
+        { bankName: "Mandiri", accountNumber: "0987654321", recipientName: groom },
+      ];
+    }
+    return [];
+  })();
+
+  const musicUrl = parseGDriveUrl(data.music || data.musicUrl || data.music_url || "https://drive.google.com/file/d/1r7lOmps_NI1clBhXjKKyN4pliWRg9mLy/view?usp=drive_link");
 
   const parsedGallery = (() => {
     const imgs = invitationData?.gallery_images;
@@ -493,43 +449,63 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
   };
 
   // ── RSVP submit ──
-  const handleSubmitRSVP = async () => {
+  const handleSubmitRSVP = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!rsvpName.trim() || !rsvpMessage.trim()) return;
     setIsSubmitting(true);
+    setSubmitError(null);
+    const formattedStatus = formatRsvpStatusWithPax(rsvpStatus, rsvpCount);
     const newComment = {
-      name: rsvpName,
-      attendance: rsvpStatus,
-      rsvp_status: rsvpStatus,
-      guest_count: parseInt(rsvpCount),
-      message: rsvpMessage,
-      comment: rsvpMessage,
-      created_at: "Baru saja",
+      name: rsvpName.trim(),
+      attendance: formattedStatus,
+      rsvp_status: formattedStatus,
+      guest_count: parseInt(rsvpCount, 10),
+      message: rsvpMessage.trim(),
+      comment: rsvpMessage.trim(),
+      created_at: new Date().toISOString(),
     };
 
     try {
-      await fetch("/api/comments", {
+      const res = await fetch("/api/comments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          invitationId: themeId,
-          name: rsvpName,
-          rsvpStatus: rsvpStatus,
-          comment: rsvpMessage
+          invitationId: activeInvitationId,
+          name: newComment.name,
+          rsvpStatus: formattedStatus,
+          comment: newComment.comment
         }),
       });
-      setComments([newComment, ...comments]);
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error || "Gagal menyimpan ucapan");
+      }
+      setComments((prev) => [newComment, ...prev]);
       setRsvpMessage("");
       setSubmitSuccess(true);
       setTimeout(() => setSubmitSuccess(false), 4000);
-    } catch (err) {
-      setComments([newComment, ...comments]);
-      setRsvpMessage("");
-      setSubmitSuccess(true);
-      setTimeout(() => setSubmitSuccess(false), 4000);
+    } catch (err: any) {
+      setSubmitError(err?.message || "Gagal mengirim ucapan. Silakan coba lagi.");
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const formatCommentDate = (raw?: string) => {
+    if (!raw) return "";
+    if (/^\d{4}-\d{2}-\d{2}/.test(raw)) {
+      const dt = new Date(raw);
+      if (!isNaN(dt.getTime())) {
+        return dt.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+      }
+    }
+    return raw;
+  };
+
+  const qrGuestCode =
+    typeof window !== "undefined" && window.location.hash.substring(1)
+      ? window.location.hash.substring(1)
+      : safeEncodeGuestCode(guest || "Tamu Undangan");
 
   // ── Copy bank ──
   const copyBank = (text: string, key: string) => {
@@ -681,16 +657,13 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
           SECTION 1: HERO COVER (Z-INDEX 10)
           ══════════════════════════════════════════════════════════════════════ */}
       <section className="relative min-h-[92vh] flex flex-col justify-between items-center overflow-hidden z-10">
-        {/* Background photo with velocity parallax transform */}
-        <div
-          className="absolute inset-0 transition-transform duration-75 ease-out"
-          style={{ transform: `translateY(${scrollY * 0.15}px)` }}
-        >
+        {/* Background photo */}
+        <div className="absolute inset-0">
           <Image
             src={coverPhotoUrl}
             alt="Hero"
             fill
-            className="object-cover object-center object-center"
+            className="object-cover object-center"
             priority
           />
           <div
@@ -718,13 +691,8 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
           </div>
         </div>
 
-        {/* Center content with subtle velocity skew */}
-        <div
-          className="relative z-10 text-center px-6 space-y-4 transition-transform duration-100 ease-out"
-          style={{
-            transform: `translateY(${velocity * -0.5}px) skewY(${velocity * 0.1}deg)`,
-          }}
-        >
+        {/* Center content */}
+        <div className="relative z-10 text-center px-6 space-y-4">
           <p className="text-xs font-bold tracking-[0.3em] text-amber-900/60 uppercase">The Wedding Of</p>
           <div
             className="text-6xl font-black leading-none"
@@ -746,9 +714,7 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
           <div className="py-2">
             <p className="text-sm text-amber-900/70 italic">&amp;</p>
             <p className="text-xs font-bold tracking-widest text-amber-900/50 uppercase pt-1">
-              {akadDate
-                ? new Date(akadDate).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
-                : "20 September 2025"}
+              {safeFormatIndonesianDate(akadDate, "Minggu, 20 Desember 2026")}
             </p>
           </div>
         </div>
@@ -790,12 +756,12 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
           <div className="relative space-y-6">
             {/* Groom card */}
             <div
-              className="relative p-6 sm:p-8 space-y-4 text-center transition-transform duration-100 ease-out z-10"
+              className="relative p-6 sm:p-8 space-y-4 text-center z-10"
               style={{
                 background: "linear-gradient(135deg, #EFE0B8, #F5EDD6)",
                 border: "1px solid rgba(139,90,43,0.3)",
                 boxShadow: "-3px -2px 0 rgba(0,0,0,0.06), 4px 6px 18px rgba(0,0,0,0.18)",
-                transform: `rotate(${0.8 + velocity * 0.1}deg) translateY(${velocity * -0.2}px)`,
+                transform: "rotate(0.8deg)",
               }}
             >
               <PaperTexture />
@@ -842,12 +808,12 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
 
             {/* Bride card */}
             <div
-              className="relative p-6 sm:p-8 space-y-4 text-center transition-transform duration-100 ease-out z-10"
+              className="relative p-6 sm:p-8 space-y-4 text-center z-10"
               style={{
                 background: "linear-gradient(135deg, #F5EDD6, #EFE0B8)",
                 border: "1px solid rgba(139,90,43,0.3)",
                 boxShadow: "3px -2px 0 rgba(0,0,0,0.06), -4px 6px 18px rgba(0,0,0,0.18)",
-                transform: `rotate(${-0.8 + velocity * -0.1}deg) translateY(${velocity * 0.2}px)`,
+                transform: "rotate(-0.8deg)",
               }}
             >
               <PaperTexture />
@@ -885,8 +851,8 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
         </Reveal>
       </section>
 
-      {/* ── VELOCITY MARQUEE BANNER ── */}
-      <VelocityMarquee text={`${groomShort} & ${brideShort} • WEDDING INVITATION • SAVE THE DATE • `} velocity={velocity} />
+      {/* ── MARQUEE BANNER ── */}
+      <VelocityMarquee text={`${groomShort} & ${brideShort} • WEDDING INVITATION • SAVE THE DATE • `} />
 
       {/* ══════════════════════════════════════════════════════════════════════
           OVERLAPPING SECTION 3: EVENT DETAILS (-MT-8 Z-INDEX 30)
@@ -925,11 +891,11 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
             {/* Akad card */}
             <Reveal delay={100} className="relative z-10">
               <div
-                className="p-5 space-y-3 transition-transform duration-100 ease-out"
+                className="p-5 space-y-3"
                 style={{
                   background: "linear-gradient(135deg, #F7EDD4, #EFE0B8)",
                   boxShadow: "-3px -2px 0 rgba(0,0,0,0.2), 3px 6px 14px rgba(0,0,0,0.4)",
-                  transform: `rotate(${-0.8 + velocity * -0.1}deg)`,
+                  transform: "rotate(-0.8deg)",
                 }}
               >
                 <PaperTexture />
@@ -947,14 +913,7 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
                     <div className="flex items-center gap-2 text-amber-950">
                       <Calendar className="w-4 h-4 text-amber-800/70 flex-shrink-0" />
                       <span className="text-sm font-bold">
-                        {akadDate
-                          ? new Date(akadDate).toLocaleDateString("id-ID", {
-                              weekday: "long",
-                              day: "numeric",
-                              month: "long",
-                              year: "numeric",
-                            })
-                          : "Sabtu, 20 September 2025"}
+                        {safeFormatIndonesianDate(akadDate, "Minggu, 20 Desember 2026")}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-amber-950">
@@ -966,6 +925,21 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
                       <span className="text-sm italic text-amber-900/80">{akadVenue}</span>
                     </div>
                   </div>
+                  {akadGmaps && (
+                    <a
+                      href={akadGmaps}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-black tracking-widest uppercase transition-all active:scale-95"
+                      style={{
+                        background: "linear-gradient(135deg, #3D1F08, #5C2E00)",
+                        color: "#F7EDD4",
+                        boxShadow: "1px 1px 0 rgba(0,0,0,0.3)",
+                      }}
+                    >
+                      <MapPin className="w-3.5 h-3.5" /> Buka Google Maps
+                    </a>
+                  )}
                 </div>
               </div>
             </Reveal>
@@ -973,11 +947,11 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
             {/* Resepsi card */}
             <Reveal delay={200} className="relative z-10">
               <div
-                className="p-5 space-y-3 transition-transform duration-100 ease-out"
+                className="p-5 space-y-3"
                 style={{
                   background: "linear-gradient(135deg, #EFE0B8, #F7EDD4)",
                   boxShadow: "3px -2px 0 rgba(0,0,0,0.2), -3px 6px 14px rgba(0,0,0,0.4)",
-                  transform: `rotate(${0.8 + velocity * 0.1}deg)`,
+                  transform: "rotate(0.8deg)",
                 }}
               >
                 <PaperTexture />
@@ -995,14 +969,7 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
                     <div className="flex items-center gap-2 text-amber-950">
                       <Calendar className="w-4 h-4 text-amber-800/70 flex-shrink-0" />
                       <span className="text-sm font-bold">
-                        {resepsiDate
-                          ? new Date(resepsiDate).toLocaleDateString("id-ID", {
-                              weekday: "long",
-                              day: "numeric",
-                              month: "long",
-                              year: "numeric",
-                            })
-                          : "Sabtu, 20 September 2025"}
+                        {safeFormatIndonesianDate(resepsiDate, "Minggu, 20 Desember 2026")}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-amber-950">
@@ -1014,6 +981,21 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
                       <span className="text-sm italic text-amber-900/80">{resepsiVenue}</span>
                     </div>
                   </div>
+                  {resepsiGmaps && (
+                    <a
+                      href={resepsiGmaps}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] font-black tracking-widest uppercase transition-all active:scale-95"
+                      style={{
+                        background: "linear-gradient(135deg, #3D1F08, #5C2E00)",
+                        color: "#F7EDD4",
+                        boxShadow: "1px 1px 0 rgba(0,0,0,0.3)",
+                      }}
+                    >
+                      <MapPin className="w-3.5 h-3.5" /> Buka Google Maps
+                    </a>
+                  )}
                 </div>
               </div>
             </Reveal>
@@ -1022,7 +1004,29 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
           {/* Countdown */}
           <Reveal delay={300} className="relative z-10 text-center space-y-4 pt-4">
             <p className="text-xs font-bold text-amber-400/70 tracking-widest uppercase">Menghitung Hari</p>
-            <Countdown targetDate={akadDate || "2025-09-20"} />
+            <Countdown targetDate={akadDate || "2026-12-20"} />
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() =>
+                  downloadWeddingIcs({
+                    title: `Pernikahan ${groomShort} & ${brideShort}`,
+                    location: akadVenue,
+                    dateStr: akadDate,
+                    timeStr: akadTime,
+                    filename: `Pernikahan_${groomShort}_${brideShort}.ics`,
+                  })
+                }
+                className="inline-flex items-center gap-2 px-5 py-2.5 border text-[10px] font-black tracking-widest uppercase transition-all active:scale-95 cursor-pointer"
+                style={{
+                  borderColor: "#CD853F",
+                  color: "#F7EDD4",
+                  background: "rgba(205,133,63,0.18)",
+                }}
+              >
+                <Calendar className="w-3.5 h-3.5 text-amber-300" /> Simpan ke Kalender (.ics)
+              </button>
+            </div>
           </Reveal>
         </div>
       </section>
@@ -1068,12 +1072,12 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
                     <div className="w-2 h-2 rounded-full" style={{ background: "#8B4513" }} />
                   </div>
                   <div
-                    className="flex-1 p-3.5 transition-transform duration-100 ease-out"
+                    className="flex-1 p-3.5"
                     style={{
                       background: "linear-gradient(135deg, #F0E3BE, #F7EDD4)",
                       border: "1px solid rgba(139,90,43,0.2)",
                       boxShadow: "1px 2px 6px rgba(0,0,0,0.08)",
-                      transform: `rotate(${i % 2 === 0 ? 0.4 + velocity * 0.05 : -0.4 - velocity * 0.05}deg)`,
+                      transform: `rotate(${i % 2 === 0 ? 0.4 : -0.4}deg)`,
                     }}
                   >
                     <div className="flex items-center gap-2 mb-1">
@@ -1112,14 +1116,14 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
             </div>
           </Reveal>
 
-          {/* Slideshow hero with velocity skew */}
+          {/* Slideshow hero */}
           <Reveal delay={100} className="relative z-10">
             <div
-              className="relative w-full h-64 overflow-hidden transition-transform duration-100 ease-out"
+              className="relative w-full h-64 overflow-hidden"
               style={{
                 border: "4px solid rgba(245,237,214,0.2)",
                 boxShadow: "-4px -3px 0 rgba(0,0,0,0.3), 4px 4px 16px rgba(0,0,0,0.5)",
-                transform: `rotate(${-0.5 + velocity * 0.1}deg)`,
+                transform: "rotate(-0.5deg)",
               }}
             >
               {galleryPhotos.map((photo: string, idx: number) => (
@@ -1216,6 +1220,26 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
               })}
             </div>
           </Reveal>
+
+          {youtubeEmbedId && (
+            <Reveal delay={250} className="relative z-10 pt-2">
+              <div
+                className="relative w-full aspect-video overflow-hidden"
+                style={{
+                  border: "4px solid rgba(245,237,214,0.25)",
+                  boxShadow: "0 8px 24px rgba(0,0,0,0.45)",
+                }}
+              >
+                <iframe
+                  src={`https://www.youtube.com/embed/${youtubeEmbedId}?rel=0&modestbranding=1`}
+                  title="Prewedding Video"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="absolute inset-0 w-full h-full border-0"
+                />
+              </div>
+            </Reveal>
+          )}
         </div>
       </section>
 
@@ -1237,22 +1261,22 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
           </div>
 
           <div
-            className="p-5 inline-block shadow-2xl transition-transform duration-100 ease-out"
+            className="p-5 inline-block shadow-2xl"
             style={{
               background: "#F7EDD4",
               border: "3px solid #CD853F",
               boxShadow: "-2px -1px 0 rgba(0,0,0,0.3), 3px 4px 12px rgba(0,0,0,0.5)",
-              transform: `rotate(${0.5 + velocity * 0.1}deg)`,
+              transform: "rotate(0.5deg)",
             }}
           >
             <img
-              src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${themeId}&code=${typeof window !== "undefined" && window.location.hash.substring(1) ? window.location.hash.substring(1) : btoa(unescape(encodeURIComponent(guest || "Tamu Undangan")))}&type=Wedding`)}`}
+              src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${activeInvitationId}&code=${qrGuestCode}&type=Wedding`)}`}
               alt="QR Code Presensi"
               className="w-44 h-44 mx-auto rounded-sm object-contain"
             />
             <div className="mt-2 pt-2 border-t border-amber-900/30 text-center">
               <span className="text-[11px] font-mono font-bold text-amber-950 tracking-widest">
-                VIP-{guest ? guest.substring(0, 3).toUpperCase() : "TMU"}-2026
+                VIP-{guest ? guest.substring(0, 3).toUpperCase() : "TMU"}-{akadDate ? akadDate.split("-")[0] : "2026"}
               </span>
             </div>
           </div>
@@ -1270,6 +1294,7 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
       {/* ══════════════════════════════════════════════════════════════════════
           OVERLAPPING SECTION 6: GIFT / AMPLOP DIGITAL (-MT-8 Z-INDEX 50)
           ══════════════════════════════════════════════════════════════════════ */}
+      {bankAccounts.length > 0 && (
       <section className="relative -mt-8 py-16 px-6 z-50" style={{ background: "#F5EDD6" }}>
         <TornEdgeTop color="#F5EDD6" />
         <PaperTexture />
@@ -1289,15 +1314,17 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
             </p>
           </div>
 
-          {/* Bank Cards with comfortable spacing */}
+          {/* Bank Cards */}
           <div className="relative space-y-5">
-            {[
-              { bank: "BCA", account: "1234567890", name: `A.N. ${bride}`, icon: "🏦" },
-              { bank: "Mandiri", account: "0987654321", name: `A.N. ${groom}`, icon: "🏛️" },
-            ].map((item, i) => (
+            {bankAccounts.map((item: any, i: number) => {
+              const bankKey = `bank-${i}`;
+              const bankTitle = item.bankName || item.bank || "BANK";
+              const accNumber = item.accountNumber || item.account || "";
+              const holderName = item.recipientName || item.accountName || item.accountHolder || item.name || "";
+              return (
               <div
                 key={i}
-                className="relative p-4 space-y-2 transition-transform duration-100 ease-out z-10"
+                className="relative p-4 space-y-2 z-10"
                 style={{
                   background: "linear-gradient(135deg, #F0E3BE, #F7EDD4)",
                   border: "1px solid rgba(139,90,43,0.25)",
@@ -1305,34 +1332,32 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
                     i % 2 === 0
                       ? "-2px -1px 0 rgba(0,0,0,0.08), 2px 2px 8px rgba(0,0,0,0.12)"
                       : "2px -1px 0 rgba(0,0,0,0.08), -2px 2px 8px rgba(0,0,0,0.12)",
-                  transform: `rotate(${i % 2 === 0 ? 0.4 + velocity * 0.1 : -0.4 - velocity * 0.1}deg)`,
+                  transform: `rotate(${i % 2 === 0 ? 0.4 : -0.4}deg)`,
                 }}
               >
                 <PaperTexture />
                 <div className="relative z-10">
                   <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xl">{item.icon}</span>
-                      <span className="font-black text-amber-950 text-lg">{item.bank}</span>
-                    </div>
+                    <span className="font-black text-amber-950 text-lg uppercase">{bankTitle}</span>
                     <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: "#3D1F08" }}>
                       <Gift className="w-3.5 h-3.5 text-amber-200" />
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <p className="font-mono font-black text-xl text-amber-950 tracking-wider">{item.account}</p>
-                    <p className="text-xs text-amber-800/70 italic">{item.name}</p>
+                    <p className="font-mono font-black text-xl text-amber-950 tracking-wider">{accNumber}</p>
+                    {holderName && <p className="text-xs text-amber-800/70 italic">A.N. {holderName}</p>}
                   </div>
                   <button
-                    onClick={() => copyBank(item.account, item.bank)}
+                    type="button"
+                    onClick={() => copyBank(accNumber, bankKey)}
                     className="mt-3 w-full py-2.5 font-black text-xs tracking-widest uppercase flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
                     style={{
-                      background: copiedBank === item.bank ? "#2D6A4F" : "linear-gradient(135deg, #3D1F08, #5C2E00)",
+                      background: copiedBank === bankKey ? "#2D6A4F" : "linear-gradient(135deg, #3D1F08, #5C2E00)",
                       color: "#F7EDD4",
                       boxShadow: "1px 1px 0 rgba(0,0,0,0.3)",
                     }}
                   >
-                    {copiedBank === item.bank ? (
+                    {copiedBank === bankKey ? (
                       <>
                         <CheckCircle2 className="w-3.5 h-3.5" /> Disalin!
                       </>
@@ -1344,10 +1369,12 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </Reveal>
       </section>
+      )}
 
       {/* ══════════════════════════════════════════════════════════════════════
           OVERLAPPING SECTION 7: WISHES & CLOSING (-MT-8 Z-INDEX 60)
@@ -1372,12 +1399,13 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
 
           {/* Wish form */}
           <Reveal delay={100} className="relative z-10">
-            <div
-              className="p-5 space-y-3 transition-transform duration-100 ease-out"
+            <form
+              onSubmit={handleSubmitRSVP}
+              className="p-5 space-y-3"
               style={{
                 background: "linear-gradient(135deg, #F7EDD4, #EFE0B8)",
                 boxShadow: "-3px -2px 0 rgba(0,0,0,0.2), 3px 3px 10px rgba(0,0,0,0.4)",
-                transform: `rotate(${-0.5 + velocity * 0.08}deg)`,
+                transform: "rotate(-0.5deg)",
               }}
             >
               <PaperTexture />
@@ -1385,6 +1413,7 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
                 <p className="text-xs font-black text-amber-900/60 uppercase tracking-widest text-center">RSVP & Tulis Ucapan</p>
                 <input
                   type="text"
+                  required
                   placeholder="Nama Anda..."
                   value={rsvpName}
                   onChange={(e) => setRsvpName(e.target.value)}
@@ -1428,6 +1457,7 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
                 </div>
 
                 <textarea
+                  required
                   placeholder="Tulis ucapan & doa tulus Anda di sini..."
                   rows={3}
                   value={rsvpMessage}
@@ -1444,7 +1474,7 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
                   }}
                 />
                 <button
-                  onClick={handleSubmitRSVP}
+                  type="submit"
                   disabled={!rsvpName.trim() || !rsvpMessage.trim() || isSubmitting}
                   className="w-full py-3 font-black text-xs tracking-widest uppercase flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer disabled:opacity-40"
                   style={{
@@ -1467,8 +1497,11 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
                     </>
                   )}
                 </button>
+                {submitError && (
+                  <p className="text-xs text-red-700 font-bold text-center">{submitError}</p>
+                )}
               </div>
-            </div>
+            </form>
           </Reveal>
 
           {/* Wish list */}
@@ -1476,11 +1509,11 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
             {comments.map((w, i) => (
               <Reveal key={i} delay={i * 80}>
                 <div
-                  className="p-4 transition-transform duration-100 ease-out"
+                  className="p-4"
                   style={{
                     background: "linear-gradient(135deg, #F0E3BE, #F7EDD4)",
                     boxShadow: "1px 2px 6px rgba(0,0,0,0.3)",
-                    transform: `rotate(${i % 2 === 0 ? 0.4 + velocity * 0.05 : -0.4 - velocity * 0.05}deg)`,
+                    transform: `rotate(${i % 2 === 0 ? 0.4 : -0.4}deg)`,
                   }}
                 >
                   <PaperTexture />
@@ -1492,7 +1525,7 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
                           {w.rsvp_status || w.attendance || "Hadir"}
                         </span>
                       </div>
-                      <span className="text-[9px] text-amber-800/50 italic">{w.created_at || w.time}</span>
+                      <span className="text-[9px] text-amber-800/50 italic">{formatCommentDate(w.created_at || w.time)}</span>
                     </div>
                     <p className="text-xs text-amber-900/70 italic leading-relaxed" style={{ fontFamily: "Georgia, serif" }}>
                       "{w.comment || w.message}"
@@ -1516,12 +1549,6 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
                 "Dan di antara tanda-tanda (kebesaran)-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu cenderung dan merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang."
               </p>
               <p className="text-[10px] text-amber-600/50 mt-1 font-bold">— QS. Ar-Rum: 21</p>
-            </div>
-            <div
-              className="inline-block border-2 px-4 py-2 rounded-sm"
-              style={{ borderColor: "#CD853F", color: "#CD853F" }}
-            >
-              <span className="text-[9px] font-black tracking-[0.25em] uppercase">Bintarti Digital Invitation</span>
             </div>
           </Reveal>
         </div>
@@ -1627,13 +1654,13 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
 
             <div className="bg-[#F7EDD4] p-4 rounded-xl inline-block shadow-md border border-[#CD853F]/40">
               <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${themeId}&code=${typeof window !== "undefined" && window.location.hash.substring(1) ? window.location.hash.substring(1) : btoa(unescape(encodeURIComponent(guest || "Tamu Undangan")))}&type=Wedding`)}`}
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${activeInvitationId}&code=${qrGuestCode}&type=Wedding`)}`}
                 alt="QR Code Presensi"
                 className="w-48 h-48 mx-auto rounded-sm object-contain"
               />
               <div className="mt-2 pt-2 border-t border-amber-900/30 text-center">
                 <span className="text-[11px] font-mono font-bold text-amber-950 tracking-widest">
-                  VIP-{guest ? guest.substring(0, 3).toUpperCase() : "TMU"}-2026
+                  VIP-{guest ? guest.substring(0, 3).toUpperCase() : "TMU"}-{akadDate ? akadDate.split("-")[0] : "2026"}
                 </span>
               </div>
             </div>
