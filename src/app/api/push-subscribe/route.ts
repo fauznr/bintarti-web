@@ -1,38 +1,77 @@
 import { NextResponse } from "next/server";
 import { supabase } from "../../../utils/supabase";
+import { validateSession } from "../../../utils/auth";
+
+export const dynamic = "force-dynamic";
+
+function isSafePushEndpoint(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "::1" ||
+      host.startsWith("10.") ||
+      host.startsWith("192.168.") ||
+      host.startsWith("169.254.") ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
+      host.endsWith(".local") ||
+      host.endsWith(".internal")
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export async function POST(request: Request) {
+  if (!(await validateSession(request))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { subscription } = await request.json();
 
-    if (!subscription || !subscription.endpoint) {
-      return NextResponse.json({ error: "Invalid subscription object" }, { status: 400 });
+    if (
+      !subscription ||
+      typeof subscription.endpoint !== "string" ||
+      !isSafePushEndpoint(subscription.endpoint) ||
+      !subscription.keys?.p256dh ||
+      !subscription.keys?.auth
+    ) {
+      return NextResponse.json({ error: "Invalid push subscription object" }, { status: 400 });
     }
 
-    // Insert or update the subscription based on endpoint
-    // We assume the user creates the table push_subscriptions with a unique constraint on 'endpoint'
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from("push_subscriptions")
       .upsert(
-        { 
+        {
           endpoint: subscription.endpoint,
-          subscription: subscription
+          subscription: {
+            endpoint: subscription.endpoint,
+            expirationTime: subscription.expirationTime ?? null,
+            keys: {
+              p256dh: String(subscription.keys.p256dh),
+              auth: String(subscription.keys.auth),
+            },
+          },
         },
-        { onConflict: 'endpoint' }
+        { onConflict: "endpoint" }
       )
       .select();
 
     if (error) {
       console.error("Supabase insert error for push subscription:", error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: "Gagal menyimpan langganan notifikasi" }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, message: "Subscription saved successfully." });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error in push-subscribe API route:", error);
-    return NextResponse.json(
-      { error: "Internal Server Error", details: error.message },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

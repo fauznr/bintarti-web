@@ -48,6 +48,21 @@ export async function GET(request: Request) {
   }
 }
 
+const MAX_GUESTS_BATCH = 500;
+
+function decodeBase64GuestName(code: string): string {
+  try {
+    const normalized = code.trim().replace(/-/g, "+").replace(/_/g, "/");
+    const decoded = Buffer.from(normalized, "base64").toString("utf8").trim();
+    if (decoded && !/[\uFFFD\u0000-\u001F\u007F-\u009F]/.test(decoded)) {
+      return decoded.slice(0, 120);
+    }
+  } catch {
+    // fallback below
+  }
+  return "Tamu Undangan";
+}
+
 // POST /api/guests
 // Body: { invitationId, guests: [{ name, code }] }
 export async function POST(request: Request) {
@@ -55,21 +70,45 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { invitationId: rawInvitationId, guests, type: typeHint } = body;
 
-    if (!rawInvitationId || !Array.isArray(guests)) {
-      return NextResponse.json({ error: "invitationId and guests array are required" }, { status: 400 });
+    if (!rawInvitationId || !Array.isArray(guests) || guests.length === 0) {
+      return NextResponse.json({ error: "invitationId and non-empty guests array are required" }, { status: 400 });
+    }
+
+    if (guests.length > MAX_GUESTS_BATCH) {
+      return NextResponse.json(
+        { error: `Maksimal ${MAX_GUESTS_BATCH} tamu dalam sekali tambah.` },
+        { status: 400 }
+      );
     }
 
     const invitationId = await resolveInvitationId(rawInvitationId, typeHint);
 
-    // Build array of insert rows
-    const rows = guests.map((g: any) => ({
-      invitation_id: invitationId,
-      name: g.name.trim(),
-      code: g.code,
-      sent: false,
-      present: false,
-      checkin_time: null
-    }));
+    // Ensure target invitation exists
+    const { data: invCheck } = await supabase
+      .from("invitations")
+      .select("id")
+      .eq("id", invitationId)
+      .maybeSingle();
+
+    if (!invCheck) {
+      return NextResponse.json({ error: "Undangan tidak ditemukan" }, { status: 404 });
+    }
+
+    // Build validated insert rows
+    const rows = guests
+      .filter((g: any) => g && typeof g.name === "string" && g.name.trim() && typeof g.code === "string" && g.code.trim())
+      .map((g: any) => ({
+        invitation_id: invitationId,
+        name: g.name.trim().slice(0, 120),
+        code: g.code.trim().slice(0, 240),
+        sent: false,
+        present: false,
+        checkin_time: null,
+      }));
+
+    if (rows.length === 0) {
+      return NextResponse.json({ error: "Data tamu tidak valid" }, { status: 400 });
+    }
 
     // Upsert guests to prevent duplicate guest names on the same invitation ID
     const { data, error } = await supabase
@@ -79,12 +118,13 @@ export async function POST(request: Request) {
 
     if (error) {
       console.error("Supabase POST guests error:", error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: "Gagal menyimpan data tamu" }, { status: 500 });
     }
 
     return NextResponse.json({ status: "success", data });
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+  } catch (e) {
+    console.error("Guests POST error:", e);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
 
@@ -132,16 +172,25 @@ export async function PATCH(request: Request) {
 
     const invitationId = await resolveInvitationId(rawInvitationId, typeHint);
 
-    // Check if invitation is expired
+    // Check if invitation exists and whether it is expired
     const { data: invData, error: invError } = await supabase
       .from("invitations")
-      .select("expiry_date")
+      .select("id, expiry_date")
       .eq("id", invitationId)
-      .single();
+      .maybeSingle();
 
-    if (!invError && invData && invData.expiry_date) {
+    if (invError) {
+      console.error("Supabase invitation lookup error:", invError);
+      return NextResponse.json({ error: "Gagal memverifikasi undangan" }, { status: 500 });
+    }
+
+    if (!invData) {
+      return NextResponse.json({ error: "Undangan tidak ditemukan" }, { status: 404 });
+    }
+
+    if (invData.expiry_date) {
       const expiry = new Date(invData.expiry_date);
-      if (expiry < new Date()) {
+      if (!isNaN(expiry.getTime()) && expiry < new Date()) {
         return NextResponse.json(
           { error: "Undangan telah kedaluwarsa. Check-in dinonaktifkan." },
           { status: 403 }
@@ -158,23 +207,13 @@ export async function PATCH(request: Request) {
 
     if (fetchError) {
       console.error("Supabase PATCH check error:", fetchError);
-      return NextResponse.json({ error: fetchError.message }, { status: 500 });
+      return NextResponse.json({ error: "Gagal memeriksa data tamu" }, { status: 500 });
     }
 
     let guestRow = existing?.[0];
 
     if (!guestRow) {
-      // Auto-register guest if not found using base64 decoding helper
-      let name = "";
-      try {
-        name = decodeURIComponent(escape(atob(code)));
-      } catch (e) {
-        try {
-          name = atob(code);
-        } catch (err) {
-          name = "Tamu Undangan";
-        }
-      }
+      const name = decodeBase64GuestName(String(code));
 
       // Insert new guest Row
       const { data: inserted, error: insertError } = await supabase
@@ -182,7 +221,7 @@ export async function PATCH(request: Request) {
         .insert({
           invitation_id: invitationId,
           name: name.trim(),
-          code: code,
+          code: String(code).trim().slice(0, 240),
           sent: false,
           present: false,
           checkin_time: null
@@ -191,7 +230,7 @@ export async function PATCH(request: Request) {
 
       if (insertError) {
         console.error("Supabase PATCH auto-register error:", insertError);
-        return NextResponse.json({ error: insertError.message }, { status: 500 });
+        return NextResponse.json({ error: "Gagal mendaftarkan tamu otomatis" }, { status: 500 });
       }
 
       guestRow = inserted?.[0];

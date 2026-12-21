@@ -17,24 +17,55 @@ function getStorageAdminClient() {
   return supabase;
 }
 
+const ALLOWED_IMAGE_MIMES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+]);
+
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+
+function isSafeSegment(segment: string): boolean {
+  return /^[a-zA-Z0-9._-]{1,120}$/.test(segment) && !segment.includes("..");
+}
+
 export async function uploadBase64ToStorage(
   base64Data: string,
   invitationId: string,
   fileName: string
 ): Promise<string> {
-  const matches = base64Data.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
+  const cleanId = (invitationId || "").trim();
+  const cleanFile = (fileName || "").trim();
+
+  if (!isSafeSegment(cleanId) || !isSafeSegment(cleanFile)) {
+    throw new Error("Invalid storage path segment");
+  }
+
+  const matches = base64Data.match(/^data:([a-zA-Z0-9.+/-]+);base64,(.+)$/);
   if (!matches || matches.length !== 3) {
     throw new Error("Invalid base64 format");
   }
-  const mimeType = matches[1];
+  const mimeType = matches[1].toLowerCase();
+  if (!ALLOWED_IMAGE_MIMES.has(mimeType)) {
+    throw new Error("Unsupported image MIME type");
+  }
+
   const buffer = Buffer.from(matches[2], "base64");
+  if (buffer.byteLength === 0 || buffer.byteLength > MAX_IMAGE_BYTES) {
+    throw new Error("Image size exceeds allowed limit (10MB)");
+  }
+
+  const client = getStorageAdminClient();
 
   if (!bucketChecked) {
     try {
-      const { data: buckets } = await supabase.storage.listBuckets();
+      const { data: buckets } = await client.storage.listBuckets();
       const hasBucket = buckets?.some((b) => b.name === "invitation-assets");
       if (!hasBucket) {
-        await supabase.storage.createBucket("invitation-assets", {
+        await client.storage.createBucket("invitation-assets", {
           public: true,
         });
       }
@@ -44,22 +75,22 @@ export async function uploadBase64ToStorage(
     }
   }
 
-  const path = `${invitationId}/${fileName}`;
-  const { error } = await supabase.storage
+  const path = `${cleanId}/${cleanFile}`;
+  const { error } = await client.storage
     .from("invitation-assets")
     .upload(path, buffer, {
-      contentType: mimeType,
+      contentType: mimeType === "image/jpg" ? "image/jpeg" : mimeType,
       upsert: true,
     });
 
   if (error) {
     console.error("Storage upload error:", error);
-    throw new Error(error.message);
+    throw new Error("Failed to upload asset");
   }
 
   const {
     data: { publicUrl },
-  } = supabase.storage.from("invitation-assets").getPublicUrl(path);
+  } = client.storage.from("invitation-assets").getPublicUrl(path);
 
   return publicUrl;
 }

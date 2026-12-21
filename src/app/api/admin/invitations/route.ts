@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { supabase } from "../../../../utils/supabase";
 import { uploadBase64ToStorage, deleteInvitationStorageFolder } from "../../../../utils/storage";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 // Fetch all invitations ordered by creation date
 export async function GET(request: Request) {
   if (!(await validateSession(request))) {
-    return NextResponse.json({ error: "Unauthorized. Invalid PIN." }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -89,7 +90,7 @@ export async function GET(request: Request) {
 // Update invitation status, linkUndangan, linkTamu, notes, or details
 export async function PATCH(request: Request) {
   if (!(await validateSession(request))) {
-    return NextResponse.json({ error: "Unauthorized. Invalid PIN." }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -127,8 +128,8 @@ export async function PATCH(request: Request) {
       layoutConfig
     } = body;
 
-    if (!id) {
-      return NextResponse.json({ error: "invitation ID is required" }, { status: 400 });
+    if (!id || typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,120}$/.test(id.trim())) {
+      return NextResponse.json({ error: "Valid invitation ID is required" }, { status: 400 });
     }
 
     const updates: any = {};
@@ -282,15 +283,15 @@ export async function PATCH(request: Request) {
 // Delete an invitation
 export async function DELETE(request: Request) {
   if (!(await validateSession(request))) {
-    return NextResponse.json({ error: "Unauthorized. Invalid PIN." }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
 
-    if (!id) {
-      return NextResponse.json({ error: "invitation ID is required" }, { status: 400 });
+    if (!id || typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,120}$/.test(id.trim())) {
+      return NextResponse.json({ error: "Valid invitation ID is required" }, { status: 400 });
     }
 
     const { error } = await supabase
@@ -317,7 +318,7 @@ export async function DELETE(request: Request) {
 // Create a new invitation from admin panel
 export async function POST(request: Request) {
   if (!(await validateSession(request))) {
-    return NextResponse.json({ error: "Unauthorized. Invalid PIN." }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
@@ -353,7 +354,7 @@ export async function POST(request: Request) {
     // Generate slug id
     const generatedId = generateInvitationSlug(type, fullName);
 
-    const pinCode = Math.floor(1000 + Math.random() * 9000).toString();
+    const pinCode = crypto.randomInt(1000, 10000).toString();
 
     const calculatedExpiry = calculateExpiryDate(eventDate);
 

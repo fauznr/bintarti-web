@@ -121,7 +121,7 @@ export default function AdminSidebar({
 
       const response = await fetch("/api/push-subscribe", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await getAuthHeaders(),
         body: JSON.stringify({ subscription }),
       });
 

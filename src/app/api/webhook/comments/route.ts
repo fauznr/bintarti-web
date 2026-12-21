@@ -1,20 +1,34 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { supabase } from "../../../../utils/supabase";
 import { resolveInvitationId } from "../../../../utils/invitation";
+import { validateSession } from "../../../../utils/auth";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/webhook/comments (Retrieve last 10 webhook logs for debugging)
+function timingSafeMatch(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function hasValidWebhookToken(request: Request, secretToken: string): boolean {
+  const { searchParams } = new URL(request.url);
+  const token = (searchParams.get("token") || request.headers.get("x-webhook-token") || "").trim();
+  if (!token) return false;
+  return timingSafeMatch(token, secretToken);
+}
+
+// GET /api/webhook/comments (Retrieve last 10 webhook logs for debugging — requires admin session or webhook secret)
 export async function GET(request: Request) {
   try {
-    // Optional Security: check webhook token if configured
-    const secretToken = process.env.WEBHOOK_SECRET;
-    if (secretToken) {
-      const { searchParams } = new URL(request.url);
-      const token = searchParams.get("token") || request.headers.get("x-webhook-token");
-      if (token !== secretToken) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      }
+    const secretToken = (process.env.WEBHOOK_SECRET || "").trim();
+    const isAdmin = await validateSession(request);
+    const hasToken = secretToken ? hasValidWebhookToken(request, secretToken) : false;
+
+    if (!isAdmin && !hasToken) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { data, error } = await supabase
@@ -25,29 +39,30 @@ export async function GET(request: Request) {
 
     if (error) {
       console.error("Error reading webhook logs:", error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: "Failed to load webhook logs" }, { status: 500 });
     }
 
     return NextResponse.json(data || []);
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error("Webhook GET error:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
 
-// POST /api/webhook/comments (Receive webhook from WordPress)
+// POST /api/webhook/comments (Receive webhook from WordPress — fail-closed if WEBHOOK_SECRET is unset)
 export async function POST(request: Request) {
   let rawBody: any = null;
   let resolvedInvitationId: string | null = null;
-  
+
   try {
-    // Optional Security check
-    const secretToken = process.env.WEBHOOK_SECRET;
-    if (secretToken) {
-      const { searchParams } = new URL(request.url);
-      const token = searchParams.get("token") || request.headers.get("x-webhook-token");
-      if (token !== secretToken) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      }
+    const secretToken = (process.env.WEBHOOK_SECRET || "").trim();
+    if (!secretToken) {
+      console.error("WEBHOOK_SECRET is not configured — rejecting webhook POST");
+      return NextResponse.json({ error: "Webhook is not configured" }, { status: 503 });
+    }
+
+    if (!hasValidWebhookToken(request, secretToken)) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -167,22 +182,26 @@ export async function POST(request: Request) {
     }
 
     // Insert comment into guest_comments table
+    const safeName = String(name || "Tamu").trim().slice(0, 100);
+    const safeComment = String(comment || "").trim().slice(0, 1000);
+    const safeRsvp = rsvpStatus ? String(rsvpStatus).trim().slice(0, 60) : null;
+
     const { data, error } = await supabase
       .from("guest_comments")
       .insert([
         {
           invitation_id: invitationId,
-          name: name.trim(),
-          comment: comment.trim(),
-          rsvp_status: rsvpStatus ? rsvpStatus : null
-        }
+          name: safeName,
+          comment: safeComment,
+          rsvp_status: safeRsvp,
+        },
       ])
       .select();
 
     if (error) {
       console.error("Error inserting comment:", error);
       await logWebhook("comment_created", body, invitationId, "error", error.message);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: "Failed to save comment" }, { status: 500 });
     }
 
     // Log success
@@ -195,11 +214,8 @@ export async function POST(request: Request) {
     });
   } catch (error: any) {
     console.error("Webhook processing error:", error);
-    await logWebhook("comment_created", rawBody || {}, resolvedInvitationId, "error", error.message);
-    return NextResponse.json(
-      { error: "Internal Server Error", details: error.message },
-      { status: 500 }
-    );
+    await logWebhook("comment_created", rawBody || {}, resolvedInvitationId, "error", error?.message || "Unknown error");
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
 

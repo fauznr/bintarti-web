@@ -1,7 +1,11 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { supabase } from "../../../utils/supabase";
 import { uploadBase64ToStorage } from "../../../utils/storage";
 import { generateInvitationSlug, calculateExpiryDate } from "../../../utils/invitation";
+
+const ALLOWED_TABS = new Set(["Khitan", "Birthday", "Wedding", "Aqiqah"]);
+const MAX_GALLERY_PHOTOS = 15;
 
 export async function POST(request: Request) {
   try {
@@ -9,19 +13,27 @@ export async function POST(request: Request) {
     const { activeTab, formData, profilePhoto, galleryPhotos, activitiesPhoto, emailConfirm, photoGroom, photoBride, photoStory, photoHero, photoClosing, ourStoryPhoto, saveTheDateBg, quoteBg, loveStoryBg, eventBg, dresscodeBg, ourMomentBg, giftBg, rsvpBg, qrBg, turnstileToken } = body;
 
     // Turnstile Validation
-    if (!turnstileToken) {
+    if (!turnstileToken || typeof turnstileToken !== "string") {
       return NextResponse.json({ error: "CAPTCHA token is required" }, { status: 400 });
     }
 
-    const verifyEndpoint = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
-    const secret = process.env.TURNSTILE_SECRET_KEY || "1x0000000000000000000000000000000AA";
+    const secret =
+      process.env.TURNSTILE_SECRET_KEY ||
+      (process.env.NODE_ENV !== "production" ? "1x0000000000000000000000000000000AA" : "");
+
+    if (!secret) {
+      console.error("TURNSTILE_SECRET_KEY is not configured in production!");
+      return NextResponse.json({ error: "Konfigurasi keamanan CAPTCHA belum lengkap" }, { status: 503 });
+    }
+
+    const verifyEndpoint = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
     const verifyRes = await fetch(verifyEndpoint, {
-      method: 'POST',
+      method: "POST",
       body: `secret=${encodeURIComponent(secret)}&response=${encodeURIComponent(turnstileToken)}`,
       headers: {
-        'content-type': 'application/x-www-form-urlencoded'
-      }
+        "content-type": "application/x-www-form-urlencoded",
+      },
     });
 
     const verifyData = await verifyRes.json();
@@ -32,29 +44,39 @@ export async function POST(request: Request) {
     }
 
     // Honeypot spam check (silently reject bots)
-    if (emailConfirm && emailConfirm.trim() !== "") {
+    if (emailConfirm && String(emailConfirm).trim() !== "") {
       console.warn("Spam detected: Honeypot field filled. Rejecting silently.");
       return NextResponse.json({
         success: true,
-        message: "Form submitted successfully"
+        message: "Form submitted successfully",
       });
     }
 
-    if (!activeTab || !formData) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    if (!activeTab || !ALLOWED_TABS.has(activeTab) || !formData || typeof formData !== "object") {
+      return NextResponse.json({ error: "Missing or invalid required fields" }, { status: 400 });
     }
 
     // Compute full name for slug generation
-    const computedFullName = (activeTab === "Wedding" ? `${formData.groomName} & ${formData.brideName}` : formData.fullName || "").trim();
+    const computedFullName = (
+      activeTab === "Wedding"
+        ? `${formData.groomName || ""} & ${formData.brideName || ""}`
+        : formData.fullName || ""
+    )
+      .trim()
+      .slice(0, 150);
 
-    // Generate a clean URL-friendly ID slug from full name with a unique random suffix
+    if (!computedFullName || computedFullName === "&") {
+      return NextResponse.json({ error: "Nama lengkap wajib diisi" }, { status: 400 });
+    }
+
+    // Generate a clean URL-friendly ID slug from full name with a cryptographically random suffix
     const generatedId = generateInvitationSlug(activeTab, computedFullName);
 
     const musicText = formData.music === "Lainnya" ? formData.customMusic : formData.music;
-    const receptionistPin = Math.floor(1000 + Math.random() * 9000).toString();
+    const receptionistPin = crypto.randomInt(1000, 10000).toString();
 
     // Expiry date: automatically 3 months after the event date
-    const calculatedExpiry = calculateExpiryDate(formData.eventDate);
+    const calculatedExpiry = calculateExpiryDate(formData.eventDate || formData.akadDate);
 
     // 1. Upload profile picture if provided
     let childPhotoUrl = "";
@@ -78,13 +100,14 @@ export async function POST(request: Request) {
       }
     }
 
-    // 3. Upload gallery pictures if provided
+    // 3. Upload gallery pictures if provided (capped to MAX_GALLERY_PHOTOS)
     let galleryUrls: string[] = [];
     if (Array.isArray(galleryPhotos) && galleryPhotos.length > 0) {
-      for (let i = 0; i < galleryPhotos.length; i++) {
+      const cappedGallery = galleryPhotos.slice(0, MAX_GALLERY_PHOTOS);
+      for (let i = 0; i < cappedGallery.length; i++) {
         try {
           console.log(`Uploading gallery photo ${i + 1} to Supabase storage...`);
-          const url = await uploadBase64ToStorage(galleryPhotos[i], generatedId, `gallery_${i + 1}.webp`);
+          const url = await uploadBase64ToStorage(cappedGallery[i], generatedId, `gallery_${i + 1}.webp`);
           galleryUrls.push(url);
         } catch (err) {
           console.error(`Gallery photo ${i + 1} upload failed:`, err);
@@ -217,10 +240,10 @@ export async function POST(request: Request) {
       notesJson = JSON.stringify(weddingNotes);
     }
 
-    // Insert or update into Supabase invitations table
+    // Insert new row into Supabase invitations table
     const { data, error } = await supabase
       .from("invitations")
-      .upsert({
+      .insert({
         id: generatedId,
         type: activeTab,
         whatsapp: (formData.whatsapp || "").trim(),
@@ -253,7 +276,7 @@ export async function POST(request: Request) {
 
     if (error) {
       console.error("Supabase insert error:", error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: "Gagal menyimpan data undangan" }, { status: 500 });
     }
 
     // --- Web Push Notification Trigger ---
@@ -294,11 +317,8 @@ export async function POST(request: Request) {
     // --- End Web Push ---
 
     return NextResponse.json({ success: true, invitation: data?.[0] });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error in submit-form API route:", error);
-    return NextResponse.json(
-      { error: "Internal Server Error", details: error.message },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

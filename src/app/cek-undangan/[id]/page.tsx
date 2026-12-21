@@ -155,13 +155,20 @@ export default function KelolaUndangan() {
 
         if (foundResult) {
           resultSourceRef.current = foundResult.source || "";
-          setResult(foundResult);
+          setResult((prev) => {
+            const merged = {
+              ...foundResult,
+              // Preserve owner-verified receptionistPin from WhatsApp/Shopee login when refreshing via public slug
+              receptionistPin: foundResult.receptionistPin || prev?.receptionistPin || "",
+            };
+            localStorage.setItem(`bintarti_active_invitation_${slug}`, JSON.stringify(merged));
+            return merged;
+          });
           if (!hasUserEditedTemplateRef.current) {
             const isWedding = foundResult.source?.toLowerCase().includes("wedding");
             const dict = isWedding ? WHATSAPP_TEMPLATES_WEDDING : WHATSAPP_TEMPLATES;
             setCustomTemplateText(dict[messageTemplate] || dict.formal);
           }
-          localStorage.setItem(`bintarti_active_invitation_${slug}`, JSON.stringify(foundResult));
           loadGuests(slug, false);
         } else {
           setResult((prev) => prev || null);
@@ -477,12 +484,21 @@ export default function KelolaUndangan() {
 
   const handleDeleteComment = async (commentId: string) => {
     if (!confirm("Apakah Anda yakin ingin menghapus ucapan ini?")) return;
+    let ownerPin = (result?.receptionistPin || "").trim();
+    if (!ownerPin) {
+      const entered = window.prompt("Masukkan PIN Undangan (4 digit) untuk menghapus ucapan:");
+      if (!entered || !entered.trim()) return;
+      ownerPin = entered.trim();
+    }
     try {
       const res = await fetch(
         `/api/comments?id=${encodeURIComponent(commentId)}&invitationId=${encodeURIComponent(
           invitationId
         )}`,
-        { method: "DELETE" }
+        {
+          method: "DELETE",
+          headers: { "x-owner-pin": ownerPin },
+        }
       );
       if (res.ok) {
         setComments((prev) => prev.filter((c) => c.id !== commentId));
