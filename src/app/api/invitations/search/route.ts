@@ -24,9 +24,28 @@ export async function GET(request: Request) {
     let supabaseQuery = supabase.from("invitations").select(selectCols);
 
     if (t === "whatsapp") {
-      supabaseQuery = supabaseQuery.eq("whatsapp", query);
+      // Match all common Indonesian WhatsApp formats (08..., 628..., +628..., with/without dashes/spaces)
+      const digits = query.replace(/\D/g, "");
+      const variants = new Set<string>([query]);
+      if (digits.length >= 8) {
+        variants.add(digits);
+        if (digits.startsWith("0")) {
+          variants.add("62" + digits.slice(1));
+          variants.add("+62" + digits.slice(1));
+        } else if (digits.startsWith("62")) {
+          variants.add("0" + digits.slice(2));
+          variants.add("+" + digits);
+        } else if (digits.startsWith("8")) {
+          variants.add("0" + digits);
+          variants.add("62" + digits);
+          variants.add("+62" + digits);
+        }
+      }
+      supabaseQuery = supabaseQuery.in("whatsapp", Array.from(variants));
     } else if (t === "shopee") {
-      supabaseQuery = supabaseQuery.eq("shopee_order", query);
+      // Case-insensitive exact match for Shopee order ID / username
+      const escaped = query.replace(/[%_\\]/g, "\\$&");
+      supabaseQuery = supabaseQuery.ilike("shopee_order", escaped);
     } else if (t === "slug") {
       supabaseQuery = supabaseQuery.eq("id", query);
     } else {

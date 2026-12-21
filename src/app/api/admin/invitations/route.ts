@@ -133,34 +133,37 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Valid invitation ID is required" }, { status: 400 });
     }
 
+    const safeStr = (v: unknown) => (v === null ? "" : String(v).trim());
+    const safeNullableStr = (v: unknown) => (v === null ? null : String(v).trim() || null);
+
     const updates: any = {};
     if (status !== undefined) updates.status = status;
-    if (linkUndangan !== undefined) updates.link_undangan = linkUndangan.trim();
-    if (linkTamu !== undefined) updates.link_tamu = linkTamu.trim();
-    if (notes !== undefined) updates.notes = notes.trim();
+    if (linkUndangan !== undefined) updates.link_undangan = safeStr(linkUndangan);
+    if (linkTamu !== undefined) updates.link_tamu = safeStr(linkTamu);
+    if (notes !== undefined) updates.notes = notes === null ? null : String(notes).trim();
     if (isPro !== undefined) updates.is_pro = !!isPro;
     if (expiryDate !== undefined) updates.expiry_date = expiryDate ? new Date(expiryDate).toISOString() : null;
 
-    // Event detail updates
-    if (fullName !== undefined) updates.full_name = fullName.trim();
-    if (nickname !== undefined) updates.nickname = nickname.trim();
-    if (parentsName !== undefined) updates.parents_name = parentsName.trim();
-    if (childOrder !== undefined) updates.child_order = childOrder.trim();
-    if (birthdayAge !== undefined) updates.birthday_age = birthdayAge.trim();
-    if (eventDate !== undefined) updates.event_date = eventDate.trim();
-    if (eventTime !== undefined) updates.event_time = eventTime.trim();
-    if (eventLocation !== undefined) updates.event_location = eventLocation.trim();
-    if (theme !== undefined) updates.theme = theme.trim();
-    if (music !== undefined) updates.music = music.trim();
-    if (schedule !== undefined) updates.schedule = schedule.trim();
-    if (invitedGuests !== undefined) updates.invited_guests = invitedGuests.trim();
-    if (bankAccount !== undefined) updates.bank_account = bankAccount.trim();
-    if (giftAddress !== undefined) updates.gift_address = giftAddress.trim();
-    if (mapsLink !== undefined) updates.maps_link = mapsLink.trim();
-    if (videoLink !== undefined) updates.video_link = videoLink.trim();
-    if (whatsapp !== undefined) updates.whatsapp = whatsapp.trim();
-    if (shopeeOrder !== undefined) updates.shopee_order = shopeeOrder.trim();
-    if (receptionistPin !== undefined) updates.receptionist_pin = receptionistPin.trim();
+    // Event detail updates (null-safe so Sandbox saves never crash on optional null columns)
+    if (fullName !== undefined) updates.full_name = safeStr(fullName);
+    if (nickname !== undefined) updates.nickname = safeStr(nickname);
+    if (parentsName !== undefined) updates.parents_name = safeStr(parentsName);
+    if (childOrder !== undefined) updates.child_order = safeNullableStr(childOrder);
+    if (birthdayAge !== undefined) updates.birthday_age = safeNullableStr(birthdayAge);
+    if (eventDate !== undefined) updates.event_date = safeStr(eventDate);
+    if (eventTime !== undefined) updates.event_time = safeStr(eventTime);
+    if (eventLocation !== undefined) updates.event_location = safeStr(eventLocation);
+    if (theme !== undefined) updates.theme = safeStr(theme);
+    if (music !== undefined) updates.music = safeStr(music);
+    if (schedule !== undefined) updates.schedule = safeNullableStr(schedule);
+    if (invitedGuests !== undefined) updates.invited_guests = safeNullableStr(invitedGuests);
+    if (bankAccount !== undefined) updates.bank_account = safeNullableStr(bankAccount);
+    if (giftAddress !== undefined) updates.gift_address = safeNullableStr(giftAddress);
+    if (mapsLink !== undefined) updates.maps_link = safeStr(mapsLink);
+    if (videoLink !== undefined) updates.video_link = safeStr(videoLink);
+    if (whatsapp !== undefined) updates.whatsapp = safeStr(whatsapp);
+    if (shopeeOrder !== undefined) updates.shopee_order = safeStr(shopeeOrder);
+    if (receptionistPin !== undefined) updates.receptionist_pin = safeStr(receptionistPin);
     if (childPhotoUrl !== undefined) {
       if (childPhotoUrl && childPhotoUrl.startsWith("data:")) {
         console.log("Admin uploading new child photo...");

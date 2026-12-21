@@ -354,17 +354,17 @@ function ScannerContent() {
         const typeHint = getTypeHint();
         const activeEventId = resolvedId || invitationId;
 
-        // Strict isolation check: verify QR belongs to this event
+        // Strict isolation check: verify QR belongs to this event (even if target event has 0 guests)
         if (scannedInvitationId !== invitationId && scannedInvitationId !== resolvedId) {
-          const checkRes = await fetch(
-            `/api/guests?invitationId=${encodeURIComponent(
+          const checkInvRes = await fetch(
+            `/api/invitations/search?type=slug&query=${encodeURIComponent(
               scannedInvitationId
-            )}&type=${encodeURIComponent(typeHint)}&_t=${Date.now()}`,
+            )}&_t=${Date.now()}`,
             { cache: "no-store" }
           );
-          if (checkRes.ok) {
-            const list = await checkRes.json();
-            if (list.length > 0 && list[0].invitationId !== activeEventId) {
+          if (checkInvRes.ok) {
+            const invData = await checkInvRes.json();
+            if (!invData?.found || invData.id !== activeEventId) {
               throw new Error("QR Code ini bukan milik acara ini.");
             }
           } else {

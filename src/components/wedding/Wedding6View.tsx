@@ -820,15 +820,17 @@ export default function Wedding6View({
                     {/* Optional address detail if exists */}
                   </p>
                 </div>
-                <a
-                  href={akadGmaps}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2 px-5 py-2 border border-white/70 bg-transparent hover:bg-white hover:text-black text-white text-[9px] font-cinzel tracking-widest rounded-full transition-all shadow-md backdrop-blur-md cursor-pointer"
-                >
-                  <Navigation className="w-3.5 h-3.5" />
-                  <span>GOOGLE MAPS</span>
-                </a>
+                {akadGmaps && (
+                  <a
+                    href={akadGmaps}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 px-5 py-2 border border-white/70 bg-transparent hover:bg-white hover:text-black text-white text-[9px] font-cinzel tracking-widest rounded-full transition-all shadow-md backdrop-blur-md cursor-pointer"
+                  >
+                    <Navigation className="w-3.5 h-3.5" />
+                    <span>GOOGLE MAPS</span>
+                  </a>
+                )}
               </div>
             </ScrollReveal>
 
@@ -846,15 +848,17 @@ export default function Wedding6View({
                   <MapPin className="w-4 h-4 mx-auto text-white" />
                   <p className="font-bold text-xs text-white">{resepsiLocation}</p>
                 </div>
-                <a
-                  href={resepsiGmaps}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2 px-5 py-2 border border-white/70 bg-transparent hover:bg-white hover:text-black text-white text-[9px] font-cinzel tracking-widest rounded-full transition-all shadow-md backdrop-blur-md cursor-pointer"
-                >
-                  <Navigation className="w-3.5 h-3.5" />
-                  <span>GOOGLE MAPS</span>
-                </a>
+                {resepsiGmaps && (
+                  <a
+                    href={resepsiGmaps}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 px-5 py-2 border border-white/70 bg-transparent hover:bg-white hover:text-black text-white text-[9px] font-cinzel tracking-widest rounded-full transition-all shadow-md backdrop-blur-md cursor-pointer"
+                  >
+                    <Navigation className="w-3.5 h-3.5" />
+                    <span>GOOGLE MAPS</span>
+                  </a>
+                )}
               </div>
             </ScrollReveal>
           </div>

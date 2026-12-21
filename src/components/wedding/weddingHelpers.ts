@@ -23,6 +23,15 @@ export function parseWeddingAudioUrl(rawUrl?: string | null): string {
   const url = rawUrl.trim();
   if (!url) return "";
 
+  // Reject plain-text song requests (e.g. "Maher Zain - ...") that are not valid URLs or local paths
+  const isUrlOrPath =
+    url.startsWith("http://") ||
+    url.startsWith("https://") ||
+    url.startsWith("/");
+  if (!isUrlOrPath) {
+    return "";
+  }
+
   const isGoogleDrive =
     url.includes("drive.google.com") ||
     url.includes("docs.google.com") ||

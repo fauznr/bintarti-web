@@ -80,7 +80,7 @@ export const templates: Template[] = [
     bgColor: "bg-[#050505]",
     textColor: "text-white",
     fontFamily: "font-serif",
-    description: "Desain undangan pernikahan super mewah dengan warna Dark Emerald Rose Gold, tipografi Playfair Display & Cinzel.",
+    description: "Desain undangan pernikahan modern Monochrome Hitam & Putih bergaya editorial elegan dengan tipografi Playfair Display & Cinzel.",
     previewImage: "/wedding6-thumb.jpg",
     demoUrl: "/wedding-6"
   },

@@ -173,11 +173,14 @@ export default function Wedding5View({
 
   const parseGDriveUrl = parseWeddingAudioUrl;
 
-  // Background photos for dynamic crossfade slideshow (Dynamic Customer Photos with Fallbacks)
+  // Background photos for dynamic crossfade slideshow (include uploaded Cover Photo first so Foto A is never ignored)
+  const coverPhotoCustom = invitationData?.child_photo_url || weddingNotes?.heroPhotoUrl || "";
   const bgPhotos = (invitationData?.gallery_images && invitationData.gallery_images.length > 0)
-    ? invitationData.gallery_images
+    ? (coverPhotoCustom && !invitationData.gallery_images.includes(coverPhotoCustom)
+        ? [coverPhotoCustom, ...invitationData.gallery_images]
+        : invitationData.gallery_images)
     : [
-        invitationData?.child_photo_url || weddingNotes?.heroPhotoUrl || "/wedding5-hero.jpg",
+        coverPhotoCustom || "/wedding5-hero.jpg",
         weddingNotes?.groomPhotoUrl || "/wedding5-groom.jpg",
         weddingNotes?.bridePhotoUrl || "/wedding5-bride.jpg"
       ];

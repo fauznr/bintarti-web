@@ -149,7 +149,7 @@ export default function Wedding2View({
   const groomNickname  = weddingNotes?.groomNickname     || nameParts[0]?.split(" ")[0] || "Fathir";
   const groomParents   = weddingNotes?.groomParents      || "Bapak H. Syamsudin & Ibu Hj. Maimunah";
   const groomInstagram = weddingNotes?.groomInstagram;
-  const groomPhoto     = weddingNotes?.groomPhotoUrl     || invitationData?.groom_photo_url || invitationData?.child_photo_url || "/wedding-moody-bg2.jpg";
+  const groomPhoto     = weddingNotes?.groomPhotoUrl     || invitationData?.groom_photo_url || "/wedding-moody-bg2.jpg";
   const brideFullName  = weddingNotes?.brideName         || nameParts[1] || "Zahra Aurelia, S.Ked.";
   const brideNickname  = weddingNotes?.brideNickname     || nameParts[1]?.split(" ")[0] || "Zahra";
   const brideParents   = weddingNotes?.brideParents      || "Bapak Ir. H. Gunawan & Ibu Hj. Rosalina";

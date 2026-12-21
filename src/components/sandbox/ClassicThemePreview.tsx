@@ -5,6 +5,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { supabase } from "../../utils/supabase";
+import {
+  parseWeddingAudioUrl,
+  parseYoutubeEmbedId,
+  safeDecodeWeddingGuest,
+  safeEncodeGuestCode,
+  downloadWeddingIcs,
+} from "@/components/wedding/weddingHelpers";
 
 const BoundingBoxOverlay = ({ 
   designerOpen, 
@@ -209,12 +216,7 @@ const INITIAL_MOCK_COMMENTS_KHITAN = [
 ];
 
 const parseGDriveUrl = (url: string) => {
-  if (!url) return "";
-  const match = url.match(/[-\w]{25,}/);
-  if (match) {
-    return `/api/proxy-audio?id=${match[0]}`;
-  }
-  return url;
+  return parseWeddingAudioUrl(url);
 };
 
 const DEFAULT_MUSIC_CATALOG = [
@@ -3456,28 +3458,9 @@ function formatFriendlyTime(timeStr: string) {
   return timeStr;
 }
 function getYouTubeEmbedUrl(url: string) {
-  if (!url) return "https://www.youtube.com/embed/ZbZSe6N_BXs?rel=0&modestbranding=1";
-  
-  // Try to match standard formats:
-  // - https://www.youtube.com/watch?v=VIDEO_ID
-  // - https://youtu.be/VIDEO_ID
-  // - https://www.youtube.com/embed/VIDEO_ID
-  let videoId = "ZbZSe6N_BXs";
-  
-  const watchMatch = url.match(/[?&]v=([^&#]+)/);
-  const shortMatch = url.match(/youtu\.be\/([^&#?]+)/);
-  const embedMatch = url.match(/youtube\.com\/embed\/([^&#?]+)/);
-  
-  if (watchMatch) {
-    videoId = watchMatch[1];
-  } else if (shortMatch) {
-    videoId = shortMatch[1];
-  } else if (embedMatch) {
-    videoId = embedMatch[1];
-  } else if (url.trim().length > 5 && !url.includes("http")) {
-    videoId = url.trim();
-  }
-  
+  if (!url) return "";
+  const videoId = parseYoutubeEmbedId(url);
+  if (!videoId) return "";
   return `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1`;
 }
 
@@ -3497,16 +3480,18 @@ const SECTION_BG_MAP: Record<string, Record<string, string>> = {
     default: "",
   },
   "aqiqah-1": {
-    accentColor: "#0284C7",
-    mainBg: "#F0F9FF",
-    mainTextColor: "#0C4A6E",
-    galleryBg: "#E0F2FE",
-    galleryTitleColor: "#0369A1",
-    badgeBgClass: "bg-sky-100/90 border-sky-200/50 text-sky-800",
-    btnAccentClass: "bg-sky-600 hover:bg-sky-700 text-white",
-    btnGradientClass: "from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white",
-    avatarBorderClass: "border-sky-300",
-    bubbleColor: "#38BDF8"
+    cover: "/templates/aqiqah-1/bg-cover.jpg",
+    profile: "/templates/aqiqah-1/bg-sections.jpg",
+    turut: "/templates/aqiqah-1/bg-sections.jpg",
+    event: "/templates/aqiqah-1/bg-corners.jpg",
+    maps: "/templates/aqiqah-1/bg-sections.jpg",
+    activities: "/templates/aqiqah-1/bg-corners.jpg",
+    gallery: "/templates/aqiqah-1/bg-sections.jpg",
+    rsvp: "/templates/aqiqah-1/bg-sections.jpg",
+    envelope: "/templates/aqiqah-1/bg-sections.jpg",
+    checkin: "/templates/aqiqah-1/bg-sections.jpg",
+    closing: "/templates/aqiqah-1/bg-sections.jpg",
+    default: "/templates/aqiqah-1/bg-sections.jpg",
   },
   "birthday-8": {
     cover: "/templates/birthday-8/bg-cover.jpg",
@@ -3892,7 +3877,7 @@ const THEME_STYLES: Record<string, {
     badgeBgClass: "bg-emerald-100/90 border-emerald-200/50 text-emerald-800",
     btnAccentClass: "bg-[#059669] hover:bg-emerald-700",
     btnGradientClass: "from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700",
-    avatarBorderClass: "border-emerald-250",
+    avatarBorderClass: "border-emerald-200",
     bubbleColor: "#10B981"
   },
   "birthday-3": {
@@ -3904,7 +3889,7 @@ const THEME_STYLES: Record<string, {
     badgeBgClass: "bg-amber-100/90 border-amber-200/50 text-amber-800",
     btnAccentClass: "bg-amber-500 hover:bg-amber-600",
     btnGradientClass: "from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600",
-    avatarBorderClass: "border-amber-250",
+    avatarBorderClass: "border-amber-200",
     bubbleColor: "#F59E0B"
   },
   "birthday-4": {
@@ -3913,10 +3898,10 @@ const THEME_STYLES: Record<string, {
     mainTextColor: "#064E3B",
     galleryBg: "#00B5C5",
     galleryTitleColor: "#FFFFFF",
-    badgeBgClass: "bg-lime-100/90 border-lime-200/50 text-lime-850",
+    badgeBgClass: "bg-lime-100/90 border-lime-200/50 text-lime-800",
     btnAccentClass: "bg-lime-600 hover:bg-lime-700",
     btnGradientClass: "from-lime-500 to-emerald-600 hover:from-lime-600 hover:to-emerald-700",
-    avatarBorderClass: "border-lime-250",
+    avatarBorderClass: "border-lime-200",
     bubbleColor: "#84CC16"
   },
   "birthday-5": {
@@ -3927,7 +3912,7 @@ const THEME_STYLES: Record<string, {
     galleryTitleColor: "#78350F",
     badgeBgClass: "bg-amber-100/90 border-amber-200/50 text-amber-900",
     btnAccentClass: "bg-amber-600 hover:bg-amber-700",
-    btnGradientClass: "from-amber-500 to-yellow-650 hover:from-amber-600 hover:to-yellow-750",
+    btnGradientClass: "from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700",
     avatarBorderClass: "border-amber-300",
     bubbleColor: "#F59E0B"
   },
@@ -3940,7 +3925,7 @@ const THEME_STYLES: Record<string, {
     badgeBgClass: "bg-pink-100/90 border-pink-200/50 text-pink-700",
     btnAccentClass: "bg-pink-600 hover:bg-pink-700",
     btnGradientClass: "from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600",
-    avatarBorderClass: "border-pink-250",
+    avatarBorderClass: "border-pink-200",
     bubbleColor: "#EC4899"
   },
   "birthday-7": {
@@ -4284,8 +4269,8 @@ export default function ThemePreviewPage() {
   const [formComment, setFormComment] = useState("");
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   
-  // URL Hash Guest Name simulation
-  const [guestName, setGuestName] = useState("Budi Setiawan");
+  // URL Hash / Query Guest Name
+  const [guestName, setGuestName] = useState(isCustomInvitation ? "Tamu Undangan" : "Budi Setiawan");
 
   // Countdown timer state & calculations
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
@@ -4458,27 +4443,29 @@ export default function ThemePreviewPage() {
                 ? "khitan-7"
                 : normalizedTheme === "khitan-8"
                   ? "khitan-8"
-                  : normalizedTheme === "aqiqah-1"
+                  : normalizedTheme === "aqiqah-1" || normalizedTheme.includes("aqiqah") || invitationData?.type === "Aqiqah"
                     ? "aqiqah-1"
-                    : normalizedTheme === "birthday-8"
-                    ? "birthday-8"
-                    : normalizedTheme === "birthday-7"
-                    ? "birthday-7"
-                    : normalizedTheme === "birthday-6"
-                      ? "birthday-6"
-                      : normalizedTheme === "birthday-5"
-                        ? "birthday-5"
-                        : normalizedTheme === "birthday-4"
-                          ? "birthday-4"
-                          : normalizedTheme === "birthday-3" 
-                            ? "birthday-3" 
-                            : normalizedTheme === "birthday-2" 
-                              ? "birthday-2" 
-                              : "birthday-1") as "khitan-1" | "khitan-2" | "khitan-3" | "khitan-4" | "khitan-5" | "khitan-6" | "khitan-7" | "khitan-8" | "birthday-1" | "birthday-2" | "birthday-3" | "birthday-4" | "birthday-5" | "birthday-6" | "birthday-7" | "birthday-8" | "aqiqah-1" | "wedding-1" | "wedding-2" | "wedding-3" | "wedding-4" | "wedding-5" | "wedding-6" | "wedding-7" | "wedding-8";
+                    : normalizedTheme.includes("khitan") || invitationData?.type === "Khitan"
+                      ? "khitan-1"
+                      : normalizedTheme === "birthday-8"
+                      ? "birthday-8"
+                      : normalizedTheme === "birthday-7"
+                      ? "birthday-7"
+                      : normalizedTheme === "birthday-6"
+                        ? "birthday-6"
+                        : normalizedTheme === "birthday-5"
+                          ? "birthday-5"
+                          : normalizedTheme === "birthday-4"
+                            ? "birthday-4"
+                            : normalizedTheme === "birthday-3" 
+                              ? "birthday-3" 
+                              : normalizedTheme === "birthday-2" 
+                                ? "birthday-2" 
+                                : "birthday-1") as "khitan-1" | "khitan-2" | "khitan-3" | "khitan-4" | "khitan-5" | "khitan-6" | "khitan-7" | "khitan-8" | "birthday-1" | "birthday-2" | "birthday-3" | "birthday-4" | "birthday-5" | "birthday-6" | "birthday-7" | "birthday-8" | "aqiqah-1" | "wedding-1" | "wedding-2" | "wedding-3" | "wedding-4" | "wedding-5" | "wedding-6" | "wedding-7" | "wedding-8";
 
   const isAqiqah = activeTheme === "aqiqah-1" || (activeTheme && activeTheme.includes("aqiqah")) || (themeId && themeId.startsWith("aqiqah_")) || (invitationData && (invitationData.type === "Aqiqah" || (invitationData.theme && invitationData.theme.toLowerCase().includes("aqiqah"))));
-  const isWedding = activeTheme === "wedding-1" || activeTheme === "wedding-2" || activeTheme === "wedding-3" || activeTheme === "wedding-4" || activeTheme === "wedding-5" || activeTheme === "wedding-6" || activeTheme === "wedding-7" || (activeTheme && activeTheme.includes("wedding")) || (themeId && themeId.startsWith("wedding_")) || (invitationData && (invitationData.type === "Wedding" || (invitationData.theme && invitationData.theme.toLowerCase().includes("wedding"))));
-  const isKhitan = activeTheme === "khitan-1" || activeTheme === "khitan-2" || activeTheme === "khitan-3" || activeTheme === "khitan-4" || activeTheme === "khitan-5" || activeTheme === "khitan-6" || activeTheme === "khitan-7" || activeTheme === "khitan-8";
+  const isWedding = activeTheme === "wedding-1" || activeTheme === "wedding-2" || activeTheme === "wedding-3" || activeTheme === "wedding-4" || activeTheme === "wedding-5" || activeTheme === "wedding-6" || activeTheme === "wedding-7" || activeTheme === "wedding-8" || (activeTheme && activeTheme.includes("wedding")) || (themeId && themeId.startsWith("wedding_")) || (invitationData && (invitationData.type === "Wedding" || (invitationData.theme && invitationData.theme.toLowerCase().includes("wedding"))));
+  const isKhitan = activeTheme === "khitan-1" || activeTheme === "khitan-2" || activeTheme === "khitan-3" || activeTheme === "khitan-4" || activeTheme === "khitan-5" || activeTheme === "khitan-6" || activeTheme === "khitan-7" || activeTheme === "khitan-8" || (themeId && themeId.startsWith("khitan_")) || (invitationData && (invitationData.type === "Khitan" || (invitationData.theme && invitationData.theme.toLowerCase().includes("khitan"))));
 
   useEffect(() => {
     if (!isAutoScrolling || !isOpened) {
@@ -4570,9 +4557,11 @@ export default function ThemePreviewPage() {
             const normalizedTheme = rawTheme ? rawTheme.toLowerCase().replace(/\s+/g, "-") : "birthday-1";
             const templateId = normalizedTheme.startsWith("khitan-") || normalizedTheme.startsWith("birthday-")
               ? normalizedTheme
-              : normalizedTheme.includes("khitan")
-                ? "khitan-1"
-                : "birthday-1";
+              : normalizedTheme.includes("aqiqah") || data.type === "Aqiqah"
+                ? "aqiqah-1"
+                : normalizedTheme.includes("khitan") || data.type === "Khitan"
+                  ? "khitan-1"
+                  : "birthday-1";
 
             try {
               const { data: templateData } = await supabase
@@ -4616,9 +4605,8 @@ export default function ThemePreviewPage() {
           console.error("Error loading comments:", e);
         }
         
-        // Fallback to mock comments if no comments exist or fetch fails
-        const isKhitanMode = themeId === "khitan-1" || themeId === "khitan-2" || (activeTheme && (activeTheme.includes("khitan") || activeTheme === "khitan-1"));
-        setComments(isKhitanMode ? INITIAL_MOCK_COMMENTS_KHITAN : INITIAL_MOCK_COMMENTS_BIRTHDAY);
+        // Never inject fake demo comments into a real customer invitation
+        setComments([]);
       };
 
       loadDbData();
@@ -4658,7 +4646,10 @@ export default function ThemePreviewPage() {
     let parseDateStr = "2026-03-31T10:00:00+07:00";
     if (invitationData && invitationData.event_date) {
       const timePart = invitationData.event_time ? invitationData.event_time.trim() : "10:00";
-      const cleanedTime = timePart.match(/^\d{2}:\d{2}/) ? timePart.substring(0, 5) : "10:00";
+      const timeMatch = timePart.match(/(\d{1,2})[:.](\d{2})/);
+      const cleanedTime = timeMatch
+        ? `${timeMatch[1].padStart(2, "0")}:${timeMatch[2]}`
+        : "10:00";
       parseDateStr = `${invitationData.event_date}T${cleanedTime}:00`;
     }
     
@@ -4747,7 +4738,7 @@ export default function ThemePreviewPage() {
   useEffect(() => {
     if (!isOpened) return;
     
-    const sections = ["profile", "event", "gallery", "rsvp", "checkin"];
+    const sections = ["profile", "event", "gallery", "rsvp", "envelope", "checkin"];
     const observerOptions = {
       root: null,
       rootMargin: "-20% 0px -60% 0px",
@@ -4778,22 +4769,21 @@ export default function ThemePreviewPage() {
     };
   }, [isOpened]);
 
-  // Local Storage and Hash Loading Effect
+  // Local Storage, Query (?to=) and Hash (#...) Guest Name Loading Effect
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const hash = window.location.hash;
-      if (hash && hash.length > 1) {
-        let decoded = "";
-        try {
-          const binaryStr = atob(hash.substring(1));
-          const bytes = Uint8Array.from(binaryStr, (c) => c.charCodeAt(0));
-          decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-        } catch {
-          try {
-            decoded = decodeURIComponent(escape(atob(hash.substring(1))));
-          } catch {}
-        }
-        if (decoded && decoded.trim() && !/[\uFFFD\u0000-\u001F\u007F-\u009F]/.test(decoded)) {
+      const queryGuest =
+        searchParams.get("to") ||
+        searchParams.get("name") ||
+        searchParams.get("guest");
+      const hashGuest =
+        window.location.hash && window.location.hash.length > 1
+          ? window.location.hash.substring(1)
+          : "";
+      const rawGuest = queryGuest || hashGuest;
+      if (rawGuest) {
+        const decoded = safeDecodeWeddingGuest(rawGuest, "");
+        if (decoded && decoded.trim()) {
           setGuestName(decoded.trim());
           setFormName(decoded.trim());
         }
@@ -4807,7 +4797,7 @@ export default function ThemePreviewPage() {
         setPanelPosition(savedPos);
       }
     }
-  }, []);
+  }, [searchParams]);
 
   // Effect to load config when themeId, activeTheme or invitationData changes
   useEffect(() => {
@@ -5007,16 +4997,18 @@ export default function ThemePreviewPage() {
       } catch {
         isLegacyBank = true;
       }
-    } else if ((isKhitan || isAqiqah || !isCustomInvitation) && (!isCustomInvitation || (isCustomInvitation && (!invitationData?.bank_account || invitationData?.bank_account.trim() === "" || invitationData?.bank_account === "[]")))) {
+    } else if (!isCustomInvitation) {
       bankAccounts = [
         { bankName: "BANK BCA", accountNumber: "1234 5678 90", recipientName: isKhitan ? "Adrian Mahendra" : "Hendra Pratama" },
         { bankName: "OVO / GOPAY", accountNumber: "0812 3456 7890", recipientName: isKhitan ? "Natasha Salsabila" : "Sari Dewi" }
       ];
     }
 
+    const hasGiftAddress = Boolean(invitationData?.gift_address && invitationData.gift_address.trim() !== "");
     const showEnvelopeSection = !isCustomInvitation || (
       (!isLegacyBank && bankAccounts.length > 0) || 
-      (isLegacyBank && invitationData?.bank_account && invitationData.bank_account.trim() !== "")
+      (isLegacyBank && invitationData?.bank_account && invitationData.bank_account.trim() !== "") ||
+      hasGiftAddress
     );
 
     const showCheckin = !isCustomInvitation || (invitationData && !!invitationData.is_pro);
@@ -5029,7 +5021,7 @@ export default function ThemePreviewPage() {
 
     const scheduleLines = invitationData && invitationData.schedule
       ? invitationData.schedule.split('\n').filter((line: string) => line.trim() !== '')
-      : (isWedding ? [
+      : (!isCustomInvitation ? (isWedding ? [
           "2021 - Awal Bertemu",
           "2023 - Menjalin Hubungan",
           "2025 - Momen Lamaran",
@@ -5039,10 +5031,10 @@ export default function ThemePreviewPage() {
           isAqiqah ? "08:30 - Tasyakuran Aqiqah" : "08:30 - Prosesi Utama",
           isAqiqah ? "09:30 - Pemotongan Rambut & Doa" : "09:30 - Prosesi Adat & Doa",
           "10:30 - Ramah Tamah & Penutup"
-        ] : []);
+        ] : []) : []);
 
     const showActivities = !isCustomInvitation || scheduleLines.length > 0;
-    const showVideo = !isCustomInvitation || (invitationData && invitationData.video_link && invitationData.video_link.trim() !== "");
+    const showVideo = !isCustomInvitation || Boolean(getYouTubeEmbedUrl(invitationData?.video_link || ""));
     const showTurut = !isCustomInvitation || (invitationData && invitationData.invited_guests && invitationData.invited_guests.trim() !== "");
 
     return {
@@ -5350,9 +5342,9 @@ export default function ThemePreviewPage() {
     if (activeTheme === "birthday-8") return "bg-amber-50/80 border-amber-100";
     if (activeTheme === "birthday-7") return "bg-blue-50/80 border-blue-100";
     if (activeTheme === "birthday-6") return "bg-pink-50/80 border-pink-100";
-    if (activeTheme === "birthday-4") return "bg-lime-55/80 border-lime-100";
-    if (activeTheme === "birthday-3" || activeTheme === "birthday-5") return "bg-amber-55/80 border-amber-100";
-    if (activeTheme === "birthday-2") return "bg-emerald-55/80 border-emerald-100";
+    if (activeTheme === "birthday-4") return "bg-lime-50/80 border-lime-100";
+    if (activeTheme === "birthday-3" || activeTheme === "birthday-5") return "bg-amber-50/80 border-amber-100";
+    if (activeTheme === "birthday-2") return "bg-emerald-50/80 border-emerald-100";
     return "bg-blue-50/80 border-blue-100";
   };
 
@@ -5367,7 +5359,7 @@ export default function ThemePreviewPage() {
     if (activeTheme === "khitan-8") return "bg-[#0F766E]";
     if (activeTheme === "birthday-8") return "bg-[#EF8D20]";
     if (activeTheme === "birthday-7") return "bg-[#7B68B1]";
-    if (activeTheme === "birthday-6") return "bg-pink-650";
+    if (activeTheme === "birthday-6") return "bg-pink-600";
     if (activeTheme === "birthday-4") return "bg-lime-600";
     if (activeTheme === "birthday-3" || activeTheme === "birthday-5") return "bg-amber-600";
     if (activeTheme === "birthday-2") return "bg-emerald-600";
@@ -6364,15 +6356,15 @@ export default function ThemePreviewPage() {
         music: (layoutConfig as any).global?.musicUrl,
       };
       if (isCustomInvitation && invitationData) {
-        if (invitationData.full_name !== undefined) patchPayload.fullName = invitationData.full_name;
-        if (invitationData.nickname !== undefined) patchPayload.nickname = invitationData.nickname;
-        if (invitationData.parents_name !== undefined) patchPayload.parentsName = invitationData.parents_name;
-        if (invitationData.birthday_age !== undefined) patchPayload.birthdayAge = invitationData.birthday_age;
-        if (invitationData.child_order !== undefined) patchPayload.childOrder = invitationData.child_order;
-        if (invitationData.event_location !== undefined) patchPayload.eventLocation = invitationData.event_location;
-        if (invitationData.schedule !== undefined) patchPayload.schedule = invitationData.schedule;
-        if (invitationData.invited_guests !== undefined) patchPayload.invitedGuests = invitationData.invited_guests;
-        if (invitationData.gift_address !== undefined) patchPayload.giftAddress = invitationData.gift_address;
+        if (invitationData.full_name != null) patchPayload.fullName = invitationData.full_name;
+        if (invitationData.nickname != null) patchPayload.nickname = invitationData.nickname;
+        if (invitationData.parents_name != null) patchPayload.parentsName = invitationData.parents_name;
+        if (invitationData.birthday_age != null) patchPayload.birthdayAge = invitationData.birthday_age;
+        if (invitationData.child_order != null) patchPayload.childOrder = invitationData.child_order;
+        if (invitationData.event_location != null) patchPayload.eventLocation = invitationData.event_location;
+        if (invitationData.schedule != null) patchPayload.schedule = invitationData.schedule;
+        if (invitationData.invited_guests != null) patchPayload.invitedGuests = invitationData.invited_guests;
+        if (invitationData.gift_address != null) patchPayload.giftAddress = invitationData.gift_address;
       }
 
       const res = await fetch("/api/admin/invitations", {
@@ -6734,8 +6726,8 @@ export default function ThemePreviewPage() {
         `}} />
       )}
       
-      {/* Floating Back Button for PWA/Demo users */}
-      {!designerOpen && (
+      {/* Floating Back Button for Catalog / Demo preview only */}
+      {!designerOpen && !isCustomInvitation && (
         <button 
           onClick={() => router.back()}
           className="fixed top-4 left-4 z-[9999] p-2 bg-white/70 backdrop-blur-md hover:bg-white rounded-full shadow-lg border border-slate-200 transition-colors text-slate-700 flex items-center justify-center cursor-pointer"
@@ -7025,7 +7017,7 @@ export default function ThemePreviewPage() {
               
               <div className="mx-auto w-48 h-48 border-2 border-slate-100 rounded-2xl overflow-hidden bg-white p-2">
                 <Image
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${themeId}&code=${typeof window !== "undefined" ? window.location.hash.substring(1) || btoa(guestName) : btoa(guestName)}&type=${isKhitan ? "Khitan" : "Birthday"}`)}`}
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${encodeURIComponent(themeId)}&code=${encodeURIComponent(safeEncodeGuestCode(guestName))}&type=${isAqiqah ? "Aqiqah" : isKhitan ? "Khitan" : "Birthday"}`)}`}
                   alt="Check-in QR Code"
                   width={192}
                   height={192}
@@ -7454,7 +7446,7 @@ export default function ThemePreviewPage() {
                   { value: timeLeft.minutes, label: "Menit" },
                   { value: timeLeft.seconds, label: "Detik" }
                 ].map((item, idx) => (
-                  <div key={idx} className={`bg-white/90 border ${isWedding ? "border-[#C5A059]/40 bg-slate-900/90 text-amber-200" : activeTheme === "birthday-4" ? "border-lime-200" : activeTheme === "birthday-3" ? "border-amber-200" : activeTheme === "birthday-2" ? "border-emerald-250" : "border-yellow-200"} rounded-2xl px-2.5 py-2 text-center min-w-[52px] shadow-md`}>
+                  <div key={idx} className={`bg-white/90 border ${isWedding ? "border-[#C5A059]/40 bg-slate-900/90 text-amber-200" : activeTheme === "birthday-4" ? "border-lime-200" : activeTheme === "birthday-3" ? "border-amber-200" : activeTheme === "birthday-2" ? "border-emerald-200" : "border-yellow-200"} rounded-2xl px-2.5 py-2 text-center min-w-[52px] shadow-md`}>
                     <span className={`block text-xl font-extrabold leading-none ${isWedding ? "text-[#D4AF37]" : "text-slate-800"}`}>{item.value}</span>
                     <span className={`text-[8px] font-black uppercase tracking-wider block mt-1 ${isWedding ? "text-amber-100/80" : "text-slate-500"}`}>{item.label}</span>
                   </div>
@@ -7464,31 +7456,18 @@ export default function ThemePreviewPage() {
               {/* Save The Date button */}
               <button
                 onClick={() => {
-                  let parseDateStr = "2026-03-31T10:00:00";
-                  if (invitationData && invitationData.event_date) {
-                    const timePart = invitationData.event_time ? invitationData.event_time.trim() : "10:00";
-                    const cleanedTime = timePart.match(/^\d{2}:\d{2}/) ? timePart.substring(0, 5) : "10:00";
-                    parseDateStr = `${invitationData.event_date}T${cleanedTime}:00`;
-                  }
-                  const finalEventDate = new Date(parseDateStr);
-                  const icsContent = [
-                    'BEGIN:VCALENDAR',
-                    'VERSION:2.0',
-                    'BEGIN:VEVENT',
-                    `DTSTART:${isNaN(finalEventDate.getTime()) ? '20260331T100000Z' : finalEventDate.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'}`,
-                    `SUMMARY:${isWedding ? "The Wedding of Yoshua & Jessica" : isKhitan ? "Walimatul Khitan" : "Birthday Party"} ${childFullName}`,
-                    `LOCATION:${eventLocationStr}`,
-                    `DESCRIPTION:${isKhitan ? "Walimatul Khitan" : `${birthdayAge}th Birthday Party`} ${childFullName}`,
-                    'END:VEVENT',
-                    'END:VCALENDAR'
-                  ].join('\n');
-                  const blob = new Blob([icsContent], { type: 'text/calendar' });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = isKhitan ? 'khitan-saka.ics' : 'birthday-kanaya.ics';
-                  a.click();
-                  URL.revokeObjectURL(url);
+                  const eventTitle = isAqiqah
+                    ? `Tasyakuran Aqiqah ${childFullName}`
+                    : isKhitan
+                      ? `Walimatul Khitan ${childFullName}`
+                      : `Birthday Party ${childFullName}`;
+                  downloadWeddingIcs({
+                    title: eventTitle,
+                    location: eventLocationStr,
+                    dateStr: invitationData?.event_date || "2026-03-31",
+                    timeStr: invitationData?.event_time || "10:00",
+                    filename: `${isAqiqah ? "aqiqah" : isKhitan ? "khitan" : "birthday"}-${childNickname || "acara"}`,
+                  });
                 }}
                 {...(() => {
                   const p = getFixedElementProps("event", "button", "default", `scale(${layoutConfig.event.buttonScale || 1.0})`, { ...atmaFont, transformOrigin: "center" });
@@ -7499,7 +7478,7 @@ export default function ThemePreviewPage() {
                   };
                 })()}
               >
-                {isKhitan ? "Simpan Tanggal" : "Save The Date"}
+                {isKhitan || isAqiqah ? "Simpan Tanggal" : "Save The Date"}
               </button>
               
               {/* Render custom layout elements */}
@@ -7572,13 +7551,13 @@ export default function ThemePreviewPage() {
                 <div className="w-full h-full rounded-xl overflow-hidden relative">
                   <iframe 
                     src={invitationData
-                      ? (invitationData.maps_link 
-                          ? (invitationData.maps_link.includes("maps/embed") 
-                              ? invitationData.maps_link 
-                              : `https://maps.google.com/maps?q=${encodeURIComponent(invitationData.maps_link)}&t=&z=15&ie=UTF8&iwloc=&output=embed`)
+                      ? (invitationData.maps_link && invitationData.maps_link.includes("maps/embed")
+                          ? invitationData.maps_link
                           : (invitationData.event_location
                               ? `https://maps.google.com/maps?q=${encodeURIComponent(invitationData.event_location)}&t=&z=15&ie=UTF8&iwloc=&output=embed`
-                              : "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3961.037145281488!2d107.60638597585093!3d-6.8861343673831885!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e68e658ba3aa575%3A0x64e0ad8f85f3de21!2sHotel%20Pranaya!5e0!3m2!1sid!2sid!4v1703770425000!5m2!1sid!2sid"))
+                              : (invitationData.maps_link && !/^https?:\/\//i.test(invitationData.maps_link.trim())
+                                  ? `https://maps.google.com/maps?q=${encodeURIComponent(invitationData.maps_link)}&t=&z=15&ie=UTF8&iwloc=&output=embed`
+                                  : "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3961.037145281488!2d107.60638597585093!3d-6.8861343673831885!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e68e658ba3aa575%3A0x64e0ad8f85f3de21!2sHotel%20Pranaya!5e0!3m2!1sid!2sid!4v1703770425000!5m2!1sid!2sid")))
                       : "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3961.037145281488!2d107.60638597585093!3d-6.8861343673831885!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e68e658ba3aa575%3A0x64e0ad8f85f3de21!2sHotel%20Pranaya!5e0!3m2!1sid!2sid!4v1703770425000!5m2!1sid!2sid"}
                     width="100%" 
                     height="100%" 
@@ -8116,7 +8095,7 @@ export default function ThemePreviewPage() {
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-[10px] font-extrabold text-slate-700 truncate">{comment.name}</span>
                           <span className={`px-1 py-0.5 rounded text-[6px] font-black uppercase ${
-                            comment.rsvp_status === "Hadir" ? "bg-emerald-150 text-emerald-800" : "bg-rose-150 text-rose-800"
+                            comment.rsvp_status === "Hadir" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
                           }`}>
                             {comment.rsvp_status}
                           </span>
@@ -8203,7 +8182,7 @@ export default function ThemePreviewPage() {
 
                 {/* Envelope decoration */}
                 <div className="relative w-[70px] h-[52px] mx-auto">
-                  <div className={`absolute inset-0 bg-gradient-to-br ${activeTheme === "birthday-8" ? "from-amber-400 to-[#EF8D20]" : activeTheme === "birthday-7" ? "from-blue-400 to-[#7B68B1]" : activeTheme === "birthday-6" ? "from-pink-400 to-rose-600" : activeTheme === "birthday-4" ? "from-lime-400 to-emerald-600" : (activeTheme === "birthday-3" || activeTheme === "birthday-5") ? "from-amber-400 to-orange-650" : activeTheme === "birthday-2" ? "from-emerald-400 to-teal-600" : "from-pink-400 to-blue-500"} rounded-xl shadow-lg`} />
+                  <div className={`absolute inset-0 bg-gradient-to-br ${activeTheme === "birthday-8" ? "from-amber-400 to-[#EF8D20]" : activeTheme === "birthday-7" ? "from-blue-400 to-[#7B68B1]" : activeTheme === "birthday-6" ? "from-pink-400 to-rose-600" : activeTheme === "birthday-4" ? "from-lime-400 to-emerald-600" : (activeTheme === "birthday-3" || activeTheme === "birthday-5") ? "from-amber-400 to-orange-600" : activeTheme === "birthday-2" ? "from-emerald-400 to-teal-600" : "from-pink-400 to-blue-500"} rounded-xl shadow-lg`} />
                   <div className="absolute inset-0 flex items-center justify-center">
                     <Gift className="w-7 h-7 text-white drop-shadow" />
                   </div>
@@ -8415,7 +8394,7 @@ export default function ThemePreviewPage() {
                 >
                   <div className="relative w-36 h-36 border border-slate-100 rounded-xl overflow-hidden bg-white">
                     <Image
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${themeId}&code=${typeof window !== "undefined" ? window.location.hash.substring(1) || btoa(guestName) : btoa(guestName)}&type=${isKhitan ? "Khitan" : "Birthday"}`)}`}
+                      src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${encodeURIComponent(themeId)}&code=${encodeURIComponent(safeEncodeGuestCode(guestName))}&type=${isAqiqah ? "Aqiqah" : isKhitan ? "Khitan" : "Birthday"}`)}`}
                       alt="Check-in QR Code"
                       width={144}
                       height={144}
@@ -8426,10 +8405,10 @@ export default function ThemePreviewPage() {
                   <div className="text-center font-sans space-y-1">
                     <span className="block text-[9px] font-black uppercase tracking-wider" style={{ color: themeStyle.accentColor }}>Check-In Barcode</span>
                     <span className="block text-[8px] text-slate-500 font-bold leading-tight">
-                      {isKhitan ? "Tunjukkan barcode ini kepada panitia." : "Show this barcode at check-in."}
+                      {isKhitan || isAqiqah ? "Tunjukkan barcode ini kepada panitia." : "Show this barcode at check-in."}
                     </span>
                     <span className="block text-[8px] text-slate-500 font-bold leading-tight">
-                      {isKhitan ? "Sampai jumpa di lokasi acara! 🎉" : "See you at the party! 🎉"}
+                      {isKhitan || isAqiqah ? "Sampai jumpa di lokasi acara! 🎉" : "See you at the party! 🎉"}
                     </span>
                   </div>
                 </div>
@@ -8787,7 +8766,7 @@ export default function ThemePreviewPage() {
                   </div>
                   <button 
                     onClick={() => setDesignerOpen(false)}
-                    className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-650 cursor-pointer transition-colors border-none bg-transparent"
+                    className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer transition-colors border-none bg-transparent"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -8798,10 +8777,10 @@ export default function ThemePreviewPage() {
               <div className="flex flex-col gap-2 bg-slate-50 p-2 rounded-2xl border border-slate-200/50">
                 <div className={`px-2.5 py-1.5 rounded-xl border text-[9px] font-black tracking-wide flex items-center gap-1.5 ${
                   isCustomInvitation 
-                    ? "bg-emerald-50 border-emerald-250 text-emerald-700" 
-                    : "bg-amber-50 border-amber-250 text-amber-700"
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-700" 
+                    : "bg-amber-50 border-amber-200 text-amber-700"
                 }`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${isCustomInvitation ? "bg-emerald-550 animate-pulse" : "bg-amber-500"}`}></span>
+                  <span className={`w-1.5 h-1.5 rounded-full ${isCustomInvitation ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`}></span>
                   <span>
                     {isCustomInvitation 
                       ? `MODE: UNDANGAN CLIENT (${childFullName || "Klien"})` 
@@ -8948,7 +8927,7 @@ export default function ThemePreviewPage() {
                       <button
                         type="button"
                         onClick={() => updateConfig("bgUrl", "")}
-                        className="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-650 border border-red-200 rounded-xl text-[10px] font-bold cursor-pointer transition-colors"
+                        className="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-[10px] font-bold cursor-pointer transition-colors"
                         disabled={isBgUploading}
                        title="Hapus"><Trash2 className="w-3 h-3" /></button>
                     )}
@@ -9369,7 +9348,7 @@ export default function ThemePreviewPage() {
                             />
                             <button
                               onClick={handleDeleteActiveCustomElement}
-                              className="p-2 bg-red-50 hover:bg-red-105 border border-red-250 text-red-650 rounded-xl cursor-pointer transition-colors"
+                              className="p-2 bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 rounded-xl cursor-pointer transition-colors"
                               title="Hapus Elemen"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -9713,7 +9692,7 @@ export default function ThemePreviewPage() {
                 <button
                   onClick={handleSaveDesignToDb}
                   disabled={isSavingDbConfig}
-                  className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 disabled:bg-slate-250 disabled:text-slate-450 disabled:cursor-not-allowed text-white rounded-xl text-xs font-black shadow-md shadow-emerald-500/10 transition-all flex items-center justify-center gap-1.5 cursor-pointer border-none"
+                  className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white rounded-xl text-xs font-black shadow-md shadow-emerald-500/10 transition-all flex items-center justify-center gap-1.5 cursor-pointer border-none"
                 >
                   {isSavingDbConfig ? (
                     <>
@@ -9731,7 +9710,7 @@ export default function ThemePreviewPage() {
                 <button
                   onClick={handleSaveDesignToDb}
                   disabled={isSavingDbConfig}
-                  className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-250 disabled:text-slate-450 disabled:cursor-not-allowed text-white rounded-xl text-xs font-black shadow-md shadow-amber-500/10 transition-all flex items-center justify-center gap-1.5 cursor-pointer border-none"
+                  className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white rounded-xl text-xs font-black shadow-md shadow-amber-500/10 transition-all flex items-center justify-center gap-1.5 cursor-pointer border-none"
                 >
                   {isSavingDbConfig ? (
                     <>
@@ -9756,7 +9735,7 @@ export default function ThemePreviewPage() {
                 </button>
                 <button
                   onClick={handleResetConfig}
-                  className="px-3.5 py-2 bg-slate-105 hover:bg-slate-200 text-slate-650 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer border-none"
+                  className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer border-none"
                   title="Reset Bawaan"
                 >
                   <RefreshCw className="w-3.5 h-3.5" /> Reset
@@ -9773,7 +9752,7 @@ export default function ThemePreviewPage() {
           ───────────────────────────────────────────────────────────────── */}
       {isOpened && (
         <div
-          className="fixed bottom-5 z-45 select-none animate-fade-in-up"
+          className="fixed bottom-5 z-[45] select-none animate-fade-in-up"
           style={{ left: '50%', transform: 'translateX(-50%)', width: 'calc(100% - 32px)', maxWidth: '400px' }}
         >
           <div

@@ -52,6 +52,7 @@ export default function FormulirPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<"idle" | "success">("idle");
+  const [createdInvitationId, setCreatedInvitationId] = useState<string>("");
   const [waLink, setWaLink] = useState("");
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasSavedDraft, setHasSavedDraft] = useState(false);
@@ -119,33 +120,12 @@ export default function FormulirPage() {
         setHasSavedDraft(true);
       }
 
-      if (urlTheme) {
-        const lower = urlTheme.toLowerCase();
-        const detectedTab: FormTab = lower.includes("wedding")
-          ? "Wedding"
-          : lower.includes("khitan")
-          ? "Khitan"
-          : lower.includes("aqiqah")
-          ? "Aqiqah"
-          : lower.includes("birthday")
-          ? "Birthday"
-          : urlTab || "Khitan";
+      const validTabs: FormTab[] = ["Khitan", "Aqiqah", "Wedding", "Birthday", "Custom"];
 
-        setActiveTab(detectedTab);
-        setFormData((prev) => ({ ...prev, theme: urlTheme }));
-        setCurrentStep(1);
-        setIsLoaded(true);
-        return;
-      }
-
-      if (savedTab && ["Khitan", "Aqiqah", "Wedding", "Birthday", "Custom"].includes(savedTab)) {
-        setActiveTab(savedTab);
-      }
-
+      let restoredData: Partial<FormulirData> | null = null;
       if (savedData) {
         const parsed = JSON.parse(savedData);
         if (parsed && typeof parsed === "object") {
-          // Safely migrate legacy schedule string -> scheduleList
           if (!Array.isArray(parsed.scheduleList)) {
             if (typeof parsed.schedule === "string" && parsed.schedule.trim()) {
               parsed.scheduleList = parsed.schedule.split("\n").map((line: string) => {
@@ -160,7 +140,6 @@ export default function FormulirPage() {
               parsed.scheduleList = [{ time: "", description: "" }];
             }
           }
-
           // Safely migrate legacy bankAccount -> bankAccounts
           if (!Array.isArray(parsed.bankAccounts)) {
             parsed.bankAccounts = [
@@ -174,8 +153,58 @@ export default function FormulirPage() {
             parsed.loveStoryList = DEFAULT_LOVE_STORY.map((item) => ({ ...item }));
           }
 
-          setFormData((prev) => ({ ...prev, ...parsed }));
+          restoredData = parsed;
         }
+      }
+
+      if (urlTheme) {
+        const lower = urlTheme.toLowerCase();
+        const detectedTab: FormTab = lower.includes("wedding")
+          ? "Wedding"
+          : lower.includes("khitan")
+          ? "Khitan"
+          : lower.includes("aqiqah")
+          ? "Aqiqah"
+          : lower.includes("birthday")
+          ? "Birthday"
+          : urlTab && validTabs.includes(urlTab)
+          ? urlTab
+          : "Khitan";
+
+        setActiveTab(detectedTab);
+        setFormData((prev) => ({
+          ...prev,
+          ...(restoredData || {}),
+          theme: urlTheme,
+        }));
+        setCurrentStep(1);
+        setIsLoaded(true);
+        return;
+      }
+
+      if (urlTab && validTabs.includes(urlTab)) {
+        setActiveTab(urlTab);
+        const defaultThemeForTab = getDefaultThemeForTab(urlTab);
+        const tabKeyword = urlTab.toLowerCase();
+        setFormData((prev) => ({
+          ...prev,
+          ...(restoredData || {}),
+          theme:
+            restoredData?.theme && restoredData.theme.toLowerCase().includes(tabKeyword)
+              ? restoredData.theme
+              : defaultThemeForTab || prev.theme,
+        }));
+        setCurrentStep(1);
+        setIsLoaded(true);
+        return;
+      }
+
+      if (savedTab && validTabs.includes(savedTab)) {
+        setActiveTab(savedTab);
+      }
+
+      if (restoredData) {
+        setFormData((prev) => ({ ...prev, ...restoredData }));
       }
 
       if (savedStep) {
@@ -566,33 +595,32 @@ export default function FormulirPage() {
         }),
       });
 
-      const resData = await res.json();
+      const resData = await res.json().catch(() => ({}));
 
       if (!res.ok || resData.error) {
         console.error("Form submission API error:", resData.error || res.status);
         showToast(
-          `Data belum tersimpan otomatis (${resData.error || "Error"}). Silakan lanjutkan kirim ke WhatsApp admin.`,
+          `Gagal menyimpan data (${resData.error || "Error " + res.status}). Silakan coba kirim ulang atau hubungi admin.`,
           "error"
         );
-        setSubmitStatus("success");
+        setTurnstileToken("");
         setIsSubmitting(false);
-        window.open(waUrl, "_blank");
         return;
       }
 
       clearDraftStorage();
+      setCreatedInvitationId(resData?.invitation?.id || "");
       setSubmitStatus("success");
       setIsSubmitting(false);
       window.open(waUrl, "_blank");
     } catch (err) {
       console.error("Form submit error:", err);
       showToast(
-        "Koneksi terganggu. Silakan lanjutkan pengiriman data langsung melalui WhatsApp admin.",
+        "Koneksi terganggu saat mengirim formulir. Data Anda tetap aman — silakan coba kirim ulang.",
         "error"
       );
-      setSubmitStatus("success");
+      setTurnstileToken("");
       setIsSubmitting(false);
-      window.open(waUrl, "_blank");
     }
   };
 
@@ -854,6 +882,12 @@ export default function FormulirPage() {
                 >
                   <Send className="w-4 h-4" /> Buka WhatsApp Admin
                 </a>
+                <Link
+                  href={createdInvitationId ? `/cek-undangan/${createdInvitationId}` : "/cek-undangan"}
+                  className="px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  Cek Status Undangan
+                </Link>
                 <button
                   type="button"
                   onClick={() => {
@@ -864,6 +898,7 @@ export default function FormulirPage() {
                     setPhotos(createInitialPhotos());
                     setCurrentStep(1);
                     setSubmitStatus("idle");
+                    setCreatedInvitationId("");
                     setTurnstileToken("");
                   }}
                   className="px-5 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm transition-colors cursor-pointer"

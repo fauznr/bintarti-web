@@ -41,7 +41,7 @@ export function ScannerTab({
   onOpenUpgrade,
 }: ScannerTabProps) {
   const scannerUrl = `https://bintarti.store/checkin/scan?id=${invitationId}`;
-  const pinCode = result.receptionistPin || "2104";
+  const pinCode = (result.receptionistPin || "").trim();
   const isLocked = isExpired || !result.isPro;
 
   return (
@@ -137,15 +137,18 @@ export function ScannerTab({
               </label>
               <div className="flex gap-2">
                 <div className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono font-bold text-sm tracking-[0.25em] text-slate-900 text-center">
-                  {pinCode}
+                  {pinCode || "••••"}
                 </div>
                 <button
                   type="button"
-                  onClick={() => onCopy(pinCode, "scanner-pin")}
-                  className={`px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0 ${
-                    copiedField === "scanner-pin"
-                      ? "bg-slate-900 border-slate-900 text-white"
-                      : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100"
+                  disabled={!pinCode}
+                  onClick={() => pinCode && onCopy(pinCode, "scanner-pin")}
+                  className={`px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 transition-colors shrink-0 ${
+                    !pinCode
+                      ? "bg-slate-100 border-slate-200 text-slate-300 cursor-not-allowed"
+                      : copiedField === "scanner-pin"
+                      ? "bg-slate-900 border-slate-900 text-white cursor-pointer"
+                      : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
                   }`}
                 >
                   {copiedField === "scanner-pin" ? (
@@ -155,6 +158,15 @@ export function ScannerTab({
                   )}
                 </button>
               </div>
+              {!pinCode && !isLocked && (
+                <p className="text-[10px] text-amber-700 leading-snug">
+                  Masuk lewat{" "}
+                  <Link href="/cek-undangan" className="underline font-bold">
+                    /cek-undangan
+                  </Link>{" "}
+                  dengan nomor WA/Shopee untuk menampilkan PIN asli Anda.
+                </p>
+              )}
             </div>
           </div>
 

@@ -240,7 +240,17 @@ export default function InvitationDetailModal({
       let finalNotes = adminNote;
 
       if (isWedding) {
-        const wd = payload.weddingData || {};
+        const syncedBankAccounts = parseBankAccounts(payload.bankAccount).filter(
+          (b: any) =>
+            String(b?.bankName || "").trim() !== "" ||
+            String(b?.accountNumber || "").trim() !== "" ||
+            String(b?.recipientName || "").trim() !== ""
+        );
+        const wd: Record<string, any> = {
+          ...(payload.weddingData || {}),
+          bankAccounts: syncedBankAccounts,
+        };
+        payload.weddingData = wd;
         finalNotes = JSON.stringify({
           ...wd,
           adminNoteText: adminNote,
@@ -248,6 +258,12 @@ export default function InvitationDetailModal({
 
         if (wd.akadDate || wd.resepsiDate) {
           payload.eventDate = wd.akadDate || wd.resepsiDate;
+        }
+        if (wd.akadTime || wd.resepsiTime) {
+          payload.eventTime = wd.akadTime || wd.resepsiTime;
+        }
+        if (wd.akadLocation || wd.resepsiLocation) {
+          payload.eventLocation = wd.akadLocation || wd.resepsiLocation;
         }
         if (wd.groomNickname && wd.brideNickname) {
           payload.fullName = `${wd.groomNickname} & ${wd.brideNickname}`;

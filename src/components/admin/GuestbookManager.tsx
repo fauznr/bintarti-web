@@ -48,8 +48,10 @@ function escapeCsvCell(val: string | number | null | undefined): string {
 
 function classifyRsvp(status: string | null | undefined): Exclude<RsvpFilter, "all"> {
   const s = (status || "").toLowerCase().trim();
-  if (s === "hadir") return "hadir";
-  if (s === "tidak hadir") return "tidak_hadir";
+  if (!s) return "other";
+  if (s.includes("tidak") || s.includes("berhalangan") || s.includes("absen")) return "tidak_hadir";
+  if (s.includes("ragu")) return "other";
+  if (s.includes("hadir") || s.includes("rawuh")) return "hadir";
   return "other";
 }
 

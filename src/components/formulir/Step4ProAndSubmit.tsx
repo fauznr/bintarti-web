@@ -131,8 +131,8 @@ export default function Step4ProAndSubmit({
         </div>
       </div>
 
-      {/* Gift Address — Shown for Non-Wedding only (preserves exact existing rule) */}
-      {!isWedding && (
+      {/* Gift Address — Shown for Non-Wedding and Wedding 6 (which has a Gift Registry tab) */}
+      {(!isWedding || formData.theme === "Wedding 6") && (
         <div>
           <label
             htmlFor="giftAddress"
@@ -213,6 +213,8 @@ export default function Step4ProAndSubmit({
           <Turnstile
             siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "1x00000000000000000000AA"}
             onSuccess={onTurnstileSuccess}
+            onExpire={() => onTurnstileSuccess("")}
+            onError={() => onTurnstileSuccess("")}
           />
         </div>
       </div>

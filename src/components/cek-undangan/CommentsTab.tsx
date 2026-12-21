@@ -13,6 +13,15 @@ interface CommentsTabProps {
 
 type RsvpFilter = "all" | "hadir" | "tidak_hadir";
 
+function classifyCommentRsvp(status?: string | null): "hadir" | "tidak_hadir" | "other" {
+  const s = (status || "").toLowerCase().trim();
+  if (!s) return "other";
+  if (s.includes("tidak") || s.includes("berhalangan") || s.includes("absen")) return "tidak_hadir";
+  if (s.includes("ragu")) return "other";
+  if (s.includes("hadir") || s.includes("rawuh")) return "hadir";
+  return "other";
+}
+
 export default function CommentsTab({
   comments,
   isLoading,
@@ -27,9 +36,9 @@ export default function CommentsTab({
     let hadir = 0;
     let tidakHadir = 0;
     comments.forEach((c) => {
-      const s = (c.rsvp_status || "").toLowerCase();
-      if (s === "hadir") hadir++;
-      else if (s === "tidak hadir") tidakHadir++;
+      const cls = classifyCommentRsvp(c.rsvp_status);
+      if (cls === "hadir") hadir++;
+      else if (cls === "tidak_hadir") tidakHadir++;
     });
     return { all: comments.length, hadir, tidakHadir };
   }, [comments]);
@@ -37,9 +46,9 @@ export default function CommentsTab({
   const filtered = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
     return comments.filter((c) => {
-      const s = (c.rsvp_status || "").toLowerCase();
-      if (rsvpFilter === "hadir" && s !== "hadir") return false;
-      if (rsvpFilter === "tidak_hadir" && s !== "tidak hadir") return false;
+      const cls = classifyCommentRsvp(c.rsvp_status);
+      if (rsvpFilter === "hadir" && cls !== "hadir") return false;
+      if (rsvpFilter === "tidak_hadir" && cls !== "tidak_hadir") return false;
       if (!q) return true;
       return (
         (c.name || "").toLowerCase().includes(q) || (c.comment || "").toLowerCase().includes(q)
@@ -157,9 +166,9 @@ export default function CommentsTab({
                       {c.rsvp_status && (
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${
-                            statusLower === "hadir"
+                            classifyCommentRsvp(c.rsvp_status) === "hadir"
                               ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                              : statusLower === "tidak hadir"
+                              : classifyCommentRsvp(c.rsvp_status) === "tidak_hadir"
                               ? "bg-rose-50 text-rose-700 border-rose-200"
                               : "bg-slate-100 text-slate-600 border-slate-200"
                           }`}

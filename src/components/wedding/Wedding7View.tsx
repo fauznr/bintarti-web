@@ -285,7 +285,13 @@ export default function Wedding7View({
   // Audio Reference
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  const coverPhotoUrl = invitationData?.child_photo_url || invitationData?.childPhotoUrl || weddingNotes?.heroPhotoUrl || weddingNotes?.photoHero || "/indo_prewed_simple_1_1785092558852.jpg";
+  const firstGalleryPhoto =
+    Array.isArray(invitationData?.gallery_images) && invitationData.gallery_images.length > 0
+      ? (typeof invitationData.gallery_images[0] === "string"
+          ? invitationData.gallery_images[0]
+          : invitationData.gallery_images[0]?.image_url || "")
+      : "";
+  const coverPhotoUrl = invitationData?.child_photo_url || invitationData?.childPhotoUrl || weddingNotes?.heroPhotoUrl || weddingNotes?.photoHero || firstGalleryPhoto || "/indo_prewed_simple_1_1785092558852.jpg";
   const heroPhotoUrl = weddingNotes?.heroPhotoUrl || weddingNotes?.photoHero || coverPhotoUrl || "/indo_prewed_simple_1_1785092558852.jpg";
   const fallbackGroom = "/indo_prewed_groom_1_1785092582755.jpg";
   const fallbackBride = "/indo_prewed_bride_1_1785092571671.jpg";
@@ -1225,7 +1231,7 @@ export default function Wedding7View({
 
               <div className="bg-white p-4 rounded-3xl inline-block shadow-2xl border border-white/30">
                 <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${activeInvitationId}&code=${qrGuestCode}&type=Wedding`)}`}
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${encodeURIComponent(activeInvitationId)}&code=${encodeURIComponent(qrGuestCode)}&type=Wedding`)}`}
                   alt="QR Code Presensi"
                   className="w-44 h-44 mx-auto rounded-xl object-contain"
                 />
@@ -1355,7 +1361,7 @@ export default function Wedding7View({
 
             <div className="bg-white p-4 rounded-2xl inline-block shadow-md border border-[#6a8f7f]/20">
               <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${activeInvitationId}&code=${qrGuestCode}&type=Wedding`)}`}
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${encodeURIComponent(activeInvitationId)}&code=${encodeURIComponent(qrGuestCode)}&type=Wedding`)}`}
                 alt="QR Code Presensi"
                 className="w-48 h-48 mx-auto rounded-lg object-contain"
               />

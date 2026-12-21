@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { CheckCircle2, AlertCircle, Loader2, Home } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2, Home, Lock, ShieldCheck } from "lucide-react";
 
 function CheckinContent() {
   const searchParams = useSearchParams();
@@ -12,10 +12,15 @@ function CheckinContent() {
   const code = searchParams.get("code") || "";
   const typeHint = searchParams.get("type") || "";
 
-  const [status, setStatus] = useState<"loading" | "ready" | "success" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "pin_required" | "ready" | "success" | "error">("loading");
   const [guest, setGuest] = useState<any>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pinInput, setPinInput] = useState("");
+  const [pinError, setPinError] = useState("");
+  const [isVerifyingPin, setIsVerifyingPin] = useState(false);
+
+  const pinStorageKey = `bintarti_checkin_pin_ok_${invitationId}`;
 
   useEffect(() => {
     if (!invitationId || !code) {
@@ -26,18 +31,25 @@ function CheckinContent() {
 
     const loadGuestDetails = async () => {
       try {
-        // Check invitation expiry first
+        // Check invitation existence, PRO status, and expiry first
         const invRes = await fetch(`/api/invitations/search?type=slug&query=${encodeURIComponent(invitationId)}&_t=${Date.now()}`, {
           cache: "no-store"
         });
         if (invRes.ok) {
           const invData = await invRes.json();
-          if (invData && invData.found && invData.expiryDate) {
-            const expiry = new Date(invData.expiryDate);
-            if (expiry < new Date()) {
+          if (invData && invData.found) {
+            if (!invData.isPro) {
               setStatus("error");
-              setErrorMsg("Undangan telah kedaluwarsa. Masa aktif check-in sudah habis.");
+              setErrorMsg("Fitur Check-in QR hanya aktif untuk paket PRO.");
               return;
+            }
+            if (invData.expiryDate) {
+              const expiry = new Date(invData.expiryDate);
+              if (expiry < new Date()) {
+                setStatus("error");
+                setErrorMsg("Undangan telah kedaluwarsa. Masa aktif check-in sudah habis.");
+                return;
+              }
             }
           }
         }
@@ -47,44 +59,42 @@ function CheckinContent() {
         });
         if (res.ok) {
           const list = await res.json();
-          const found = list.find((g: any) => g.code === code);
+          const found = Array.isArray(list) ? list.find((g: any) => g.code === code) : null;
+          let resolvedGuest: any;
           if (found) {
-            setGuest(found);
-            if (found.present) {
-              setStatus("success");
-            } else {
-              setStatus("ready");
-            }
+            resolvedGuest = found;
           } else {
-            // Decrypt name from base64 if not present in db.json list yet
             let decodedName = "";
             try {
-              const binaryStr = atob(code);
+              const normalized = code.replace(/ /g, "+").replace(/-/g, "+").replace(/_/g, "/");
+              const binaryStr = atob(normalized);
               const bytes = Uint8Array.from(binaryStr, (c) => c.charCodeAt(0));
               decodedName = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
             } catch {
               try {
-                decodedName = decodeURIComponent(escape(atob(code)));
+                decodedName = decodeURIComponent(escape(atob(code.replace(/ /g, "+"))));
               } catch {}
             }
-            if (decodedName && decodedName.trim() && !/[\uFFFD\u0000-\u001F\u007F-\u009F]/.test(decodedName)) {
-              setGuest({
-                invitationId,
-                code,
-                name: decodedName.trim(),
-                present: false
-              });
-              setStatus("ready");
-            } else {
-              setGuest({
-                invitationId,
-                code,
-                name: "Tamu Undangan",
-                present: false
-              });
-              setStatus("ready");
-            }
+            resolvedGuest = {
+              invitationId,
+              code,
+              name:
+                decodedName && decodedName.trim() && !/[\uFFFD\u0000-\u001F\u007F-\u009F]/.test(decodedName)
+                  ? decodedName.trim()
+                  : "Tamu Undangan",
+              present: false,
+            };
           }
+
+          setGuest(resolvedGuest);
+          if (resolvedGuest.present) {
+            setStatus("success");
+            return;
+          }
+
+          const hasVerifiedPin =
+            typeof window !== "undefined" && sessionStorage.getItem(pinStorageKey) === "true";
+          setStatus(hasVerifiedPin ? "ready" : "pin_required");
         } else {
           setStatus("error");
           setErrorMsg("Gagal memuat data undangan.");
@@ -97,7 +107,34 @@ function CheckinContent() {
     };
 
     loadGuestDetails();
-  }, [invitationId, code]);
+  }, [invitationId, code, typeHint, pinStorageKey]);
+
+  const handleVerifyPin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pinInput.trim()) return;
+    setIsVerifyingPin(true);
+    setPinError("");
+    try {
+      const res = await fetch("/api/checkin/verify-pin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ invitationId, pin: pinInput.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        if (typeof window !== "undefined") {
+          sessionStorage.setItem(pinStorageKey, "true");
+        }
+        setStatus("ready");
+      } else {
+        setPinError(data.error || "PIN panitia salah.");
+      }
+    } catch {
+      setPinError("Gagal memverifikasi PIN. Periksa koneksi internet.");
+    } finally {
+      setIsVerifyingPin(false);
+    }
+  };
 
   const handleCheckin = async () => {
     setIsSubmitting(true);
@@ -118,11 +155,13 @@ function CheckinContent() {
         setStatus("success");
       } else {
         const data = await res.json();
-        alert(data.error || "Gagal melakukan check-in.");
+        setErrorMsg(data.error || "Gagal melakukan check-in.");
+        setStatus("error");
       }
     } catch (err) {
       console.error("Check-in error:", err);
-      alert("Terjadi kesalahan koneksi.");
+      setErrorMsg("Terjadi kesalahan koneksi.");
+      setStatus("error");
     } finally {
       setIsSubmitting(false);
     }
@@ -140,10 +179,61 @@ function CheckinContent() {
         </div>
       )}
 
+      {status === "pin_required" && guest && (
+        <form onSubmit={handleVerifyPin} className="space-y-5 w-full">
+          <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 mx-auto">
+            <Lock className="w-7 h-7" />
+          </div>
+          <div>
+            <h3 className="text-xl font-bold text-slate-800">Khusus Petugas Penerima Tamu</h3>
+            <p className="text-slate-500 text-xs mt-1 leading-relaxed">
+              Masukkan 4 digit PIN Resepsionis untuk mencatat kehadiran tamu. Tamu tidak perlu melakukan check-in sendiri.
+            </p>
+          </div>
+          <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl text-center">
+            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Tamu Terdeteksi</p>
+            <p className="text-base font-black text-slate-800 mt-0.5 uppercase">{guest.name}</p>
+          </div>
+          <div className="space-y-2 text-left">
+            <label className="text-xs font-bold text-slate-600 block">PIN Resepsionis (4 Digit)</label>
+            <input
+              type="password"
+              inputMode="numeric"
+              maxLength={6}
+              required
+              value={pinInput}
+              onChange={(e) => setPinInput(e.target.value)}
+              placeholder="••••"
+              className="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-center text-lg font-mono tracking-[0.4em] font-bold"
+            />
+            {pinError && (
+              <p className="text-xs text-red-600 font-semibold text-center">{pinError}</p>
+            )}
+          </div>
+          <button
+            type="submit"
+            disabled={isVerifyingPin || !pinInput.trim()}
+            className="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
+          >
+            {isVerifyingPin ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Memverifikasi...
+              </>
+            ) : (
+              <>
+                <ShieldCheck className="w-4 h-4" />
+                Verifikasi PIN Panitia
+              </>
+            )}
+          </button>
+        </form>
+      )}
+
       {status === "ready" && guest && (
         <div className="space-y-6 w-full">
           <div className="w-20 h-20 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-500 mx-auto shadow-inner">
-            <Loader2 className="w-10 h-10 animate-pulse text-blue-400" />
+            <ShieldCheck className="w-10 h-10 text-blue-500" />
           </div>
           <div>
             <h3 className="text-xl font-bold text-slate-800">Konfirmasi Kehadiran</h3>
@@ -158,7 +248,7 @@ function CheckinContent() {
           <button
             onClick={handleCheckin}
             disabled={isSubmitting}
-            className="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-350 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-100 hover:shadow-xl transition-all cursor-pointer"
+            className="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-300 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-100 hover:shadow-xl transition-all cursor-pointer"
           >
             {isSubmitting ? (
               <>

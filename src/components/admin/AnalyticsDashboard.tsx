@@ -165,10 +165,17 @@ export default function AnalyticsDashboard({ onNotify }: AnalyticsDashboardProps
 
     filteredComments.forEach((c) => {
       const status = (c.rsvp_status || "").toLowerCase().trim();
-      if (status === "hadir") hadir++;
-      else if (status === "tidak hadir") tidakHadir++;
-      else if (status.includes("ragu") || status.includes("belum")) ragu++;
-      else tanpaStatus++;
+      if (!status) {
+        tanpaStatus++;
+      } else if (status.includes("tidak") || status.includes("berhalangan") || status.includes("absen")) {
+        tidakHadir++;
+      } else if (status.includes("ragu") || status.includes("belum")) {
+        ragu++;
+      } else if (status.includes("hadir") || status.includes("rawuh")) {
+        hadir++;
+      } else {
+        tanpaStatus++;
+      }
     });
 
     const totalComments = filteredComments.length;

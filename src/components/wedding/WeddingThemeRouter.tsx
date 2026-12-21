@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
+import { parseWeddingAudioUrl } from "./weddingHelpers";
 
 const LoadingSpinner = () => (
   <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center font-sans">
@@ -97,17 +98,15 @@ export default function WeddingThemeRouter({
       ? "https://drive.google.com/file/d/1r7lOmps_NI1clBhXjKKyN4pliWRg9mLy/view?usp=drive_link"
       : "https://drive.google.com/file/d/1J1jrhW12n1f0dhqWpYaJD9rLu6fqOa8s/view?usp=drive_link";
 
-  const mergedData = {
-    is_pro: true,
-    music_url: defaultWeddingMusic,
-    music: defaultWeddingMusic,
-    ...(invitationData || {}),
-  };
+  const rawMusic = invitationData?.music || invitationData?.music_url || "";
+  const playableMusic = parseWeddingAudioUrl(rawMusic) ? rawMusic : defaultWeddingMusic;
 
-  if (!mergedData.music_url && !mergedData.music) {
-    mergedData.music_url = defaultWeddingMusic;
-    mergedData.music = defaultWeddingMusic;
-  }
+  const mergedData = {
+    ...(invitationData || {}),
+    is_pro: invitationData ? !!invitationData.is_pro : true,
+    music_url: playableMusic,
+    music: playableMusic,
+  };
 
   switch (activeTheme) {
     case "wedding-8":
