@@ -1107,19 +1107,15 @@ export default function Wedding3View({
               </div>
             </div>
           </ScrollReveal>
-
-          <footer className="relative z-10 pt-8 border-t border-white/20 text-[10px] text-slate-400 font-inter">
-            <p>© 2026 Bintarti Undangan Digital. All rights reserved.</p>
-          </footer>
         </section>
 
         {/* FOOTER */}
-<footer className="pb-8 pt-4 flex flex-col items-center justify-center relative z-10 bg-transparent opacity-80">
-  <img src="/logo.png" alt="Bintarti" className="w-6 h-6 mb-1.5 opacity-80" />
-  <p className="text-[10px] font-sans text-zinc-500 mt-1">
-    © 2026 Bintarti. All rights reserved.
-  </p>
-</footer>
+        <footer className="pb-8 pt-4 flex flex-col items-center justify-center relative z-10 bg-transparent opacity-80">
+          <img src="/logo.png" alt="Bintarti" className="w-6 h-6 mb-1.5 opacity-80" />
+          <p className="text-[10px] font-sans text-zinc-500 mt-1">
+            © 2026 Bintarti. All rights reserved.
+          </p>
+        </footer>
 
         {/* QR Code Fullscreen Modal */}
         {showQrModal && (

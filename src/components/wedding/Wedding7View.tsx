@@ -1141,17 +1141,15 @@ const fallbackHero = "/indo_prewed_simple_1_1785092558852.jpg";
               </div>
             </div>
           </ScrollReveal>
-
-          {/* Footer Branding */}
-          <div className="pt-12 border-t border-[#6a8f7f]/20 space-y-2 text-center text-[#718096] text-[10px]">
-            <p className="font-cinzel tracking-widest font-semibold text-[#4A5568]">
-              DIGITAL WEDDING INVITATION © 2026
-            </p>
-            <p className="font-montserrat font-light">
-              Designed &amp; Developed with Love by Bintarti Invitations
-            </p>
-          </div>
         </section>
+
+        {/* FOOTER */}
+        <footer className="pb-8 pt-4 flex flex-col items-center justify-center relative z-10 bg-transparent opacity-80">
+          <img src="/logo.png" alt="Bintarti" className="w-6 h-6 mb-1.5 opacity-80" />
+          <p className="text-[10px] font-sans text-zinc-500 mt-1">
+            © 2026 Bintarti. All rights reserved.
+          </p>
+        </footer>
       </div>
 
       {/* Standardized Floating Control Stack (QR Icon Vertical ABOVE Music Icon) */}
@@ -1204,14 +1202,6 @@ const fallbackHero = "/indo_prewed_simple_1_1785092558852.jpg";
           </div>
         </div>
       )}
-      {/* FOOTER */}
-<footer className="pb-8 pt-4 flex flex-col items-center justify-center relative z-10 bg-transparent opacity-80">
-  <img src="/logo.png" alt="Bintarti" className="w-6 h-6 mb-1.5 opacity-80" />
-  <p className="text-[10px] font-sans text-zinc-500 mt-1">
-    © 2026 Bintarti. All rights reserved.
-  </p>
-</footer>
-
       {/* QR Code Fullscreen Modal */}
       {showQrModal && (
         <div 

@@ -1348,10 +1348,6 @@ export default function Wedding6View({
               </div>
             </div>
           </ScrollReveal>
-
-          <footer className="pt-8 border-t border-white/10 text-[10px] text-zinc-400 font-montserrat z-10 relative">
-            <p>Digital Wedding Invitation © 2026 Bintarti. All rights reserved.</p>
-          </footer>
         </section>
 
         {/* Standardized Floating Control Stack (QR Icon Vertical ABOVE Music Icon) */}
