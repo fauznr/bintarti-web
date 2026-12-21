@@ -1,0 +1,130 @@
+"use client";
+
+import React, { useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
+
+const LoadingSpinner = () => (
+  <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center font-sans">
+    <div className="w-10 h-10 border-4 border-slate-900 border-t-transparent rounded-full animate-spin" />
+    <p className="text-xs text-slate-500 mt-4 tracking-wide">Memuat undangan...</p>
+  </div>
+);
+
+const Wedding1View = dynamic(() => import("./Wedding1View"), { loading: LoadingSpinner });
+const Wedding2View = dynamic(() => import("./Wedding2View"), { loading: LoadingSpinner });
+const Wedding3View = dynamic(() => import("./Wedding3View"), { loading: LoadingSpinner });
+const Wedding4View = dynamic(() => import("./Wedding4View"), { loading: LoadingSpinner });
+const Wedding5View = dynamic(() => import("./Wedding5View"), { loading: LoadingSpinner });
+const Wedding6View = dynamic(() => import("./Wedding6View"), { loading: LoadingSpinner });
+const Wedding7View = dynamic(() => import("./Wedding7View"), { loading: LoadingSpinner });
+const Wedding8View = dynamic(() => import("./Wedding8View"), { loading: LoadingSpinner });
+
+export type WeddingThemeKey =
+  | "wedding-1"
+  | "wedding-2"
+  | "wedding-3"
+  | "wedding-4"
+  | "wedding-5"
+  | "wedding-6"
+  | "wedding-7"
+  | "wedding-8";
+
+interface WeddingThemeRouterProps {
+  activeTheme: WeddingThemeKey;
+  invitationData?: any;
+  guestName: string;
+  themeId: string;
+}
+
+export default function WeddingThemeRouter({
+  activeTheme,
+  invitationData,
+  guestName,
+  themeId,
+}: WeddingThemeRouterProps) {
+  const searchParams = useSearchParams();
+  const hasTriggeredDownload = useRef(false);
+
+  // Admin screenshot capture (?downloadCover=true) — lazily imports html-to-image only when requested
+  useEffect(() => {
+    const isDownloadCover = searchParams.get("downloadCover") === "true";
+    const filename = searchParams.get("filename") || "cover";
+
+    if (isDownloadCover && !hasTriggeredDownload.current) {
+      hasTriggeredDownload.current = true;
+      const timer = setTimeout(async () => {
+        const el = document.getElementById("cover-section");
+        if (!el) {
+          window.opener?.postMessage("DOWNLOAD_COVER_ERROR_" + themeId, "*");
+          if (window.parent !== window) {
+            window.parent.postMessage("DOWNLOAD_COVER_ERROR_" + themeId, "*");
+          }
+          return;
+        }
+        try {
+          const htmlToImage = await import("html-to-image");
+          const dataUrl = await htmlToImage.toJpeg(el, {
+            quality: 0.95,
+            pixelRatio: 2,
+            backgroundColor: "#ffffff",
+          });
+          const link = document.createElement("a");
+          link.download = `${filename}.jpg`;
+          link.href = dataUrl;
+          link.click();
+
+          window.opener?.postMessage("DOWNLOAD_COVER_DONE_" + themeId, "*");
+          if (window.parent !== window) {
+            window.parent.postMessage("DOWNLOAD_COVER_DONE_" + themeId, "*");
+          }
+        } catch (err) {
+          console.error("Wedding cover screenshot error:", err);
+          window.opener?.postMessage("DOWNLOAD_COVER_ERROR_" + themeId, "*");
+          if (window.parent !== window) {
+            window.parent.postMessage("DOWNLOAD_COVER_ERROR_" + themeId, "*");
+          }
+        }
+      }, 3500);
+      return () => clearTimeout(timer);
+    }
+  }, [searchParams, themeId]);
+
+  const defaultWeddingMusic =
+    activeTheme === "wedding-5"
+      ? "https://drive.google.com/file/d/17m_VVU8mZ63uw_CIYgrL0ZgwP2WNVa2a/view?usp=drive_link"
+      : activeTheme === "wedding-4" || activeTheme === "wedding-8"
+      ? "https://drive.google.com/file/d/1r7lOmps_NI1clBhXjKKyN4pliWRg9mLy/view?usp=drive_link"
+      : "https://drive.google.com/file/d/1J1jrhW12n1f0dhqWpYaJD9rLu6fqOa8s/view?usp=drive_link";
+
+  const mergedData = {
+    is_pro: true,
+    music_url: defaultWeddingMusic,
+    music: defaultWeddingMusic,
+    ...(invitationData || {}),
+  };
+
+  if (!mergedData.music_url && !mergedData.music) {
+    mergedData.music_url = defaultWeddingMusic;
+    mergedData.music = defaultWeddingMusic;
+  }
+
+  switch (activeTheme) {
+    case "wedding-8":
+      return <Wedding8View invitationData={mergedData} guestName={guestName} themeId={themeId} />;
+    case "wedding-7":
+      return <Wedding7View invitationData={mergedData} guestName={guestName} themeId={themeId} />;
+    case "wedding-6":
+      return <Wedding6View invitationData={mergedData} guestName={guestName} themeId={themeId} />;
+    case "wedding-5":
+      return <Wedding5View invitationData={mergedData} guestName={guestName} themeId={themeId} />;
+    case "wedding-4":
+      return <Wedding4View invitationData={mergedData} guestName={guestName} themeId={themeId} />;
+    case "wedding-3":
+      return <Wedding3View invitationData={mergedData} guestName={guestName} themeId={themeId} />;
+    case "wedding-2":
+      return <Wedding2View invitationData={mergedData} guestName={guestName} themeId={themeId} />;
+    default:
+      return <Wedding1View invitationData={mergedData} guestName={guestName} themeId={themeId} />;
+  }
+}
