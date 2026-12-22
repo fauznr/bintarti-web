@@ -373,6 +373,48 @@ export async function POST(request: Request) {
 
     const retailPrice = proFlag ? storefront.sellPricePro : storefront.sellPriceRegular;
 
+    // Trigger Web Push Notification strictly to the owning reseller's subscribed devices
+    try {
+      const publicVapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+      const privateVapidKey = process.env.VAPID_PRIVATE_KEY;
+      const vapidSubject = process.env.VAPID_SUBJECT;
+
+      if (publicVapidKey && privateVapidKey && vapidSubject) {
+        const webpush = require("web-push");
+        webpush.setVapidDetails(vapidSubject, publicVapidKey, privateVapidKey);
+
+        const { data: subsData, error: subsErr } = await supabase
+          .from("push_subscriptions")
+          .select("endpoint, subscription")
+          .eq("reseller_id", storefront.id);
+
+        if (!subsErr && subsData && subsData.length > 0) {
+          const payload = JSON.stringify({
+            title: `Pesanan Baru — ${storefront.brandName}`,
+            body: `${data.full_name} (${data.theme || data.type}${proFlag ? " • PRO" : ""}) menunggu konfirmasi Anda.`,
+            icon: storefront.logoUrl || "/icon.png",
+            url: "/reseller",
+          });
+
+          await Promise.all(
+            subsData.map((subRow: any) =>
+              webpush.sendNotification(subRow.subscription, payload).catch((err: any) => {
+                if (err?.statusCode === 404 || err?.statusCode === 410) {
+                  supabase
+                    .from("push_subscriptions")
+                    .delete()
+                    .eq("endpoint", subRow.endpoint)
+                    .then(() => {});
+                }
+              })
+            )
+          );
+        }
+      }
+    } catch (pushErr) {
+      console.error("Reseller storefront push error:", pushErr);
+    }
+
     return NextResponse.json({
       success: true,
       orderId: data.id,

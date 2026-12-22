@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import AdminPWARegister from "@/components/AdminPWARegister";
 
 export const metadata: Metadata = {
   title: "Portal Reseller — Bintarti",
@@ -10,5 +11,10 @@ export const metadata: Metadata = {
 };
 
 export default function ResellerLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return (
+    <>
+      <AdminPWARegister />
+      {children}
+    </>
+  );
 }

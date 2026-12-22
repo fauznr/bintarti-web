@@ -5,6 +5,11 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { supabase } from "../../utils/supabase";
 import ResellerAuth, { type ResellerProfile } from "../../components/reseller/ResellerAuth";
+import ResellerNotificationBell, {
+  playResellerNotificationChime,
+  subscribeResellerPush,
+  unsubscribeResellerPush,
+} from "../../components/reseller/ResellerNotificationBell";
 
 const ResellerFormulirWizard = dynamic(
   () => import("../../components/reseller/ResellerFormulirWizard"),
@@ -76,6 +81,8 @@ import {
   Inbox,
   Trash2,
   Edit2,
+  Bell,
+  BellRing,
 } from "lucide-react";
 
 type ResellerTab = "invitations" | "create" | "landing" | "guestbook" | "recap" | "brand";
@@ -200,7 +207,13 @@ export default function ResellerPortalPage() {
   const [isUpcomingExpanded, setIsUpcomingExpanded] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [busyPendingId, setBusyPendingId] = useState<string | null>(null);
-  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
+
+  // Notification preferences (Web Push + Sound chime)
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const soundEnabledRef = useRef(true);
+  const [pushSupported, setPushSupported] = useState(false);
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [isSubscribingPush, setIsSubscribingPush] = useState(false);
 
   // Silent auto-refresh guards & new-order detector
   const isFetchingInvRef = useRef(false);
@@ -209,6 +222,63 @@ export default function ResellerPortalPage() {
   const hasLoadedInvOnceRef = useRef(false);
   const knownPendingIdsRef = useRef<Set<string>>(new Set());
   const lastAutoSyncMsRef = useRef<number>(0);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const savedSound = localStorage.getItem("reseller_notif_sound");
+      if (savedSound === "0") {
+        setSoundEnabled(false);
+        soundEnabledRef.current = false;
+      }
+    } catch {
+      // ignore
+    }
+
+    const supported = "serviceWorker" in navigator && "PushManager" in window;
+    setPushSupported(supported);
+    if (supported) {
+      navigator.serviceWorker.ready
+        .then((reg) => reg.pushManager.getSubscription())
+        .then((sub) => setPushSubscribed(Boolean(sub)))
+        .catch(() => {});
+    }
+  }, []);
+
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      soundEnabledRef.current = next;
+      try {
+        localStorage.setItem("reseller_notif_sound", next ? "1" : "0");
+      } catch {
+        // ignore
+      }
+      if (next) playResellerNotificationChime();
+      return next;
+    });
+  }, []);
+
+  const handleTogglePush = useCallback(async () => {
+    setIsSubscribingPush(true);
+    try {
+      if (pushSubscribed) {
+        const res = await unsubscribeResellerPush();
+        if (res.ok) setPushSubscribed(false);
+        showToast(res.message, res.ok ? "success" : "error");
+      } else {
+        const res = await subscribeResellerPush();
+        if (res.ok && res.subscribed) setPushSubscribed(true);
+        showToast(res.message, res.ok ? "success" : "error");
+      }
+    } finally {
+      setIsSubscribingPush(false);
+    }
+  }, [pushSubscribed, showToast]);
 
   // Modals & Download Cover
   const [selectedInvitation, setSelectedInvitation] = useState<AdminInvitation | null>(null);
@@ -316,6 +386,9 @@ export default function ResellerPortalPage() {
               if (!knownPendingIdsRef.current.has(id)) newlyArrived += 1;
             });
             if (newlyArrived > 0) {
+              if (soundEnabledRef.current) {
+                playResellerNotificationChime();
+              }
               showToast(
                 `Ada ${newlyArrived} pesanan baru masuk dari formulir toko!`,
                 "success"
@@ -326,7 +399,6 @@ export default function ResellerPortalPage() {
           knownPendingIdsRef.current = nextPendingIds;
           hasLoadedInvOnceRef.current = true;
           setInvitations(list);
-          setLastSyncedAt(new Date());
           lastAutoSyncMsRef.current = Date.now();
         }
       } catch (err) {
@@ -983,7 +1055,30 @@ export default function ResellerPortalPage() {
         </div>
       </nav>
 
-      <div className="p-3 border-t border-slate-100 bg-slate-50/70 shrink-0">
+      <div className="p-3 border-t border-slate-100 bg-slate-50/70 shrink-0 space-y-1.5">
+        {pushSupported && (
+          <button
+            type="button"
+            disabled={isSubscribingPush}
+            onClick={handleTogglePush}
+            className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-colors cursor-pointer disabled:opacity-60 ${
+              pushSubscribed
+                ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-700"
+                : "bg-slate-900 hover:bg-slate-800 text-white"
+            }`}
+          >
+            {isSubscribingPush ? (
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+            ) : pushSubscribed ? (
+              <BellRing className="w-4 h-4 shrink-0" />
+            ) : (
+              <Bell className="w-4 h-4 shrink-0" />
+            )}
+            <span className="truncate">
+              {pushSubscribed ? "Notifikasi Aktif" : "Aktifkan Notifikasi"}
+            </span>
+          </button>
+        )}
         <button
           type="button"
           onClick={() => handleForceSignOut()}
@@ -1100,46 +1195,55 @@ export default function ResellerPortalPage() {
               </div>
             </div>
 
-            {activeTab === "invitations" && (
-              <div className="flex items-center gap-2 shrink-0">
-                <span
-                  className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[10px] font-bold"
-                  title="Data otomatis diperbarui setiap 15 detik & saat kembali ke halaman ini"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Auto-sync
-                  {lastSyncedAt && (
-                    <span className="text-emerald-600/80 font-mono">
-                      •{" "}
-                      {lastSyncedAt.toLocaleTimeString("id-ID", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                  )}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    fetchInvitations();
-                    fetchResellerProfileSilent();
-                  }}
-                  className="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 bg-white cursor-pointer inline-flex items-center gap-1.5 text-xs font-bold"
-                >
-                  <RefreshCw className={`w-4 h-4 ${isLoadingData ? "animate-spin" : ""}`} />
-                  <span className="hidden sm:inline">Segarkan</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("create")}
-                  className="px-3 sm:px-4 py-2 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-xs shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span className="hidden sm:inline">Buat Undangan</span>
-                  <span className="sm:hidden">Buat</span>
-                </button>
-              </div>
-            )}
+            <div className="flex items-center gap-2 shrink-0">
+              <ResellerNotificationBell
+                reseller={reseller}
+                pendingOrders={pendingOrders}
+                upcomingEvents={upcomingWeekInvitations.map((u) => ({
+                  item: u.item,
+                  daysUntil: u.upcoming.daysUntil,
+                  eventDateStr: formatFriendlyDate(u.upcoming.dateStr),
+                }))}
+                onNavigate={(tab, opts) => {
+                  setActiveTab(tab);
+                  if (opts?.filterUpcoming) {
+                    setExpiryFilter("upcoming7d");
+                  }
+                }}
+                onNotify={showToast}
+                soundEnabled={soundEnabled}
+                onToggleSound={handleToggleSound}
+                pushSubscribed={pushSubscribed}
+                isSubscribingPush={isSubscribingPush}
+                pushSupported={pushSupported}
+                onTogglePush={handleTogglePush}
+              />
+
+              {activeTab === "invitations" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      fetchInvitations();
+                      fetchResellerProfileSilent();
+                    }}
+                    className="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 bg-white cursor-pointer inline-flex items-center gap-1.5 text-xs font-bold"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${isLoadingData ? "animate-spin" : ""}`} />
+                    <span className="hidden sm:inline">Segarkan</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("create")}
+                    className="px-3 sm:px-4 py-2 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-xs shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span className="hidden sm:inline">Buat Undangan</span>
+                    <span className="sm:hidden">Buat</span>
+                  </button>
+                </>
+              )}
+            </div>
           </header>
 
           <main className="flex-1 overflow-y-auto px-4 py-5 sm:p-6 lg:p-8 pb-24 md:pb-8">

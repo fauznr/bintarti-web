@@ -291,11 +291,20 @@ export async function POST(request: Request) {
       if (publicVapidKey && privateVapidKey && vapidSubject) {
         webpush.setVapidDetails(vapidSubject, publicVapidKey, privateVapidKey);
 
-        const { data: subsData, error: subsError } = await supabase
+        // Only notify Bintarti Admin devices (reseller_id IS NULL); graceful fallback if column not yet migrated
+        let subsData: any[] | null = null;
+        const adminSubQuery = await supabase
           .from("push_subscriptions")
-          .select("subscription");
-          
-        if (!subsError && subsData && subsData.length > 0) {
+          .select("endpoint, subscription")
+          .is("reseller_id", null);
+        if (adminSubQuery.error && String(adminSubQuery.error.message || "").includes("reseller_id")) {
+          const fallback = await supabase.from("push_subscriptions").select("endpoint, subscription");
+          subsData = fallback.data;
+        } else {
+          subsData = adminSubQuery.data;
+        }
+
+        if (subsData && subsData.length > 0) {
           const payload = JSON.stringify({
             title: "Pesanan Baru Masuk!",
             body: `Klien: ${computedFullName} (${activeTab})`,
@@ -305,7 +314,10 @@ export async function POST(request: Request) {
 
           const pushPromises = subsData.map(subRow => 
             webpush.sendNotification(subRow.subscription, payload).catch((err: any) => {
-              console.error("Failed to send push to a subscription:", err);
+              if (err?.statusCode === 404 || err?.statusCode === 410) {
+                supabase.from("push_subscriptions").delete().eq("endpoint", subRow.endpoint).then(() => {});
+              }
+              console.error("Failed to send push to a subscription:", err?.statusCode || err?.message);
             })
           );
           
