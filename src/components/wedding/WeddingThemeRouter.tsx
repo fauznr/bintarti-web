@@ -50,6 +50,12 @@ export default function WeddingThemeRouter({
   const [branding, setBranding] = useState<TenantBranding | null>(null);
 
   useEffect(() => {
+    // Use server-inlined branding from /api/invitations/public when available (saves 1 network round-trip)
+    if (invitationData?.branding) {
+      setBranding(invitationData.branding as TenantBranding);
+      return;
+    }
+
     const resellerId = invitationData?.reseller_id;
     const refSlug = searchParams.get("ref")?.trim();
 
@@ -72,7 +78,7 @@ export default function WeddingThemeRouter({
     return () => {
       cancelled = true;
     };
-  }, [invitationData?.reseller_id, searchParams]);
+  }, [invitationData?.branding, invitationData?.reseller_id, searchParams]);
 
   // Admin screenshot capture (?downloadCover=true) — lazily imports html-to-image only when requested
   useEffect(() => {

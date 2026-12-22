@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getSupabaseAdmin } from "../../../../utils/supabaseAdmin";
 import { validateAdminSession } from "../../../../utils/auth";
 import { uploadBase64ToStorage } from "../../../../utils/storage";
@@ -598,6 +599,19 @@ export async function PATCH(request: Request) {
         );
       }
       updatedRow = saved;
+    }
+
+    const nextSlug = String(updatedRow.landing_slug || "").trim().toLowerCase();
+    const prevSlug = String(existing.landing_slug || "").trim().toLowerCase();
+    if (nextSlug) {
+      try {
+        revalidatePath(`/toko/${nextSlug}`);
+      } catch {}
+    }
+    if (prevSlug && prevSlug !== nextSlug) {
+      try {
+        revalidatePath(`/toko/${prevSlug}`);
+      } catch {}
     }
 
     return NextResponse.json({

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getSupabaseAdmin } from "./supabaseAdmin";
 import {
   type LandingPlan,
@@ -220,9 +221,10 @@ function mapRowToStorefront(row: any): ResellerStorefront | null {
 
 /**
  * Server-side lookup of an active public reseller storefront by slug (/toko/[slug] or <slug>.bintarti.store).
+ * Deduplicated per-request via React cache() so generateMetadata + Page only query Supabase once.
  * Never exposes private/billing fields (email, wholesale prices, admin_notes).
  */
-export async function getStorefrontBySlug(
+export const getStorefrontBySlug = cache(async function getStorefrontBySlug(
   slug?: string | null
 ): Promise<ResellerStorefront | null> {
   const cleanSlug = String(slug || "")
@@ -243,7 +245,7 @@ export async function getStorefrontBySlug(
   } catch {
     return null;
   }
-}
+});
 
 /**
  * Server-side lookup of an active public reseller storefront by verified custom domain.

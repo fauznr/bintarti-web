@@ -4229,6 +4229,7 @@ export default function ThemePreviewPage() {
     bride_photo_url?: string;
     status?: string;
     reseller_id?: string | null;
+    branding?: TenantBranding | null;
   }
 
   // Database data state
@@ -4244,8 +4245,12 @@ export default function ThemePreviewPage() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [musicCatalog, setMusicCatalog] = useState(DEFAULT_MUSIC_CATALOG);
 
-  // Load white-label reseller branding if this invitation belongs to a reseller OR demo opened with ?ref=<slug>
+  // Load white-label reseller branding (prefers server-inlined branding from /api/invitations/public)
   useEffect(() => {
+    if (invitationData?.branding) {
+      setBrandInfo(invitationData.branding);
+      return;
+    }
     const rid = invitationData?.reseller_id;
     const refSlug =
       typeof window !== "undefined"
@@ -4268,7 +4273,7 @@ export default function ThemePreviewPage() {
     return () => {
       cancelled = true;
     };
-  }, [invitationData?.reseller_id]);
+  }, [invitationData?.branding, invitationData?.reseller_id]);
 
   // Load global music catalog from DB
   useEffect(() => {

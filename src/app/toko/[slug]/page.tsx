@@ -1,20 +1,12 @@
 import type { Metadata } from "next";
 import { getStorefrontBySlug } from "@/utils/branding";
-import { type LandingTheme } from "@/utils/storefront";
 import ResellerStorefrontClient from "@/components/reseller/ResellerStorefrontClient";
 
-export const dynamic = "force-dynamic";
+// ISR: cache storefront at Vercel Edge for 60s (and revalidate immediately on reseller/admin save)
+export const revalidate = 60;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ previewTheme?: string }>;
-}
-
-function parsePreviewTheme(raw?: string): LandingTheme | undefined {
-  if (raw === "minimalist" || raw === "luxury" || raw === "friendly") {
-    return raw;
-  }
-  return undefined;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -59,9 +51,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function ResellerStorefrontPage({ params, searchParams }: PageProps) {
+export default async function ResellerStorefrontPage({ params }: PageProps) {
   const { slug } = await params;
-  const sp = await searchParams;
   const storefront = await getStorefrontBySlug(slug);
 
   if (!storefront) {
@@ -78,13 +69,5 @@ export default async function ResellerStorefrontPage({ params, searchParams }: P
     );
   }
 
-  const previewTheme = parsePreviewTheme(sp?.previewTheme);
-
-  return (
-    <ResellerStorefrontClient
-      storefront={storefront}
-      overrideTheme={previewTheme}
-      isPreviewMode={Boolean(previewTheme && previewTheme !== storefront.landingTheme)}
-    />
-  );
+  return <ResellerStorefrontClient storefront={storefront} />;
 }

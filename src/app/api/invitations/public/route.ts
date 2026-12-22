@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "../../../../utils/supabaseAdmin";
+import {
+  DEFAULT_BINTARTI_BRANDING,
+  getBrandingForResellerId,
+} from "../../../../utils/branding";
 
 export const dynamic = "force-dynamic";
 
@@ -66,8 +70,12 @@ export async function GET(request: Request) {
       }
     }
 
+    const branding = data.reseller_id
+      ? await getBrandingForResellerId(data.reseller_id as string)
+      : DEFAULT_BINTARTI_BRANDING;
+
     return NextResponse.json(
-      { ...data, notes: safeNotes },
+      { ...data, notes: safeNotes, branding },
       {
         headers: {
           "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300",

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   Check,
@@ -198,7 +198,22 @@ export default function ResellerStorefrontClient({
   isPreviewMode = false,
 }: ResellerStorefrontClientProps) {
   const pathname = usePathname();
-  const themeKey: LandingTheme = overrideTheme || storefront.landingTheme || "minimalist";
+  const [clientPreviewTheme, setClientPreviewTheme] = useState<LandingTheme | undefined>(
+    overrideTheme
+  );
+
+  useEffect(() => {
+    if (overrideTheme || typeof window === "undefined") return;
+    const raw = new URLSearchParams(window.location.search).get("previewTheme");
+    if (raw === "minimalist" || raw === "luxury" || raw === "friendly") {
+      setClientPreviewTheme(raw);
+    }
+  }, [overrideTheme]);
+
+  const effectiveOverride = overrideTheme || clientPreviewTheme;
+  const showPreviewBanner =
+    isPreviewMode || Boolean(effectiveOverride && effectiveOverride !== storefront.landingTheme);
+  const themeKey: LandingTheme = effectiveOverride || storefront.landingTheme || "minimalist";
   const t = THEME_TOKENS[themeKey];
   const isLuxury = themeKey === "luxury";
 
@@ -283,7 +298,7 @@ export default function ResellerStorefrontClient({
   return (
     <div className={`min-h-screen flex flex-col font-sans ${t.pageBg}`}>
       {/* Preview Banner when opened with ?previewTheme=... */}
-      {isPreviewMode && (
+      {showPreviewBanner && (
         <div className="bg-slate-900 text-white text-[11px] font-semibold px-4 py-2 text-center">
           Mode Pratinjau Tema:{" "}
           <span className="uppercase tracking-wider font-extrabold text-amber-300">

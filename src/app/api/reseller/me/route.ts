@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { validateResellerSession, type ResellerRecord } from "../../../../utils/auth";
 import { getSupabaseAdmin } from "../../../../utils/supabaseAdmin";
 import { uploadBase64ToStorage } from "../../../../utils/storage";
@@ -195,6 +196,19 @@ export async function PATCH(request: Request) {
         { error: error?.message || "Gagal memperbarui profil brand." },
         { status: 500 }
       );
+    }
+
+    const nextSlug = String(data.landing_slug || "").trim().toLowerCase();
+    const prevSlug = String(auth.reseller.landing_slug || "").trim().toLowerCase();
+    if (nextSlug) {
+      try {
+        revalidatePath(`/toko/${nextSlug}`);
+      } catch {}
+    }
+    if (prevSlug && prevSlug !== nextSlug) {
+      try {
+        revalidatePath(`/toko/${prevSlug}`);
+      } catch {}
     }
 
     return NextResponse.json({
