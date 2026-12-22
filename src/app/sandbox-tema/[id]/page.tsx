@@ -3,11 +3,39 @@ import {
   getPublicInvitationById,
   getPublicTemplateLayoutById,
 } from "@/utils/publicInvitation";
-import ThemePreviewClient, {
-  DEMO_CLASSIC_IDS,
-  DEMO_WEDDING_IDS,
-} from "./ThemePreviewClient";
-import type { WeddingThemeKey } from "@/components/wedding/WeddingThemeRouter";
+import ThemePreviewClient from "./ThemePreviewClient";
+
+// Plain server-side Sets (NEVER import non-component values from "use client" modules)
+const SERVER_DEMO_WEDDING_IDS = new Set([
+  "wedding-1",
+  "wedding-2",
+  "wedding-3",
+  "wedding-4",
+  "wedding-5",
+  "wedding-6",
+  "wedding-7",
+  "wedding-8",
+]);
+
+const SERVER_DEMO_CLASSIC_IDS = new Set([
+  "khitan-1",
+  "khitan-2",
+  "khitan-3",
+  "khitan-4",
+  "khitan-5",
+  "khitan-6",
+  "khitan-7",
+  "khitan-8",
+  "birthday-1",
+  "birthday-2",
+  "birthday-3",
+  "birthday-4",
+  "birthday-5",
+  "birthday-6",
+  "birthday-7",
+  "birthday-8",
+  "aqiqah-1",
+]);
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -28,8 +56,8 @@ export default async function ThemePreviewRouterPage({ params }: PageProps) {
   const { id } = await params;
   const themeId = (id || "").trim();
 
-  const isDemoWedding = DEMO_WEDDING_IDS.has(themeId as WeddingThemeKey);
-  const isDemoClassic = DEMO_CLASSIC_IDS.has(themeId);
+  const isDemoWedding = SERVER_DEMO_WEDDING_IDS.has(themeId);
+  const isDemoClassic = SERVER_DEMO_CLASSIC_IDS.has(themeId);
   const isCustomSlug =
     themeId.startsWith("wedding_") ||
     themeId.startsWith("khitan_") ||
