@@ -62,14 +62,12 @@ export const bungeeInlineFont = Bungee_Inline({
 
 export const karlaFont = Karla({
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
   variable: "--font-karla",
   display: "swap",
 });
 
 export const playfairDisplayFont = Playfair_Display({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
   style: ["normal", "italic"],
   variable: "--font-playfair-display",
   display: "swap",

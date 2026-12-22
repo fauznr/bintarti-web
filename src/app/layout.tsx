@@ -6,14 +6,12 @@ import PWAPrompt from "@/components/PWAPrompt";
 
 const cormorantGaramond = Cormorant_Garamond({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-cormorant-garamond",
   display: "swap",
 });
 
 const raleway = Raleway({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
   variable: "--font-raleway",
   display: "swap",
 });
@@ -27,7 +25,6 @@ const poppins = Poppins({
 
 const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "600", "700"],
   variable: "--font-inter",
   display: "swap",
 });
