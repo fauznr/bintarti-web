@@ -261,3 +261,23 @@ export function buildInstagramUrl(handle?: string | null): string {
   if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) return cleaned;
   return `https://instagram.com/${cleaned.replace(/^@+/, "")}`;
 }
+
+/**
+ * Returns symmetrical, portrait-friendly editorial grid tile classes for a 2-column gallery (`grid-cols-2`).
+ * - 1 photo: full-width centered editorial portrait (`col-span-2 aspect-[4/5]`)
+ * - Odd counts (3, 5, 7, 9): first photo is a centered full-width feature (`col-span-2 aspect-[4/3]`),
+ *   followed by perfectly paired symmetrical 3:4 portrait tiles (`col-span-1 aspect-[3/4]`).
+ * - Even counts (2, 4, 6, 8, 10): crisp symmetrical 2-column rows of 3:4 portrait tiles (`col-span-1 aspect-[3/4]`).
+ */
+export function getSymmetricalGalleryTile(
+  idx: number,
+  total: number
+): { colSpan: string; aspectClass: string } {
+  if (total <= 1) {
+    return { colSpan: "col-span-2", aspectClass: "aspect-[4/5]" };
+  }
+  if (total % 2 === 1 && idx === 0) {
+    return { colSpan: "col-span-2", aspectClass: "aspect-[4/3]" };
+  }
+  return { colSpan: "col-span-1", aspectClass: "aspect-[3/4]" };
+}

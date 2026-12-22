@@ -30,6 +30,7 @@ import {
   isAttendingRsvp,
   formatRsvpStatusWithPax,
   buildInstagramUrl,
+  getSymmetricalGalleryTile,
 } from "./weddingHelpers";
 
 // Multi-variant ScrollReveal for Wedding 2
@@ -752,49 +753,25 @@ export default function Wedding2View({
               <h2 className="text-3xl font-adea-forum text-[#2E2B2A] uppercase tracking-widest">Our Gallery</h2>
             </ScrollReveal>
 
-            <div className="grid grid-cols-12 gap-1 sm:gap-2">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               {galleryImages.map((src, idx) => {
-                const total = Array.isArray(invitationData?.gallery_images) && invitationData.gallery_images.length > 0 ? invitationData.gallery_images.length : galleryImages.length;
-                const isLastRow = idx >= total - (total % 3 === 0 ? 3 : total % 3);
-                const itemsInLastRow = total % 3 === 0 ? 3 : total % 3;
-
-                let colSpan = "";
-                let aspectClass = "";
-
-                if (isLastRow && itemsInLastRow === 1) {
-                  colSpan = "col-span-12";
-                  aspectClass = "aspect-[21/9] sm:aspect-[3/1]";
-                } else if (isLastRow && itemsInLastRow === 2) {
-                  colSpan = "col-span-6";
-                  aspectClass = "aspect-[3/2]";
-                } else {
-                  const patternIdx = idx % 9;
-                  if (patternIdx === 0) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "aspect-[3/4]"; }
-                  else if (patternIdx === 1) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 2) { colSpan = "col-span-4 sm:col-span-6"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 3) { colSpan = "col-span-4"; aspectClass = "aspect-[4/5]"; }
-                  else if (patternIdx === 4) { colSpan = "col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 5) { colSpan = "col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 6) { colSpan = "col-span-4 sm:col-span-5"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 7) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "aspect-[3/4]"; }
-                  else if (patternIdx === 8) { colSpan = "col-span-4 sm:col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                }
+                const { colSpan, aspectClass } = getSymmetricalGalleryTile(idx, galleryImages.length);
                 return (
-                <div key={idx} className={colSpan}>
-                  <ScrollReveal delay={idx * 60} variant={idx % 3 === 0 ? "zoom-pop" : idx % 3 === 1 ? "slide-left" : "slide-right"} className="w-full h-full">
-                    <div 
-                      onClick={() => setSelectedImage(src)}
-                      className={`relative w-full ${aspectClass} rounded-xl overflow-hidden border border-[#D9CDBC] shadow-sm group cursor-pointer hover:opacity-90 transition-all`}
-                    >
-                      <Image 
-                        src={src} 
-                        alt={`Gallery ${idx+1}`} 
-                        fill 
-                        className="object-cover object-center group-hover:scale-105 transition-transform duration-500" 
-                      />
-                    </div>
-                  </ScrollReveal>
-                </div>
+                  <div key={idx} className={colSpan}>
+                    <ScrollReveal delay={idx * 60} variant="zoom-pop" className="w-full">
+                      <div
+                        onClick={() => setSelectedImage(src)}
+                        className={`relative w-full ${aspectClass} rounded-xl overflow-hidden border border-[#D9CDBC] shadow-sm group cursor-pointer hover:opacity-95 transition-all`}
+                      >
+                        <Image
+                          src={src}
+                          alt={`Gallery ${idx + 1}`}
+                          fill
+                          className="object-cover object-[50%_25%] group-hover:scale-105 transition-transform duration-500"
+                        />
+                      </div>
+                    </ScrollReveal>
+                  </div>
                 );
               })}
             </div>

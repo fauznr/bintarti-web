@@ -49,6 +49,7 @@ import {
   isAttendingRsvp,
   formatRsvpStatusWithPax,
   buildInstagramUrl,
+  getSymmetricalGalleryTile,
 } from "./weddingHelpers";
 
 const parseGDriveUrl = parseWeddingAudioUrl;
@@ -938,7 +939,7 @@ export default function Wedding6View({
               {/* Hero Slideshow + Uniform Grid */}
               <div className="space-y-3 pt-2">
                 {/* Hero Slideshow */}
-                <div className="relative w-full h-72 rounded-3xl overflow-hidden border border-white/40 shadow-[0_15px_40px_rgba(0,0,0,0.6)] group cursor-pointer">
+                <div className="relative w-full aspect-[4/3] rounded-3xl overflow-hidden border border-white/40 shadow-[0_15px_40px_rgba(0,0,0,0.6)] group cursor-pointer">
                   {galleryPhotos.map((photo: string, idx: number) => (
                     <div
                       key={idx}
@@ -976,59 +977,34 @@ export default function Wedding6View({
                   </div>
                 </div>
 
-                {/* Asymmetrical Photo Grid */}
-                <div className="grid grid-cols-12 gap-1 sm:gap-2">
+                {/* Symmetrical Editorial Photo Grid */}
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                   {galleryPhotos.map((photo: string, idx: number) => {
-                    const galleryImages = galleryPhotos;
-                const total = Array.isArray(invitationData?.gallery_images) && invitationData.gallery_images.length > 0 ? invitationData.gallery_images.length : galleryImages.length;
-                const isLastRow = idx >= total - (total % 3 === 0 ? 3 : total % 3);
-                const itemsInLastRow = total % 3 === 0 ? 3 : total % 3;
-
-                let colSpan = "";
-                let aspectClass = "";
-
-                if (isLastRow && itemsInLastRow === 1) {
-                  colSpan = "col-span-12";
-                  aspectClass = "aspect-[21/9] sm:aspect-[3/1]";
-                } else if (isLastRow && itemsInLastRow === 2) {
-                  colSpan = "col-span-6";
-                  aspectClass = "aspect-[3/2]";
-                } else {
-                  const patternIdx = idx % 9;
-                  if (patternIdx === 0) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "aspect-[3/4]"; }
-                  else if (patternIdx === 1) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 2) { colSpan = "col-span-4 sm:col-span-6"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 3) { colSpan = "col-span-4"; aspectClass = "aspect-[4/5]"; }
-                  else if (patternIdx === 4) { colSpan = "col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 5) { colSpan = "col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 6) { colSpan = "col-span-4 sm:col-span-5"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 7) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "aspect-[3/4]"; }
-                  else if (patternIdx === 8) { colSpan = "col-span-4 sm:col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                }
+                    const { colSpan, aspectClass } = getSymmetricalGalleryTile(idx, galleryPhotos.length);
                     return (
-                    <div
-                      key={idx}
-                      onClick={() => setSelectedImage(photo)}
-                      className={`relative w-full ${aspectClass} ${colSpan} rounded-2xl overflow-hidden border border-white/25 shadow-lg cursor-pointer group transition-all duration-300 hover:border-white/60 hover:shadow-2xl`}
-                    >
-                      <Image
-                        src={photo}
-                        alt={`Gallery Photo ${idx + 1}`}
-                        fill
-                        className="object-cover object-center group-hover:scale-110 transition-transform duration-700 ease-out"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent opacity-60 group-hover:opacity-80 transition-opacity duration-300" />
-                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        <span className="p-2.5 rounded-full bg-black/70 backdrop-blur-md border border-white/60 text-white shadow-2xl transform scale-75 group-hover:scale-100 transition-transform duration-300">
-                          <Camera className="w-4 h-4 text-white" />
-                        </span>
+                      <div
+                        key={idx}
+                        onClick={() => setSelectedImage(photo)}
+                        className={`relative w-full ${aspectClass} ${colSpan} rounded-2xl overflow-hidden border border-white/25 shadow-lg cursor-pointer group transition-all duration-300 hover:border-white/60 hover:shadow-2xl`}
+                      >
+                        <Image
+                          src={photo}
+                          alt={`Gallery Photo ${idx + 1}`}
+                          fill
+                          className="object-cover object-[50%_25%] group-hover:scale-105 transition-transform duration-700 ease-out"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent opacity-50 group-hover:opacity-75 transition-opacity duration-300" />
+                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                          <span className="p-2.5 rounded-full bg-black/70 backdrop-blur-md border border-white/60 text-white shadow-2xl transform scale-75 group-hover:scale-100 transition-transform duration-300">
+                            <Camera className="w-4 h-4 text-white" />
+                          </span>
+                        </div>
+                        <div className="absolute top-2 right-2 z-10">
+                          <span className="px-2 py-0.5 bg-black/60 backdrop-blur-md border border-white/30 rounded-full text-[8px] font-cinzel text-zinc-200 tracking-wider font-bold">
+                            #{idx + 1 < 10 ? `0${idx + 1}` : idx + 1}
+                          </span>
+                        </div>
                       </div>
-                      <div className="absolute top-2 right-2 z-10">
-                        <span className="px-2 py-0.5 bg-black/60 backdrop-blur-md border border-white/30 rounded-full text-[8px] font-cinzel text-zinc-200 tracking-wider font-bold">
-                          #{idx + 1 < 10 ? `0${idx + 1}` : idx + 1}
-                        </span>
-                      </div>
-                    </div>
                     );
                   })}
                 </div>

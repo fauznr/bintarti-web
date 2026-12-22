@@ -32,6 +32,7 @@ import {
   filterValidBankAccounts,
   safeFormatIndonesianDate,
   downloadWeddingIcs,
+  getSymmetricalGalleryTile,
 } from "./weddingHelpers";
 
 const parseGDriveUrl = parseWeddingAudioUrl;
@@ -826,56 +827,38 @@ export default function Wedding1View({
               </ScrollReveal>
             )}
 
-            <div className="grid grid-cols-12 gap-1 sm:gap-2">
-              {(Array.isArray(invitationData?.gallery_images) && invitationData.gallery_images.length > 0 ? invitationData.gallery_images : galleryImages).map((src: string, idx: number) => {
-                const total = Array.isArray(invitationData?.gallery_images) && invitationData.gallery_images.length > 0 ? invitationData.gallery_images.length : galleryImages.length;
-                const isLastRow = idx >= total - (total % 3 === 0 ? 3 : total % 3);
-                const itemsInLastRow = total % 3 === 0 ? 3 : total % 3;
-
-                let colSpan = "";
-                let aspectClass = "";
-
-                if (isLastRow && itemsInLastRow === 1) {
-                  colSpan = "col-span-12";
-                  aspectClass = "aspect-[21/9] sm:aspect-[3/1]";
-                } else if (isLastRow && itemsInLastRow === 2) {
-                  colSpan = "col-span-6";
-                  aspectClass = "aspect-[3/2]";
-                } else {
-                  const patternIdx = idx % 9;
-                  if (patternIdx === 0) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "aspect-[3/4]"; }
-                  else if (patternIdx === 1) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 2) { colSpan = "col-span-4 sm:col-span-6"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 3) { colSpan = "col-span-4"; aspectClass = "aspect-[4/5]"; }
-                  else if (patternIdx === 4) { colSpan = "col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 5) { colSpan = "col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 6) { colSpan = "col-span-4 sm:col-span-5"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 7) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "aspect-[3/4]"; }
-                  else if (patternIdx === 8) { colSpan = "col-span-4 sm:col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                }
-                return (
-                <div key={idx} className={colSpan}>
-                  <ScrollReveal delay={idx * 80} variant="zoom-in" className="w-full h-full">
-                    <div 
-                      onClick={() => setSelectedImage(src)}
-                      className={`relative w-full ${aspectClass} rounded-2xl overflow-hidden border border-zinc-800 shadow-lg group saturate-[0.9] contrast-[1.05] cursor-pointer hover:border-zinc-500 transition-all`}
-                    >
-                      <Image 
-                        src={src} 
-                        alt={`Prewedding ${idx+1}`} 
-                        fill 
-                        className="object-cover object-center group-hover:scale-110 transition-transform duration-500" 
-                      />
-                      <div className="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                        <span className="text-[10px] font-sans font-bold text-white bg-black/60 px-3 py-1 rounded-full border border-white/20 backdrop-blur-sm">
-                          🔍 Perbesar
-                        </span>
-                      </div>
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              {(() => {
+                const displayGallery =
+                  Array.isArray(invitationData?.gallery_images) && invitationData.gallery_images.length > 0
+                    ? invitationData.gallery_images
+                    : galleryImages;
+                return displayGallery.map((src: string, idx: number) => {
+                  const { colSpan, aspectClass } = getSymmetricalGalleryTile(idx, displayGallery.length);
+                  return (
+                    <div key={idx} className={colSpan}>
+                      <ScrollReveal delay={idx * 70} variant="zoom-in" className="w-full">
+                        <div
+                          onClick={() => setSelectedImage(src)}
+                          className={`relative w-full ${aspectClass} rounded-2xl overflow-hidden border border-zinc-800 shadow-lg group saturate-[0.9] contrast-[1.05] cursor-pointer hover:border-zinc-500 transition-all`}
+                        >
+                          <Image
+                            src={src}
+                            alt={`Prewedding ${idx + 1}`}
+                            fill
+                            className="object-cover object-[50%_25%] group-hover:scale-105 transition-transform duration-500"
+                          />
+                          <div className="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                            <span className="text-[10px] font-sans font-bold text-white bg-black/60 px-3 py-1 rounded-full border border-white/20 backdrop-blur-sm">
+                              Perbesar
+                            </span>
+                          </div>
+                        </div>
+                      </ScrollReveal>
                     </div>
-                  </ScrollReveal>
-                </div>
-                );
-              })}
+                  );
+                });
+              })()}
             </div>
 
             {/* Lightbox Modal */}

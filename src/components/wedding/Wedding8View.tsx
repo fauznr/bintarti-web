@@ -34,6 +34,7 @@ import {
   formatRsvpStatusWithPax,
   safeDecodeWeddingGuest,
   safeEncodeGuestCode,
+  getSymmetricalGalleryTile,
 } from "./weddingHelpers";
 
 const parseGDriveUrl = parseWeddingAudioUrl;
@@ -1120,11 +1121,10 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
           {/* Slideshow hero */}
           <Reveal delay={100} className="relative z-10">
             <div
-              className="relative w-full h-64 overflow-hidden"
+              className="relative w-full aspect-[4/3] overflow-hidden"
               style={{
                 border: "4px solid rgba(245,237,214,0.2)",
                 boxShadow: "-4px -3px 0 rgba(0,0,0,0.3), 4px 4px 16px rgba(0,0,0,0.5)",
-                transform: "rotate(-0.5deg)",
               }}
             >
               {galleryPhotos.map((photo: string, idx: number) => (
@@ -1163,36 +1163,11 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
             </div>
           </Reveal>
 
-          {/* Photo grid — Overlapping polaroid cards reacting to velocity */}
+          {/* Photo grid — Symmetrical editorial vintage cards */}
           <Reveal delay={200} className="relative z-10">
-            <div className="grid grid-cols-12 gap-1 sm:gap-2">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               {galleryPhotos.map((photo: string, idx: number) => {
-                const galleryImages = galleryPhotos;
-                const total = Array.isArray(invitationData?.gallery_images) && invitationData.gallery_images.length > 0 ? invitationData.gallery_images.length : galleryImages.length;
-                const isLastRow = idx >= total - (total % 3 === 0 ? 3 : total % 3);
-                const itemsInLastRow = total % 3 === 0 ? 3 : total % 3;
-
-                let colSpan = "";
-                let aspectClass = "";
-
-                if (isLastRow && itemsInLastRow === 1) {
-                  colSpan = "col-span-12";
-                  aspectClass = "aspect-[21/9] sm:aspect-[3/1]";
-                } else if (isLastRow && itemsInLastRow === 2) {
-                  colSpan = "col-span-6";
-                  aspectClass = "aspect-[3/2]";
-                } else {
-                  const patternIdx = idx % 9;
-                  if (patternIdx === 0) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "aspect-[3/4]"; }
-                  else if (patternIdx === 1) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 2) { colSpan = "col-span-4 sm:col-span-6"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 3) { colSpan = "col-span-4"; aspectClass = "aspect-[4/5]"; }
-                  else if (patternIdx === 4) { colSpan = "col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 5) { colSpan = "col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 6) { colSpan = "col-span-4 sm:col-span-5"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 7) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "aspect-[3/4]"; }
-                  else if (patternIdx === 8) { colSpan = "col-span-4 sm:col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                }
+                const { colSpan, aspectClass } = getSymmetricalGalleryTile(idx, galleryPhotos.length);
                 return (
                   <div key={idx} className={colSpan}>
                     <div
@@ -1208,7 +1183,7 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
                         src={photo}
                         alt={`Photo ${idx + 1}`}
                         fill
-                        className="object-cover object-center transition-transform duration-700 group-hover:scale-110"
+                        className="object-cover object-[50%_25%] transition-transform duration-700 group-hover:scale-105"
                         style={{ filter: "sepia(20%) contrast(1.1)" }}
                       />
                       <div className="absolute inset-0 group-hover:opacity-0 transition-opacity" style={{ background: "rgba(0,0,0,0.2)" }} />

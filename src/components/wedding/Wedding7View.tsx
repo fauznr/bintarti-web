@@ -41,6 +41,7 @@ import {
   safeDecodeWeddingGuest,
   safeEncodeGuestCode,
   buildInstagramUrl,
+  getSymmetricalGalleryTile,
 } from "./weddingHelpers";
 
 // Helper inline SVG icons for Instagram and Youtube
@@ -956,55 +957,30 @@ export default function Wedding7View({
               </div>
             </div>
 
-            <div className="grid grid-cols-12 gap-1 sm:gap-2 pt-6 pb-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 pt-6 pb-4">
               {galleryPhotos.map((photo: string, idx: number) => {
-                const galleryImages = galleryPhotos;
-                const total = Array.isArray(invitationData?.gallery_images) && invitationData.gallery_images.length > 0 ? invitationData.gallery_images.length : galleryImages.length;
-                const isLastRow = idx >= total - (total % 3 === 0 ? 3 : total % 3);
-                const itemsInLastRow = total % 3 === 0 ? 3 : total % 3;
-
-                let colSpan = "";
-                let aspectClass = "";
-
-                if (isLastRow && itemsInLastRow === 1) {
-                  colSpan = "col-span-12";
-                  aspectClass = "aspect-[21/9] sm:aspect-[3/1]";
-                } else if (isLastRow && itemsInLastRow === 2) {
-                  colSpan = "col-span-6";
-                  aspectClass = "aspect-[3/2]";
-                } else {
-                  const patternIdx = idx % 9;
-                  if (patternIdx === 0) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "aspect-[3/4]"; }
-                  else if (patternIdx === 1) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 2) { colSpan = "col-span-4 sm:col-span-6"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 3) { colSpan = "col-span-4"; aspectClass = "aspect-[4/5]"; }
-                  else if (patternIdx === 4) { colSpan = "col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 5) { colSpan = "col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 6) { colSpan = "col-span-4 sm:col-span-5"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 7) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "aspect-[3/4]"; }
-                  else if (patternIdx === 8) { colSpan = "col-span-4 sm:col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                }
+                const { colSpan, aspectClass } = getSymmetricalGalleryTile(idx, galleryPhotos.length);
                 return (
-                <div key={idx} className={colSpan}>
-                  <ScrollReveal delay={idx * 60} className="w-full h-full">
-                    <div
-                      onClick={() => setSelectedImage(photo)}
-                      className={`relative w-full ${aspectClass} rounded-xl overflow-hidden border border-[#6a8f7f]/30 shadow-md cursor-pointer group hover:scale-105 transition-all duration-300`}
-                    >
-                      <Image
-                        src={photo}
-                        alt={`Gallery Photo ${idx + 1}`}
-                        fill
-                        className="object-cover object-center group-hover:scale-105 transition-transform duration-700"
-                      />
-                      <div className="absolute inset-0 bg-[#6a8f7f]/0 group-hover:bg-[#6a8f7f]/20 transition-colors z-10 flex items-center justify-center opacity-0 group-hover:opacity-100">
-                        <span className="p-2 rounded-full bg-white/90 backdrop-blur-md border border-[#6a8f7f]/60 text-[#6a8f7f]">
-                          <Camera className="w-4 h-4" />
-                        </span>
+                  <div key={idx} className={colSpan}>
+                    <ScrollReveal delay={idx * 60} className="w-full">
+                      <div
+                        onClick={() => setSelectedImage(photo)}
+                        className={`relative w-full ${aspectClass} rounded-xl overflow-hidden border border-[#6a8f7f]/30 shadow-md cursor-pointer group hover:scale-[1.02] transition-all duration-300`}
+                      >
+                        <Image
+                          src={photo}
+                          alt={`Gallery Photo ${idx + 1}`}
+                          fill
+                          className="object-cover object-[50%_25%] group-hover:scale-105 transition-transform duration-700"
+                        />
+                        <div className="absolute inset-0 bg-[#6a8f7f]/0 group-hover:bg-[#6a8f7f]/20 transition-colors z-10 flex items-center justify-center opacity-0 group-hover:opacity-100">
+                          <span className="p-2 rounded-full bg-white/90 backdrop-blur-md border border-[#6a8f7f]/60 text-[#6a8f7f]">
+                            <Camera className="w-4 h-4" />
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  </ScrollReveal>
-                </div>
+                    </ScrollReveal>
+                  </div>
                 );
               })}
             </div>

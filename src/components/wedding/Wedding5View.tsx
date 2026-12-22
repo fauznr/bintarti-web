@@ -30,6 +30,7 @@ import {
   parseLocalDate,
   formatRsvpStatusWithPax,
   buildInstagramUrl,
+  getSymmetricalGalleryTile,
 } from "./weddingHelpers";
 
 interface Wedding5ViewProps {
@@ -828,59 +829,34 @@ export default function Wedding5View({
             <ScrollReveal>
               <div className="space-y-1">
                 <span className="text-[10px] font-black text-[#3E2312] tracking-[0.25em] uppercase">MEMORI TRESNA</span>
-                <h2 className="text-3xl font-adea-forum text-[#2A1E17] tracking-widest uppercase font-extrabold">Our Gallery 📸</h2>
+                <h2 className="text-3xl font-adea-forum text-[#2A1E17] tracking-widest uppercase font-extrabold">Our Gallery</h2>
               </div>
             </ScrollReveal>
 
-            <div className="grid grid-cols-12 gap-1 sm:gap-2">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               {safeGalleryImages.map((src: string, idx: number) => {
-                const galleryImages = safeGalleryImages;
-                const total = Array.isArray(invitationData?.gallery_images) && invitationData.gallery_images.length > 0 ? invitationData.gallery_images.length : galleryImages.length;
-                const isLastRow = idx >= total - (total % 3 === 0 ? 3 : total % 3);
-                const itemsInLastRow = total % 3 === 0 ? 3 : total % 3;
-
-                let colSpan = "";
-                let aspectClass = "";
-
-                if (isLastRow && itemsInLastRow === 1) {
-                  colSpan = "col-span-12";
-                  aspectClass = "aspect-[21/9] sm:aspect-[3/1]";
-                } else if (isLastRow && itemsInLastRow === 2) {
-                  colSpan = "col-span-6";
-                  aspectClass = "aspect-[3/2]";
-                } else {
-                  const patternIdx = idx % 9;
-                  if (patternIdx === 0) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "aspect-[3/4]"; }
-                  else if (patternIdx === 1) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 2) { colSpan = "col-span-4 sm:col-span-6"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 3) { colSpan = "col-span-4"; aspectClass = "aspect-[4/5]"; }
-                  else if (patternIdx === 4) { colSpan = "col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 5) { colSpan = "col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 6) { colSpan = "col-span-4 sm:col-span-5"; aspectClass = "h-full min-h-[150px]"; }
-                  else if (patternIdx === 7) { colSpan = "col-span-4 sm:col-span-3"; aspectClass = "aspect-[3/4]"; }
-                  else if (patternIdx === 8) { colSpan = "col-span-4 sm:col-span-4"; aspectClass = "h-full min-h-[150px]"; }
-                }
+                const { colSpan, aspectClass } = getSymmetricalGalleryTile(idx, safeGalleryImages.length);
                 return (
-                <div key={idx} className={colSpan}>
-                  <ScrollReveal delay={idx * 80} className="w-full h-full">
-                    <div 
-                      onClick={() => setSelectedImage(src)}
-                      className={`relative w-full ${aspectClass} rounded-2xl overflow-hidden border-2 border-[#5C3A21]/40 shadow-md group cursor-pointer hover:border-[#3E2312] transition-all`}
-                    >
-                      <Image 
-                        src={src} 
-                        alt={`Prewedding Jawa ${idx+1}`} 
-                        fill 
-                        className="object-cover object-center group-hover:scale-105 transition-transform duration-500" 
-                      />
-                      <div className="absolute inset-0 bg-[#211611]/40 group-hover:bg-[#211611]/10 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                        <span className="text-[10px] font-bold text-[#211611] bg-white/80 backdrop-blur-md px-3 py-1 rounded-full border border-[#3E2312] shadow-md">
-                          🔍 Perbesar
-                        </span>
+                  <div key={idx} className={colSpan}>
+                    <ScrollReveal delay={idx * 70} className="w-full">
+                      <div
+                        onClick={() => setSelectedImage(src)}
+                        className={`relative w-full ${aspectClass} rounded-2xl overflow-hidden border-2 border-[#5C3A21]/40 shadow-md group cursor-pointer hover:border-[#3E2312] transition-all`}
+                      >
+                        <Image
+                          src={src}
+                          alt={`Prewedding Jawa ${idx + 1}`}
+                          fill
+                          className="object-cover object-[50%_25%] group-hover:scale-105 transition-transform duration-500"
+                        />
+                        <div className="absolute inset-0 bg-[#211611]/35 group-hover:bg-[#211611]/10 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                          <span className="text-[10px] font-bold text-[#211611] bg-white/85 backdrop-blur-md px-3 py-1 rounded-full border border-[#3E2312] shadow-md">
+                            Perbesar
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  </ScrollReveal>
-                </div>
+                    </ScrollReveal>
+                  </div>
                 );
               })}
             </div>
