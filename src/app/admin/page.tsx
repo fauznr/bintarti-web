@@ -225,9 +225,12 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     let active = true;
+    const isResellerSession = (session: any) =>
+      String(session?.user?.app_metadata?.role || "").toLowerCase() === "reseller";
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!active) return;
-      if (session) {
+      if (session && !isResellerSession(session)) {
         setIsAuthenticated(true);
         fetchInvitations();
       }
@@ -238,7 +241,7 @@ export default function AdminDashboard() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
-      if (event === "SIGNED_OUT" || !session) {
+      if (event === "SIGNED_OUT" || !session || isResellerSession(session)) {
         sessionStorage.removeItem("bintarti_admin_authenticated");
         setIsAuthenticated(false);
         setInvitations([]);

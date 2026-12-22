@@ -28,10 +28,20 @@ export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
     }
 
     setIsLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
 
-    if (error) {
+    if (error || !data.user) {
       setAuthError("Email atau kata sandi salah.");
+      setIsLoading(false);
+      return;
+    }
+
+    if (String(data.user.app_metadata?.role || "").toLowerCase() === "reseller") {
+      await supabase.auth.signOut();
+      setAuthError("Akun ini terdaftar sebagai Reseller. Silakan login melalui portal /reseller.");
       setIsLoading(false);
       return;
     }
