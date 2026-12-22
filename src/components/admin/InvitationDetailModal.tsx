@@ -19,6 +19,8 @@ import {
   Settings,
   Heart,
   Calendar,
+  Info,
+  AlertCircle,
 } from "lucide-react";
 import {
   type AdminInvitation,
@@ -966,15 +968,53 @@ export default function InvitationDetailModal({
                       );
                     })}
                   </select>
-                  {isCustomMusic && (
-                    <input
-                      type="text"
-                      placeholder="Masukkan link Google Drive / MP3..."
-                      value={modalDetails.music === "custom" ? "" : modalDetails.music || ""}
-                      onChange={(e) => handleFieldChange("music", e.target.value)}
-                      className={inputClass}
-                    />
-                  )}
+                  {isCustomMusic && (() => {
+                    const rawVal = modalDetails.music === "custom" ? "" : modalDetails.music || "";
+                    const trimmed = rawVal.trim();
+                    const lower = trimmed.toLowerCase();
+                    const isUrl =
+                      lower.startsWith("http://") ||
+                      lower.startsWith("https://") ||
+                      lower.startsWith("/");
+                    const isUnplayable =
+                      trimmed.length > 0 &&
+                      (!isUrl ||
+                        lower.includes("youtube.com") ||
+                        lower.includes("youtu.be") ||
+                        lower.includes("spotify.com") ||
+                        lower.includes("tiktok.com"));
+
+                    return (
+                      <div className="space-y-2">
+                        <input
+                          type="text"
+                          placeholder="Tempel link Google Drive (publik) atau link .mp3..."
+                          value={rawVal}
+                          onChange={(e) => handleFieldChange("music", e.target.value)}
+                          className={inputClass}
+                        />
+                        {isUnplayable && (
+                          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
+                            <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                            <span>
+                              Isian ini berupa teks judul atau link YouTube/Spotify (tidak bisa diputar langsung). Ganti dengan link <strong>Google Drive (.mp3)</strong> agar lagu berbunyi.
+                            </span>
+                          </div>
+                        )}
+                        <div className="rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600 space-y-1">
+                          <p className="font-bold text-slate-800 flex items-center gap-1.5">
+                            <Info className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                            Cara tempel link Google Drive:
+                          </p>
+                          <ol className="list-decimal list-inside space-y-0.5 text-slate-600">
+                            <li>Unggah file <code className="px-1 py-0.5 rounded bg-white border border-slate-200 text-slate-700 font-mono text-[10px]">.mp3</code> ke Google Drive Anda.</li>
+                            <li>Klik kanan file &rarr; <strong>Bagikan (Share)</strong> &rarr; ubah akses ke <strong>&ldquo;Siapa saja yang memiliki link (Pelihat)&rdquo;</strong>.</li>
+                            <li>Klik <strong>Salin link</strong>, lalu tempel di kolom atas.</li>
+                          </ol>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 

@@ -419,11 +419,15 @@ export default function Step1ContactTheme({
         </div>
 
         {formData.music === "Lainnya" && (
-          <div className="pt-1">
+          <div className="pt-1 space-y-2">
             <input
               type="text"
               name="customMusic"
-              placeholder="Contoh: Maher Zain - Baraka Allahu Lakuma (atau link YouTube)"
+              placeholder={
+                isResellerMode
+                  ? "Tempel link Google Drive (publik) atau link file .mp3 langsung"
+                  : "Contoh: Maher Zain - Baraka Allahu Lakuma (atau link YouTube)"
+              }
               value={formData.customMusic}
               onChange={onInputChange}
               className={`w-full px-4 py-2.5 rounded-xl border text-sm bg-white focus:outline-none focus:ring-2 transition-all ${
@@ -433,10 +437,49 @@ export default function Step1ContactTheme({
               }`}
             />
             {errors.customMusic && (
-              <p className="text-xs text-rose-600 font-semibold mt-1 flex items-center gap-1">
+              <p className="text-xs text-rose-600 font-semibold flex items-center gap-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {errors.customMusic}
               </p>
             )}
+            {isResellerMode && (() => {
+              const trimmed = (formData.customMusic || "").trim();
+              const lower = trimmed.toLowerCase();
+              const isUrl =
+                lower.startsWith("http://") ||
+                lower.startsWith("https://") ||
+                lower.startsWith("/");
+              const isUnplayable =
+                trimmed.length > 0 &&
+                (!isUrl ||
+                  lower.includes("youtube.com") ||
+                  lower.includes("youtu.be") ||
+                  lower.includes("spotify.com") ||
+                  lower.includes("tiktok.com"));
+
+              return (
+                <>
+                  {isUnplayable && (
+                    <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
+                      <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        Teks judul atau link YouTube/Spotify tidak bisa diputar langsung di undangan. Ganti dengan link <strong>Google Drive (.mp3)</strong> agar lagu berbunyi.
+                      </span>
+                    </div>
+                  )}
+                  <div className="rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-600 space-y-1.5">
+                    <p className="font-bold text-slate-800 flex items-center gap-1.5">
+                      <Info className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                      Cara tempel link Google Drive:
+                    </p>
+                    <ol className="list-decimal list-inside space-y-0.5 text-slate-600">
+                      <li>Unggah file <code className="px-1 py-0.5 rounded bg-white border border-slate-200 text-slate-700 font-mono text-[10px]">.mp3</code> lagu request ke Google Drive Anda.</li>
+                      <li>Klik kanan file &rarr; <strong>Bagikan (Share)</strong> &rarr; ubah akses menjadi <strong>&ldquo;Siapa saja yang memiliki link (Pelihat)&rdquo;</strong>.</li>
+                      <li>Klik <strong>Salin link</strong>, lalu tempel di kolom atas <em>(atau tempel link file .mp3 langsung)</em>.</li>
+                    </ol>
+                  </div>
+                </>
+              );
+            })()}
           </div>
         )}
       </div>
