@@ -34,6 +34,7 @@ interface Step1Props {
   ) => void;
   onResetDraft: () => void;
   onNotify: (msg: string, type?: "success" | "error") => void;
+  isResellerMode?: boolean;
 }
 
 export default function Step1ContactTheme({
@@ -45,6 +46,7 @@ export default function Step1ContactTheme({
   onInputChange,
   onResetDraft,
   onNotify,
+  isResellerMode = false,
 }: Step1Props) {
   const themeList = THEMES_BY_TAB[activeTab] || [];
   const selectedTemplate = themeList.find((t) => t.name === formData.theme) || themeList[0];
@@ -179,7 +181,9 @@ export default function Step1ContactTheme({
             }`}
           />
           <p className="text-[11px] text-slate-500 mt-1.5">
-            Nomor WhatsApp aktif untuk konfirmasi pesanan undangan {tabLabelLower}.
+            {isResellerMode
+              ? `Nomor WhatsApp klien untuk pengiriman link undangan ${tabLabelLower}.`
+              : `Nomor WhatsApp aktif untuk konfirmasi pesanan undangan ${tabLabelLower}.`}
           </p>
           {errors.whatsapp && (
             <p className="text-xs text-rose-600 font-semibold mt-1 flex items-center gap-1">
@@ -193,13 +197,19 @@ export default function Step1ContactTheme({
             htmlFor="shopeeOrder"
             className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5"
           >
-            No. Pesanan / Akun Shopee *
+            {isResellerMode
+              ? "Kode Order / Catatan Klien (Opsional)"
+              : "No. Pesanan / Akun Shopee *"}
           </label>
           <input
             type="text"
             id="shopeeOrder"
             name="shopeeOrder"
-            placeholder="Contoh: 260612ABC123 atau @akunshopee"
+            placeholder={
+              isResellerMode
+                ? "Contoh: INV-014 atau nama pemesan (opsional)"
+                : "Contoh: 260612ABC123 atau @akunshopee"
+            }
             value={formData.shopeeOrder}
             onChange={onInputChange}
             className={`w-full px-4 py-3 rounded-xl border text-sm bg-white focus:outline-none focus:ring-2 transition-all ${
@@ -209,7 +219,9 @@ export default function Step1ContactTheme({
             }`}
           />
           <p className="text-[11px] text-slate-500 mt-1.5">
-            Isi nomor pesanan Shopee jika sudah checkout, atau nama akun Shopee/pemesan.
+            {isResellerMode
+              ? "Opsional: catatan internal nomor invoice atau referensi order toko Anda."
+              : "Isi nomor pesanan Shopee jika sudah checkout, atau nama akun Shopee/pemesan."}
           </p>
           {errors.shopeeOrder && (
             <p className="text-xs text-rose-600 font-semibold mt-1 flex items-center gap-1">

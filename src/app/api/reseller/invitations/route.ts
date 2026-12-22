@@ -92,7 +92,10 @@ export async function GET(request: Request) {
   }
 }
 
-// POST /api/reseller/invitations — Create a new immediately active ("Selesai") client invitation
+const ALLOWED_TABS = new Set(["Khitan", "Birthday", "Wedding", "Aqiqah"]);
+const MAX_GALLERY_PHOTOS = 15;
+
+// POST /api/reseller/invitations — Full official /formulir payload, immediately active ("Selesai")
 export async function POST(request: Request) {
   const auth = await validateResellerSession(request);
   if (!auth.ok) {
@@ -104,110 +107,236 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const {
-      type,
-      fullName,
-      nickname,
-      parentsName,
-      childOrder,
-      birthdayAge,
-      whatsapp,
-      shopeeOrder,
-      theme,
-      music,
-      eventDate,
-      eventTime,
-      eventLocation,
-      schedule,
-      invitedGuests,
-      bankAccount,
-      giftAddress,
-      mapsLink,
-      videoLink,
-      isPro,
-    } = body;
 
-    if (!type || !fullName?.trim() || !whatsapp?.trim()) {
+    // Support both official /formulir structured payload ({ activeTab, formData, ...photos }) and flat fallback
+    const activeTab = String(body.activeTab || body.type || "").trim();
+    const formData = (body.formData && typeof body.formData === "object" ? body.formData : body) as Record<string, any>;
+
+    if (!activeTab || !ALLOWED_TABS.has(activeTab)) {
       return NextResponse.json(
-        { error: "Tipe Acara, Nama Lengkap, dan No. WhatsApp wajib diisi." },
+        { error: "Kategori acara tidak valid (Wedding, Khitan, Aqiqah, atau Birthday)." },
         { status: 400 }
       );
     }
 
-    const generatedId = generateInvitationSlug(type, fullName);
+    const isWedding = activeTab === "Wedding";
+    const computedFullName = (
+      isWedding
+        ? formData.fullName ||
+          `${formData.groomNickname || formData.groomName || ""} & ${
+            formData.brideNickname || formData.brideName || ""
+          }`
+        : formData.fullName || ""
+    )
+      .trim()
+      .slice(0, 150);
+
+    const whatsapp = String(formData.whatsapp || "").trim();
+
+    if (!computedFullName || computedFullName === "&") {
+      return NextResponse.json({ error: "Nama lengkap wajib diisi." }, { status: 400 });
+    }
+    if (!whatsapp) {
+      return NextResponse.json({ error: "Nomor WhatsApp klien wajib diisi." }, { status: 400 });
+    }
+
+    const generatedId = generateInvitationSlug(activeTab, computedFullName);
     const pinCode = crypto.randomInt(1000, 10000).toString();
-    const calculatedExpiry = calculateExpiryDate(eventDate);
-    const proFlag = Boolean(isPro);
+    const primaryEventDate = String(
+      isWedding
+        ? formData.akadDate || formData.resepsiDate || formData.eventDate || ""
+        : formData.eventDate || ""
+    ).trim();
+    const calculatedExpiry = calculateExpiryDate(primaryEventDate);
+    const proFlag = Boolean(body.isPro ?? formData.isPro);
     const unitPrice = proFlag
       ? Number(auth.reseller.price_pro ?? 45000)
       : Number(auth.reseller.price_regular ?? 25000);
 
-    let initialNotes: string | null = null;
-    if (String(type).toLowerCase().includes("wedding")) {
-      const coupleParts = String(fullName)
-        .split(/\s*(?:&|dan)\s*/i)
-        .map((s) => s.trim())
-        .filter(Boolean);
-      const groomName = coupleParts[0] || fullName.trim();
-      const brideName = coupleParts[1] || "";
+    const musicText =
+      formData.music === "Lainnya"
+        ? String(formData.customMusic || "").trim()
+        : String(formData.music || "").trim();
 
-      let parsedBanks: any[] = [];
-      if (bankAccount && typeof bankAccount === "string") {
+    const uploadSafe = async (raw: unknown, filename: string): Promise<string> => {
+      if (!raw || typeof raw !== "string") return "";
+      const trimmed = raw.trim();
+      if (!trimmed) return "";
+      if (!trimmed.startsWith("data:")) return trimmed;
+      try {
+        return await uploadBase64ToStorage(trimmed, generatedId, filename);
+      } catch (err) {
+        console.error(`Reseller upload ${filename} failed:`, err);
+        return "";
+      }
+    };
+
+    // 1. Upload profile / cover, activities, and gallery photos
+    const profileSource = body.profilePhoto || body.photoCover || body.photoHero || formData.childPhotoUrl;
+    const [childPhotoUrl, activitiesPhotoUrl] = await Promise.all([
+      uploadSafe(profileSource, `profile_${Date.now()}.webp`),
+      uploadSafe(body.activitiesPhoto || formData.activitiesPhotoUrl, `activities_${Date.now()}.webp`),
+    ]);
+
+    const galleryUrls: string[] = [];
+    const rawGallery = Array.isArray(body.galleryPhotos)
+      ? body.galleryPhotos
+      : Array.isArray(formData.galleryImages)
+      ? formData.galleryImages
+      : [];
+    const cappedGallery = rawGallery.slice(0, MAX_GALLERY_PHOTOS);
+    for (let i = 0; i < cappedGallery.length; i++) {
+      const uploaded = await uploadSafe(cappedGallery[i], `gallery_${Date.now()}_${i + 1}.webp`);
+      if (uploaded) galleryUrls.push(uploaded);
+    }
+
+    // 2. Upload Wedding-specific photos & pack structured `notes` JSON
+    let notesJson: string | null = null;
+    if (isWedding) {
+      const [
+        heroPhotoUrl,
+        groomPhotoUrl,
+        bridePhotoUrl,
+        storyPhotoUrl,
+        closingPhotoUrl,
+        ourStoryPhotoUrl,
+        saveTheDateBgUrl,
+        quoteBgUrl,
+        loveStoryBgUrl,
+        eventBgUrl,
+        dresscodeBgUrl,
+        ourMomentBgUrl,
+        giftBgUrl,
+        rsvpBgUrl,
+        qrBgUrl,
+      ] = await Promise.all([
+        uploadSafe(body.photoHero, "hero.webp"),
+        uploadSafe(body.photoGroom, "groom.webp"),
+        uploadSafe(body.photoBride, "bride.webp"),
+        uploadSafe(body.photoStory, "story.webp"),
+        uploadSafe(body.photoClosing, "closing.webp"),
+        uploadSafe(body.ourStoryPhoto, "our_story_photo.webp"),
+        uploadSafe(body.saveTheDateBg, "save_the_date_bg.webp"),
+        uploadSafe(body.quoteBg, "quote_bg.webp"),
+        uploadSafe(body.loveStoryBg, "love_story_bg.webp"),
+        uploadSafe(body.eventBg, "event_bg.webp"),
+        uploadSafe(body.dresscodeBg, "dresscode_bg.webp"),
+        uploadSafe(body.ourMomentBg, "our_moment_bg.webp"),
+        uploadSafe(body.giftBg, "gift_bg.webp"),
+        uploadSafe(body.rsvpBg, "rsvp_bg.webp"),
+        uploadSafe(body.qrBg, "qr_bg.webp"),
+      ]);
+
+      let bankAccountsList: any[] = [];
+      if (Array.isArray(formData.bankAccounts)) {
+        bankAccountsList = formData.bankAccounts;
+      } else if (typeof formData.bankAccount === "string" && formData.bankAccount.trim()) {
         try {
-          const parsed = JSON.parse(bankAccount);
-          if (Array.isArray(parsed)) {
-            parsedBanks = parsed.filter(
-              (b: any) =>
-                String(b?.bankName || "").trim() !== "" ||
-                String(b?.accountNumber || "").trim() !== "" ||
-                String(b?.recipientName || "").trim() !== ""
-            );
-          }
+          const parsed = JSON.parse(formData.bankAccount);
+          if (Array.isArray(parsed)) bankAccountsList = parsed;
         } catch {
           // ignore
         }
       }
+      bankAccountsList = bankAccountsList.filter(
+        (b: any) =>
+          String(b?.bankName || "").trim() !== "" ||
+          String(b?.accountNumber || "").trim() !== "" ||
+          String(b?.recipientName || "").trim() !== ""
+      );
 
-      initialNotes = JSON.stringify({
-        groomName,
-        groomNickname: groomName.split(" ")[0] || groomName,
-        brideName,
-        brideNickname: brideName ? brideName.split(" ")[0] : "",
-        akadDate: eventDate ? String(eventDate).trim() : "",
-        akadTime: eventTime ? String(eventTime).trim() : "",
-        akadLocation: eventLocation ? String(eventLocation).trim() : "",
-        akadGmaps: mapsLink ? String(mapsLink).trim() : "",
-        bankAccounts: parsedBanks,
+      notesJson = JSON.stringify({
+        groomName: String(formData.groomName || "").trim(),
+        groomNickname: String(formData.groomNickname || "").trim(),
+        groomInstagram: String(formData.groomInstagram || "").trim(),
+        groomParents: String(formData.groomParents || "").trim(),
+        brideName: String(formData.brideName || "").trim(),
+        brideNickname: String(formData.brideNickname || "").trim(),
+        brideInstagram: String(formData.brideInstagram || "").trim(),
+        brideParents: String(formData.brideParents || "").trim(),
+        akadDate: String(formData.akadDate || formData.eventDate || "").trim(),
+        akadTime: String(formData.akadTime || formData.eventTime || "").trim(),
+        akadLocation: String(formData.akadLocation || formData.eventLocation || "").trim(),
+        akadGmaps: String(formData.akadGmaps || formData.mapsLink || "").trim(),
+        resepsiDate: String(formData.resepsiDate || formData.eventDate || "").trim(),
+        resepsiTime: String(formData.resepsiTime || formData.eventTime || "").trim(),
+        resepsiLocation: String(formData.resepsiLocation || formData.eventLocation || "").trim(),
+        resepsiGmaps: String(formData.resepsiGmaps || "").trim(),
+        loveStory: Array.isArray(formData.loveStoryList) ? formData.loveStoryList : [],
+        bankAccounts: bankAccountsList,
+        youtubeVideo: String(formData.youtubeVideo || formData.videoLink || "").trim(),
+        isPro: proFlag,
+        groomPhotoUrl,
+        bridePhotoUrl,
+        storyPhotoUrl,
+        heroPhotoUrl,
+        closingPhotoUrl,
+        ourStoryPhotoUrl,
+        saveTheDateBgUrl,
+        quoteBgUrl,
+        loveStoryBgUrl,
+        eventBgUrl,
+        dresscodeBgUrl,
+        ourMomentBgUrl,
+        giftBgUrl,
+        rsvpBgUrl,
+        qrBgUrl,
         adminNoteText: "",
       });
     }
 
+    const bankAccountStr =
+      typeof formData.bankAccount === "string"
+        ? formData.bankAccount.trim() || null
+        : Array.isArray(formData.bankAccounts)
+        ? JSON.stringify(formData.bankAccounts)
+        : null;
+
     const insertData = {
       id: generatedId,
-      type: String(type).trim(),
-      full_name: String(fullName).trim(),
-      nickname: nickname ? String(nickname).trim() : "",
-      parents_name: parentsName ? String(parentsName).trim() : "",
-      child_order: childOrder ? String(childOrder).trim() : null,
-      birthday_age: birthdayAge ? String(birthdayAge).trim() : null,
-      whatsapp: String(whatsapp).trim(),
-      shopee_order: shopeeOrder ? String(shopeeOrder).trim() : "",
-      theme: theme ? String(theme).trim() : "",
-      music: music ? String(music).trim() : "",
-      event_date: eventDate ? String(eventDate).trim() : "",
-      event_time: eventTime ? String(eventTime).trim() : "",
-      event_location: eventLocation ? String(eventLocation).trim() : "",
-      schedule: schedule ? String(schedule).trim() : null,
-      invited_guests: invitedGuests ? String(invitedGuests).trim() : null,
-      bank_account: bankAccount ? String(bankAccount).trim() : null,
-      gift_address: giftAddress ? String(giftAddress).trim() : null,
-      maps_link: mapsLink ? String(mapsLink).trim() : "",
-      video_link: videoLink ? String(videoLink).trim() : "",
+      type: activeTab,
+      full_name: computedFullName,
+      nickname: isWedding
+        ? `${String(formData.groomNickname || "").trim()} & ${String(formData.brideNickname || "").trim()}`.replace(/^&\s*|\s*&$/g, "")
+        : String(formData.nickname || "").trim(),
+      parents_name: isWedding
+        ? `${String(formData.groomParents || "").trim()} / ${String(formData.brideParents || "").trim()}`.replace(/^\/\s*|\s*\/$/g, "")
+        : String(formData.parentsName || "").trim(),
+      child_order: formData.childOrder ? String(formData.childOrder).trim() : null,
+      birthday_age: formData.birthdayAge ? String(formData.birthdayAge).trim() : null,
+      whatsapp,
+      shopee_order: formData.shopeeOrder ? String(formData.shopeeOrder).trim() : "",
+      theme: formData.theme ? String(formData.theme).trim() : "",
+      music: musicText,
+      event_date: primaryEventDate,
+      event_time: String(
+        isWedding
+          ? formData.akadTime || formData.resepsiTime || formData.eventTime || ""
+          : formData.eventTime || ""
+      ).trim(),
+      event_location: String(
+        isWedding
+          ? formData.akadLocation || formData.resepsiLocation || formData.eventLocation || ""
+          : formData.eventLocation || ""
+      ).trim(),
+      schedule: formData.schedule ? String(formData.schedule).trim() : null,
+      invited_guests: formData.invitedGuests ? String(formData.invitedGuests).trim() : null,
+      bank_account: bankAccountStr,
+      gift_address: formData.giftAddress ? String(formData.giftAddress).trim() : null,
+      maps_link: String(
+        isWedding ? formData.akadGmaps || formData.mapsLink || "" : formData.mapsLink || ""
+      ).trim(),
+      video_link: String(
+        isWedding ? formData.youtubeVideo || formData.videoLink || "" : formData.videoLink || ""
+      ).trim(),
+      child_photo_url: childPhotoUrl || null,
+      activities_photo_url: activitiesPhotoUrl || null,
+      gallery_images: galleryUrls,
       is_pro: proFlag,
       status: "Selesai",
       receptionist_pin: pinCode,
       expiry_date: calculatedExpiry,
-      notes: initialNotes,
+      notes: notesJson,
       link_undangan: `https://bintarti.store/${generatedId}`,
       link_tamu: `https://bintarti.store/${generatedId}?to=`,
       reseller_id: auth.reseller.id,

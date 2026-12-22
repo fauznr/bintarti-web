@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
 import { supabase } from "../../utils/supabase";
 import ResellerAuth, { type ResellerProfile } from "../../components/reseller/ResellerAuth";
-import CreateInvitationModal from "../../components/admin/CreateInvitationModal";
+import ResellerFormulirWizard from "../../components/reseller/ResellerFormulirWizard";
 import InvitationDetailModal from "../../components/admin/InvitationDetailModal";
 import GuestbookManager from "../../components/admin/GuestbookManager";
 import {
@@ -58,7 +58,7 @@ import {
   Check,
 } from "lucide-react";
 
-type ResellerTab = "invitations" | "guestbook" | "recap" | "brand";
+type ResellerTab = "invitations" | "create" | "guestbook" | "recap" | "brand";
 
 interface RecapItem {
   id: string;
@@ -94,6 +94,7 @@ interface ResellerRecapResponse {
 
 const NAV_ITEMS: { id: ResellerTab; label: string; shortLabel: string; icon: any }[] = [
   { id: "invitations", label: "Undangan Klien", shortLabel: "Undangan", icon: LayoutTemplate },
+  { id: "create", label: "Buat Undangan", shortLabel: "Buat", icon: Plus },
   { id: "guestbook", label: "Buku Tamu / Ucapan", shortLabel: "Ucapan", icon: MessageSquare },
   { id: "recap", label: "Rekap Bulanan", shortLabel: "Rekap", icon: ReceiptText },
   { id: "brand", label: "Brand & Akun", shortLabel: "Brand", icon: Settings },
@@ -103,6 +104,10 @@ const TAB_HEADERS: Record<ResellerTab, { title: string; subtitle: string }> = {
   invitations: {
     title: "Undangan Klien Saya",
     subtitle: "Buat undangan baru langsung aktif, edit detail klien, dan bagikan tautan",
+  },
+  create: {
+    title: "Buat Undangan Baru",
+    subtitle: "Formulir lengkap 4 langkah (Wedding 1–8, Khitan, Aqiqah, Birthday) langsung aktif",
   },
   guestbook: {
     title: "Buku Tamu & Ucapan",
@@ -172,7 +177,6 @@ export default function ResellerPortalPage() {
 
   // Modals & Download Cover
   const [selectedInvitation, setSelectedInvitation] = useState<AdminInvitation | null>(null);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const downloadCleanupRef = useRef<(() => void) | null>(null);
 
@@ -818,7 +822,7 @@ export default function ResellerPortalPage() {
 
         {/* Mobile Bottom Navigation */}
         <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] px-1 pb-[env(safe-area-inset-bottom)]">
-          <div className="grid grid-cols-4 h-16 items-center">
+          <div className="grid grid-cols-5 h-16 items-center">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -874,7 +878,7 @@ export default function ResellerPortalPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setIsCreateModalOpen(true)}
+                  onClick={() => setActiveTab("create")}
                   className="px-3 sm:px-4 py-2 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-xs shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
@@ -1070,7 +1074,7 @@ export default function ResellerPortalPage() {
                       {invitations.length === 0 && (
                         <button
                           type="button"
-                          onClick={() => setIsCreateModalOpen(true)}
+                          onClick={() => setActiveTab("create")}
                           className="mt-4 px-4 py-2.5 rounded-xl bg-primary hover:bg-blue-600 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Plus className="w-4 h-4" /> Buat Undangan Pertama
@@ -1393,6 +1397,19 @@ export default function ResellerPortalPage() {
                     </>
                   )}
                 </>
+              )}
+
+              {/* TAB: CREATE (Official /formulir 4-step wizard) */}
+              {activeTab === "create" && (
+                <ResellerFormulirWizard
+                  brandName={reseller.brandName}
+                  priceInfo={{ regular: reseller.priceRegular, pro: reseller.pricePro }}
+                  onCreated={(created) => {
+                    setInvitations((prev) => [created, ...prev]);
+                  }}
+                  onBackToList={() => setActiveTab("invitations")}
+                  onNotify={showToast}
+                />
               )}
 
               {/* TAB: GUESTBOOK */}
@@ -1780,21 +1797,6 @@ export default function ResellerPortalPage() {
           </main>
         </div>
       </div>
-
-      {/* Create Invitation Modal (Reseller Mode -> Auto Active / Selesai) */}
-      {isCreateModalOpen && (
-        <CreateInvitationModal
-          musicCatalog={musicCatalog}
-          apiBasePath="/api/reseller/invitations"
-          isResellerMode={true}
-          priceInfo={{ regular: reseller.priceRegular, pro: reseller.pricePro }}
-          onClose={() => setIsCreateModalOpen(false)}
-          onNotify={showToast}
-          onCreated={(created) => {
-            setInvitations((prev) => [created, ...prev]);
-          }}
-        />
-      )}
 
       {/* Edit Detail Modal (Reseller Mode -> No Sandbox / No Delete) */}
       {selectedInvitation && (
