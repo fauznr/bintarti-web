@@ -4000,7 +4000,13 @@ const InlineEditorOverlay = ({ designerOpen, inlineEditingKey, inlineEditingValu
     </div> 
   ); 
 };
-export default function ThemePreviewPage() {
+export default function ThemePreviewPage({
+  initialInvitationData = null,
+  initialBaseTemplateConfig = null,
+}: {
+  initialInvitationData?: any;
+  initialBaseTemplateConfig?: string | null;
+} = {}) {
   const router = useRouter();
   const params = useParams();
   const themeId = params.id as string;
@@ -4233,10 +4239,29 @@ export default function ThemePreviewPage() {
     branding?: TenantBranding | null;
   }
 
-  // Database data state
-  const [invitationData, setInvitationData] = useState<InvitationData | null>(null);
-  const [brandInfo, setBrandInfo] = useState<TenantBranding | null>(null);
-  const [baseTemplateConfig, setBaseTemplateConfig] = useState<string | null>(null);
+  // Database data state (hydrated immediately from SSR when available)
+  const hasInitialCustom = Boolean(initialInvitationData && initialInvitationData.id === themeId);
+  const [invitationData, setInvitationData] = useState<InvitationData | null>(() => {
+    if (hasInitialCustom) return initialInvitationData as InvitationData;
+    if (initialBaseTemplateConfig && themeId && !themeId.includes("_")) {
+      try {
+        return {
+          id: themeId,
+          layout_config: JSON.parse(initialBaseTemplateConfig),
+          is_pro: true,
+        } as any;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  });
+  const [brandInfo, setBrandInfo] = useState<TenantBranding | null>(
+    hasInitialCustom && initialInvitationData?.branding ? initialInvitationData.branding : null
+  );
+  const [baseTemplateConfig, setBaseTemplateConfig] = useState<string | null>(
+    initialBaseTemplateConfig || null
+  );
   const [dbLoading, setDbLoading] = useState(false);
   const [dbError, setDbError] = useState("");
   const [showBarcodeModal, setShowBarcodeModal] = useState(false);
@@ -4577,11 +4602,35 @@ export default function ThemePreviewPage() {
                   ? averiaFont
                   : atmaFontRaw;
 
-  // Supabase Fetch Effect
+  // Supabase Fetch Effect (skips redundant fetch when SSR already hydrated initialInvitationData)
   useEffect(() => {
-    setDbLoading(true); // Always show loading until DB fetch is done to prevent layout shift
-
     if (isCustomInvitation) {
+      const loadComments = async () => {
+        try {
+          const res = await fetch(`/api/comments?invitationId=${encodeURIComponent(themeId)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data)) {
+              setComments(data);
+              return;
+            }
+          }
+        } catch (e) {
+          console.error("Error loading comments:", e);
+        }
+
+        // Never inject fake demo comments into a real customer invitation
+        setComments([]);
+      };
+
+      if (hasInitialCustom) {
+        setDbLoading(false);
+        setIsDbFetched(true);
+        loadComments();
+        return;
+      }
+
+      setDbLoading(true);
       const loadDbData = async () => {
         try {
           const res = await fetch(`/api/invitations/public?id=${encodeURIComponent(themeId)}`);
@@ -4627,27 +4676,19 @@ export default function ThemePreviewPage() {
         }
       };
 
-      const loadComments = async () => {
-        try {
-          const res = await fetch(`/api/comments?invitationId=${encodeURIComponent(themeId)}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (Array.isArray(data)) {
-              setComments(data);
-              return;
-            }
-          }
-        } catch (e) {
-          console.error("Error loading comments:", e);
-        }
-        
-        // Never inject fake demo comments into a real customer invitation
-        setComments([]);
-      };
-
       loadDbData();
       loadComments();
     } else if (themeId) {
+      const isKhitanMode = themeId === "khitan-1" || themeId === "khitan-2" || (activeTheme && (activeTheme.includes("khitan") || activeTheme === "khitan-1"));
+      setComments(isKhitanMode ? INITIAL_MOCK_COMMENTS_KHITAN : INITIAL_MOCK_COMMENTS_BIRTHDAY);
+
+      if (initialBaseTemplateConfig) {
+        setIsDbFetched(true);
+        setDbLoading(false);
+        return;
+      }
+
+      setDbLoading(true);
       // For default templates, fetch layout config silently in the background
       const loadDefaultThemeDbConfig = async () => {
         try {
@@ -4670,11 +4711,8 @@ export default function ThemePreviewPage() {
         }
       };
       loadDefaultThemeDbConfig();
-      
-      const isKhitanMode = themeId === "khitan-1" || themeId === "khitan-2" || (activeTheme && (activeTheme.includes("khitan") || activeTheme === "khitan-1"));
-      setComments(isKhitanMode ? INITIAL_MOCK_COMMENTS_KHITAN : INITIAL_MOCK_COMMENTS_BIRTHDAY);
     }
-  }, [themeId, isCustomInvitation]);
+  }, [themeId, isCustomInvitation, hasInitialCustom, initialBaseTemplateConfig]);
 
   // Countdown Timer Effect
   useEffect(() => {

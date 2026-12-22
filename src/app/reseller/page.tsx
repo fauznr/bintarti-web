@@ -2,12 +2,26 @@
 
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { supabase } from "../../utils/supabase";
 import ResellerAuth, { type ResellerProfile } from "../../components/reseller/ResellerAuth";
-import ResellerFormulirWizard from "../../components/reseller/ResellerFormulirWizard";
-import ResellerLandingTab from "../../components/reseller/ResellerLandingTab";
-import InvitationDetailModal from "../../components/admin/InvitationDetailModal";
-import GuestbookManager from "../../components/admin/GuestbookManager";
+
+const ResellerFormulirWizard = dynamic(
+  () => import("../../components/reseller/ResellerFormulirWizard"),
+  { ssr: false }
+);
+const ResellerLandingTab = dynamic(
+  () => import("../../components/reseller/ResellerLandingTab"),
+  { ssr: false }
+);
+const InvitationDetailModal = dynamic(
+  () => import("../../components/admin/InvitationDetailModal"),
+  { ssr: false }
+);
+const GuestbookManager = dynamic(
+  () => import("../../components/admin/GuestbookManager"),
+  { ssr: false }
+);
 import {
   type AdminInvitation,
   type MusicCatalogItem,

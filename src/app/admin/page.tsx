@@ -2,16 +2,30 @@
 
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { supabase } from "../../utils/supabase";
-import MediaManager from "../../components/admin/MediaManager";
-import MusicManager from "../../components/admin/MusicManager";
-import GuestbookManager from "../../components/admin/GuestbookManager";
-import AnalyticsDashboard from "../../components/admin/AnalyticsDashboard";
-import ResellerManager from "../../components/admin/ResellerManager";
 import AdminAuth from "../../components/admin/AdminAuth";
 import AdminSidebar from "../../components/admin/AdminSidebar";
-import InvitationDetailModal from "../../components/admin/InvitationDetailModal";
-import CreateInvitationModal from "../../components/admin/CreateInvitationModal";
+
+const MediaManager = dynamic(() => import("../../components/admin/MediaManager"), { ssr: false });
+const MusicManager = dynamic(() => import("../../components/admin/MusicManager"), { ssr: false });
+const GuestbookManager = dynamic(() => import("../../components/admin/GuestbookManager"), {
+  ssr: false,
+});
+const AnalyticsDashboard = dynamic(() => import("../../components/admin/AnalyticsDashboard"), {
+  ssr: false,
+});
+const ResellerManager = dynamic(() => import("../../components/admin/ResellerManager"), {
+  ssr: false,
+});
+const InvitationDetailModal = dynamic(
+  () => import("../../components/admin/InvitationDetailModal"),
+  { ssr: false }
+);
+const CreateInvitationModal = dynamic(
+  () => import("../../components/admin/CreateInvitationModal"),
+  { ssr: false }
+);
 import {
   type AdminInvitation,
   type AdminTab,

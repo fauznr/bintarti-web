@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { headers } from 'next/headers';
-import { getSupabaseAdmin } from '../../../utils/supabaseAdmin';
-import { getBrandingForHost, getBrandingForResellerId } from '../../../utils/branding';
+import { getBrandingForHost } from '../../../utils/branding';
+import { getPublicInvitationById } from '../../../utils/publicInvitation';
 import {
   atmaFont,
   averiaFont,
@@ -22,12 +22,8 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   try {
     const resolvedParams = await params;
-    const supabase = getSupabaseAdmin();
-    const { data: invitation } = await supabase
-      .from('invitations')
-      .select('full_name, type, theme, layout_config, created_at, event_date, child_photo_url, gallery_images, reseller_id')
-      .eq('id', resolvedParams.id)
-      .single();
+    // Shared via React.cache with page.tsx — zero duplicate Supabase queries
+    const invitation = await getPublicInvitationById(resolvedParams.id);
 
     if (!invitation) {
       const hostBranding = await getBrandingForHost((await headers()).get('host'));
@@ -38,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       };
     }
 
-    const branding = await getBrandingForResellerId((invitation as any).reseller_id);
+    const branding = invitation.branding;
     
     const childName = invitation.full_name || 'Tamu Undangan';
     const typeMap: Record<string, string> = {

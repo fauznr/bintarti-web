@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   Check,
@@ -454,7 +455,7 @@ export default function ResellerStorefrontClient({
 
                 {/* Luxury 4-frame editorial preview strip */}
                 <div className="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-                  {showcaseTemplates.map((tpl) => (
+                  {showcaseTemplates.map((tpl, idx) => (
                     <a
                       key={tpl.id}
                       href={tpl.demoUrl ? buildDemoHref(tpl.demoUrl) : "#katalog"}
@@ -463,10 +464,13 @@ export default function ResellerStorefrontClient({
                       className="group relative aspect-[3/4] rounded-t-full rounded-b-xl overflow-hidden border border-[#E2D6C5] bg-white shadow-xs"
                     >
                       {tpl.previewImage && (
-                        <img
+                        <Image
                           src={tpl.previewImage}
                           alt={tpl.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          fill
+                          sizes="(max-width: 640px) 46vw, 240px"
+                          priority={idx < 2}
+                          className="object-cover group-hover:scale-105 transition-transform duration-500"
                         />
                       )}
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-3 text-left">
@@ -556,10 +560,13 @@ export default function ResellerStorefrontClient({
                         }`}
                       >
                         {tpl.previewImage && (
-                          <img
+                          <Image
                             src={tpl.previewImage}
                             alt={tpl.name}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            fill
+                            sizes="(max-width: 640px) 46vw, 280px"
+                            priority={idx < 2}
+                            className="object-cover group-hover:scale-105 transition-transform duration-500"
                           />
                         )}
                         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-3.5">
@@ -670,11 +677,12 @@ export default function ResellerStorefrontClient({
                     >
                       <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
                         {tpl.previewImage ? (
-                          <img
+                          <Image
                             src={tpl.previewImage}
                             alt={tpl.name}
-                            loading="lazy"
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            fill
+                            sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 31vw"
+                            className="object-cover group-hover:scale-105 transition-transform duration-500"
                           />
                         ) : (
                           <div

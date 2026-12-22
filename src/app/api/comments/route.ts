@@ -66,7 +66,14 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Gagal memuat ucapan" }, { status: 500 });
     }
 
-    return NextResponse.json(data || []);
+    const bypassCache = searchParams.has("_t");
+    return NextResponse.json(data || [], {
+      headers: {
+        "Cache-Control": bypassCache
+          ? "no-store"
+          : "public, max-age=10, s-maxage=15, stale-while-revalidate=60",
+      },
+    });
   } catch (error) {
     console.error("Comments GET error:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
