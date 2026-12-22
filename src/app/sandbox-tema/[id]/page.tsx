@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useParams, useSearchParams } from "next/navigation";
-import { supabase } from "../../../utils/supabase";
 import { safeDecodeWeddingGuest } from "@/components/wedding/weddingHelpers";
 import WeddingThemeRouter, { type WeddingThemeKey } from "@/components/wedding/WeddingThemeRouter";
 
@@ -119,14 +118,11 @@ export default function ThemePreviewRouterPage() {
 
     (async () => {
       try {
-        const { data, error } = await supabase
-          .from("invitations")
-          .select("*")
-          .eq("id", themeId)
-          .single();
+        const res = await fetch(`/api/invitations/public?id=${encodeURIComponent(themeId)}`);
+        const data = res.ok ? await res.json().catch(() => null) : null;
 
         if (cancelled) return;
-        if (error || !data) {
+        if (!res.ok || !data) {
           setErrorMsg("Gagal memuat data undangan kustom.");
         } else {
           setInvitationData(data);

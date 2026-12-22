@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { supabase } from "./supabase";
+import { getSupabaseAdmin } from "./supabaseAdmin";
 
 /**
  * Strips any PostgREST filter control characters before interpolating into `.or(...)`.
@@ -14,6 +14,8 @@ export async function resolveInvitationId(
 ): Promise<string> {
   const trimmed = (idOrSlug || "").trim();
   if (!trimmed) return trimmed;
+
+  const supabase = getSupabaseAdmin();
 
   // 1. Check if it's already a valid invitation ID (parameterized equality)
   const { data: direct } = await supabase
@@ -54,6 +56,8 @@ export async function resolveInvitationId(
 export async function resolveInvitationRow(idOrSlug: string) {
   const trimmed = (idOrSlug || "").trim();
   if (!trimmed) return null;
+
+  const supabase = getSupabaseAdmin();
 
   // 1. Direct match on ID
   const { data: direct } = await supabase

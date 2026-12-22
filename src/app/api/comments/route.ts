@@ -1,6 +1,5 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
-import { supabase } from "../../../utils/supabase";
 import { getSupabaseAdmin } from "../../../utils/supabaseAdmin";
 import { resolveInvitationId, resolveInvitationRow } from "../../../utils/invitation";
 import { validateSession } from "../../../utils/auth";
@@ -53,6 +52,7 @@ export async function GET(request: Request) {
     }
 
     const invitationId = await resolveInvitationId(rawInvitationId);
+    const supabase = getSupabaseAdmin();
 
     const { data, error } = await supabase
       .from("guest_comments")
@@ -168,6 +168,7 @@ export async function POST(request: Request) {
         : null;
 
     const resolvedId = await resolveInvitationId(invitationId);
+    const supabase = getSupabaseAdmin();
 
     const { data, error } = await supabase
       .from("guest_comments")

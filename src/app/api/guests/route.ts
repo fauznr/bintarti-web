@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { supabase } from "../../../utils/supabase";
+import { getSupabaseAdmin } from "../../../utils/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +18,7 @@ export async function GET(request: Request) {
     }
 
     const invitationId = await resolveInvitationId(rawInvitationId, typeHint);
+    const supabase = getSupabaseAdmin();
 
     // Get guests from Supabase
     const { data, error } = await supabase
@@ -82,6 +83,7 @@ export async function POST(request: Request) {
     }
 
     const invitationId = await resolveInvitationId(rawInvitationId, typeHint);
+    const supabase = getSupabaseAdmin();
 
     // Ensure target invitation exists
     const { data: invCheck } = await supabase
@@ -141,6 +143,7 @@ export async function DELETE(request: Request) {
     }
 
     const invitationId = await resolveInvitationId(rawInvitationId, typeHint);
+    const supabase = getSupabaseAdmin();
 
     const { error } = await supabase
       .from("guests")
@@ -171,6 +174,7 @@ export async function PATCH(request: Request) {
     }
 
     const invitationId = await resolveInvitationId(rawInvitationId, typeHint);
+    const supabase = getSupabaseAdmin();
 
     // Check if invitation exists and whether it is expired
     const { data: invData, error: invError } = await supabase

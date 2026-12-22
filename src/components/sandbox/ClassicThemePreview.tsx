@@ -4574,15 +4574,11 @@ export default function ThemePreviewPage() {
     if (isCustomInvitation) {
       const loadDbData = async () => {
         try {
-          const { data, error } = await supabase
-            .from("invitations")
-            .select()
-            .eq("id", themeId)
-            .single();
-          if (error) {
-            console.error("Error loading custom data:", error);
+          const res = await fetch(`/api/invitations/public?id=${encodeURIComponent(themeId)}`);
+          const data = res.ok ? await res.json().catch(() => null) : null;
+          if (!res.ok || !data) {
             setDbError("Gagal memuat data undangan kustom.");
-          } else if (data) {
+          } else {
             // Fetch base template config dynamically from the database (admin's latest update in sandbox)
             const rawTheme = data.theme || "birthday-1";
             const normalizedTheme = rawTheme ? rawTheme.toLowerCase().replace(/\s+/g, "-") : "birthday-1";
@@ -4595,11 +4591,10 @@ export default function ThemePreviewPage() {
                   : "birthday-1";
 
             try {
-              const { data: templateData } = await supabase
-                .from("invitations")
-                .select("layout_config")
-                .eq("id", templateId)
-                .single();
+              const tplRes = await fetch(
+                `/api/invitations/public?id=${encodeURIComponent(templateId)}&layoutOnly=1`
+              );
+              const templateData = tplRes.ok ? await tplRes.json().catch(() => null) : null;
               if (templateData && templateData.layout_config) {
                 setBaseTemplateConfig(typeof templateData.layout_config === "string"
                   ? templateData.layout_config
@@ -4646,11 +4641,10 @@ export default function ThemePreviewPage() {
       // For default templates, fetch layout config silently in the background
       const loadDefaultThemeDbConfig = async () => {
         try {
-          const { data } = await supabase
-            .from("invitations")
-            .select("layout_config")
-            .eq("id", themeId)
-            .single();
+          const res = await fetch(
+            `/api/invitations/public?id=${encodeURIComponent(themeId)}&layoutOnly=1`
+          );
+          const data = res.ok ? await res.json().catch(() => null) : null;
           if (data && data.layout_config) {
             setInvitationData({
               id: themeId,

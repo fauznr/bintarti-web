@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
-import { supabase } from "../../../../utils/supabase";
+import { getSupabaseAdmin } from "../../../../utils/supabaseAdmin";
 import { resolveInvitationId } from "../../../../utils/invitation";
 import { validateSession } from "../../../../utils/auth";
 
@@ -31,6 +31,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("webhook_logs")
       .select("*")
@@ -139,6 +140,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Comment content is required" }, { status: 400 });
     }
 
+    const supabase = getSupabaseAdmin();
     let invitationId = null;
 
     if (slugOrId) {
@@ -222,6 +224,7 @@ export async function POST(request: Request) {
 // Helper function to log webhooks into Supabase (fails silently if table is not yet created)
 async function logWebhook(eventType: string, payload: any, resolvedId: string | null, status: string, errorMessage?: string) {
   try {
+    const supabase = getSupabaseAdmin();
     await supabase
       .from("webhook_logs")
       .insert([

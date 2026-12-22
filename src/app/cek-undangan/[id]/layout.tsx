@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { supabase } from '../../../utils/supabase';
+import { getSupabaseAdmin } from '../../../utils/supabaseAdmin';
 
 type Props = {
   params: Promise<{ id: string }>
@@ -8,6 +8,7 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   try {
     const resolvedParams = await params;
+    const supabase = getSupabaseAdmin();
     const { data: invitation } = await supabase
       .from('invitations')
       .select('full_name, type, theme, layout_config, created_at, event_date, child_photo_url, gallery_images')

@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { NextRequest } from 'next/server';
-import { supabase } from '../../../utils/supabase';
+import { getSupabaseAdmin } from '../../../utils/supabaseAdmin';
 import { getBrandingForResellerId } from '../../../utils/branding';
 
 export const runtime = 'edge';
@@ -15,6 +15,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Ambil data undangan dari Supabase
+    const supabase = getSupabaseAdmin();
     const { data: invitation, error } = await supabase
       .from('invitations')
       .select('type, full_name, event_date, child_photo_url, notes, theme, reseller_id')

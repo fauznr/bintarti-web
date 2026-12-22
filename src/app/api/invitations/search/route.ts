@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { supabase } from "../../../../utils/supabase";
+import { getSupabaseAdmin } from "../../../../utils/supabaseAdmin";
 import {
   DEFAULT_BINTARTI_BRANDING,
   getBrandingForResellerId,
@@ -47,6 +47,7 @@ export async function GET(request: Request) {
       ? "id, type, full_name, theme, status, link_undangan, link_tamu, event_date, event_time, event_location, birthday_age, child_order, receptionist_pin, is_pro, expiry_date, reseller_id"
       : "id, type, full_name, theme, status, link_undangan, link_tamu, event_date, event_time, event_location, birthday_age, child_order, is_pro, expiry_date, reseller_id";
 
+    const supabase = getSupabaseAdmin();
     let supabaseQuery = supabase.from("invitations").select(selectCols);
 
     if (t === "whatsapp") {
