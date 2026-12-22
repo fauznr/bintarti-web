@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useParams } from "next/navigation";
+import { supabase } from "../../../utils/supabase";
 import {
   ArrowLeft,
   Phone,
@@ -163,8 +164,22 @@ export default function KelolaUndangan() {
           _t: Date.now().toString(),
         });
 
+        // If Admin or owning Reseller is logged in on this browser, pass Bearer token so PIN displays automatically
+        const headers: Record<string, string> = {};
+        try {
+          const {
+            data: { session },
+          } = await supabase.auth.getSession();
+          if (session?.access_token) {
+            headers.Authorization = `Bearer ${session.access_token}`;
+          }
+        } catch {
+          // ignore unauthenticated visitor
+        }
+
         const res = await fetch(`/api/invitations/search?${searchParams.toString()}`, {
           cache: "no-store",
+          headers,
         });
 
         let foundResult: InvitationResult | null = null;
@@ -534,6 +549,28 @@ export default function KelolaUndangan() {
       showToast("Gagal menghapus ucapan.", "error");
     }
   };
+
+  const handlePinUnlocked = useCallback(
+    (pin: string) => {
+      const cleanPin = pin.trim();
+      if (!cleanPin) return;
+      setResult((prev) => {
+        if (!prev) return prev;
+        const updated = { ...prev, receptionistPin: cleanPin };
+        try {
+          localStorage.setItem(
+            `bintarti_active_invitation_${invitationId}`,
+            JSON.stringify(updated)
+          );
+        } catch {
+          // ignore
+        }
+        return updated;
+      });
+      showToast("Verifikasi berhasil. PIN Petugas Scanner ditampilkan.", "success");
+    },
+    [invitationId, showToast]
+  );
 
   const handlePrintPdf = () => {
     if (!result || isExpired) return;
@@ -1043,6 +1080,7 @@ export default function KelolaUndangan() {
                     copiedField={copiedField}
                     onCopy={copyToClipboard}
                     onOpenUpgrade={() => setShowUpgradeModal(true)}
+                    onPinUnlocked={handlePinUnlocked}
                   />
                 )}
 
@@ -1125,6 +1163,7 @@ export default function KelolaUndangan() {
       {showUpgradeModal && (
         <UpgradeProModal
           invitationId={invitationId}
+          branding={result?.branding}
           onClose={() => setShowUpgradeModal(false)}
         />
       )}

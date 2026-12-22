@@ -5,6 +5,11 @@ import {
   getBrandingForResellerId,
   type TenantBranding,
 } from "../../../../utils/branding";
+import {
+  extractBearerToken,
+  validateAdminSession,
+  validateResellerSession,
+} from "../../../../utils/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -21,10 +26,26 @@ export async function GET(request: Request) {
     }
 
     const t = type || "whatsapp";
-    const selectCols =
-      t === "slug"
-        ? "id, type, full_name, theme, status, link_undangan, link_tamu, event_date, event_time, event_location, birthday_age, child_order, is_pro, expiry_date, reseller_id"
-        : "id, type, full_name, theme, status, link_undangan, link_tamu, event_date, event_time, event_location, birthday_age, child_order, receptionist_pin, is_pro, expiry_date, reseller_id";
+
+    // Optional privileged check for logged-in Admin or owning Reseller on slug lookup
+    let isAuthorizedAdmin = false;
+    let authorizedResellerId: string | null = null;
+    if (t === "slug" && extractBearerToken(request)) {
+      const adminCtx = await validateAdminSession(request);
+      if (adminCtx) {
+        isAuthorizedAdmin = true;
+      } else {
+        const resAuth = await validateResellerSession(request);
+        if (resAuth.ok) {
+          authorizedResellerId = resAuth.reseller.id;
+        }
+      }
+    }
+
+    const canSelectPin = t !== "slug" || isAuthorizedAdmin || Boolean(authorizedResellerId);
+    const selectCols = canSelectPin
+      ? "id, type, full_name, theme, status, link_undangan, link_tamu, event_date, event_time, event_location, birthday_age, child_order, receptionist_pin, is_pro, expiry_date, reseller_id"
+      : "id, type, full_name, theme, status, link_undangan, link_tamu, event_date, event_time, event_location, birthday_age, child_order, is_pro, expiry_date, reseller_id";
 
     let supabaseQuery = supabase.from("invitations").select(selectCols);
 
@@ -82,30 +103,37 @@ export async function GET(request: Request) {
       })
     );
 
-    const formattedResults = (data as any[]).map((item) => ({
-      found: true,
-      id: item.id,
-      source: item.type,
-      namaAnak: item.full_name || "",
-      tema: item.theme || "",
-      status: item.status || "Diproses",
-      linkUndangan: item.link_undangan || "",
-      linkTamu: item.link_tamu || "",
-      tanggalAcara: item.event_date || "",
-      waktuAcara: item.event_time || "",
-      tempatAcara: item.event_location || "",
-      birthdayAge: item.birthday_age || "",
-      childOrder: item.child_order || "",
-      // Only expose receptionistPin for owner-verified lookups (whatsapp / shopee), never on public slug lookups
-      ...(t !== "slug" ? { receptionistPin: item.receptionist_pin || "" } : {}),
-      isPro: !!item.is_pro,
-      expiryDate: item.expiry_date || null,
-      branding: item.reseller_id
-        ? brandingMap.get(item.reseller_id) || DEFAULT_BINTARTI_BRANDING
-        : DEFAULT_BINTARTI_BRANDING,
-      originalSearchQuery: query,
-      originalSearchType: t,
-    }));
+    const formattedResults = (data as any[]).map((item) => {
+      const canExposePin =
+        t !== "slug" ||
+        isAuthorizedAdmin ||
+        (Boolean(authorizedResellerId) && item.reseller_id === authorizedResellerId);
+
+      return {
+        found: true,
+        id: item.id,
+        source: item.type,
+        namaAnak: item.full_name || "",
+        tema: item.theme || "",
+        status: item.status || "Diproses",
+        linkUndangan: item.link_undangan || "",
+        linkTamu: item.link_tamu || "",
+        tanggalAcara: item.event_date || "",
+        waktuAcara: item.event_time || "",
+        tempatAcara: item.event_location || "",
+        birthdayAge: item.birthday_age || "",
+        childOrder: item.child_order || "",
+        // Expose receptionistPin for owner-verified lookups (whatsapp / shopee) OR logged-in Admin / owning Reseller
+        ...(canExposePin ? { receptionistPin: item.receptionist_pin || "" } : {}),
+        isPro: !!item.is_pro,
+        expiryDate: item.expiry_date || null,
+        branding: item.reseller_id
+          ? brandingMap.get(item.reseller_id) || DEFAULT_BINTARTI_BRANDING
+          : DEFAULT_BINTARTI_BRANDING,
+        originalSearchQuery: query,
+        originalSearchType: t,
+      };
+    });
 
     if (t === "slug") {
       return NextResponse.json(formattedResults[0]);

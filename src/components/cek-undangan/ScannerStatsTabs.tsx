@@ -17,8 +17,11 @@ import {
   Phone,
   QrCode,
   ShieldCheck,
+  Loader2,
+  KeyRound,
 } from "lucide-react";
 import type { InvitationResult, GuestItem } from "./types";
+import type { TenantBranding } from "../../utils/branding";
 
 /* -------------------------------------------------------------------------- */
 /* 1. SCANNER TAB                                                             */
@@ -30,6 +33,7 @@ interface ScannerTabProps {
   copiedField: string | null;
   onCopy: (text: string, key: string) => void;
   onOpenUpgrade: () => void;
+  onPinUnlocked?: (pin: string) => void;
 }
 
 export function ScannerTab({
@@ -39,10 +43,52 @@ export function ScannerTab({
   copiedField,
   onCopy,
   onOpenUpgrade,
+  onPinUnlocked,
 }: ScannerTabProps) {
-  const scannerUrl = `https://bintarti.store/checkin/scan?id=${invitationId}`;
+  const origin =
+    typeof window !== "undefined" ? window.location.origin : "https://bintarti.store";
+  const scannerUrl = `${origin}/checkin/scan?id=${invitationId}`;
   const pinCode = (result.receptionistPin || "").trim();
   const isLocked = isExpired || !result.isPro;
+
+  const [verifyWa, setVerifyWa] = useState("");
+  const [isVerifyingPin, setIsVerifyingPin] = useState(false);
+  const [verifyError, setVerifyError] = useState("");
+
+  const handleVerifyOwnerWa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = verifyWa.trim();
+    if (cleaned.length < 8) {
+      setVerifyError("Masukkan nomor WhatsApp pemesan yang valid.");
+      return;
+    }
+
+    setIsVerifyingPin(true);
+    setVerifyError("");
+    try {
+      const res = await fetch(
+        `/api/invitations/search?type=whatsapp&query=${encodeURIComponent(
+          cleaned
+        )}&_t=${Date.now()}`,
+        { cache: "no-store" }
+      );
+      const data = await res.json().catch(() => null);
+      const list = Array.isArray(data) ? data : data?.found ? [data] : [];
+      const matched = list.find(
+        (item: any) => item?.id === invitationId && String(item?.receptionistPin || "").trim()
+      );
+      if (matched?.receptionistPin) {
+        onPinUnlocked?.(String(matched.receptionistPin).trim());
+        setVerifyWa("");
+      } else {
+        setVerifyError("Nomor WhatsApp tidak cocok dengan data pemesan undangan ini.");
+      }
+    } catch {
+      setVerifyError("Gagal memeriksa nomor WhatsApp. Silakan coba lagi.");
+    } finally {
+      setIsVerifyingPin(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -159,13 +205,38 @@ export function ScannerTab({
                 </button>
               </div>
               {!pinCode && !isLocked && (
-                <p className="text-[10px] text-amber-700 leading-snug">
-                  Masuk lewat{" "}
-                  <Link href="/cek-undangan" className="underline font-bold">
-                    /cek-undangan
-                  </Link>{" "}
-                  dengan nomor WA/Shopee untuk menampilkan PIN asli Anda.
-                </p>
+                <form onSubmit={handleVerifyOwnerWa} className="pt-2 space-y-1.5">
+                  <p className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
+                    <KeyRound className="w-3 h-3 text-slate-500 shrink-0" />
+                    Verifikasi No. WhatsApp pemesan untuk menampilkan PIN:
+                  </p>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="tel"
+                      value={verifyWa}
+                      onChange={(e) => {
+                        setVerifyWa(e.target.value);
+                        if (verifyError) setVerifyError("");
+                      }}
+                      placeholder="Contoh: 081234567890"
+                      className="flex-1 min-w-0 px-2.5 py-1.5 bg-white text-slate-800 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isVerifyingPin || !verifyWa.trim()}
+                      className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                    >
+                      {isVerifyingPin ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        "Tampilkan"
+                      )}
+                    </button>
+                  </div>
+                  {verifyError && (
+                    <p className="text-[10px] font-semibold text-red-600">{verifyError}</p>
+                  )}
+                </form>
               )}
             </div>
           </div>
@@ -628,10 +699,21 @@ export function AttendanceLogTab({
 /* -------------------------------------------------------------------------- */
 interface UpgradeProModalProps {
   invitationId: string;
+  branding?: TenantBranding | null;
   onClose: () => void;
 }
 
-export function UpgradeProModal({ invitationId, onClose }: UpgradeProModalProps) {
+export function UpgradeProModal({ invitationId, branding, onClose }: UpgradeProModalProps) {
+  const isWhiteLabel = Boolean(branding?.isWhiteLabel);
+  const brandName = branding?.brandName || "Bintarti";
+  const rawWa = isWhiteLabel ? branding?.whatsapp || "" : "6285158573677";
+  const waDigits = rawWa.replace(/\D/g, "");
+  const normalizedWa = waDigits
+    ? waDigits.startsWith("0")
+      ? "62" + waDigits.slice(1)
+      : waDigits
+    : "";
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs sm:p-4"
@@ -644,7 +726,9 @@ export function UpgradeProModal({ invitationId, onClose }: UpgradeProModalProps)
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-slate-900" />
-            <h3 className="font-bold text-slate-900 text-base">Upgrade ke Bintarti PRO</h3>
+            <h3 className="font-bold text-slate-900 text-base">
+              Upgrade ke Paket PRO {isWhiteLabel ? `(${brandName})` : "Bintarti"}
+            </h3>
           </div>
           <button
             type="button"
@@ -692,16 +776,18 @@ export function UpgradeProModal({ invitationId, onClose }: UpgradeProModalProps)
         </div>
 
         <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <a
-            href={`https://wa.me/6285158573677?text=${encodeURIComponent(
-              `Halo Admin Bintarti, saya ingin upgrade undangan saya (${invitationId}) ke versi PRO`
-            )}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs text-center transition-colors inline-flex items-center justify-center gap-2"
-          >
-            <Phone className="w-4 h-4" /> Hubungi Admin via WA
-          </a>
+          {normalizedWa && (
+            <a
+              href={`https://wa.me/${normalizedWa}?text=${encodeURIComponent(
+                `Halo Admin ${brandName}, saya ingin upgrade undangan saya (${invitationId}) ke paket PRO`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs text-center transition-colors inline-flex items-center justify-center gap-2"
+            >
+              <Phone className="w-4 h-4" /> Hubungi Admin via WA
+            </a>
+          )}
           <button
             type="button"
             onClick={onClose}
