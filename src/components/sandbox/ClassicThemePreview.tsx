@@ -12,6 +12,8 @@ import {
   safeEncodeGuestCode,
   downloadWeddingIcs,
 } from "@/components/wedding/weddingHelpers";
+import InvitationBrandFooter from "@/components/InvitationBrandFooter";
+import type { TenantBranding } from "@/utils/branding";
 
 const BoundingBoxOverlay = ({ 
   designerOpen, 
@@ -4225,10 +4227,12 @@ export default function ThemePreviewPage() {
     music_url?: string;
     groom_photo_url?: string;
     bride_photo_url?: string;
+    reseller_id?: string | null;
   }
 
   // Database data state
   const [invitationData, setInvitationData] = useState<InvitationData | null>(null);
+  const [brandInfo, setBrandInfo] = useState<TenantBranding | null>(null);
   const [baseTemplateConfig, setBaseTemplateConfig] = useState<string | null>(null);
   const [dbLoading, setDbLoading] = useState(false);
   const [dbError, setDbError] = useState("");
@@ -4238,6 +4242,25 @@ export default function ThemePreviewPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [musicCatalog, setMusicCatalog] = useState(DEFAULT_MUSIC_CATALOG);
+
+  // Load white-label reseller branding if this invitation belongs to a reseller
+  useEffect(() => {
+    const rid = invitationData?.reseller_id;
+    if (!rid) {
+      setBrandInfo(null);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/branding?resellerId=${encodeURIComponent(rid)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data) setBrandInfo(data as TenantBranding);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [invitationData?.reseller_id]);
 
   // Load global music catalog from DB
   useEffect(() => {
@@ -8668,13 +8691,8 @@ export default function ThemePreviewPage() {
               {renderCustomElements("closing")}
             </div>
 
-            {/* FOOTER BINTARTI */}
-            <footer className="absolute bottom-8 left-0 right-0 flex flex-col items-center justify-center z-10 pointer-events-none opacity-80">
-              <img src="/logo.png" alt="Bintarti" className="w-6 h-6 mb-1.5 drop-shadow-md opacity-90" />
-              <p className="text-[10px] font-sans text-white/90 mt-1 drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)] tracking-wider">
-                © 2026 Bintarti. All rights reserved.
-              </p>
-            </footer>
+            {/* FOOTER */}
+            <InvitationBrandFooter branding={brandInfo} variant="classic" />
           </div>
 
         </div>

@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { NextRequest } from 'next/server';
 import { supabase } from '../../../utils/supabase';
+import { getBrandingForResellerId } from '../../../utils/branding';
 
 export const runtime = 'edge';
 
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
     // Ambil data undangan dari Supabase
     const { data: invitation, error } = await supabase
       .from('invitations')
-      .select('type, full_name, event_date, child_photo_url, notes, theme')
+      .select('type, full_name, event_date, child_photo_url, notes, theme, reseller_id')
       .eq('id', id)
       .single();
 
@@ -49,6 +50,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    const branding = await getBrandingForResellerId((invitation as any).reseller_id);
     const isWedding = invitation.type?.toLowerCase().includes('wedding');
     const isBirthday = invitation.type?.toLowerCase().includes('birthday');
     
@@ -162,10 +164,12 @@ export async function GET(request: NextRequest) {
                 </div>
               )}
               
-              <div style={{ display: 'flex', alignItems: 'center', marginTop: 'auto', paddingTop: '40px' }}>
-                <span style={{ fontSize: 24, fontWeight: 700, color: accentColor }}>Bintarti</span>
-                <span style={{ fontSize: 24, color: textColor, opacity: 0.5, marginLeft: '8px' }}>• Digital Invitation</span>
-              </div>
+              {!branding.hideFooter && (
+                <div style={{ display: 'flex', alignItems: 'center', marginTop: 'auto', paddingTop: '40px' }}>
+                  <span style={{ fontSize: 24, fontWeight: 700, color: accentColor }}>{branding.brandName}</span>
+                  <span style={{ fontSize: 24, color: textColor, opacity: 0.5, marginLeft: '8px' }}>• Digital Invitation</span>
+                </div>
+              )}
             </div>
 
             {/* Right Photo */}

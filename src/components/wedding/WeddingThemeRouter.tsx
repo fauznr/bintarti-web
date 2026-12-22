@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { parseWeddingAudioUrl } from "./weddingHelpers";
+import type { TenantBranding } from "@/utils/branding";
 
 const LoadingSpinner = () => (
   <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center font-sans">
@@ -46,6 +47,25 @@ export default function WeddingThemeRouter({
 }: WeddingThemeRouterProps) {
   const searchParams = useSearchParams();
   const hasTriggeredDownload = useRef(false);
+  const [branding, setBranding] = useState<TenantBranding | null>(null);
+
+  useEffect(() => {
+    const resellerId = invitationData?.reseller_id;
+    if (!resellerId) {
+      setBranding(null);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/branding?resellerId=${encodeURIComponent(resellerId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data) setBranding(data as TenantBranding);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [invitationData?.reseller_id]);
 
   // Admin screenshot capture (?downloadCover=true) — lazily imports html-to-image only when requested
   useEffect(() => {
@@ -106,6 +126,7 @@ export default function WeddingThemeRouter({
     is_pro: invitationData ? !!invitationData.is_pro : true,
     music_url: playableMusic,
     music: playableMusic,
+    branding: branding || invitationData?.branding || null,
   };
 
   switch (activeTheme) {

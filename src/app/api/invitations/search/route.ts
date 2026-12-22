@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 import { supabase } from "../../../../utils/supabase";
+import {
+  DEFAULT_BINTARTI_BRANDING,
+  getBrandingForResellerId,
+  type TenantBranding,
+} from "../../../../utils/branding";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +23,8 @@ export async function GET(request: Request) {
     const t = type || "whatsapp";
     const selectCols =
       t === "slug"
-        ? "id, type, full_name, theme, status, link_undangan, link_tamu, event_date, event_time, event_location, birthday_age, child_order, is_pro, expiry_date"
-        : "id, type, full_name, theme, status, link_undangan, link_tamu, event_date, event_time, event_location, birthday_age, child_order, receptionist_pin, is_pro, expiry_date";
+        ? "id, type, full_name, theme, status, link_undangan, link_tamu, event_date, event_time, event_location, birthday_age, child_order, is_pro, expiry_date, reseller_id"
+        : "id, type, full_name, theme, status, link_undangan, link_tamu, event_date, event_time, event_location, birthday_age, child_order, receptionist_pin, is_pro, expiry_date, reseller_id";
 
     let supabaseQuery = supabase.from("invitations").select(selectCols);
 
@@ -63,6 +68,20 @@ export async function GET(request: Request) {
       return NextResponse.json({ found: false });
     }
 
+    const uniqueResellerIds = Array.from(
+      new Set(
+        (data as any[])
+          .map((item) => item.reseller_id)
+          .filter((rid): rid is string => typeof rid === "string" && rid.trim().length > 0)
+      )
+    );
+    const brandingMap = new Map<string, TenantBranding>();
+    await Promise.all(
+      uniqueResellerIds.map(async (rid) => {
+        brandingMap.set(rid, await getBrandingForResellerId(rid));
+      })
+    );
+
     const formattedResults = (data as any[]).map((item) => ({
       found: true,
       id: item.id,
@@ -81,6 +100,9 @@ export async function GET(request: Request) {
       ...(t !== "slug" ? { receptionistPin: item.receptionist_pin || "" } : {}),
       isPro: !!item.is_pro,
       expiryDate: item.expiry_date || null,
+      branding: item.reseller_id
+        ? brandingMap.get(item.reseller_id) || DEFAULT_BINTARTI_BRANDING
+        : DEFAULT_BINTARTI_BRANDING,
       originalSearchQuery: query,
       originalSearchType: t,
     }));

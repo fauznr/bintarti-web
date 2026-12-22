@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
+import InvitationBrandFooter from "@/components/InvitationBrandFooter";
 import {
   Heart,
   Calendar,
@@ -1279,12 +1280,7 @@ export default function Wedding7View({
         </section>
 
         {/* FOOTER */}
-        <footer className="pb-8 pt-4 flex flex-col items-center justify-center relative z-10 bg-transparent opacity-80">
-          <img src="/logo.png" alt="Bintarti" className="w-6 h-6 mb-1.5 opacity-80" />
-          <p className="text-[10px] font-sans text-zinc-500 mt-1">
-            © 2026 Bintarti. All rights reserved.
-          </p>
-        </footer>
+        <InvitationBrandFooter branding={invitationData?.branding} />
       </div>
 
       {/* Standardized Floating Control Stack (QR Icon Vertical ABOVE Music Icon) */}

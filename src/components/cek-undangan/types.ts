@@ -1,3 +1,5 @@
+import type { TenantBranding } from "../../utils/branding";
+
 export interface InvitationResult {
   found: boolean;
   id?: string;
@@ -13,6 +15,7 @@ export interface InvitationResult {
   receptionistPin?: string;
   isPro?: boolean;
   expiryDate?: string | null;
+  branding?: TenantBranding;
   originalSearchQuery?: string;
   originalSearchType?: string;
 }

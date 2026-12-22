@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import { supabase } from '../../../utils/supabase';
+import { getBrandingForResellerId } from '../../../utils/branding';
 import {
   atmaFont,
   averiaFont,
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const resolvedParams = await params;
     const { data: invitation } = await supabase
       .from('invitations')
-      .select('full_name, type, theme, layout_config, created_at, event_date, child_photo_url, gallery_images')
+      .select('full_name, type, theme, layout_config, created_at, event_date, child_photo_url, gallery_images, reseller_id')
       .eq('id', resolvedParams.id)
       .single();
 
@@ -33,6 +34,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         robots: { index: false, follow: false },
       };
     }
+
+    const branding = await getBrandingForResellerId((invitation as any).reseller_id);
     
     const childName = invitation.full_name || 'Tamu Undangan';
     const typeMap: Record<string, string> = {
@@ -84,6 +87,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       openGraph: {
         title,
         description,
+        siteName: branding.brandName,
         images: [{ url: ogImageUrl, width: 1200, height: 630, alt: title }],
         type: 'website',
       },

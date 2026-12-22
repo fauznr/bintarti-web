@@ -89,6 +89,23 @@ export default function KelolaUndangan() {
 
   const isExpired = result?.expiryDate ? new Date(result.expiryDate) < new Date() : false;
   const isCompleted = (result?.status || "").toLowerCase() === "selesai";
+  const isWhiteLabel = Boolean(result?.branding?.isWhiteLabel);
+  const brandName = result?.branding?.brandName || "Bintarti";
+  const brandLogoUrl = isWhiteLabel ? result?.branding?.logoUrl || "" : "/logo.png";
+  const brandFooterText =
+    result?.branding?.footerText || `© ${new Date().getFullYear()} Bintarti. All rights reserved.`;
+  const hideBrandFooter = Boolean(result?.branding?.hideFooter);
+  const rawSupportWa = isWhiteLabel ? result?.branding?.whatsapp || "" : "6285158573677";
+  const normalizedSupportWa = (() => {
+    const digits = rawSupportWa.replace(/\D/g, "");
+    if (!digits) return "";
+    return digits.startsWith("0") ? "62" + digits.slice(1) : digits;
+  })();
+  const supportWaHref = normalizedSupportWa
+    ? `https://wa.me/${normalizedSupportWa}?text=${encodeURIComponent(
+        `Halo Admin ${brandName}, saya ingin bantuan terkait undangan saya`
+      )}`
+    : "";
 
   useEffect(() => {
     resultSourceRef.current = result?.source || "";
@@ -604,95 +621,129 @@ export default function KelolaUndangan() {
       {/* Navbar */}
       <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/80">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl overflow-hidden border border-slate-200/80 flex items-center justify-center bg-white p-0.5">
-              <Image
-                src="/logo.png"
-                alt="Bintarti Logo"
-                width={36}
-                height={36}
-                className="w-full h-full object-contain"
-                priority
-              />
+          {isWhiteLabel ? (
+            <div className="flex items-center gap-2.5">
+              {brandLogoUrl && (
+                <div className="w-9 h-9 rounded-xl overflow-hidden border border-slate-200/80 flex items-center justify-center bg-white p-0.5">
+                  <img
+                    src={brandLogoUrl}
+                    alt={brandName}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              )}
+              <div className="flex flex-col">
+                <span className="text-base font-black tracking-tight text-slate-900 font-accent leading-none">
+                  {brandName}
+                </span>
+                <span className="text-[10px] text-slate-500 font-semibold mt-0.5">
+                  Panel Kelola Undangan
+                </span>
+              </div>
             </div>
-            <div className="flex flex-col">
-              <span className="text-base font-black tracking-tight text-slate-900 font-accent leading-none">
-                Bintarti
-              </span>
-              <span className="text-[10px] text-slate-500 font-semibold mt-0.5">
-                Panel Kelola Undangan
-              </span>
+          ) : (
+            <Link href="/" className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl overflow-hidden border border-slate-200/80 flex items-center justify-center bg-white p-0.5">
+                <Image
+                  src="/logo.png"
+                  alt="Bintarti Logo"
+                  width={36}
+                  height={36}
+                  className="w-full h-full object-contain"
+                  priority
+                />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-base font-black tracking-tight text-slate-900 font-accent leading-none">
+                  Bintarti
+                </span>
+                <span className="text-[10px] text-slate-500 font-semibold mt-0.5">
+                  Panel Kelola Undangan
+                </span>
+              </div>
+            </Link>
+          )}
+
+          {!isWhiteLabel && (
+            <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-600">
+              <Link
+                href="/cek-undangan"
+                className="hover:text-slate-900 transition-colors inline-flex items-center gap-1"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Pencarian
+              </Link>
+              <Link href="/katalog" className="hover:text-slate-900 transition-colors">
+                Katalog
+              </Link>
+              <Link href="/formulir" className="hover:text-slate-900 transition-colors">
+                Formulir
+              </Link>
+            </nav>
+          )}
+
+          {supportWaHref && (
+            <div className="hidden md:flex items-center">
+              <a
+                href={supportWaHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors inline-flex items-center gap-1.5"
+              >
+                <Phone className="w-3.5 h-3.5 text-emerald-600" /> Bantuan Admin
+              </a>
             </div>
-          </Link>
+          )}
 
-          <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-600">
-            <Link
-              href="/cek-undangan"
-              className="hover:text-slate-900 transition-colors inline-flex items-center gap-1"
+          {(!isWhiteLabel || supportWaHref) && (
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="md:hidden p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 cursor-pointer"
+              aria-label="Menu navigasi"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> Pencarian
-            </Link>
-            <Link href="/katalog" className="hover:text-slate-900 transition-colors">
-              Katalog
-            </Link>
-            <Link href="/formulir" className="hover:text-slate-900 transition-colors">
-              Formulir
-            </Link>
-          </nav>
-
-          <div className="hidden md:flex items-center">
-            <a
-              href="https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20ingin%20bantuan%20terkait%20undangan%20saya"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors inline-flex items-center gap-1.5"
-            >
-              <Phone className="w-3.5 h-3.5 text-emerald-600" /> Bantuan Admin
-            </a>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="md:hidden p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 cursor-pointer"
-            aria-label="Menu navigasi"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          )}
         </div>
 
         {/* Mobile Menu Dropdown */}
         {mobileMenuOpen && (
           <div className="md:hidden absolute top-16 left-0 w-full bg-white border-b border-slate-200 shadow-lg px-4 py-4 flex flex-col gap-2 z-50 text-sm">
-            <Link
-              href="/cek-undangan"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2"
-            >
-              <ArrowLeft className="w-4 h-4" /> Kembali ke Pencarian
-            </Link>
-            <Link
-              href="/katalog"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Katalog Tema
-            </Link>
-            <Link
-              href="/formulir"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Formulir Pemesanan
-            </Link>
-            <a
-              href="https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20ingin%20bantuan%20terkait%20undangan%20saya"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-1 py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-xs text-center flex items-center justify-center gap-2"
-            >
-              <Phone className="w-3.5 h-3.5" /> Hubungi Admin via WA
-            </a>
+            {!isWhiteLabel && (
+              <>
+                <Link
+                  href="/cek-undangan"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2.5 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                >
+                  <ArrowLeft className="w-4 h-4" /> Kembali ke Pencarian
+                </Link>
+                <Link
+                  href="/katalog"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2.5 rounded-xl font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Katalog Tema
+                </Link>
+                <Link
+                  href="/formulir"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2.5 rounded-xl font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Formulir Pemesanan
+                </Link>
+              </>
+            )}
+            {supportWaHref && (
+              <a
+                href={supportWaHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-xs text-center flex items-center justify-center gap-2"
+              >
+                <Phone className="w-3.5 h-3.5" /> Hubungi Admin via WA
+              </a>
+            )}
           </div>
         )}
       </header>
@@ -1052,21 +1103,23 @@ export default function KelolaUndangan() {
       )}
 
       {/* Footer (desktop & non-active mobile) */}
-      <footer className="hidden md:block bg-white border-t border-slate-200/80 py-6 mt-auto">
-        <div className="max-w-6xl mx-auto px-6 flex items-center justify-between text-xs text-slate-500">
-          <div className="flex items-center gap-2">
-            <Image
-              src="/logo.png"
-              alt="Bintarti Logo"
-              width={24}
-              height={24}
-              className="w-6 h-6 rounded object-contain"
-            />
-            <span className="font-bold text-slate-800">Bintarti Undangan Digital</span>
+      {!hideBrandFooter && (
+        <footer className="hidden md:block bg-white border-t border-slate-200/80 py-6 mt-auto">
+          <div className="max-w-6xl mx-auto px-6 flex items-center justify-between text-xs text-slate-500">
+            <div className="flex items-center gap-2">
+              {brandLogoUrl && (
+                <img
+                  src={brandLogoUrl}
+                  alt={brandName}
+                  className="h-6 w-auto max-w-[100px] rounded object-contain"
+                />
+              )}
+              <span className="font-bold text-slate-800">{brandName} Undangan Digital</span>
+            </div>
+            <p>{brandFooterText}</p>
           </div>
-          <p>&copy; {new Date().getFullYear()} Bintarti. All rights reserved.</p>
-        </div>
-      </footer>
+        </footer>
+      )}
 
       {/* Upgrade PRO Modal */}
       {showUpgradeModal && (

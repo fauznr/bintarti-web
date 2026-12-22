@@ -23,6 +23,7 @@ import {
   X,
   Users,
 } from "lucide-react";
+import type { TenantBranding } from "../../../utils/branding";
 
 interface GuestItem {
   id?: string;
@@ -40,6 +41,7 @@ interface InvitationDetails {
   source?: string;
   namaAnak?: string;
   expiryDate?: string | null;
+  branding?: TenantBranding;
 }
 
 type ScannerMode = "qr" | "manual";
@@ -104,7 +106,11 @@ function decodeGuestCode(code: string): string {
   }
 }
 
-function ScannerContent() {
+function ScannerContent({
+  onBrandingResolved,
+}: {
+  onBrandingResolved?: (branding: TenantBranding | null) => void;
+}) {
   const searchParams = useSearchParams();
   const invitationId = searchParams.get("id") || "";
 
@@ -153,6 +159,10 @@ function ScannerContent() {
   const isHandlingScanRef = useRef(false);
   const soundEnabledRef = useRef(soundEnabled);
   const scannerContainerId = "qr-reader-viewport";
+
+  useEffect(() => {
+    onBrandingResolved?.(invitationDetails?.branding || null);
+  }, [invitationDetails?.branding, onBrandingResolved]);
 
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
@@ -1291,36 +1301,56 @@ function ScannerContent() {
 }
 
 export default function ScannerPage() {
+  const [branding, setBranding] = useState<TenantBranding | null>(null);
+  const isWhiteLabel = Boolean(branding?.isWhiteLabel);
+  const brandName = branding?.brandName || "Bintarti";
+  const logoUrl = isWhiteLabel ? branding?.logoUrl || "" : "/logo.png";
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col">
       {/* Compact Header */}
       <header className="w-full bg-white border-b border-slate-200/80">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2">
-            <Image
-              src="/logo.png"
-              alt="Bintarti"
-              width={28}
-              height={28}
-              className="w-7 h-7 rounded-lg object-contain border border-slate-200 p-0.5 bg-white"
-            />
-            <span className="text-sm font-black text-slate-900">Bintarti Scanner</span>
-          </Link>
+          {isWhiteLabel ? (
+            <div className="flex items-center gap-2">
+              {logoUrl && (
+                <img
+                  src={logoUrl}
+                  alt={brandName}
+                  className="w-7 h-7 rounded-lg object-contain border border-slate-200 p-0.5 bg-white"
+                />
+              )}
+              <span className="text-sm font-black text-slate-900">{brandName} Scanner</span>
+            </div>
+          ) : (
+            <Link href="/" className="flex items-center gap-2">
+              <Image
+                src="/logo.png"
+                alt="Bintarti"
+                width={28}
+                height={28}
+                className="w-7 h-7 rounded-lg object-contain border border-slate-200 p-0.5 bg-white"
+              />
+              <span className="text-sm font-black text-slate-900">Bintarti Scanner</span>
+            </Link>
+          )}
 
-          <div className="flex items-center gap-4 text-xs font-bold text-slate-600">
-            <Link
-              href="/cek-undangan"
-              className="hover:text-slate-900 transition-colors"
-            >
-              Panel Undangan
-            </Link>
-            <Link
-              href="/"
-              className="hover:text-slate-900 transition-colors inline-flex items-center gap-1"
-            >
-              <Home className="w-3.5 h-3.5" /> Beranda
-            </Link>
-          </div>
+          {!isWhiteLabel && (
+            <div className="flex items-center gap-4 text-xs font-bold text-slate-600">
+              <Link
+                href="/cek-undangan"
+                className="hover:text-slate-900 transition-colors"
+              >
+                Panel Undangan
+              </Link>
+              <Link
+                href="/"
+                className="hover:text-slate-900 transition-colors inline-flex items-center gap-1"
+              >
+                <Home className="w-3.5 h-3.5" /> Beranda
+              </Link>
+            </div>
+          )}
         </div>
       </header>
 
@@ -1334,7 +1364,7 @@ export default function ScannerPage() {
             </div>
           }
         >
-          <ScannerContent />
+          <ScannerContent onBrandingResolved={setBranding} />
         </Suspense>
       </main>
     </div>
