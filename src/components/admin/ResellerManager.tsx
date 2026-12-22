@@ -27,6 +27,7 @@ import {
   Clock,
   ExternalLink,
   Sparkles,
+  Globe,
 } from "lucide-react";
 import {
   type AdminReseller,
@@ -35,6 +36,16 @@ import {
   getAuthHeaders,
   getWhatsAppLink,
 } from "./types";
+import {
+  LANDING_PLANS,
+  LANDING_THEMES,
+  type LandingPlan,
+  type LandingTheme,
+  getLandingPlanBadge,
+  isLandingExpired,
+  isStorefrontLive,
+  slugifyBrandName,
+} from "../../utils/storefront";
 
 interface ResellerManagerProps {
   onNotify?: (message: string, type?: "success" | "error") => void;
@@ -138,7 +149,30 @@ const INITIAL_FORM = {
   footerText: "",
   hideBrandFooter: false,
   adminNotes: "",
+  landingPlan: "standard" as LandingPlan,
+  landingActive: false,
+  landingExpiresAt: "",
+  landingSlug: "",
+  customDomain: "",
+  customDomainVerified: false,
+  landingTheme: "minimalist" as LandingTheme,
 };
+
+function toDateInputValue(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  return d.toISOString().slice(0, 10);
+}
+
+function addOneYearDateInput(currentDateInput: string): string {
+  const base = currentDateInput ? new Date(`${currentDateInput}T00:00:00`) : new Date();
+  const safeBase = isNaN(base.getTime()) ? new Date() : base;
+  const now = new Date();
+  const start = safeBase.getTime() > now.getTime() ? safeBase : now;
+  start.setFullYear(start.getFullYear() + 1);
+  return start.toISOString().slice(0, 10);
+}
 
 export default function ResellerManager({ onNotify }: ResellerManagerProps) {
   const [subTab, setSubTab] = useState<SubTab>("accounts");
@@ -291,6 +325,13 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
       footerText: r.footerText,
       hideBrandFooter: r.hideBrandFooter,
       adminNotes: r.adminNotes,
+      landingPlan: r.landingPlan || "standard",
+      landingActive: Boolean(r.landingActive),
+      landingExpiresAt: toDateInputValue(r.landingExpiresAt),
+      landingSlug: r.landingSlug || "",
+      customDomain: r.customDomain || "",
+      customDomainVerified: Boolean(r.customDomainVerified),
+      landingTheme: r.landingTheme || "minimalist",
     });
     setShowPassword(false);
     setIsFormOpen(true);
@@ -331,6 +372,21 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
     setIsSavingForm(true);
     try {
       const isEdit = Boolean(editingReseller);
+      const landingFields = {
+        landingPlan: formData.landingPlan,
+        landingActive: formData.landingPlan === "standard" ? false : formData.landingActive,
+        landingExpiresAt: formData.landingExpiresAt
+          ? `${formData.landingExpiresAt}T23:59:59+07:00`
+          : null,
+        landingSlug: formData.landingSlug.trim().toLowerCase(),
+        customDomain:
+          formData.landingPlan === "landing_domain"
+            ? formData.customDomain.trim().toLowerCase()
+            : "",
+        customDomainVerified:
+          formData.landingPlan === "landing_domain" ? formData.customDomainVerified : false,
+        landingTheme: formData.landingTheme,
+      };
       const payload = isEdit
         ? {
             id: editingReseller!.id,
@@ -343,6 +399,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
             footerText: formData.footerText.trim(),
             hideBrandFooter: formData.hideBrandFooter,
             adminNotes: formData.adminNotes.trim(),
+            ...landingFields,
           }
         : {
             email: formData.email.trim().toLowerCase(),
@@ -356,6 +413,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
             footerText: formData.footerText.trim(),
             hideBrandFooter: formData.hideBrandFooter,
             adminNotes: formData.adminNotes.trim(),
+            ...landingFields,
           };
 
       const res = await fetch("/api/admin/resellers", {
@@ -812,6 +870,9 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               <div className="lg:hidden space-y-3">
                 {filteredResellers.map((r) => {
                   const isBusy = busyResellerId === r.id;
+                  const planBadge = getLandingPlanBadge(r.landingPlan);
+                  const liveStorefront = isStorefrontLive(r);
+                  const expiredStorefront = isLandingExpired(r.landingExpiresAt);
                   return (
                     <div
                       key={r.id}
@@ -837,6 +898,28 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                             <p className="text-[11px] text-slate-500 truncate">
                               {r.ownerName} • {r.email}
                             </p>
+                            <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${planBadge.className}`}
+                              >
+                                {planBadge.label}
+                              </span>
+                              {liveStorefront && r.landingSlug && (
+                                <a
+                                  href={`/toko/${encodeURIComponent(r.landingSlug)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-[10px] font-bold text-primary hover:underline inline-flex items-center gap-0.5"
+                                >
+                                  /toko/{r.landingSlug} <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              )}
+                              {r.landingPlan !== "standard" && expiredStorefront && (
+                                <span className="text-[9px] font-bold text-red-600">
+                                  (LP Expired)
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                         <span
@@ -940,6 +1023,9 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                     <tbody className="divide-y divide-slate-100">
                       {filteredResellers.map((r) => {
                         const isBusy = busyResellerId === r.id;
+                        const planBadge = getLandingPlanBadge(r.landingPlan);
+                        const liveStorefront = isStorefrontLive(r);
+                        const expiredStorefront = isLandingExpired(r.landingExpiresAt);
                         return (
                           <tr key={r.id} className="hover:bg-slate-50/70 transition-colors">
                             <td className="px-5 py-3.5">
@@ -956,8 +1042,33 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                   )}
                                 </div>
                                 <div>
-                                  <p className="font-bold text-slate-900">{r.brandName}</p>
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <p className="font-bold text-slate-900">{r.brandName}</p>
+                                    <span
+                                      className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${planBadge.className}`}
+                                    >
+                                      {planBadge.label}
+                                    </span>
+                                  </div>
                                   <p className="text-[11px] text-slate-500">{r.ownerName}</p>
+                                  {liveStorefront && r.landingSlug ? (
+                                    <a
+                                      href={`/toko/${encodeURIComponent(r.landingSlug)}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-[10px] font-mono text-primary hover:underline inline-flex items-center gap-0.5 mt-0.5"
+                                    >
+                                      <Globe className="w-2.5 h-2.5" />
+                                      {r.customDomain || `/toko/${r.landingSlug}`}
+                                      <ExternalLink className="w-2.5 h-2.5" />
+                                    </a>
+                                  ) : r.landingPlan !== "standard" ? (
+                                    <span className="text-[10px] font-semibold text-amber-600 block mt-0.5">
+                                      {expiredStorefront
+                                        ? "Landing Page kedaluwarsa"
+                                        : "Landing Page nonaktif"}
+                                    </span>
+                                  ) : null}
                                 </div>
                               </div>
                             </td>
@@ -1593,6 +1704,216 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                     className={`${inputClass} resize-none`}
                   />
                 </div>
+              </div>
+
+              {/* Add-On Landing Page Package Controls (Admin Only) */}
+              <div className="space-y-3 pt-3 border-t border-slate-100">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                    <Globe className="w-3.5 h-3.5 text-primary" /> Paket Add-On Landing Page
+                  </p>
+                  <span className="text-[10px] font-semibold text-slate-400">Kontrol Admin</span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2">
+                  {LANDING_PLANS.map((plan) => {
+                    const selected = formData.landingPlan === plan.id;
+                    return (
+                      <button
+                        key={plan.id}
+                        type="button"
+                        onClick={() => {
+                          setFormData((p) => ({
+                            ...p,
+                            landingPlan: plan.id,
+                            landingActive:
+                              plan.id === "standard"
+                                ? false
+                                : p.landingPlan === "standard"
+                                ? true
+                                : p.landingActive,
+                            landingSlug:
+                              plan.id !== "standard" && !p.landingSlug && p.brandName
+                                ? slugifyBrandName(p.brandName)
+                                : p.landingSlug,
+                            landingExpiresAt:
+                              plan.id !== "standard" && !p.landingExpiresAt
+                                ? addOneYearDateInput("")
+                                : p.landingExpiresAt,
+                          }));
+                        }}
+                        className={`text-left p-3 rounded-2xl border transition-all cursor-pointer ${
+                          selected
+                            ? "border-slate-900 bg-slate-50 ring-1 ring-slate-900/20"
+                            : "border-slate-200 hover:border-slate-300 bg-white"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold text-slate-900">
+                            {plan.label}
+                          </span>
+                          <span className="text-[10px] font-bold text-slate-500 shrink-0">
+                            {plan.recommendedPrice}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 mt-0.5">{plan.tagline}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {formData.landingPlan !== "standard" && (
+                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                    <label className="flex items-center justify-between gap-2 cursor-pointer select-none">
+                      <span className="text-xs font-bold text-slate-800">
+                        Aktifkan Website Landing Page
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={formData.landingActive}
+                        onChange={(e) =>
+                          setFormData((p) => ({ ...p, landingActive: e.target.checked }))
+                        }
+                        className="w-4 h-4 rounded accent-slate-900"
+                      />
+                    </label>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-[11px] font-bold text-slate-600">
+                            Slug Toko / Subdomain *
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormData((p) => ({
+                                ...p,
+                                landingSlug: slugifyBrandName(p.brandName),
+                              }))
+                            }
+                            className="text-[10px] font-bold text-primary hover:underline cursor-pointer"
+                          >
+                            Isi Otomatis
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={formData.landingSlug}
+                          onChange={(e) =>
+                            setFormData((p) => ({
+                              ...p,
+                              landingSlug: e.target.value
+                                .toLowerCase()
+                                .replace(/[^a-z0-9-]/g, ""),
+                            }))
+                          }
+                          placeholder="contoh: fznr-invite"
+                          className={`${inputClass} font-mono`}
+                        />
+                        {formData.landingSlug && (
+                          <p className="text-[10px] text-slate-500 mt-1 font-mono truncate">
+                            bintarti.store/toko/{formData.landingSlug}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-[11px] font-bold text-slate-600">
+                            Masa Aktif Hingga
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormData((p) => ({
+                                ...p,
+                                landingExpiresAt: addOneYearDateInput(p.landingExpiresAt),
+                              }))
+                            }
+                            className="text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                          >
+                            +1 Tahun
+                          </button>
+                        </div>
+                        <input
+                          type="date"
+                          value={formData.landingExpiresAt}
+                          onChange={(e) =>
+                            setFormData((p) => ({ ...p, landingExpiresAt: e.target.value }))
+                          }
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                        Tema Default Landing Page
+                      </label>
+                      <select
+                        value={formData.landingTheme}
+                        onChange={(e) =>
+                          setFormData((p) => ({
+                            ...p,
+                            landingTheme: e.target.value as LandingTheme,
+                          }))
+                        }
+                        className={inputClass}
+                      >
+                        {LANDING_THEMES.map((th) => (
+                          <option key={th.id} value={th.id}>
+                            {th.name} — {th.subtitle}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {formData.landingPlan === "landing_domain" && (
+                      <div className="pt-2 border-t border-slate-200/80 space-y-2.5">
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                            Custom Domain Reseller
+                          </label>
+                          <input
+                            type="text"
+                            value={formData.customDomain}
+                            onChange={(e) =>
+                              setFormData((p) => ({ ...p, customDomain: e.target.value }))
+                            }
+                            placeholder="Contoh: fznrinvite.com atau undangan.fznr.my.id"
+                            className={`${inputClass} font-mono`}
+                          />
+                        </div>
+
+                        <label className="flex items-center gap-2 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={formData.customDomainVerified}
+                            onChange={(e) =>
+                              setFormData((p) => ({
+                                ...p,
+                                customDomainVerified: e.target.checked,
+                              }))
+                            }
+                            className="w-4 h-4 rounded accent-slate-900"
+                          />
+                          <span className="text-[11px] font-semibold text-slate-700">
+                            Domain sudah ditambahkan & terverifikasi di Vercel
+                          </span>
+                        </label>
+
+                        <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-[10px] text-slate-500 leading-relaxed">
+                          <strong className="text-slate-700 block mb-0.5">
+                            Panduan DNS Custom Domain:
+                          </strong>
+                          Arahkan DNS domain ke <code className="font-mono text-slate-800">A @ → 76.76.21.21</code> atau{" "}
+                          <code className="font-mono text-slate-800">CNAME → cname.vercel-dns.com</code>, lalu tambahkan domain tersebut di Vercel → Settings → Domains.
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 

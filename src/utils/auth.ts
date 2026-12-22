@@ -18,6 +18,18 @@ export interface ResellerRecord {
   footer_text: string | null;
   hide_brand_footer: boolean;
   admin_notes: string | null;
+  landing_plan?: "standard" | "landing_subdomain" | "landing_domain" | null;
+  landing_active?: boolean | null;
+  landing_expires_at?: string | null;
+  landing_slug?: string | null;
+  custom_domain?: string | null;
+  custom_domain_verified?: boolean | null;
+  landing_theme?: "minimalist" | "luxury" | "friendly" | null;
+  landing_headline?: string | null;
+  landing_subheadline?: string | null;
+  landing_instagram?: string | null;
+  sell_price_regular?: number | null;
+  sell_price_pro?: number | null;
   created_at: string;
   updated_at: string;
 }

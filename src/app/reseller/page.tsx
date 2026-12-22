@@ -5,6 +5,7 @@ import Link from "next/link";
 import { supabase } from "../../utils/supabase";
 import ResellerAuth, { type ResellerProfile } from "../../components/reseller/ResellerAuth";
 import ResellerFormulirWizard from "../../components/reseller/ResellerFormulirWizard";
+import ResellerLandingTab from "../../components/reseller/ResellerLandingTab";
 import InvitationDetailModal from "../../components/admin/InvitationDetailModal";
 import GuestbookManager from "../../components/admin/GuestbookManager";
 import {
@@ -56,9 +57,10 @@ import {
   EyeOff,
   Copy,
   Check,
+  Globe,
 } from "lucide-react";
 
-type ResellerTab = "invitations" | "create" | "guestbook" | "recap" | "brand";
+type ResellerTab = "invitations" | "create" | "landing" | "guestbook" | "recap" | "brand";
 
 interface RecapItem {
   id: string;
@@ -95,6 +97,7 @@ interface ResellerRecapResponse {
 const NAV_ITEMS: { id: ResellerTab; label: string; shortLabel: string; icon: any }[] = [
   { id: "invitations", label: "Undangan Klien", shortLabel: "Undangan", icon: LayoutTemplate },
   { id: "create", label: "Buat Undangan", shortLabel: "Buat", icon: Plus },
+  { id: "landing", label: "Landing Page", shortLabel: "Toko", icon: Globe },
   { id: "guestbook", label: "Buku Tamu / Ucapan", shortLabel: "Ucapan", icon: MessageSquare },
   { id: "recap", label: "Rekap Bulanan", shortLabel: "Rekap", icon: ReceiptText },
   { id: "brand", label: "Brand & Akun", shortLabel: "Brand", icon: Settings },
@@ -108,6 +111,10 @@ const TAB_HEADERS: Record<ResellerTab, { title: string; subtitle: string }> = {
   create: {
     title: "Buat Undangan Baru",
     subtitle: "Formulir lengkap 4 langkah (Wedding 1–8, Khitan, Aqiqah, Birthday) langsung aktif",
+  },
+  landing: {
+    title: "Landing Page & Katalog Toko",
+    subtitle: "Kelola website katalog white-label, pilih 3 tema, dan atur harga jual ke pelanggan",
   },
   guestbook: {
     title: "Buku Tamu & Ucapan",
@@ -822,7 +829,7 @@ export default function ResellerPortalPage() {
 
         {/* Mobile Bottom Navigation */}
         <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] px-1 pb-[env(safe-area-inset-bottom)]">
-          <div className="grid grid-cols-5 h-16 items-center">
+          <div className="grid grid-cols-6 h-16 items-center">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -831,14 +838,16 @@ export default function ResellerPortalPage() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl cursor-pointer ${
+                  className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl cursor-pointer min-w-0 ${
                     active ? "text-primary" : "text-slate-500"
                   }`}
                 >
                   <div className={`p-1 rounded-lg ${active ? "bg-primary/10" : ""}`}>
                     <Icon className="w-4 h-4" />
                   </div>
-                  <span className="text-[10px] font-bold leading-none">{item.shortLabel}</span>
+                  <span className="text-[9px] font-bold leading-none truncate max-w-full px-0.5">
+                    {item.shortLabel}
+                  </span>
                 </button>
               );
             })}
@@ -1408,6 +1417,18 @@ export default function ResellerPortalPage() {
                     setInvitations((prev) => [created, ...prev]);
                   }}
                   onBackToList={() => setActiveTab("invitations")}
+                  onNotify={showToast}
+                />
+              )}
+
+              {/* TAB: LANDING PAGE / STOREFRONT */}
+              {activeTab === "landing" && (
+                <ResellerLandingTab
+                  reseller={reseller}
+                  onUpdated={(updated) => {
+                    setReseller(updated);
+                    syncBrandForm(updated);
+                  }}
                   onNotify={showToast}
                 />
               )}

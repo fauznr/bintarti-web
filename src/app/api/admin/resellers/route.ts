@@ -2,8 +2,72 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "../../../../utils/supabaseAdmin";
 import { validateAdminSession } from "../../../../utils/auth";
 import { uploadBase64ToStorage } from "../../../../utils/storage";
+import {
+  normalizeLandingPlan,
+  normalizeLandingTheme,
+  sanitizeCustomDomain,
+  sanitizeLandingSlug,
+  slugifyBrandName,
+} from "../../../../utils/storefront";
 
 export const dynamic = "force-dynamic";
+
+function formatAdminReseller(r: any, stats?: any) {
+  return {
+    id: r.id,
+    authUserId: r.auth_user_id,
+    email: r.email,
+    ownerName: r.owner_name,
+    whatsapp: r.whatsapp || "",
+    status: r.status || "active",
+    priceRegular: Number(r.price_regular ?? 25000),
+    pricePro: Number(r.price_pro ?? 45000),
+    brandName: r.brand_name,
+    logoUrl: r.logo_url || "",
+    footerText: r.footer_text || "",
+    hideBrandFooter: Boolean(r.hide_brand_footer),
+    adminNotes: r.admin_notes || "",
+    landingPlan: normalizeLandingPlan(r.landing_plan),
+    landingActive: Boolean(r.landing_active),
+    landingExpiresAt: r.landing_expires_at || null,
+    landingSlug: r.landing_slug || "",
+    customDomain: r.custom_domain || "",
+    customDomainVerified: Boolean(r.custom_domain_verified),
+    landingTheme: normalizeLandingTheme(r.landing_theme),
+    landingHeadline: r.landing_headline || "",
+    landingSubheadline: r.landing_subheadline || "",
+    landingInstagram: r.landing_instagram || "",
+    sellPriceRegular: Number(r.sell_price_regular ?? 50000),
+    sellPricePro: Number(r.sell_price_pro ?? 99000),
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+    ...(stats ? { stats } : {}),
+  };
+}
+
+function mapDbConstraintError(msg?: string | null): string {
+  const lower = String(msg || "").toLowerCase();
+  if (lower.includes("idx_resellers_landing_slug_unique") || lower.includes("landing_slug")) {
+    if (lower.includes("does not exist")) {
+      return "Kolom Landing Page belum tersedia di database. Jalankan file SQL migrasi 20261222_reseller_landing_pages.sql di Supabase terlebih dahulu.";
+    }
+    if (lower.includes("duplicate") || lower.includes("unique")) {
+      return "Slug toko tersebut sudah dipakai reseller lain. Silakan pilih slug lain.";
+    }
+  }
+  if (lower.includes("idx_resellers_custom_domain_unique") || lower.includes("custom_domain")) {
+    if (lower.includes("does not exist")) {
+      return "Kolom Landing Page belum tersedia di database. Jalankan file SQL migrasi 20261222_reseller_landing_pages.sql di Supabase terlebih dahulu.";
+    }
+    if (lower.includes("duplicate") || lower.includes("unique")) {
+      return "Custom domain tersebut sudah terdaftar di akun reseller lain.";
+    }
+  }
+  if (lower.includes("does not exist") && lower.includes("column")) {
+    return "Kolom Landing Page belum tersedia di database. Jalankan file SQL migrasi 20261222_reseller_landing_pages.sql di Supabase terlebih dahulu.";
+  }
+  return msg || "Gagal menyimpan data reseller.";
+}
 
 function getJakartaMonthRange(monthParam?: string | null) {
   const nowJakarta = new Date(Date.now() + 7 * 60 * 60 * 1000);
@@ -102,24 +166,7 @@ export async function GET(request: Request) {
         unpaidOrders: 0,
         unpaidAmount: 0,
       };
-      return {
-        id: r.id,
-        authUserId: r.auth_user_id,
-        email: r.email,
-        ownerName: r.owner_name,
-        whatsapp: r.whatsapp || "",
-        status: r.status || "active",
-        priceRegular: Number(r.price_regular ?? 25000),
-        pricePro: Number(r.price_pro ?? 45000),
-        brandName: r.brand_name,
-        logoUrl: r.logo_url || "",
-        footerText: r.footer_text || "",
-        hideBrandFooter: Boolean(r.hide_brand_footer),
-        adminNotes: r.admin_notes || "",
-        createdAt: r.created_at,
-        updatedAt: r.updated_at,
-        stats: st,
-      };
+      return formatAdminReseller(r, st);
     });
 
     return NextResponse.json({ month, resellers: formatted });
@@ -158,6 +205,47 @@ export async function POST(request: Request) {
     const hideBrandFooter = Boolean(body.hideBrandFooter);
     const adminNotes = String(body.adminNotes || "").trim() || null;
     const rawLogoUrl = String(body.logoUrl || "").trim();
+
+    // Landing Page Add-On fields (optional on create)
+    const landingPlan = normalizeLandingPlan(body.landingPlan);
+    const landingActive =
+      landingPlan === "standard" ? false : Boolean(body.landingActive);
+    const landingExpiresAt =
+      body.landingExpiresAt && String(body.landingExpiresAt).trim()
+        ? new Date(String(body.landingExpiresAt).trim()).toISOString()
+        : null;
+    const landingTheme = normalizeLandingTheme(body.landingTheme);
+    const sellPriceRegular = parsePrice(body.sellPriceRegular, 50000);
+    const sellPricePro = parsePrice(body.sellPricePro, 99000);
+    const landingHeadline = String(body.landingHeadline || "").trim() || null;
+    const landingSubheadline = String(body.landingSubheadline || "").trim() || null;
+    const landingInstagram = String(body.landingInstagram || "").trim() || null;
+
+    const rawSlugInput =
+      body.landingSlug !== undefined && String(body.landingSlug).trim() !== ""
+        ? body.landingSlug
+        : landingPlan !== "standard"
+        ? slugifyBrandName(brandName)
+        : "";
+    const slugCheck = sanitizeLandingSlug(rawSlugInput);
+    if (!slugCheck.valid) {
+      return NextResponse.json({ error: slugCheck.error }, { status: 400 });
+    }
+    if (landingPlan !== "standard" && landingActive && !slugCheck.value) {
+      return NextResponse.json(
+        { error: "Slug toko wajib diisi saat mengaktifkan Add-On Landing Page." },
+        { status: 400 }
+      );
+    }
+
+    const domainCheck = sanitizeCustomDomain(body.customDomain);
+    if (!domainCheck.valid) {
+      return NextResponse.json({ error: domainCheck.error }, { status: 400 });
+    }
+    const customDomainVerified =
+      landingPlan === "landing_domain" && Boolean(domainCheck.value)
+        ? Boolean(body.customDomainVerified)
+        : false;
 
     if (!email || !email.includes("@")) {
       return NextResponse.json({ error: "Email reseller tidak valid." }, { status: 400 });
@@ -216,63 +304,100 @@ export async function POST(request: Request) {
     }
 
     // 3. Insert reseller record into public.resellers
-    const { data: inserted, error: insertError } = await supabaseAdmin
+    const insertPayload: Record<string, any> = {
+      auth_user_id: authUserId,
+      email,
+      owner_name: ownerName,
+      whatsapp,
+      status: "active",
+      price_regular: priceRegular,
+      price_pro: pricePro,
+      brand_name: brandName,
+      logo_url: finalLogoUrl,
+      footer_text: footerText,
+      hide_brand_footer: hideBrandFooter,
+      admin_notes: adminNotes,
+    };
+
+    // Only include landing columns when explicitly configured or non-default
+    // (keeps account creation working even if user hasn't run landing SQL migration yet)
+    const hasLandingConfig =
+      landingPlan !== "standard" ||
+      Boolean(slugCheck.value) ||
+      Boolean(domainCheck.value) ||
+      landingTheme !== "minimalist" ||
+      body.landingPlan !== undefined;
+
+    if (hasLandingConfig) {
+      insertPayload.landing_plan = landingPlan;
+      insertPayload.landing_active = landingActive;
+      insertPayload.landing_expires_at = landingExpiresAt;
+      insertPayload.landing_slug = slugCheck.value || null;
+      insertPayload.custom_domain =
+        landingPlan === "landing_domain" ? domainCheck.value || null : null;
+      insertPayload.custom_domain_verified = customDomainVerified;
+      insertPayload.landing_theme = landingTheme;
+      insertPayload.landing_headline = landingHeadline;
+      insertPayload.landing_subheadline = landingSubheadline;
+      insertPayload.landing_instagram = landingInstagram;
+      insertPayload.sell_price_regular = sellPriceRegular;
+      insertPayload.sell_price_pro = sellPricePro;
+    }
+
+    let { data: inserted, error: insertError } = await supabaseAdmin
       .from("resellers")
-      .insert([
-        {
-          auth_user_id: authUserId,
-          email,
-          owner_name: ownerName,
-          whatsapp,
-          status: "active",
-          price_regular: priceRegular,
-          price_pro: pricePro,
-          brand_name: brandName,
-          logo_url: finalLogoUrl,
-          footer_text: footerText,
-          hide_brand_footer: hideBrandFooter,
-          admin_notes: adminNotes,
-        },
-      ])
+      .insert([insertPayload])
       .select()
       .single();
+
+    // Fallback if DB hasn't been migrated yet AND admin only selected standard plan
+    if (
+      insertError &&
+      insertError.message?.toLowerCase().includes("column") &&
+      landingPlan === "standard"
+    ) {
+      const basePayload = {
+        auth_user_id: authUserId,
+        email,
+        owner_name: ownerName,
+        whatsapp,
+        status: "active",
+        price_regular: priceRegular,
+        price_pro: pricePro,
+        brand_name: brandName,
+        logo_url: finalLogoUrl,
+        footer_text: footerText,
+        hide_brand_footer: hideBrandFooter,
+        admin_notes: adminNotes,
+      };
+      const retry = await supabaseAdmin
+        .from("resellers")
+        .insert([basePayload])
+        .select()
+        .single();
+      inserted = retry.data;
+      insertError = retry.error;
+    }
 
     if (insertError || !inserted) {
       console.error("Insert reseller error:", insertError);
       // Rollback auth user so no orphan account remains
       await supabaseAdmin.auth.admin.deleteUser(authUserId);
       return NextResponse.json(
-        { error: insertError?.message || "Gagal menyimpan profil reseller." },
-        { status: 500 }
+        { error: mapDbConstraintError(insertError?.message) },
+        { status: 400 }
       );
     }
 
     return NextResponse.json({
       success: true,
-      reseller: {
-        id: inserted.id,
-        authUserId: inserted.auth_user_id,
-        email: inserted.email,
-        ownerName: inserted.owner_name,
-        whatsapp: inserted.whatsapp || "",
-        status: inserted.status,
-        priceRegular: Number(inserted.price_regular),
-        pricePro: Number(inserted.price_pro),
-        brandName: inserted.brand_name,
-        logoUrl: inserted.logo_url || "",
-        footerText: inserted.footer_text || "",
-        hideBrandFooter: Boolean(inserted.hide_brand_footer),
-        adminNotes: inserted.admin_notes || "",
-        createdAt: inserted.created_at,
-        updatedAt: inserted.updated_at,
-        stats: {
-          totalOrders: 0,
-          monthOrders: 0,
-          monthAmount: 0,
-          unpaidOrders: 0,
-          unpaidAmount: 0,
-        },
-      },
+      reseller: formatAdminReseller(inserted, {
+        totalOrders: 0,
+        monthOrders: 0,
+        monthAmount: 0,
+        unpaidOrders: 0,
+        unpaidAmount: 0,
+      }),
     });
   } catch (error: any) {
     console.error("Admin POST reseller error:", error);
@@ -361,6 +486,101 @@ export async function PATCH(request: Request) {
       }
     }
 
+    // Landing Page Add-On Updates (Admin controlled)
+    const nextPlan =
+      body.landingPlan !== undefined
+        ? normalizeLandingPlan(body.landingPlan)
+        : normalizeLandingPlan(existing.landing_plan);
+
+    if (body.landingPlan !== undefined) {
+      updates.landing_plan = nextPlan;
+      if (nextPlan === "standard") {
+        updates.landing_active = false;
+        updates.custom_domain_verified = false;
+      }
+    }
+    if (body.landingActive !== undefined) {
+      updates.landing_active = nextPlan === "standard" ? false : Boolean(body.landingActive);
+    }
+    if (body.landingExpiresAt !== undefined) {
+      const rawExp = String(body.landingExpiresAt || "").trim();
+      updates.landing_expires_at = rawExp ? new Date(rawExp).toISOString() : null;
+    }
+    if (body.landingSlug !== undefined) {
+      const slugCheck = sanitizeLandingSlug(body.landingSlug);
+      if (!slugCheck.valid) {
+        return NextResponse.json({ error: slugCheck.error }, { status: 400 });
+      }
+      updates.landing_slug = slugCheck.value || null;
+    } else if (
+      nextPlan !== "standard" &&
+      !existing.landing_slug &&
+      (updates.landing_active || existing.landing_active)
+    ) {
+      const autoSlug = slugifyBrandName(String(body.brandName || existing.brand_name || ""));
+      if (autoSlug) updates.landing_slug = autoSlug;
+    }
+
+    const effectiveActive =
+      updates.landing_active !== undefined
+        ? updates.landing_active
+        : Boolean(existing.landing_active);
+    const effectiveSlug =
+      updates.landing_slug !== undefined ? updates.landing_slug : existing.landing_slug;
+
+    if (nextPlan !== "standard" && effectiveActive && !effectiveSlug) {
+      return NextResponse.json(
+        { error: "Slug toko wajib diisi saat mengaktifkan Add-On Landing Page." },
+        { status: 400 }
+      );
+    }
+
+    if (body.customDomain !== undefined) {
+      const domainCheck = sanitizeCustomDomain(body.customDomain);
+      if (!domainCheck.valid) {
+        return NextResponse.json({ error: domainCheck.error }, { status: 400 });
+      }
+      updates.custom_domain =
+        nextPlan === "landing_domain" ? domainCheck.value || null : null;
+    } else if (nextPlan !== "landing_domain" && body.landingPlan !== undefined) {
+      updates.custom_domain_verified = false;
+    }
+
+    if (body.customDomainVerified !== undefined) {
+      const effectiveDomain =
+        updates.custom_domain !== undefined ? updates.custom_domain : existing.custom_domain;
+      updates.custom_domain_verified =
+        nextPlan === "landing_domain" && Boolean(effectiveDomain)
+          ? Boolean(body.customDomainVerified)
+          : false;
+    }
+
+    if (body.landingTheme !== undefined) {
+      updates.landing_theme = normalizeLandingTheme(body.landingTheme);
+    }
+    if (body.landingHeadline !== undefined) {
+      updates.landing_headline = String(body.landingHeadline || "").trim().slice(0, 140) || null;
+    }
+    if (body.landingSubheadline !== undefined) {
+      updates.landing_subheadline =
+        String(body.landingSubheadline || "").trim().slice(0, 280) || null;
+    }
+    if (body.landingInstagram !== undefined) {
+      updates.landing_instagram = String(body.landingInstagram || "").trim().slice(0, 80) || null;
+    }
+    if (body.sellPriceRegular !== undefined) {
+      updates.sell_price_regular = parsePrice(
+        body.sellPriceRegular,
+        Number(existing.sell_price_regular ?? 50000)
+      );
+    }
+    if (body.sellPricePro !== undefined) {
+      updates.sell_price_pro = parsePrice(
+        body.sellPricePro,
+        Number(existing.sell_price_pro ?? 99000)
+      );
+    }
+
     let updatedRow = existing;
     if (Object.keys(updates).length > 0) {
       const { data: saved, error: updateErr } = await supabaseAdmin
@@ -372,8 +592,8 @@ export async function PATCH(request: Request) {
 
       if (updateErr || !saved) {
         return NextResponse.json(
-          { error: updateErr?.message || "Gagal memperbarui reseller." },
-          { status: 500 }
+          { error: mapDbConstraintError(updateErr?.message) },
+          { status: 400 }
         );
       }
       updatedRow = saved;
@@ -381,23 +601,7 @@ export async function PATCH(request: Request) {
 
     return NextResponse.json({
       success: true,
-      reseller: {
-        id: updatedRow.id,
-        authUserId: updatedRow.auth_user_id,
-        email: updatedRow.email,
-        ownerName: updatedRow.owner_name,
-        whatsapp: updatedRow.whatsapp || "",
-        status: updatedRow.status,
-        priceRegular: Number(updatedRow.price_regular),
-        pricePro: Number(updatedRow.price_pro),
-        brandName: updatedRow.brand_name,
-        logoUrl: updatedRow.logo_url || "",
-        footerText: updatedRow.footer_text || "",
-        hideBrandFooter: Boolean(updatedRow.hide_brand_footer),
-        adminNotes: updatedRow.admin_notes || "",
-        createdAt: updatedRow.created_at,
-        updatedAt: updatedRow.updated_at,
-      },
+      reseller: formatAdminReseller(updatedRow),
     });
   } catch (error: any) {
     console.error("Admin PATCH reseller error:", error);

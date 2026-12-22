@@ -51,12 +51,19 @@ export default function WeddingThemeRouter({
 
   useEffect(() => {
     const resellerId = invitationData?.reseller_id;
-    if (!resellerId) {
+    const refSlug = searchParams.get("ref")?.trim();
+
+    if (!resellerId && !refSlug) {
       setBranding(null);
       return;
     }
+
+    const query = resellerId
+      ? `resellerId=${encodeURIComponent(resellerId)}`
+      : `slug=${encodeURIComponent(refSlug!)}`;
+
     let cancelled = false;
-    fetch(`/api/branding?resellerId=${encodeURIComponent(resellerId)}`)
+    fetch(`/api/branding?${query}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!cancelled && data) setBranding(data as TenantBranding);
@@ -65,7 +72,7 @@ export default function WeddingThemeRouter({
     return () => {
       cancelled = true;
     };
-  }, [invitationData?.reseller_id]);
+  }, [invitationData?.reseller_id, searchParams]);
 
   // Admin screenshot capture (?downloadCover=true) — lazily imports html-to-image only when requested
   useEffect(() => {

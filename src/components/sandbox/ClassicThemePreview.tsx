@@ -4243,15 +4243,22 @@ export default function ThemePreviewPage() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [musicCatalog, setMusicCatalog] = useState(DEFAULT_MUSIC_CATALOG);
 
-  // Load white-label reseller branding if this invitation belongs to a reseller
+  // Load white-label reseller branding if this invitation belongs to a reseller OR demo opened with ?ref=<slug>
   useEffect(() => {
     const rid = invitationData?.reseller_id;
-    if (!rid) {
+    const refSlug =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("ref")?.trim() || ""
+        : "";
+    if (!rid && !refSlug) {
       setBrandInfo(null);
       return;
     }
+    const query = rid
+      ? `resellerId=${encodeURIComponent(rid)}`
+      : `slug=${encodeURIComponent(refSlug)}`;
     let cancelled = false;
-    fetch(`/api/branding?resellerId=${encodeURIComponent(rid)}`)
+    fetch(`/api/branding?${query}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!cancelled && data) setBrandInfo(data as TenantBranding);

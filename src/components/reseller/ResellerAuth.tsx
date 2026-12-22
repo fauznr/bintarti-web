@@ -17,6 +17,18 @@ export interface ResellerProfile {
   logoUrl: string;
   footerText: string;
   hideBrandFooter: boolean;
+  landingPlan: "standard" | "landing_subdomain" | "landing_domain";
+  landingActive: boolean;
+  landingExpiresAt: string | null;
+  landingSlug: string;
+  customDomain: string;
+  customDomainVerified: boolean;
+  landingTheme: "minimalist" | "luxury" | "friendly";
+  landingHeadline: string;
+  landingSubheadline: string;
+  landingInstagram: string;
+  sellPriceRegular: number;
+  sellPricePro: number;
   createdAt: string;
   updatedAt: string;
 }
