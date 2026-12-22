@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "../../../../utils/supabaseAdmin";
 import { getStorefrontBySlug } from "../../../../utils/branding";
+import { getResellerBaseOrigin } from "../../../../utils/storefront";
 import { uploadBase64ToStorage } from "../../../../utils/storage";
 import { generateInvitationSlug, calculateExpiryDate } from "../../../../utils/invitation";
 
@@ -289,6 +290,15 @@ export async function POST(request: Request) {
         ? JSON.stringify(formData.bankAccounts)
         : null;
 
+    const baseOrigin = getResellerBaseOrigin({
+      status: "active",
+      landingPlan: storefront.landingPlan,
+      landingActive: true,
+      landingSlug: storefront.slug,
+      customDomain: storefront.customDomain,
+      customDomainVerified: storefront.customDomainVerified,
+    });
+
     const insertData = {
       id: generatedId,
       type: activeTab,
@@ -338,8 +348,8 @@ export async function POST(request: Request) {
       receptionist_pin: pinCode,
       expiry_date: calculatedExpiry,
       notes: notesJson,
-      link_undangan: `https://bintarti.store/${generatedId}`,
-      link_tamu: `https://bintarti.store/${generatedId}?to=`,
+      link_undangan: `${baseOrigin}/${generatedId}`,
+      link_tamu: `${baseOrigin}/${generatedId}?to=`,
       reseller_id: storefront.id,
       created_by_role: "customer",
       reseller_unit_price: 0,

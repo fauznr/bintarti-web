@@ -46,8 +46,9 @@ export function ScannerTab({
   onPinUnlocked,
 }: ScannerTabProps) {
   const origin =
-    typeof window !== "undefined" ? window.location.origin : "https://bintarti.store";
-  const scannerUrl = `${origin}/checkin/scan?id=${invitationId}`;
+    result.branding?.baseOrigin ||
+    (typeof window !== "undefined" ? window.location.origin : "https://bintarti.store");
+  const scannerUrl = `${origin.replace(/\/+$/, "")}/checkin/scan?id=${invitationId}`;
   const pinCode = (result.receptionistPin || "").trim();
   const isLocked = isExpired || !result.isPro;
 

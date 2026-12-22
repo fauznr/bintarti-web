@@ -268,6 +268,126 @@ export function isStorefrontLive(input: {
   return true;
 }
 
+export const PRIMARY_SITE_ORIGIN = "https://bintarti.store";
+
+/**
+ * Returns the canonical HTTPS origin for a reseller's public ecosystem:
+ * - Active Paket 3 with verified custom domain -> https://<customDomain>
+ * - Active Paket 2 or Paket 3 with slug -> https://<slug>.bintarti.store
+ * - Paket 1 / inactive / expired -> https://bintarti.store
+ * Accepts either camelCase or snake_case reseller records.
+ */
+export function getResellerBaseOrigin(
+  input?: {
+    status?: string | null;
+    landingPlan?: LandingPlan | string | null;
+    landing_plan?: LandingPlan | string | null;
+    landingActive?: boolean | null;
+    landing_active?: boolean | null;
+    landingExpiresAt?: string | null;
+    landing_expires_at?: string | null;
+    landingSlug?: string | null;
+    landing_slug?: string | null;
+    customDomain?: string | null;
+    custom_domain?: string | null;
+    customDomainVerified?: boolean | null;
+    custom_domain_verified?: boolean | null;
+  } | null
+): string {
+  if (!input) return PRIMARY_SITE_ORIGIN;
+
+  const status = input.status ?? "active";
+  const landingPlan = input.landingPlan ?? input.landing_plan;
+  const landingActive = input.landingActive ?? input.landing_active;
+  const landingExpiresAt = input.landingExpiresAt ?? input.landing_expires_at;
+  const landingSlug = (input.landingSlug ?? input.landing_slug ?? "").trim().toLowerCase();
+  const customDomain = (input.customDomain ?? input.custom_domain ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .replace(/\/.*$/, "");
+  const customDomainVerified = Boolean(
+    input.customDomainVerified ?? input.custom_domain_verified
+  );
+
+  if (
+    !isStorefrontLive({
+      status,
+      landingPlan,
+      landingActive,
+      landingExpiresAt,
+      landingSlug,
+    })
+  ) {
+    return PRIMARY_SITE_ORIGIN;
+  }
+
+  const plan = normalizeLandingPlan(landingPlan);
+  if (plan === "landing_domain" && customDomain && customDomainVerified) {
+    return `https://${customDomain}`;
+  }
+
+  if (landingSlug) {
+    return `https://${landingSlug}.bintarti.store`;
+  }
+
+  return PRIMARY_SITE_ORIGIN;
+}
+
+/**
+ * Rewrites an existing bintarti.store invitation URL to the reseller's active
+ * subdomain/custom domain origin, or builds a clean URL from fallbackPath.
+ */
+export function rewriteUrlToOrigin(
+  rawUrl: string | null | undefined,
+  baseOrigin: string | null | undefined,
+  fallbackPath: string
+): string {
+  const origin = (baseOrigin || PRIMARY_SITE_ORIGIN).replace(/\/+$/, "");
+  const normalizedFallback = fallbackPath.startsWith("/") ? fallbackPath : `/${fallbackPath}`;
+  const trimmed = String(rawUrl || "").trim();
+
+  if (!trimmed) {
+    return `${origin}${normalizedFallback}`;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.toLowerCase();
+    // Rewrite primary bintarti.store or another *.bintarti.store host to the reseller's current active origin
+    if (
+      host === "bintarti.store" ||
+      host === "www.bintarti.store" ||
+      host.endsWith(".bintarti.store")
+    ) {
+      return `${origin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+    // If custom domain changed, rewrite to current active origin when origin is non-default
+    if (origin !== PRIMARY_SITE_ORIGIN && parsed.origin !== origin) {
+      return `${origin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+    return trimmed;
+  } catch {
+    if (trimmed.startsWith("/")) {
+      return `${origin}${trimmed}`;
+    }
+    return `${origin}${normalizedFallback}`;
+  }
+}
+
+export function isPrimaryHostname(hostname: string): boolean {
+  const host = hostname.toLowerCase().split(":")[0];
+  return (
+    !host ||
+    host === "bintarti.store" ||
+    host === "www.bintarti.store" ||
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host.endsWith(".vercel.app")
+  );
+}
+
 export function getLandingPlanBadge(plan?: LandingPlan | string | null): {
   label: string;
   className: string;

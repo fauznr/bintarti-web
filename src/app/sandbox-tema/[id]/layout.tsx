@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { getSupabaseAdmin } from '../../../utils/supabaseAdmin';
-import { getBrandingForResellerId } from '../../../utils/branding';
+import { getBrandingForHost, getBrandingForResellerId } from '../../../utils/branding';
 import {
   atmaFont,
   averiaFont,
@@ -29,9 +30,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       .single();
 
     if (!invitation) {
+      const hostBranding = await getBrandingForHost((await headers()).get('host'));
       return {
-        title: 'Undangan Spesial Bintarti',
-        description: 'Undangan Spesial Bintarti',
+        title: `Undangan Spesial ${hostBranding.brandName}`,
+        description: `Undangan Spesial ${hostBranding.brandName}`,
         robots: { index: false, follow: false },
       };
     }
@@ -78,7 +80,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       }
     }
 
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://bintarti.store';
+    const siteUrl = branding.baseOrigin || process.env.NEXT_PUBLIC_SITE_URL || 'https://bintarti.store';
     const ogImageUrl = `${siteUrl}/api/og?id=${resolvedParams.id}`;
 
     return {

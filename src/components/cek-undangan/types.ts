@@ -192,6 +192,10 @@ export function printGuestReportPdf(
     };
   }
 
+  const printBrandName = (result.branding?.brandName || "Bintarti").trim();
+  const printFooter =
+    result.branding?.footerText ||
+    `${printBrandName} Undangan Digital &copy; ${new Date().getFullYear()}`;
   const printDate = new Date().toLocaleDateString("id-ID", {
     weekday: "long",
     year: "numeric",
@@ -268,7 +272,7 @@ export function printGuestReportPdf(
 </head>
 <body>
   <div class="header">
-    <div class="logo-text">BINTARTI</div>
+    <div class="logo-text">${escapeHtml(printBrandName.toUpperCase())}</div>
     <div class="subtitle">Laporan Rekap Tamu & Kehadiran</div>
   </div>
   <div class="title-section">
@@ -296,7 +300,7 @@ export function printGuestReportPdf(
     </thead>
     <tbody>${guestRows}</tbody>
   </table>
-  <div class="footer">Bintarti Undangan Digital &copy; ${new Date().getFullYear()}</div>
+  <div class="footer">${escapeHtml(printFooter.replace(/&copy;/g, "©"))}</div>
   <script>
     window.onload = function() {
       window.print();

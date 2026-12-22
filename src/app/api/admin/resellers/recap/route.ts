@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "../../../../../utils/supabaseAdmin";
+import { getResellerBaseOrigin, rewriteUrlToOrigin } from "../../../../../utils/storefront";
 import { validateAdminSession } from "../../../../../utils/auth";
 
 export const dynamic = "force-dynamic";
@@ -55,7 +56,9 @@ export async function GET(request: Request) {
       await Promise.all([
         supabase
           .from("resellers")
-          .select("id, owner_name, brand_name, email, whatsapp, status, price_regular, price_pro")
+          .select(
+            "id, owner_name, brand_name, email, whatsapp, status, price_regular, price_pro, landing_plan, landing_active, landing_expires_at, landing_slug, custom_domain, custom_domain_verified"
+          )
           .order("brand_name", { ascending: true }),
         invQuery,
       ]);
@@ -123,6 +126,7 @@ export async function GET(request: Request) {
         summary.unpaidCount += 1;
       }
 
+      const resOrigin = getResellerBaseOrigin(res);
       const item = {
         id: row.id,
         fullName: row.full_name || row.id,
@@ -130,7 +134,7 @@ export async function GET(request: Request) {
         theme: row.theme || "",
         isPro,
         status: row.status || "Selesai",
-        linkUndangan: row.link_undangan || `https://bintarti.store/${row.id}`,
+        linkUndangan: rewriteUrlToOrigin(row.link_undangan, resOrigin, `/${row.id}`),
         resellerId: rid,
         resellerBrandName: res?.brand_name || "Reseller",
         unitPrice,

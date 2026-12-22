@@ -286,9 +286,7 @@ export default function ResellerStorefrontClient({
   const buildDemoHref = (demoUrl?: string) => {
     if (!demoUrl) return "";
     const slugSegment = demoUrl.replace(/^\/+/, "");
-    return `/sandbox-tema/${encodeURIComponent(slugSegment)}?ref=${encodeURIComponent(
-      storefront.slug
-    )}`;
+    return `/${encodeURIComponent(slugSegment)}?ref=${encodeURIComponent(storefront.slug)}`;
   };
 
   const generalWaHref = buildOrderWaLink(
@@ -347,6 +345,12 @@ export default function ResellerStorefrontClient({
             <a href="#faq" className={`${t.textMuted} hover:opacity-100 transition-opacity`}>
               FAQ
             </a>
+            <a
+              href="/cek-undangan"
+              className={`${t.textMuted} hover:opacity-100 transition-opacity`}
+            >
+              Cek Undangan
+            </a>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -382,6 +386,7 @@ export default function ResellerStorefrontClient({
               { href: "#harga", label: "Daftar Harga" },
               { href: "#cara-pesan", label: "Cara Pesan" },
               { href: "#faq", label: "Pertanyaan Umum" },
+              { href: "/cek-undangan", label: "Cek & Kelola Undangan" },
             ].map((item) => (
               <a
                 key={item.href}

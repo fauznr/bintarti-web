@@ -24,7 +24,10 @@ import {
   AlertCircle,
   History,
   Info,
+  Store,
 } from "lucide-react";
+import type { TenantBranding } from "@/utils/branding";
+import { isPrimaryHostname } from "@/utils/storefront";
 
 interface InvitationResult {
   found: boolean;
@@ -94,6 +97,44 @@ export default function CekUndanganPage() {
   const [results, setResults] = useState<InvitationResult[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
   const [recentInvitation, setRecentInvitation] = useState<InvitationResult | null>(null);
+  const [branding, setBranding] = useState<TenantBranding | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (isPrimaryHostname(window.location.hostname)) return;
+    let cancelled = false;
+    fetch("/api/branding")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.isWhiteLabel) setBranding(data as TenantBranding);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const isWhiteLabel = Boolean(branding?.isWhiteLabel);
+  const brandName = branding?.brandName || "Bintarti";
+  const brandLogoUrl = isWhiteLabel ? branding?.logoUrl || "" : "/logo.png";
+  const brandFooterText =
+    branding?.footerText || `© ${new Date().getFullYear()} Bintarti. Seluruh hak cipta dilindungi.`;
+  const rawSupportWa = isWhiteLabel ? branding?.whatsapp || "" : "6285158573677";
+  const normalizedSupportWa = (() => {
+    const digits = rawSupportWa.replace(/\D/g, "");
+    if (!digits) return "";
+    return digits.startsWith("0") ? "62" + digits.slice(1) : digits;
+  })();
+  const supportWaHref = normalizedSupportWa
+    ? `https://wa.me/${normalizedSupportWa}?text=${encodeURIComponent(
+        `Halo Admin ${brandName}, saya ingin cek status undangan saya`
+      )}`
+    : "";
+  const notFoundWaHref = normalizedSupportWa
+    ? `https://wa.me/${normalizedSupportWa}?text=${encodeURIComponent(
+        `Halo Admin ${brandName}, saya ingin cek undangan saya tapi data belum ditemukan.`
+      )}`
+    : "";
 
   useEffect(() => {
     try {
@@ -231,18 +272,19 @@ export default function CekUndanganPage() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
             <div className="w-9 h-9 rounded-xl overflow-hidden border border-slate-200 flex items-center justify-center bg-white p-0.5">
-              <Image
-                src="/logo.png"
-                alt="Bintarti"
-                width={36}
-                height={36}
-                className="w-full h-full object-contain"
-                priority
-              />
+              {brandLogoUrl ? (
+                <img
+                  src={brandLogoUrl}
+                  alt={brandName}
+                  className="w-full h-full object-contain"
+                />
+              ) : (
+                <Store className="w-4 h-4 text-slate-500" />
+              )}
             </div>
             <div className="leading-tight">
               <span className="text-base font-extrabold text-slate-950 font-accent block">
-                Bintarti
+                {brandName}
               </span>
               <span className="text-[10px] font-semibold text-slate-500 block">
                 Undangan Digital
@@ -257,24 +299,32 @@ export default function CekUndanganPage() {
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Beranda
             </Link>
-            <Link href="/katalog" className="hover:text-slate-950 transition-colors">
+            <Link
+              href={isWhiteLabel ? "/#katalog" : "/katalog"}
+              className="hover:text-slate-950 transition-colors"
+            >
               Katalog Tema
             </Link>
-            <Link href="/formulir" className="hover:text-slate-950 transition-colors">
+            <Link
+              href={isWhiteLabel ? "/pesan" : "/formulir"}
+              className="hover:text-slate-950 transition-colors"
+            >
               Formulir Pesanan
             </Link>
           </nav>
 
-          <div className="hidden md:flex items-center">
-            <a
-              href="https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20ingin%20cek%20status%20undangan%20saya"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Phone className="w-3.5 h-3.5 text-emerald-600" /> Bantuan Admin
-            </a>
-          </div>
+          {supportWaHref && (
+            <div className="hidden md:flex items-center">
+              <a
+                href={supportWaHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Phone className="w-3.5 h-3.5 text-emerald-600" /> Bantuan Admin
+              </a>
+            </div>
+          )}
 
           <button
             type="button"
@@ -296,27 +346,29 @@ export default function CekUndanganPage() {
               <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
             </Link>
             <Link
-              href="/katalog"
+              href={isWhiteLabel ? "/#katalog" : "/katalog"}
               onClick={() => setMobileMenuOpen(false)}
               className="block py-2.5 px-3 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-50"
             >
               Katalog Tema
             </Link>
             <Link
-              href="/formulir"
+              href={isWhiteLabel ? "/pesan" : "/formulir"}
               onClick={() => setMobileMenuOpen(false)}
               className="block py-2.5 px-3 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-50"
             >
               Formulir Pesanan
             </Link>
-            <a
-              href="https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20ingin%20cek%20status%20undangan%20saya"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2 w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-2"
-            >
-              <Phone className="w-3.5 h-3.5" /> Tanya Admin via WhatsApp
-            </a>
+            {supportWaHref && (
+              <a
+                href={supportWaHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-2"
+              >
+                <Phone className="w-3.5 h-3.5" /> Tanya Admin via WhatsApp
+              </a>
+            )}
           </div>
         )}
       </header>
@@ -480,14 +532,16 @@ export default function CekUndanganPage() {
               Pastikan {searchType === "whatsapp" ? "nomor WhatsApp" : "nomor pesanan Shopee"} sama
               persis dengan yang Anda tulis di formulir pemesanan.
             </p>
-            <a
-              href="https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20ingin%20cek%20undangan%20saya%20tapi%20data%20belum%20ditemukan."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-5 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Phone className="w-3.5 h-3.5" /> Hubungi Admin Bintarti
-            </a>
+            {notFoundWaHref && (
+              <a
+                href={notFoundWaHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-5 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Phone className="w-3.5 h-3.5" /> Hubungi Admin {brandName}
+              </a>
+            )}
           </div>
         )}
 
@@ -599,21 +653,25 @@ export default function CekUndanganPage() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-slate-200/80 py-6 mt-10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-          <div className="flex items-center gap-2">
-            <Image
-              src="/logo.png"
-              alt="Bintarti"
-              width={24}
-              height={24}
-              className="w-6 h-6 rounded-md object-contain"
-            />
-            <span className="font-bold text-slate-800">Bintarti Undangan Digital</span>
+      {!branding?.hideFooter && (
+        <footer className="bg-white border-t border-slate-200/80 py-6 mt-10">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <div className="flex items-center gap-2">
+              {brandLogoUrl && (
+                <img
+                  src={brandLogoUrl}
+                  alt={brandName}
+                  className="w-6 h-6 rounded-md object-contain"
+                />
+              )}
+              <span className="font-bold text-slate-800">
+                {isWhiteLabel ? brandName : "Bintarti Undangan Digital"}
+              </span>
+            </div>
+            <p>{brandFooterText}</p>
           </div>
-          <p>&copy; {new Date().getFullYear()} Bintarti. Seluruh hak cipta dilindungi.</p>
-        </div>
-      </footer>
+        </footer>
+      )}
     </div>
   );
 }

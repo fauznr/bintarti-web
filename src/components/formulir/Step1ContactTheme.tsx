@@ -288,7 +288,7 @@ export default function Step1ContactTheme({
                     <a
                       href={
                         storefrontSlug
-                          ? `/sandbox-tema/${encodeURIComponent(
+                          ? `/${encodeURIComponent(
                               selectedTemplate.demoUrl.replace(/^\/+/, "")
                             )}?ref=${encodeURIComponent(storefrontSlug)}`
                           : selectedTemplate.demoUrl

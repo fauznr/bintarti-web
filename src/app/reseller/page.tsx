@@ -22,6 +22,7 @@ import {
   getWhatsAppLink,
   isInvitationExpired,
 } from "../../components/admin/types";
+import { getResellerBaseOrigin, rewriteUrlToOrigin } from "../../utils/storefront";
 import {
   Store,
   LayoutTemplate,
@@ -552,9 +553,11 @@ export default function ResellerPortalPage() {
     }
   };
 
+  const resellerOrigin = useMemo(() => getResellerBaseOrigin(reseller), [reseller]);
+
   // Actions
   const handleCopyLink = async (item: AdminInvitation) => {
-    const url = item.linkUndangan || `https://bintarti.store/${item.id}`;
+    const url = rewriteUrlToOrigin(item.linkUndangan, resellerOrigin, `/${item.id}`);
     try {
       await navigator.clipboard.writeText(url);
       setCopiedId(item.id);
@@ -569,9 +572,9 @@ export default function ResellerPortalPage() {
     const brand = reseller?.brandName || "Kami";
     const namaKlien = (item.fullName || "").split(" ")[0] || "Kak";
     const namaAcara = item.fullName || "Acara Anda";
-    const invLink = item.linkUndangan || `https://bintarti.store/${item.id}`;
-    const manageLink = `https://bintarti.store/cek-undangan/${item.id}`;
-    const scannerLink = `https://bintarti.store/checkin/scan?id=${item.id}`;
+    const invLink = rewriteUrlToOrigin(item.linkUndangan, resellerOrigin, `/${item.id}`);
+    const manageLink = `${resellerOrigin}/cek-undangan/${item.id}`;
+    const scannerLink = `${resellerOrigin}/checkin/scan?id=${item.id}`;
     const pinCode = item.receptionistPin || "(cek panel kelola)";
 
     const proBlock = item.isPro
@@ -1392,20 +1395,21 @@ export default function ResellerPortalPage() {
                                   Link
                                 </button>
                                 <a
-                                  href={item.linkUndangan || `https://bintarti.store/${item.id}`}
+                                  href={rewriteUrlToOrigin(item.linkUndangan, resellerOrigin, `/${item.id}`)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold inline-flex items-center justify-center gap-1"
                                 >
                                   <ExternalLink className="w-3 h-3" /> Buka
                                 </a>
-                                <Link
-                                  href={`/cek-undangan/${item.id}`}
+                                <a
+                                  href={`${resellerOrigin}/cek-undangan/${item.id}`}
                                   target="_blank"
+                                  rel="noopener noreferrer"
                                   className="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold inline-flex items-center justify-center gap-1"
                                 >
                                   <Users className="w-3 h-3" /> Tamu
-                                </Link>
+                                </a>
                                 <button
                                   type="button"
                                   onClick={() => handleDownloadCover(item)}
@@ -1537,10 +1541,11 @@ export default function ResellerPortalPage() {
                                           )}
                                         </button>
                                         <a
-                                          href={
-                                            item.linkUndangan ||
-                                            `https://bintarti.store/${item.id}`
-                                          }
+                                          href={rewriteUrlToOrigin(
+                                            item.linkUndangan,
+                                            resellerOrigin,
+                                            `/${item.id}`
+                                          )}
                                           target="_blank"
                                           rel="noopener noreferrer"
                                           className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100"
@@ -1548,14 +1553,15 @@ export default function ResellerPortalPage() {
                                         >
                                           <ExternalLink className="w-4 h-4" />
                                         </a>
-                                        <Link
-                                          href={`/cek-undangan/${item.id}`}
+                                        <a
+                                          href={`${resellerOrigin}/cek-undangan/${item.id}`}
                                           target="_blank"
+                                          rel="noopener noreferrer"
                                           className="p-2 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-blue-50"
                                           title="Panel Kelola Tamu"
                                         >
                                           <Users className="w-4 h-4" />
-                                        </Link>
+                                        </a>
                                         <button
                                           type="button"
                                           onClick={() => handleDownloadCover(item)}
@@ -1628,6 +1634,7 @@ export default function ResellerPortalPage() {
               {activeTab === "create" && (
                 <ResellerFormulirWizard
                   brandName={reseller.brandName}
+                  baseOrigin={resellerOrigin}
                   priceInfo={{ regular: reseller.priceRegular, pro: reseller.pricePro }}
                   onCreated={(created) => {
                     setInvitations((prev) => [created, ...prev]);
@@ -1651,7 +1658,11 @@ export default function ResellerPortalPage() {
 
               {/* TAB: GUESTBOOK */}
               {activeTab === "guestbook" && (
-                <GuestbookManager onNotify={showToast} apiBasePath="/api/reseller/comments" />
+                <GuestbookManager
+                  onNotify={showToast}
+                  apiBasePath="/api/reseller/comments"
+                  baseOrigin={resellerOrigin}
+                />
               )}
 
               {/* TAB: RECAP */}
@@ -2042,6 +2053,7 @@ export default function ResellerPortalPage() {
           musicCatalog={musicCatalog}
           apiBasePath="/api/reseller/invitations"
           isResellerMode={true}
+          baseOrigin={resellerOrigin}
           onClose={() => setSelectedInvitation(null)}
           onNotify={showToast}
           onUpdated={(updated) => {

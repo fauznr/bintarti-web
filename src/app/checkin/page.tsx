@@ -4,9 +4,15 @@ import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { CheckCircle2, AlertCircle, Loader2, Home, Lock, ShieldCheck } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2, Home, Lock, ShieldCheck, Store } from "lucide-react";
+import type { TenantBranding } from "@/utils/branding";
+import { isPrimaryHostname } from "@/utils/storefront";
 
-function CheckinContent() {
+function CheckinContent({
+  onBrandingResolved,
+}: {
+  onBrandingResolved?: (branding: TenantBranding) => void;
+}) {
   const searchParams = useSearchParams();
   const invitationId = searchParams.get("id") || "";
   const code = searchParams.get("code") || "";
@@ -38,6 +44,9 @@ function CheckinContent() {
         if (invRes.ok) {
           const invData = await invRes.json();
           if (invData && invData.found) {
+            if (invData.branding) {
+              onBrandingResolved?.(invData.branding as TenantBranding);
+            }
             if (!invData.isPro) {
               setStatus("error");
               setErrorMsg("Fitur Check-in QR hanya aktif untuk paket PRO.");
@@ -310,13 +319,46 @@ function CheckinContent() {
 }
 
 export default function CheckinPage() {
+  const [branding, setBranding] = useState<TenantBranding | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (isPrimaryHostname(window.location.hostname)) return;
+    let cancelled = false;
+    fetch("/api/branding")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.isWhiteLabel) {
+          setBranding((prev) => prev || (data as TenantBranding));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const isWhiteLabel = Boolean(branding?.isWhiteLabel);
+  const brandName = branding?.brandName || "Bintarti";
+  const logoUrl = isWhiteLabel ? branding?.logoUrl || "" : "/logo.png";
+
   return (
     <div className="min-h-screen text-slate-900 font-sans bg-slate-50/50 flex flex-col items-center justify-center p-6">
       {/* Header Logo */}
       <div className="flex items-center gap-2 mb-8">
-        <Image src="/logo.png" alt="Bintarti Logo" width={32} height={32} className="rounded-lg bg-white p-0.5 object-contain shadow-sm" />
+        {logoUrl ? (
+          <img
+            src={logoUrl}
+            alt={brandName}
+            className="w-8 h-8 rounded-lg bg-white p-0.5 object-contain shadow-sm"
+          />
+        ) : (
+          <div className="w-8 h-8 rounded-lg bg-white p-1.5 flex items-center justify-center shadow-sm border border-slate-200">
+            <Store className="w-4 h-4 text-slate-600" />
+          </div>
+        )}
         <span className="font-bold tracking-wide bg-gradient-to-r from-primary to-blue-500 bg-clip-text text-transparent font-accent">
-          Bintarti Undangan Digital
+          {isWhiteLabel ? brandName : "Bintarti Undangan Digital"}
         </span>
       </div>
 
@@ -326,7 +368,7 @@ export default function CheckinPage() {
           <p className="text-sm text-slate-500 font-semibold">Memuat halaman check-in...</p>
         </div>
       }>
-        <CheckinContent />
+        <CheckinContent onBrandingResolved={setBranding} />
       </Suspense>
     </div>
   );

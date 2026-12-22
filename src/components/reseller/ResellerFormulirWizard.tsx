@@ -39,6 +39,7 @@ import {
   getAuthHeaders,
   getWhatsAppLink,
 } from "../admin/types";
+import { PRIMARY_SITE_ORIGIN, rewriteUrlToOrigin } from "@/utils/storefront";
 
 type ResellerFormTab = Exclude<FormTab, "Custom">;
 
@@ -62,6 +63,7 @@ const DRAFT_STEP_KEY = "reseller_form_step";
 
 interface ResellerFormulirWizardProps {
   brandName: string;
+  baseOrigin?: string;
   priceInfo: { regular: number; pro: number };
   onCreated: (created: AdminInvitation) => void;
   onBackToList: () => void;
@@ -70,6 +72,7 @@ interface ResellerFormulirWizardProps {
 
 export default function ResellerFormulirWizard({
   brandName,
+  baseOrigin = PRIMARY_SITE_ORIGIN,
   priceInfo,
   onCreated,
   onBackToList,
@@ -563,9 +566,14 @@ export default function ResellerFormulirWizard({
 
   // Success View
   if (createdInvitation) {
-    const invLink = createdInvitation.linkUndangan || `https://bintarti.store/${createdInvitation.id}`;
-    const manageLink = `https://bintarti.store/cek-undangan/${createdInvitation.id}`;
-    const scannerLink = `https://bintarti.store/checkin/scan?id=${createdInvitation.id}`;
+    const cleanOrigin = (baseOrigin || PRIMARY_SITE_ORIGIN).replace(/\/+$/, "");
+    const invLink = rewriteUrlToOrigin(
+      createdInvitation.linkUndangan,
+      cleanOrigin,
+      `/${createdInvitation.id}`
+    );
+    const manageLink = `${cleanOrigin}/cek-undangan/${createdInvitation.id}`;
+    const scannerLink = `${cleanOrigin}/checkin/scan?id=${createdInvitation.id}`;
     const namaKlien = (createdInvitation.fullName || "").split(" ")[0] || "Kak";
     const proMsg = createdInvitation.isPro
       ? `\n\n*Fitur Scanner Penerima Tamu (PRO)*:\n🔗 ${scannerLink}\n🔑 PIN Penerima Tamu: *${createdInvitation.receptionistPin || "-"}*`
@@ -635,13 +643,14 @@ export default function ResellerFormulirWizard({
           >
             <ExternalLink className="w-4 h-4" /> Buka Undangan
           </a>
-          <Link
-            href={`/cek-undangan/${createdInvitation.id}`}
+          <a
+            href={manageLink}
             target="_blank"
+            rel="noopener noreferrer"
             className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5"
           >
             <Users className="w-4 h-4" /> Panel Kelola Tamu
-          </Link>
+          </a>
         </div>
 
         <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row justify-center gap-2">

@@ -4,6 +4,7 @@ import {
   DEFAULT_BINTARTI_BRANDING,
   getBrandingForResellerId,
 } from "../../../../utils/branding";
+import { rewriteUrlToOrigin } from "../../../../utils/storefront";
 
 export const dynamic = "force-dynamic";
 
@@ -74,8 +75,21 @@ export async function GET(request: Request) {
       ? await getBrandingForResellerId(data.reseller_id as string)
       : DEFAULT_BINTARTI_BRANDING;
 
+    const normalizedLinkUndangan = data.link_undangan
+      ? rewriteUrlToOrigin(data.link_undangan, branding.baseOrigin, `/${data.id}`)
+      : data.link_undangan;
+    const normalizedLinkTamu = data.link_tamu
+      ? rewriteUrlToOrigin(data.link_tamu, branding.baseOrigin, `/${data.id}?to=`)
+      : data.link_tamu;
+
     return NextResponse.json(
-      { ...data, notes: safeNotes, branding },
+      {
+        ...data,
+        link_undangan: normalizedLinkUndangan,
+        link_tamu: normalizedLinkTamu,
+        notes: safeNotes,
+        branding,
+      },
       {
         headers: {
           "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300",

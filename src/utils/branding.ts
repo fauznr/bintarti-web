@@ -3,7 +3,11 @@ import { getSupabaseAdmin } from "./supabaseAdmin";
 import {
   type LandingPlan,
   type LandingTheme,
+  PRIMARY_SITE_ORIGIN,
+  RESERVED_LANDING_SLUGS,
+  getResellerBaseOrigin,
   isLandingExpired,
+  isPrimaryHostname,
   normalizeLandingPlan,
   normalizeLandingTheme,
 } from "./storefront";
@@ -16,6 +20,8 @@ export interface TenantBranding {
   footerText: string;
   hideFooter: boolean;
   whatsapp: string;
+  baseOrigin: string;
+  landingSlug?: string;
 }
 
 export interface ResellerStorefront {
@@ -35,15 +41,23 @@ export interface ResellerStorefront {
   sellPriceRegular: number;
   sellPricePro: number;
   customDomain: string;
+  customDomainVerified: boolean;
 }
 
 export interface PublicResellerBrandingRow {
   id: string;
+  status?: string | null;
   brand_name: string;
   logo_url?: string | null;
   footer_text?: string | null;
   hide_brand_footer?: boolean | null;
   whatsapp?: string | null;
+  landing_plan?: string | null;
+  landing_active?: boolean | null;
+  landing_expires_at?: string | null;
+  landing_slug?: string | null;
+  custom_domain?: string | null;
+  custom_domain_verified?: boolean | null;
 }
 
 export const DEFAULT_BINTARTI_BRANDING: TenantBranding = {
@@ -54,6 +68,8 @@ export const DEFAULT_BINTARTI_BRANDING: TenantBranding = {
   footerText: "© 2026 Bintarti. All rights reserved.",
   hideFooter: false,
   whatsapp: "6285156585659",
+  baseOrigin: PRIMARY_SITE_ORIGIN,
+  landingSlug: "",
 };
 
 /**
@@ -70,6 +86,8 @@ export function buildBrandingFromReseller(
   const brandName = row.brand_name.trim();
   const customFooter = row.footer_text?.trim();
   const logoUrl = row.logo_url?.trim() || "";
+  const baseOrigin = getResellerBaseOrigin(row);
+  const landingSlug = String(row.landing_slug || "").trim().toLowerCase();
 
   return {
     isWhiteLabel: true,
@@ -79,8 +97,13 @@ export function buildBrandingFromReseller(
     footerText: customFooter || `© 2026 ${brandName}. All rights reserved.`,
     hideFooter: Boolean(row.hide_brand_footer),
     whatsapp: row.whatsapp?.trim() || "",
+    baseOrigin,
+    landingSlug,
   };
 }
+
+const PUBLIC_BRANDING_COLUMNS =
+  "id, status, brand_name, logo_url, footer_text, hide_brand_footer, whatsapp, landing_plan, landing_active, landing_expires_at, landing_slug, custom_domain, custom_domain_verified";
 
 /**
  * Server-side lookup of public white-label branding for a given reseller_id.
@@ -97,7 +120,7 @@ export async function getBrandingForResellerId(
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("resellers")
-      .select("id, brand_name, logo_url, footer_text, hide_brand_footer, whatsapp")
+      .select(PUBLIC_BRANDING_COLUMNS)
       .eq("id", resellerId.trim())
       .maybeSingle();
 
@@ -157,9 +180,7 @@ export async function getBrandingForLandingSlug(
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("resellers")
-      .select(
-        "id, status, brand_name, logo_url, footer_text, hide_brand_footer, whatsapp, landing_plan, landing_active, landing_expires_at"
-      )
+      .select(PUBLIC_BRANDING_COLUMNS)
       .ilike("landing_slug", cleanSlug)
       .maybeSingle();
 
@@ -183,7 +204,7 @@ export async function getBrandingForLandingSlug(
 }
 
 const PUBLIC_STOREFRONT_COLUMNS =
-  "id, status, brand_name, owner_name, logo_url, footer_text, hide_brand_footer, whatsapp, landing_plan, landing_active, landing_expires_at, landing_slug, custom_domain, landing_theme, landing_headline, landing_subheadline, landing_instagram, sell_price_regular, sell_price_pro";
+  "id, status, brand_name, owner_name, logo_url, footer_text, hide_brand_footer, whatsapp, landing_plan, landing_active, landing_expires_at, landing_slug, custom_domain, custom_domain_verified, landing_theme, landing_headline, landing_subheadline, landing_instagram, sell_price_regular, sell_price_pro";
 
 function mapRowToStorefront(row: any): ResellerStorefront | null {
   if (!row || row.status !== "active") return null;
@@ -216,6 +237,7 @@ function mapRowToStorefront(row: any): ResellerStorefront | null {
     sellPriceRegular: Math.max(0, Number(row.sell_price_regular ?? 50000)),
     sellPricePro: Math.max(0, Number(row.sell_price_pro ?? 99000)),
     customDomain: String(row.custom_domain || "").trim().toLowerCase(),
+    customDomainVerified: Boolean(row.custom_domain_verified),
   };
 }
 
@@ -272,5 +294,56 @@ export async function getStorefrontByCustomDomain(
     return mapRowToStorefront(data);
   } catch {
     return null;
+  }
+}
+
+/**
+ * Server-side lookup of public white-label branding from an HTTP Host header
+ * (supports <slug>.bintarti.store and verified reseller custom domains).
+ */
+export async function getBrandingForHost(rawHost?: string | null): Promise<TenantBranding> {
+  const host = String(rawHost || "")
+    .trim()
+    .toLowerCase()
+    .split(":")[0];
+
+  if (!host || isPrimaryHostname(host)) {
+    return { ...DEFAULT_BINTARTI_BRANDING };
+  }
+
+  if (host.endsWith(".bintarti.store")) {
+    const sub = host.slice(0, -".bintarti.store".length);
+    if (!sub || sub.includes(".") || RESERVED_LANDING_SLUGS.has(sub)) {
+      return { ...DEFAULT_BINTARTI_BRANDING };
+    }
+    return getBrandingForLandingSlug(sub);
+  }
+
+  // Custom domain lookup
+  const cleanDomain = host.replace(/^www\./, "");
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from("resellers")
+      .select(PUBLIC_BRANDING_COLUMNS)
+      .ilike("custom_domain", cleanDomain)
+      .eq("landing_plan", "landing_domain")
+      .maybeSingle();
+
+    if (error || !data) {
+      return { ...DEFAULT_BINTARTI_BRANDING };
+    }
+
+    if (
+      data.status !== "active" ||
+      !data.landing_active ||
+      isLandingExpired(data.landing_expires_at)
+    ) {
+      return { ...DEFAULT_BINTARTI_BRANDING };
+    }
+
+    return buildBrandingFromReseller(data as PublicResellerBrandingRow);
+  } catch {
+    return { ...DEFAULT_BINTARTI_BRANDING };
   }
 }

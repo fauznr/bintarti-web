@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "../../../../utils/supabaseAdmin";
 import {
   DEFAULT_BINTARTI_BRANDING,
+  getBrandingForHost,
   getBrandingForResellerId,
   type TenantBranding,
 } from "../../../../utils/branding";
+import { rewriteUrlToOrigin } from "../../../../utils/storefront";
 import {
   extractBearerToken,
   validateAdminSession,
@@ -49,6 +51,14 @@ export async function GET(request: Request) {
 
     const supabase = getSupabaseAdmin();
     let supabaseQuery = supabase.from("invitations").select(selectCols);
+
+    // If searched on a reseller subdomain/custom domain via WA/Shopee, scope results to that reseller
+    if (t === "whatsapp" || t === "shopee") {
+      const hostBranding = await getBrandingForHost(request.headers.get("host"));
+      if (hostBranding.isWhiteLabel && hostBranding.resellerId) {
+        supabaseQuery = supabaseQuery.eq("reseller_id", hostBranding.resellerId);
+      }
+    }
 
     if (t === "whatsapp") {
       // Match all common Indonesian WhatsApp formats (08..., 628..., +628..., with/without dashes/spaces)
@@ -110,6 +120,10 @@ export async function GET(request: Request) {
         isAuthorizedAdmin ||
         (Boolean(authorizedResellerId) && item.reseller_id === authorizedResellerId);
 
+      const itemBranding = item.reseller_id
+        ? brandingMap.get(item.reseller_id) || DEFAULT_BINTARTI_BRANDING
+        : DEFAULT_BINTARTI_BRANDING;
+
       return {
         found: true,
         id: item.id,
@@ -117,8 +131,12 @@ export async function GET(request: Request) {
         namaAnak: item.full_name || "",
         tema: item.theme || "",
         status: item.status || "Diproses",
-        linkUndangan: item.link_undangan || "",
-        linkTamu: item.link_tamu || "",
+        linkUndangan: item.link_undangan
+          ? rewriteUrlToOrigin(item.link_undangan, itemBranding.baseOrigin, `/${item.id}`)
+          : "",
+        linkTamu: item.link_tamu
+          ? rewriteUrlToOrigin(item.link_tamu, itemBranding.baseOrigin, `/${item.id}?to=`)
+          : "",
         tanggalAcara: item.event_date || "",
         waktuAcara: item.event_time || "",
         tempatAcara: item.event_location || "",
@@ -128,9 +146,7 @@ export async function GET(request: Request) {
         ...(canExposePin ? { receptionistPin: item.receptionist_pin || "" } : {}),
         isPro: !!item.is_pro,
         expiryDate: item.expiry_date || null,
-        branding: item.reseller_id
-          ? brandingMap.get(item.reseller_id) || DEFAULT_BINTARTI_BRANDING
-          : DEFAULT_BINTARTI_BRANDING,
+        branding: itemBranding,
         originalSearchQuery: query,
         originalSearchType: t,
       };

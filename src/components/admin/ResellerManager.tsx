@@ -42,6 +42,7 @@ import {
   type LandingPlan,
   type LandingTheme,
   getLandingPlanBadge,
+  getResellerBaseOrigin,
   isLandingExpired,
   isStorefrontLive,
   slugifyBrandName,
@@ -906,12 +907,15 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                               </span>
                               {liveStorefront && r.landingSlug && (
                                 <a
-                                  href={`/toko/${encodeURIComponent(r.landingSlug)}`}
+                                  href={getResellerBaseOrigin(r)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="text-[10px] font-bold text-primary hover:underline inline-flex items-center gap-0.5"
                                 >
-                                  /toko/{r.landingSlug} <ExternalLink className="w-2.5 h-2.5" />
+                                  {(r.landingPlan === "landing_domain" && r.customDomain && r.customDomainVerified
+                                    ? r.customDomain
+                                    : `${r.landingSlug}.bintarti.store`)}{" "}
+                                  <ExternalLink className="w-2.5 h-2.5" />
                                 </a>
                               )}
                               {r.landingPlan !== "standard" && expiredStorefront && (
@@ -1053,13 +1057,17 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                   <p className="text-[11px] text-slate-500">{r.ownerName}</p>
                                   {liveStorefront && r.landingSlug ? (
                                     <a
-                                      href={`/toko/${encodeURIComponent(r.landingSlug)}`}
+                                      href={getResellerBaseOrigin(r)}
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       className="text-[10px] font-mono text-primary hover:underline inline-flex items-center gap-0.5 mt-0.5"
                                     >
                                       <Globe className="w-2.5 h-2.5" />
-                                      {r.customDomain || `/toko/${r.landingSlug}`}
+                                      {r.landingPlan === "landing_domain" &&
+                                      r.customDomain &&
+                                      r.customDomainVerified
+                                        ? r.customDomain
+                                        : `${r.landingSlug}.bintarti.store`}
                                       <ExternalLink className="w-2.5 h-2.5" />
                                     </a>
                                   ) : r.landingPlan !== "standard" ? (

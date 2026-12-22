@@ -802,7 +802,7 @@ export default function Wedding5View({
 
                 <div className="bg-white p-4 rounded-2xl inline-block shadow-md border border-[#5C3A21]/30">
                   <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${activeInvitationId}&code=${typeof window !== "undefined" && window.location.hash.substring(1) ? window.location.hash.substring(1) : btoa(unescape(encodeURIComponent(guestName || "Tamu Undangan")))}&type=Wedding`)}`}
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${invitationData?.branding?.baseOrigin || (typeof window !== "undefined" ? window.location.origin : "https://bintarti.store")}/checkin?id=${activeInvitationId}&code=${typeof window !== "undefined" && window.location.hash.substring(1) ? window.location.hash.substring(1) : btoa(unescape(encodeURIComponent(guestName || "Tamu Undangan")))}&type=Wedding`)}`}
                     alt="QR Code Tamu"
                     className="w-44 h-44 mx-auto rounded-lg object-contain"
                   />
@@ -1108,7 +1108,7 @@ export default function Wedding5View({
 
                 <div className="bg-white p-4 rounded-2xl inline-block shadow-md border border-[#5C3A21]/30">
                   <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${activeInvitationId}&code=${typeof window !== "undefined" && window.location.hash.substring(1) ? window.location.hash.substring(1) : btoa(unescape(encodeURIComponent(guestName || "Tamu Undangan")))}&type=Wedding`)}`}
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${invitationData?.branding?.baseOrigin || (typeof window !== "undefined" ? window.location.origin : "https://bintarti.store")}/checkin?id=${activeInvitationId}&code=${typeof window !== "undefined" && window.location.hash.substring(1) ? window.location.hash.substring(1) : btoa(unescape(encodeURIComponent(guestName || "Tamu Undangan")))}&type=Wedding`)}`}
                     alt="QR Code Presensi"
                     className="w-48 h-48 mx-auto rounded-lg object-contain"
                   />

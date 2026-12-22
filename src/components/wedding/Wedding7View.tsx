@@ -1208,7 +1208,7 @@ export default function Wedding7View({
 
               <div className="bg-white p-4 rounded-3xl inline-block shadow-2xl border border-white/30">
                 <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${encodeURIComponent(activeInvitationId)}&code=${encodeURIComponent(qrGuestCode)}&type=Wedding`)}`}
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${invitationData?.branding?.baseOrigin || (typeof window !== "undefined" ? window.location.origin : "https://bintarti.store")}/checkin?id=${encodeURIComponent(activeInvitationId)}&code=${encodeURIComponent(qrGuestCode)}&type=Wedding`)}`}
                   alt="QR Code Presensi"
                   className="w-44 h-44 mx-auto rounded-xl object-contain"
                 />
@@ -1333,7 +1333,7 @@ export default function Wedding7View({
 
             <div className="bg-white p-4 rounded-2xl inline-block shadow-md border border-[#6a8f7f]/20">
               <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${encodeURIComponent(activeInvitationId)}&code=${encodeURIComponent(qrGuestCode)}&type=Wedding`)}`}
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${invitationData?.branding?.baseOrigin || (typeof window !== "undefined" ? window.location.origin : "https://bintarti.store")}/checkin?id=${encodeURIComponent(activeInvitationId)}&code=${encodeURIComponent(qrGuestCode)}&type=Wedding`)}`}
                 alt="QR Code Presensi"
                 className="w-48 h-48 mx-auto rounded-lg object-contain"
               />

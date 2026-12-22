@@ -4,10 +4,11 @@ import { validateResellerSession } from "../../../../utils/auth";
 import { getSupabaseAdmin } from "../../../../utils/supabaseAdmin";
 import { uploadBase64ToStorage } from "../../../../utils/storage";
 import { generateInvitationSlug, calculateExpiryDate } from "../../../../utils/invitation";
+import { getResellerBaseOrigin, rewriteUrlToOrigin } from "../../../../utils/storefront";
 
 export const dynamic = "force-dynamic";
 
-function formatInvitationRow(item: any) {
+function formatInvitationRow(item: any, baseOrigin?: string) {
   let weddingData: any = {};
   let cleanNotes = item.notes || "";
   if (item.type?.toLowerCase().includes("wedding") && item.notes) {
@@ -45,8 +46,8 @@ function formatInvitationRow(item: any) {
     mapsLink: item.maps_link || "",
     videoLink: item.video_link || "",
     status: item.status || "Selesai",
-    linkUndangan: item.link_undangan || `https://bintarti.store/${item.id}`,
-    linkTamu: item.link_tamu || `https://bintarti.store/${item.id}?to=`,
+    linkUndangan: rewriteUrlToOrigin(item.link_undangan, baseOrigin, `/${item.id}`),
+    linkTamu: rewriteUrlToOrigin(item.link_tamu, baseOrigin, `/${item.id}?to=`),
     notes: cleanNotes,
     receptionistPin: item.receptionist_pin || "",
     isPro: !!item.is_pro,
@@ -85,7 +86,8 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json((data || []).map(formatInvitationRow));
+    const baseOrigin = getResellerBaseOrigin(auth.reseller);
+    return NextResponse.json((data || []).map((row) => formatInvitationRow(row, baseOrigin)));
   } catch (error: any) {
     console.error("Reseller GET invitations error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -292,6 +294,7 @@ export async function POST(request: Request) {
         ? JSON.stringify(formData.bankAccounts)
         : null;
 
+    const baseOrigin = getResellerBaseOrigin(auth.reseller);
     const insertData = {
       id: generatedId,
       type: activeTab,
@@ -337,8 +340,8 @@ export async function POST(request: Request) {
       receptionist_pin: pinCode,
       expiry_date: calculatedExpiry,
       notes: notesJson,
-      link_undangan: `https://bintarti.store/${generatedId}`,
-      link_tamu: `https://bintarti.store/${generatedId}?to=`,
+      link_undangan: `${baseOrigin}/${generatedId}`,
+      link_tamu: `${baseOrigin}/${generatedId}?to=`,
       reseller_id: auth.reseller.id,
       created_by_role: "reseller",
       reseller_unit_price: unitPrice,
@@ -363,7 +366,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       invitation: data,
-      formatted: formatInvitationRow(data),
+      formatted: formatInvitationRow(data, baseOrigin),
     });
   } catch (error: any) {
     console.error("Reseller POST invitation error:", error);
@@ -434,6 +437,8 @@ export async function PATCH(request: Request) {
       updates.expiry_date = body.expiryDate ? new Date(body.expiryDate).toISOString() : null;
     }
 
+    const baseOrigin = getResellerBaseOrigin(auth.reseller);
+
     // Approve a pending client self-order -> activates invitation & locks wholesale billing price
     if (body.action === "approve") {
       if (!isPending) {
@@ -451,6 +456,8 @@ export async function PATCH(request: Request) {
         : Number(auth.reseller.price_regular ?? 25000);
       updates.reseller_billing_status = "unpaid";
       updates.created_at = new Date().toISOString();
+      updates.link_undangan = `${baseOrigin}/${id}`;
+      updates.link_tamu = `${baseOrigin}/${id}?to=`;
     } else if (body.isPro !== undefined) {
       const nextIsPro = Boolean(body.isPro);
       if (isPending) {
@@ -538,7 +545,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({
       success: true,
       invitation: saved,
-      formatted: formatInvitationRow(saved),
+      formatted: formatInvitationRow(saved, baseOrigin),
     });
   } catch (error: any) {
     console.error("Reseller PATCH invitation error:", error);

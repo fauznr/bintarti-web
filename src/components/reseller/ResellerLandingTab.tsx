@@ -250,11 +250,12 @@ export default function ResellerLandingTab({
   // =========================================================================
   const pathUrl = `https://bintarti.store/toko/${reseller.landingSlug}`;
   const subdomainUrl = `https://${reseller.landingSlug}.bintarti.store`;
-  const orderFormUrl =
-    reseller.landingPlan === "landing_domain" && reseller.customDomain && reseller.customDomainVerified
-      ? `https://${reseller.customDomain}/pesan`
-      : `https://${reseller.landingSlug}.bintarti.store/pesan`;
   const customDomainUrl = reseller.customDomain ? `https://${reseller.customDomain}` : "";
+  const primaryStoreUrl =
+    reseller.landingPlan === "landing_domain" && reseller.customDomain && reseller.customDomainVerified
+      ? customDomainUrl
+      : subdomainUrl;
+  const orderFormUrl = `${primaryStoreUrl}/pesan`;
 
   return (
     <div className="space-y-5">
@@ -280,7 +281,7 @@ export default function ResellerLandingTab({
 
           {reseller.landingSlug && (
             <a
-              href={`/toko/${encodeURIComponent(reseller.landingSlug)}`}
+              href={primaryStoreUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0"
@@ -291,23 +292,23 @@ export default function ResellerLandingTab({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {/* Primary Instant URL */}
-          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+          {/* Primary Subdomain URL */}
+          <div className="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200/80 flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
-                Link Toko Instan (Langsung Aktif)
+              <span className="text-[10px] font-extrabold text-sky-700 uppercase tracking-wider block">
+                Link Subdomain Utama (Semua Link Klien)
               </span>
-              <p className="text-xs font-mono font-bold text-slate-800 truncate mt-0.5">
-                {pathUrl}
+              <p className="text-xs font-mono font-bold text-slate-900 truncate mt-0.5">
+                {subdomainUrl}
               </p>
             </div>
             <button
               type="button"
-              onClick={() => handleCopy("path", pathUrl)}
-              className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 shrink-0 cursor-pointer"
-              title="Salin link"
+              onClick={() => handleCopy("sub", subdomainUrl)}
+              className="p-2 rounded-xl bg-white border border-sky-200 text-sky-700 hover:bg-sky-100 shrink-0 cursor-pointer"
+              title="Salin subdomain"
             >
-              {copiedKey === "path" ? (
+              {copiedKey === "sub" ? (
                 <Check className="w-4 h-4 text-emerald-600" />
               ) : (
                 <Copy className="w-4 h-4" />
@@ -315,23 +316,23 @@ export default function ResellerLandingTab({
             </button>
           </div>
 
-          {/* Subdomain URL */}
+          {/* Fallback Path URL */}
           <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
             <div className="min-w-0">
               <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
-                Link Subdomain
+                Link Alternatif (Cadangan)
               </span>
-              <p className="text-xs font-mono font-bold text-slate-800 truncate mt-0.5">
-                {subdomainUrl}
+              <p className="text-xs font-mono font-bold text-slate-700 truncate mt-0.5">
+                {pathUrl}
               </p>
             </div>
             <button
               type="button"
-              onClick={() => handleCopy("sub", subdomainUrl)}
+              onClick={() => handleCopy("path", pathUrl)}
               className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 shrink-0 cursor-pointer"
-              title="Salin subdomain"
+              title="Salin link cadangan"
             >
-              {copiedKey === "sub" ? (
+              {copiedKey === "path" ? (
                 <Check className="w-4 h-4 text-emerald-600" />
               ) : (
                 <Copy className="w-4 h-4" />
@@ -367,7 +368,7 @@ export default function ResellerLandingTab({
                 )}
               </button>
               <a
-                href={`/toko/${encodeURIComponent(reseller.landingSlug)}/pesan`}
+                href={orderFormUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1"
@@ -503,9 +504,7 @@ export default function ResellerLandingTab({
                     </span>
                     {reseller.landingSlug && (
                       <a
-                        href={`/toko/${encodeURIComponent(
-                          reseller.landingSlug
-                        )}?previewTheme=${theme.id}`}
+                        href={`${primaryStoreUrl}?previewTheme=${theme.id}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
@@ -536,11 +535,11 @@ export default function ResellerLandingTab({
 
             <div>
               <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                Slug Link Toko *
+                Nama Subdomain Toko *
               </label>
               <div className="flex items-center rounded-xl border border-slate-200 overflow-hidden bg-white focus-within:ring-2 focus-within:ring-primary/20">
                 <span className="px-3 py-2.5 bg-slate-50 border-r border-slate-200 text-[11px] font-mono text-slate-500 shrink-0">
-                  /toko/
+                  https://
                 </span>
                 <input
                   type="text"
@@ -553,8 +552,11 @@ export default function ResellerLandingTab({
                     }))
                   }
                   placeholder="nama-brand-anda"
-                  className="flex-1 px-3 py-2.5 text-xs font-mono text-slate-900 focus:outline-none"
+                  className="flex-1 min-w-0 px-3 py-2.5 text-xs font-mono text-slate-900 focus:outline-none"
                 />
+                <span className="px-3 py-2.5 bg-slate-50 border-l border-slate-200 text-[11px] font-mono text-slate-500 shrink-0">
+                  .bintarti.store
+                </span>
               </div>
               <p className="text-[10px] text-slate-400 mt-1">
                 Hanya huruf kecil, angka, dan tanda hubung (-). Minimal 3 karakter.

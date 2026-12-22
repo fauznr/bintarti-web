@@ -1,11 +1,21 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import AdminPWARegister from "@/components/AdminPWARegister";
+import { getBrandingForHost } from "@/utils/branding";
 
-export const metadata: Metadata = {
-  title: "Cek Status Undangan Digital - Bintarti",
-  description: "Cek status pembuatan, masa aktif, pin resepsionis, dan kelola tamu undangan digital Anda di Bintarti.",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const host = (await headers()).get("host");
+  const branding = await getBrandingForHost(host);
+  const brandName = branding.brandName || "Bintarti";
+  return {
+    title: `Cek Status Undangan Digital - ${brandName}`,
+    description: `Cek status pembuatan, masa aktif, pin resepsionis, dan kelola tamu undangan digital Anda di ${brandName}.`,
+    robots: { index: false, follow: false },
+    openGraph: {
+      siteName: brandName,
+    },
+  };
+}
 
 export default function CekUndanganLayout({
   children,

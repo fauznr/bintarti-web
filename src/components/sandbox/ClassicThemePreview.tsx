@@ -14,6 +14,7 @@ import {
 } from "@/components/wedding/weddingHelpers";
 import InvitationBrandFooter from "@/components/InvitationBrandFooter";
 import type { TenantBranding } from "@/utils/branding";
+import { isPrimaryHostname } from "@/utils/storefront";
 
 const BoundingBoxOverlay = ({ 
   designerOpen, 
@@ -4256,15 +4257,19 @@ export default function ThemePreviewPage() {
       typeof window !== "undefined"
         ? new URLSearchParams(window.location.search).get("ref")?.trim() || ""
         : "";
-    if (!rid && !refSlug) {
+    const isTenantHost =
+      typeof window !== "undefined" && !isPrimaryHostname(window.location.hostname);
+    if (!rid && !refSlug && !isTenantHost) {
       setBrandInfo(null);
       return;
     }
     const query = rid
-      ? `resellerId=${encodeURIComponent(rid)}`
-      : `slug=${encodeURIComponent(refSlug)}`;
+      ? `?resellerId=${encodeURIComponent(rid)}`
+      : refSlug
+      ? `?slug=${encodeURIComponent(refSlug)}`
+      : "";
     let cancelled = false;
-    fetch(`/api/branding?${query}`)
+    fetch(`/api/branding${query}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!cancelled && data) setBrandInfo(data as TenantBranding);
@@ -7062,7 +7067,7 @@ export default function ThemePreviewPage() {
               
               <div className="mx-auto w-48 h-48 border-2 border-slate-100 rounded-2xl overflow-hidden bg-white p-2">
                 <Image
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${encodeURIComponent(themeId)}&code=${encodeURIComponent(safeEncodeGuestCode(guestName))}&type=${isAqiqah ? "Aqiqah" : isKhitan ? "Khitan" : "Birthday"}`)}`}
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${brandInfo?.baseOrigin || (typeof window !== "undefined" ? window.location.origin : "https://bintarti.store")}/checkin?id=${encodeURIComponent(themeId)}&code=${encodeURIComponent(safeEncodeGuestCode(guestName))}&type=${isAqiqah ? "Aqiqah" : isKhitan ? "Khitan" : "Birthday"}`)}`}
                   alt="Check-in QR Code"
                   width={192}
                   height={192}
@@ -8439,7 +8444,7 @@ export default function ThemePreviewPage() {
                 >
                   <div className="relative w-36 h-36 border border-slate-100 rounded-xl overflow-hidden bg-white">
                     <Image
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://bintarti.store/checkin?id=${encodeURIComponent(themeId)}&code=${encodeURIComponent(safeEncodeGuestCode(guestName))}&type=${isAqiqah ? "Aqiqah" : isKhitan ? "Khitan" : "Birthday"}`)}`}
+                      src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${brandInfo?.baseOrigin || (typeof window !== "undefined" ? window.location.origin : "https://bintarti.store")}/checkin?id=${encodeURIComponent(themeId)}&code=${encodeURIComponent(safeEncodeGuestCode(guestName))}&type=${isAqiqah ? "Aqiqah" : isKhitan ? "Khitan" : "Birthday"}`)}`}
                       alt="Check-in QR Code"
                       width={144}
                       height={144}

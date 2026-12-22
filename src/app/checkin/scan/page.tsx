@@ -24,6 +24,7 @@ import {
   Users,
 } from "lucide-react";
 import type { TenantBranding } from "../../../utils/branding";
+import { isPrimaryHostname } from "../../../utils/storefront";
 
 interface GuestItem {
   id?: string;
@@ -1302,6 +1303,24 @@ function ScannerContent({
 
 export default function ScannerPage() {
   const [branding, setBranding] = useState<TenantBranding | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (isPrimaryHostname(window.location.hostname)) return;
+    let cancelled = false;
+    fetch("/api/branding")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.isWhiteLabel) {
+          setBranding((prev) => prev || (data as TenantBranding));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const isWhiteLabel = Boolean(branding?.isWhiteLabel);
   const brandName = branding?.brandName || "Bintarti";
   const logoUrl = isWhiteLabel ? branding?.logoUrl || "" : "/logo.png";

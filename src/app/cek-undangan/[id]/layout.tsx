@@ -1,5 +1,7 @@
 import { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { getSupabaseAdmin } from '../../../utils/supabaseAdmin';
+import { getBrandingForHost, getBrandingForResellerId } from '../../../utils/branding';
 
 type Props = {
   params: Promise<{ id: string }>
@@ -11,16 +13,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const supabase = getSupabaseAdmin();
     const { data: invitation } = await supabase
       .from('invitations')
-      .select('full_name, type, theme, layout_config, created_at, event_date, child_photo_url, gallery_images')
+      .select('full_name, type, theme, layout_config, created_at, event_date, child_photo_url, gallery_images, reseller_id')
       .eq('id', resolvedParams.id)
       .single();
 
     if (!invitation) {
+      const hostBranding = await getBrandingForHost((await headers()).get('host'));
       return {
-        title: 'Undangan Spesial Bintarti',
-        description: 'Undangan Spesial Bintarti'
+        title: `Undangan Spesial ${hostBranding.brandName}`,
+        description: `Undangan Spesial ${hostBranding.brandName}`
       };
     }
+
+    const branding = await getBrandingForResellerId((invitation as any).reseller_id);
     
     const isKhitan = invitation.type === "Khitan";
     const activeTheme = invitation.theme?.toLowerCase().replace(/\s+/g, '-') || "khitan-1";
@@ -31,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : activeTheme === "birthday-1" ? "/templates/birthday-1/kid-1.jpg" 
       : "/templates/birthday-2/kid-1.jpg";
       
-    const absoluteDefaultKidPhoto = `https://bintarti.store${defaultKidPhoto}`;
+    const absoluteDefaultKidPhoto = `${branding.baseOrigin}${defaultKidPhoto}`;
 
     // Determine the OG image
     let ogImage = invitation.child_photo_url || invitation.layout_config?.cover?.bgUrl;
@@ -80,6 +85,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       openGraph: {
         title,
         description,
+        siteName: branding.brandName,
         images: ogImage ? [{ url: ogImage, width: 800, height: 600, alt: title }] : [],
         type: 'website',
       },

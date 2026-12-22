@@ -22,6 +22,7 @@ import { getWhatsAppLink, getAuthHeaders } from "./types";
 interface GuestbookManagerProps {
   onNotify?: (message: string, type?: "success" | "error") => void;
   apiBasePath?: string;
+  baseOrigin?: string;
 }
 
 interface GuestComment {
@@ -98,7 +99,12 @@ const GROUPS_PER_PAGE = 10;
 export default function GuestbookManager({
   onNotify,
   apiBasePath = "/api/admin/comments",
+  baseOrigin,
 }: GuestbookManagerProps) {
+  const buildPanelHref = (invId: string) => {
+    const path = `/cek-undangan/${encodeURIComponent(invId)}`;
+    return baseOrigin ? `${baseOrigin.replace(/\/+$/, "")}${path}` : path;
+  };
   const [comments, setComments] = useState<GuestComment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -560,7 +566,7 @@ export default function GuestbookManager({
                     </span>
                     <div className="flex items-center gap-1.5">
                       <a
-                        href={`/cek-undangan/${encodeURIComponent(comment.invitation_id)}`}
+                        href={buildPanelHref(comment.invitation_id)}
                         target="_blank"
                         rel="noreferrer"
                         className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-[11px] font-bold inline-flex items-center gap-1"
@@ -634,7 +640,7 @@ export default function GuestbookManager({
                         onClick={(e) => e.stopPropagation()}
                       >
                         <a
-                          href={`/cek-undangan/${encodeURIComponent(group.invitationId)}`}
+                          href={buildPanelHref(group.invitationId)}
                           target="_blank"
                           rel="noreferrer"
                           className="px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-xl border border-slate-200 inline-flex items-center gap-1"

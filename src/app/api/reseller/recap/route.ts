@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { validateResellerSession } from "../../../../utils/auth";
 import { getSupabaseAdmin } from "../../../../utils/supabaseAdmin";
+import { getResellerBaseOrigin, rewriteUrlToOrigin } from "../../../../utils/storefront";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +65,7 @@ export async function GET(request: Request) {
       unpaidCount: 0,
     };
 
+    const baseOrigin = getResellerBaseOrigin(auth.reseller);
     const items = (rows || []).map((row: any) => {
       const isPro = Boolean(row.is_pro);
       const unitPrice = Number(
@@ -91,7 +93,7 @@ export async function GET(request: Request) {
         type: row.type || "",
         theme: row.theme || "",
         isPro,
-        linkUndangan: row.link_undangan || `https://bintarti.store/${row.id}`,
+        linkUndangan: rewriteUrlToOrigin(row.link_undangan, baseOrigin, `/${row.id}`),
         unitPrice,
         billingStatus,
         billingPaidAt: row.reseller_billing_paid_at || null,

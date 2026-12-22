@@ -29,6 +29,7 @@ import {
   getAuthHeaders,
   parseBankAccounts,
 } from "./types";
+import { PRIMARY_SITE_ORIGIN, rewriteUrlToOrigin } from "../../utils/storefront";
 
 interface InvitationDetailModalProps {
   invitation: AdminInvitation;
@@ -38,6 +39,7 @@ interface InvitationDetailModalProps {
   onNotify: (message: string, type?: "success" | "error") => void;
   apiBasePath?: string;
   isResellerMode?: boolean;
+  baseOrigin?: string;
 }
 
 type ModalSectionTab = "info" | "media" | "gift" | "system";
@@ -63,7 +65,16 @@ export default function InvitationDetailModal({
   onNotify,
   apiBasePath = "/api/admin/invitations",
   isResellerMode = false,
+  baseOrigin = PRIMARY_SITE_ORIGIN,
 }: InvitationDetailModalProps) {
+  const effectiveOrigin = (baseOrigin || PRIMARY_SITE_ORIGIN).replace(/\/+$/, "");
+  const scannerUrl = `${effectiveOrigin}/checkin/scan?id=${invitation.id}`;
+  const manageUrl = `${effectiveOrigin}/cek-undangan/${invitation.id}`;
+  const invitationPublicUrl = rewriteUrlToOrigin(
+    invitation.linkUndangan,
+    effectiveOrigin,
+    `/${invitation.id}`
+  );
   const isWedding = !!invitation.type?.toLowerCase().includes("wedding");
 
   const [activeTab, setActiveTab] = useState<ModalSectionTab>("info");
@@ -1505,14 +1516,14 @@ export default function InvitationDetailModal({
                       <input
                         type="text"
                         readOnly
-                        value={`https://bintarti.store/checkin/scan?id=${invitation.id}`}
+                        value={scannerUrl}
                         className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-[11px] text-slate-600 focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() =>
                           handleCopy(
-                            `https://bintarti.store/checkin/scan?id=${invitation.id}`,
+                            scannerUrl,
                             "scanner",
                             "Link scanner"
                           )
@@ -1653,16 +1664,17 @@ export default function InvitationDetailModal({
                 <Palette className="w-3.5 h-3.5" /> Desain Visual
               </Link>
             )}
-            <Link
-              href={`/cek-undangan/${invitation.id}`}
+            <a
+              href={manageUrl}
               target="_blank"
+              rel="noopener noreferrer"
               className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-colors inline-flex items-center gap-1.5"
             >
               <Users className="w-3.5 h-3.5" /> Kelola Tamu
-            </Link>
+            </a>
             {invitation.linkUndangan && (
               <a
-                href={invitation.linkUndangan}
+                href={invitationPublicUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-colors inline-flex items-center gap-1.5"
