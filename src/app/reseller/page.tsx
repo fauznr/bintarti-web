@@ -58,6 +58,9 @@ import {
   Copy,
   Check,
   Globe,
+  Inbox,
+  Trash2,
+  Edit2,
 } from "lucide-react";
 
 type ResellerTab = "invitations" | "create" | "landing" | "guestbook" | "recap" | "brand";
@@ -181,6 +184,7 @@ export default function ResellerPortalPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [isUpcomingExpanded, setIsUpcomingExpanded] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [busyPendingId, setBusyPendingId] = useState<string | null>(null);
 
   // Modals & Download Cover
   const [selectedInvitation, setSelectedInvitation] = useState<AdminInvitation | null>(null);
@@ -371,6 +375,16 @@ export default function ResellerPortalPage() {
     }
   }, [reseller, activeTab, selectedMonth, fetchRecap]);
 
+  // Separate pending client self-orders from active/billable invitations
+  const pendingOrders = useMemo(
+    () => invitations.filter((inv) => inv.status === "Menunggu Konfirmasi"),
+    [invitations]
+  );
+  const activeInvitations = useMemo(
+    () => invitations.filter((inv) => inv.status !== "Menunggu Konfirmasi"),
+    [invitations]
+  );
+
   // Stats & Filters
   const currentMonthStr = getCurrentJakartaMonth();
   const stats = useMemo(() => {
@@ -382,7 +396,7 @@ export default function ResellerPortalPage() {
     let activeCount = 0;
     let monthOrders = 0;
     let monthAmount = 0;
-    invitations.forEach((inv) => {
+    activeInvitations.forEach((inv) => {
       if (!isInvitationExpired(inv.expiryDate)) activeCount += 1;
       const t = new Date(inv.createdAt).getTime();
       if (!isNaN(t) && t >= monthStart) {
@@ -396,15 +410,15 @@ export default function ResellerPortalPage() {
     });
 
     return {
-      total: invitations.length,
+      total: activeInvitations.length,
       active: activeCount,
       monthOrders,
       monthAmount,
     };
-  }, [invitations, reseller]);
+  }, [activeInvitations, reseller]);
 
   const upcomingWeekInvitations = useMemo(() => {
-    return invitations
+    return activeInvitations
       .map((item) => ({ item, upcoming: getUpcomingActiveEvent(item, 7) }))
       .filter(
         (
@@ -415,11 +429,11 @@ export default function ResellerPortalPage() {
         } => e.upcoming !== null
       )
       .sort((a, b) => a.upcoming.daysUntil - b.upcoming.daysUntil);
-  }, [invitations]);
+  }, [activeInvitations]);
 
   const filteredInvitations = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    const list = invitations.filter((item) => {
+    const list = activeInvitations.filter((item) => {
       const matchesSearch =
         !q ||
         (item.fullName || "").toLowerCase().includes(q) ||
@@ -447,7 +461,7 @@ export default function ResellerPortalPage() {
       });
     }
     return list;
-  }, [invitations, searchQuery, typeFilter, expiryFilter]);
+  }, [activeInvitations, searchQuery, typeFilter, expiryFilter]);
 
   const itemsPerPage = 10;
   const totalPages = Math.max(1, Math.ceil(filteredInvitations.length / itemsPerPage));
@@ -470,6 +484,72 @@ export default function ResellerPortalPage() {
     setSearchQuery("");
     setTypeFilter("all");
     setExpiryFilter("all");
+  };
+
+  // Pending Client Order Actions (Approve -> Activates & bills; Reject -> Deletes draft Rp 0)
+  const handleApprovePendingOrder = async (item: AdminInvitation) => {
+    const modalCost = item.isPro
+      ? reseller?.pricePro ?? 45000
+      : reseller?.priceRegular ?? 25000;
+    if (
+      !confirm(
+        `Aktifkan undangan "${item.fullName}" (${item.isPro ? "PRO" : "Reguler"}) sekarang?\n\nTarif modal sebesar ${formatRupiah(
+          modalCost
+        )} akan otomatis masuk ke Rekap Tagihan bulan ini.`
+      )
+    ) {
+      return;
+    }
+
+    setBusyPendingId(item.id);
+    try {
+      const res = await fetch("/api/reseller/invitations", {
+        method: "PATCH",
+        headers: await getAuthHeaders(true),
+        body: JSON.stringify({ id: item.id, action: "approve" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.formatted) {
+        showToast(data?.error || "Gagal mengaktifkan undangan.", "error");
+        return;
+      }
+      const activated = data.formatted as AdminInvitation;
+      setInvitations((prev) => prev.map((x) => (x.id === item.id ? activated : x)));
+      showToast(`Undangan "${item.fullName}" berhasil diaktifkan!`, "success");
+    } catch {
+      showToast("Terjadi kesalahan koneksi saat mengaktifkan pesanan.", "error");
+    } finally {
+      setBusyPendingId(null);
+    }
+  };
+
+  const handleRejectPendingOrder = async (item: AdminInvitation) => {
+    if (
+      !confirm(
+        `Tolak dan hapus pesanan masuk "${item.fullName}"?\n\nKarena pesanan belum diaktifkan, tidak ada biaya modal (Rp 0) yang masuk ke rekap.`
+      )
+    ) {
+      return;
+    }
+
+    setBusyPendingId(item.id);
+    try {
+      const res = await fetch(`/api/reseller/invitations?id=${encodeURIComponent(item.id)}`, {
+        method: "DELETE",
+        headers: await getAuthHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data?.error || "Gagal menghapus pesanan pending.", "error");
+        return;
+      }
+      setInvitations((prev) => prev.filter((x) => x.id !== item.id));
+      showToast(`Pesanan "${item.fullName}" berhasil dihapus.`, "success");
+    } catch {
+      showToast("Terjadi kesalahan koneksi saat menghapus pesanan.", "error");
+    } finally {
+      setBusyPendingId(null);
+    }
   };
 
   // Actions
@@ -739,7 +819,12 @@ export default function ResellerPortalPage() {
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" />
-              <span className="truncate">{item.label}</span>
+              <span className="truncate flex-1 text-left">{item.label}</span>
+              {item.id === "invitations" && pendingOrders.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black leading-none shrink-0">
+                  {pendingOrders.length}
+                </span>
+              )}
             </button>
           );
         })}
@@ -954,6 +1039,137 @@ export default function ResellerPortalPage() {
                       </p>
                     </button>
                   </div>
+
+                  {/* Pending Client Self-Orders (From White-Label Storefront Form) */}
+                  {pendingOrders.length > 0 && (
+                    <div className="bg-white rounded-3xl border-2 border-amber-300 shadow-xs overflow-hidden">
+                      <div className="px-4 sm:px-5 py-3.5 bg-amber-50/90 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+                            <Inbox className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <h2 className="text-xs sm:text-sm font-black text-amber-950">
+                              Pesanan Masuk dari Formulir Klien ({pendingOrders.length})
+                            </h2>
+                            <p className="text-[11px] text-amber-800/90">
+                              Belum aktif &amp; <strong>belum masuk tagihan modal</strong>. Klik{" "}
+                              <strong>Aktifkan</strong> setelah klien menyelesaikan pembayaran.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="divide-y divide-amber-100">
+                        {pendingOrders.map((item) => {
+                          const isBusy = busyPendingId === item.id;
+                          const modalCost = item.isPro
+                            ? reseller.pricePro
+                            : reseller.priceRegular;
+                          const retailPrice = item.isPro
+                            ? reseller.sellPricePro
+                            : reseller.sellPriceRegular;
+                          return (
+                            <div
+                              key={item.id}
+                              className="p-4 sm:px-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white hover:bg-amber-50/20 transition-colors"
+                            >
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="font-black text-slate-900 text-sm">
+                                    {item.fullName}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
+                                    {item.theme || item.type}
+                                  </span>
+                                  <span
+                                    className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
+                                      item.isPro
+                                        ? "bg-amber-100 text-amber-900"
+                                        : "bg-slate-100 text-slate-600"
+                                    }`}
+                                  >
+                                    {item.isPro ? "Paket PRO" : "Paket Reguler"}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2 flex-wrap text-[11px] text-slate-500">
+                                  <span>WA: {item.whatsapp}</span>
+                                  <span>•</span>
+                                  <span>
+                                    Harga Jual: <strong className="text-slate-800">{formatRupiah(retailPrice)}</strong>
+                                  </span>
+                                  <span>•</span>
+                                  <span>
+                                    Modal saat aktif: <strong>{formatRupiah(modalCost)}</strong>
+                                  </span>
+                                  <span>•</span>
+                                  <span>
+                                    {new Date(item.createdAt).toLocaleString("id-ID", {
+                                      day: "numeric",
+                                      month: "short",
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })}
+                                  </span>
+                                </div>
+                                {item.shopeeOrder && (
+                                  <p className="text-[11px] text-slate-600 italic">
+                                    Catatan klien: &ldquo;{item.shopeeOrder}&rdquo;
+                                  </p>
+                                )}
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => handleApprovePendingOrder(item)}
+                                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                                >
+                                  {isBusy ? (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  ) : (
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                  )}
+                                  Aktifkan Undangan
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => setSelectedInvitation(item)}
+                                  className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" /> Cek / Edit
+                                </button>
+                                {item.whatsapp && (
+                                  <a
+                                    href={getWhatsAppLink(
+                                      item.whatsapp,
+                                      `Halo Kak, pesanan undangan digital *${item.fullName}* (${item.theme || item.type}) sudah kami terima di *${reseller.brandName}*. Total ${formatRupiah(retailPrice)}. Silakan konfirmasi pembayaran agar segera kami aktifkan ya!`
+                                    )}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold inline-flex items-center gap-1"
+                                  >
+                                    <Send className="w-3.5 h-3.5" /> WA
+                                  </a>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => handleRejectPendingOrder(item)}
+                                  className="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 transition-colors"
+                                  title="Tolak dan hapus pesanan belum dibayar"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" /> Tolak
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Upcoming 7 Days Spotlight */}
                   {upcomingWeekInvitations.length > 0 && (

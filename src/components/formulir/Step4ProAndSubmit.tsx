@@ -24,6 +24,8 @@ interface Step4Props {
   ) => void;
   onTurnstileSuccess: (token: string) => void;
   isResellerMode?: boolean;
+  isStorefrontClientMode?: boolean;
+  requireTurnstile?: boolean;
   isPro?: boolean;
   onTogglePro?: (val: boolean) => void;
   priceInfo?: { regular: number; pro: number };
@@ -46,10 +48,14 @@ export default function Step4ProAndSubmit({
   onBankAccountChange,
   onTurnstileSuccess,
   isResellerMode = false,
+  isStorefrontClientMode = false,
+  requireTurnstile = true,
   isPro = false,
   onTogglePro,
   priceInfo,
 }: Step4Props) {
+  const showPackageSelector = (isResellerMode || isStorefrontClientMode) && Boolean(onTogglePro) && Boolean(priceInfo);
+  const showTurnstile = !isResellerMode && requireTurnstile;
   const isWedding = activeTab === "Wedding";
   const totalPhotos = countUploadedPhotos(activeTab, photos);
 
@@ -171,15 +177,19 @@ export default function Step4ProAndSubmit({
         </div>
       )}
 
-      {/* Reseller Package Selector (Reguler vs PRO) */}
-      {isResellerMode && onTogglePro && priceInfo && (
+      {/* Package Selector (Reguler vs PRO) for Reseller Portal & Storefront Client Order */}
+      {showPackageSelector && onTogglePro && priceInfo && (
         <div className="space-y-3">
           <div>
             <label className="block text-xs font-extrabold text-slate-800 uppercase tracking-wider">
-              Pilih Paket Undangan (Rekap Bulanan)
+              {isStorefrontClientMode
+                ? "Pilih Paket Undangan"
+                : "Pilih Paket Undangan (Rekap Bulanan)"}
             </label>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              Undangan langsung berstatus Aktif (Selesai) begitu dibuat dan dicatat ke rekap bulanan.
+              {isStorefrontClientMode
+                ? "Pilih paket yang sesuai dengan kebutuhan acara Anda."
+                : "Undangan langsung berstatus Aktif (Selesai) begitu dibuat dan dicatat ke rekap bulanan."}
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -238,7 +248,7 @@ export default function Step4ProAndSubmit({
           </h3>
           <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/15 text-slate-200">
             {activeTab} • {formData.theme}
-            {isResellerMode ? ` • ${isPro ? "PRO" : "Reguler"}` : ""}
+            {showPackageSelector ? ` • ${isPro ? "PRO" : "Reguler"}` : ""}
           </span>
         </div>
 
@@ -257,10 +267,14 @@ export default function Step4ProAndSubmit({
           </div>
           <div>
             <span className="text-[10px] text-slate-400 block">
-              {isResellerMode && priceInfo ? "Tarif Modal" : "Foto Terunggah"}
+              {isStorefrontClientMode && priceInfo
+                ? "Estimasi Harga"
+                : isResellerMode && priceInfo
+                ? "Tarif Modal"
+                : "Foto Terunggah"}
             </span>
             <span className="font-bold block truncate mt-0.5 text-emerald-300">
-              {isResellerMode && priceInfo
+              {showPackageSelector && priceInfo
                 ? formatIdr(isPro ? priceInfo.pro : priceInfo.regular)
                 : totalPhotos > 0
                 ? `${totalPhotos} file`
@@ -270,7 +284,7 @@ export default function Step4ProAndSubmit({
         </div>
       </div>
 
-      {/* Additional Media Notice & Turnstile (Public /formulir only — authenticated resellers skip CAPTCHA) */}
+      {/* Additional Media Notice & Turnstile */}
       {!isResellerMode && (
         <>
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 leading-relaxed">
@@ -278,29 +292,31 @@ export default function Step4ProAndSubmit({
             setelah formulir ini terkirim.
           </div>
 
-          <div className="pt-2 flex flex-col items-center gap-2">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-              {turnstileToken ? (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span className="text-emerald-700">Verifikasi keamanan selesai</span>
-                </>
-              ) : (
-                <>
-                  <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Verifikasi keamanan sebelum mengirim</span>
-                </>
-              )}
+          {showTurnstile && (
+            <div className="pt-2 flex flex-col items-center gap-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                {turnstileToken ? (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="text-emerald-700">Verifikasi keamanan selesai</span>
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
+                    <span>Verifikasi keamanan sebelum mengirim</span>
+                  </>
+                )}
+              </div>
+              <div className="flex justify-center w-full overflow-hidden">
+                <Turnstile
+                  siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "1x00000000000000000000AA"}
+                  onSuccess={onTurnstileSuccess}
+                  onExpire={() => onTurnstileSuccess("")}
+                  onError={() => onTurnstileSuccess("")}
+                />
+              </div>
             </div>
-            <div className="flex justify-center w-full overflow-hidden">
-              <Turnstile
-                siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "1x00000000000000000000AA"}
-                onSuccess={onTurnstileSuccess}
-                onExpire={() => onTurnstileSuccess("")}
-                onError={() => onTurnstileSuccess("")}
-              />
-            </div>
-          </div>
+          )}
         </>
       )}
     </div>

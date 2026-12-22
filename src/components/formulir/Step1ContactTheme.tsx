@@ -35,6 +35,8 @@ interface Step1Props {
   onResetDraft: () => void;
   onNotify: (msg: string, type?: "success" | "error") => void;
   isResellerMode?: boolean;
+  isStorefrontClientMode?: boolean;
+  storefrontSlug?: string;
 }
 
 export default function Step1ContactTheme({
@@ -47,6 +49,8 @@ export default function Step1ContactTheme({
   onResetDraft,
   onNotify,
   isResellerMode = false,
+  isStorefrontClientMode = false,
+  storefrontSlug,
 }: Step1Props) {
   const themeList = THEMES_BY_TAB[activeTab] || [];
   const selectedTemplate = themeList.find((t) => t.name === formData.theme) || themeList[0];
@@ -197,7 +201,9 @@ export default function Step1ContactTheme({
             htmlFor="shopeeOrder"
             className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5"
           >
-            {isResellerMode
+            {isStorefrontClientMode
+              ? "Catatan / Request Khusus (Opsional)"
+              : isResellerMode
               ? "Kode Order / Catatan Klien (Opsional)"
               : "No. Pesanan / Akun Shopee *"}
           </label>
@@ -206,7 +212,9 @@ export default function Step1ContactTheme({
             id="shopeeOrder"
             name="shopeeOrder"
             placeholder={
-              isResellerMode
+              isStorefrontClientMode
+                ? "Contoh: Request warna atau catatan tambahan (opsional)"
+                : isResellerMode
                 ? "Contoh: INV-014 atau nama pemesan (opsional)"
                 : "Contoh: 260612ABC123 atau @akunshopee"
             }
@@ -219,7 +227,9 @@ export default function Step1ContactTheme({
             }`}
           />
           <p className="text-[11px] text-slate-500 mt-1.5">
-            {isResellerMode
+            {isStorefrontClientMode
+              ? "Opsional: tulis catatan singkat untuk admin jika ada permintaan khusus."
+              : isResellerMode
               ? "Opsional: catatan internal nomor invoice atau referensi order toko Anda."
               : "Isi nomor pesanan Shopee jika sudah checkout, atau nama akun Shopee/pemesan."}
           </p>
@@ -276,7 +286,13 @@ export default function Step1ContactTheme({
                   <h3 className="text-sm font-black text-slate-900">{selectedTemplate.name}</h3>
                   {selectedTemplate.demoUrl && (
                     <a
-                      href={selectedTemplate.demoUrl}
+                      href={
+                        storefrontSlug
+                          ? `/sandbox-tema/${encodeURIComponent(
+                              selectedTemplate.demoUrl.replace(/^\/+/, "")
+                            )}?ref=${encodeURIComponent(storefrontSlug)}`
+                          : selectedTemplate.demoUrl
+                      }
                       target="_blank"
                       rel="noreferrer"
                       className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 transition-colors"

@@ -107,7 +107,7 @@ export async function GET(request: Request) {
       supabase.from("resellers").select("*").order("created_at", { ascending: false }),
       supabase
         .from("invitations")
-        .select("id, reseller_id, reseller_unit_price, reseller_billing_status, created_at")
+        .select("id, status, reseller_id, reseller_unit_price, reseller_billing_status, created_at")
         .not("reseller_id", "is", null),
     ]);
 
@@ -133,6 +133,7 @@ export async function GET(request: Request) {
     (invRows || []).forEach((row: any) => {
       const rid = row.reseller_id as string;
       if (!rid) return;
+      if (row.status === "Menunggu Konfirmasi") return;
       const cur = statsMap.get(rid) || {
         totalOrders: 0,
         monthOrders: 0,

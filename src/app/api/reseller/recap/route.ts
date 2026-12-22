@@ -44,6 +44,7 @@ export async function GET(request: Request) {
         "id, full_name, type, theme, is_pro, link_undangan, reseller_unit_price, reseller_billing_status, reseller_billing_paid_at, created_at"
       )
       .eq("reseller_id", auth.reseller.id)
+      .neq("status", "Menunggu Konfirmasi")
       .gte("created_at", startIso)
       .lt("created_at", endIso)
       .order("created_at", { ascending: false });

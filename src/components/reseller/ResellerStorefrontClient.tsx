@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
 import {
   Check,
   ChevronDown,
   ExternalLink,
+  FileText,
   Menu,
   MessageCircle,
   Search,
@@ -195,9 +197,23 @@ export default function ResellerStorefrontClient({
   overrideTheme,
   isPreviewMode = false,
 }: ResellerStorefrontClientProps) {
+  const pathname = usePathname();
   const themeKey: LandingTheme = overrideTheme || storefront.landingTheme || "minimalist";
   const t = THEME_TOKENS[themeKey];
   const isLuxury = themeKey === "luxury";
+
+  const orderBasePath = pathname?.startsWith("/toko/")
+    ? `/toko/${encodeURIComponent(storefront.slug)}/pesan`
+    : "/pesan";
+
+  const buildOrderFormHref = (opts?: { type?: string; theme?: string; pro?: boolean }) => {
+    const sp = new URLSearchParams();
+    if (opts?.type) sp.set("type", opts.type);
+    if (opts?.theme) sp.set("theme", opts.theme);
+    if (opts?.pro !== undefined) sp.set("pro", opts.pro ? "1" : "0");
+    const qs = sp.toString();
+    return qs ? `${orderBasePath}?${qs}` : orderBasePath;
+  };
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>("Semua");
@@ -619,9 +635,13 @@ export default function ResellerStorefrontClient({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {filteredTemplates.map((tpl) => {
                   const demoHref = buildDemoHref(tpl.demoUrl);
-                  const orderHref = buildOrderWaLink(
-                    `Halo ${storefront.brandName}, saya tertarik pesan undangan digital tema *${tpl.name}* (${tpl.category}). Boleh info detailnya?`
-                  );
+                  const isCustomConsult =
+                    tpl.category === "Custom" || tpl.name.toLowerCase().startsWith("custom ");
+                  const orderHref = isCustomConsult
+                    ? buildOrderWaLink(
+                        `Halo ${storefront.brandName}, saya tertarik konsultasi pembuatan undangan custom *${tpl.name}* (${tpl.category}). Boleh info detailnya?`
+                      )
+                    : buildOrderFormHref({ type: tpl.category, theme: tpl.name });
 
                   return (
                     <article
@@ -674,13 +694,25 @@ export default function ResellerStorefrontClient({
                           )}
                           <a
                             href={orderHref}
-                            target={storefront.whatsapp ? "_blank" : undefined}
-                            rel={storefront.whatsapp ? "noopener noreferrer" : undefined}
+                            target={isCustomConsult && storefront.whatsapp ? "_blank" : undefined}
+                            rel={
+                              isCustomConsult && storefront.whatsapp
+                                ? "noopener noreferrer"
+                                : undefined
+                            }
                             className={`flex-1 py-2.5 px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors ${
                               themeKey === "friendly" ? "rounded-full" : "rounded-xl"
                             } ${t.primaryBtn}`}
                           >
-                            <MessageCircle className="w-3.5 h-3.5" /> Pesan
+                            {isCustomConsult ? (
+                              <>
+                                <MessageCircle className="w-3.5 h-3.5" /> Konsultasi
+                              </>
+                            ) : (
+                              <>
+                                <FileText className="w-3.5 h-3.5" /> Pesan
+                              </>
+                            )}
                           </a>
                         </div>
                       </div>
@@ -751,18 +783,12 @@ export default function ResellerStorefrontClient({
                 </div>
 
                 <a
-                  href={buildOrderWaLink(
-                    `Halo ${storefront.brandName}, saya mau pesan Undangan Digital *Paket Reguler* (${formatRupiah(
-                      storefront.sellPriceRegular
-                    )}). Bagaimana cara kirim datanya?`
-                  )}
-                  target={storefront.whatsapp ? "_blank" : undefined}
-                  rel={storefront.whatsapp ? "noopener noreferrer" : undefined}
+                  href={buildOrderFormHref({ pro: false })}
                   className={`w-full py-3.5 text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors ${
                     themeKey === "friendly" ? "rounded-full" : "rounded-xl"
                   } ${t.secondaryBtn}`}
                 >
-                  <MessageCircle className="w-4 h-4" /> Pilih Paket Reguler
+                  <FileText className="w-4 h-4" /> Pesan Paket Reguler
                 </a>
               </div>
 
@@ -807,13 +833,7 @@ export default function ResellerStorefrontClient({
                 </div>
 
                 <a
-                  href={buildOrderWaLink(
-                    `Halo ${storefront.brandName}, saya mau pesan Undangan Digital *Paket PRO* (${formatRupiah(
-                      storefront.sellPricePro
-                    )}) dengan fitur QR Check-in. Bagaimana langkah selanjutnya?`
-                  )}
-                  target={storefront.whatsapp ? "_blank" : undefined}
-                  rel={storefront.whatsapp ? "noopener noreferrer" : undefined}
+                  href={buildOrderFormHref({ pro: true })}
                   className={`w-full py-3.5 text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors ${
                     themeKey === "friendly" ? "rounded-full" : "rounded-xl"
                   } ${
@@ -824,7 +844,7 @@ export default function ResellerStorefrontClient({
                       : "bg-white hover:bg-slate-100 text-slate-950"
                   }`}
                 >
-                  <MessageCircle className="w-4 h-4" /> Pilih Paket PRO
+                  <FileText className="w-4 h-4" /> Pesan Paket PRO
                 </a>
               </div>
             </div>
@@ -856,8 +876,8 @@ export default function ResellerStorefrontClient({
                 },
                 {
                   step: "02",
-                  title: "Kirim Data via WhatsApp",
-                  desc: "Klik tombol Pesan, lalu kirimkan detail acara, foto, dan lagu pilihan ke admin kami.",
+                  title: "Isi Formulir & Konfirmasi WA",
+                  desc: "Lengkapi data acara dan foto langsung lewat formulir online, lalu konfirmasi pembayaran ke WhatsApp kami.",
                 },
                 {
                   step: "03",

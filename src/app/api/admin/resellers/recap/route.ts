@@ -42,6 +42,7 @@ export async function GET(request: Request) {
         "id, full_name, type, theme, is_pro, status, link_undangan, reseller_id, reseller_unit_price, reseller_billing_status, reseller_billing_paid_at, created_at"
       )
       .not("reseller_id", "is", null)
+      .neq("status", "Menunggu Konfirmasi")
       .gte("created_at", startIso)
       .lt("created_at", endIso)
       .order("created_at", { ascending: false });
@@ -229,6 +230,7 @@ export async function PATCH(request: Request) {
           reseller_billing_paid_at: paidAt,
         })
         .eq("reseller_id", body.resellerId.trim())
+        .neq("status", "Menunggu Konfirmasi")
         .gte("created_at", startIso)
         .lt("created_at", endIso);
 

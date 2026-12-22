@@ -208,6 +208,21 @@ export default function ThemePreviewRouterPage() {
     );
   }
 
+  // Block public access to unapproved reseller client self-orders until reseller activates them
+  if (invitationData.status === "Menunggu Konfirmasi" && invitationData.reseller_id) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center font-sans">
+        <div className="max-w-sm bg-white border border-slate-200 rounded-3xl p-8 shadow-xs space-y-2">
+          <h2 className="text-lg font-black text-slate-900">Undangan Sedang Diproses</h2>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Pesanan undangan ini sedang menunggu konfirmasi aktivasi dari admin pengelola. Silakan
+            coba buka kembali beberapa saat lagi.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const isWeddingRecord =
     isCustomWeddingPrefix ||
     invitationData.type === "Wedding" ||

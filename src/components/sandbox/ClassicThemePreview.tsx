@@ -4227,6 +4227,7 @@ export default function ThemePreviewPage() {
     music_url?: string;
     groom_photo_url?: string;
     bride_photo_url?: string;
+    status?: string;
     reseller_id?: string | null;
   }
 
@@ -5186,6 +5187,21 @@ export default function ThemePreviewPage() {
         <Link href="/" className="mt-4 px-4 py-2 bg-slate-950 hover:bg-slate-800 transition-colors text-white rounded-xl text-xs font-bold shadow-sm">
           Kembali ke Beranda
         </Link>
+      </div>
+    );
+  }
+
+  // Block public access to unapproved reseller client self-orders until reseller activates them
+  if (invitationData?.status === "Menunggu Konfirmasi" && invitationData?.reseller_id) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center font-sans">
+        <div className="max-w-sm bg-white border border-slate-200 rounded-3xl p-8 shadow-xs space-y-2">
+          <h2 className="text-lg font-black text-slate-900">Undangan Sedang Diproses</h2>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Pesanan undangan ini sedang menunggu konfirmasi aktivasi dari admin pengelola. Silakan
+            coba buka kembali beberapa saat lagi.
+          </p>
+        </div>
       </div>
     );
   }

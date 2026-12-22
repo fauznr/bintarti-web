@@ -250,6 +250,10 @@ export default function ResellerLandingTab({
   // =========================================================================
   const pathUrl = `https://bintarti.store/toko/${reseller.landingSlug}`;
   const subdomainUrl = `https://${reseller.landingSlug}.bintarti.store`;
+  const orderFormUrl =
+    reseller.landingPlan === "landing_domain" && reseller.customDomain && reseller.customDomainVerified
+      ? `https://${reseller.customDomain}/pesan`
+      : `https://${reseller.landingSlug}.bintarti.store/pesan`;
   const customDomainUrl = reseller.customDomain ? `https://${reseller.customDomain}` : "";
 
   return (
@@ -333,6 +337,44 @@ export default function ResellerLandingTab({
                 <Copy className="w-4 h-4" />
               )}
             </button>
+          </div>
+
+          {/* Client Self-Order Form URL */}
+          <div className="md:col-span-2 p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="min-w-0">
+              <span className="text-[10px] font-extrabold text-emerald-700 uppercase tracking-wider block">
+                Link Formulir Pemesanan Klien (Klien Isi Sendiri)
+              </span>
+              <p className="text-xs font-mono font-bold text-slate-900 truncate mt-0.5">
+                {orderFormUrl}
+              </p>
+              <p className="text-[11px] text-emerald-800/80 mt-0.5">
+                Pesanan dari formulir ini masuk sebagai <strong>Menunggu Konfirmasi</strong> (Rp 0
+                tagihan) sampai Anda klik Aktifkan di tab Undangan Klien.
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleCopy("orderForm", orderFormUrl)}
+                className="p-2 rounded-xl bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                title="Salin link formulir klien"
+              >
+                {copiedKey === "orderForm" ? (
+                  <Check className="w-4 h-4 text-emerald-600" />
+                ) : (
+                  <Copy className="w-4 h-4" />
+                )}
+              </button>
+              <a
+                href={`/toko/${encodeURIComponent(reseller.landingSlug)}/pesan`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1"
+              >
+                <ExternalLink className="w-3.5 h-3.5" /> Buka Form
+              </a>
+            </div>
           </div>
 
           {/* Custom Domain (if Paket 3) */}

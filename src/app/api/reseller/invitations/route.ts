@@ -391,7 +391,7 @@ export async function PATCH(request: Request) {
     const supabase = getSupabaseAdmin();
     const { data: existing, error: existingErr } = await supabase
       .from("invitations")
-      .select("id, reseller_id, is_pro, reseller_unit_price, reseller_billing_status")
+      .select("id, reseller_id, status, is_pro, reseller_unit_price, reseller_billing_status")
       .eq("id", id)
       .eq("reseller_id", auth.reseller.id)
       .maybeSingle();
@@ -402,6 +402,8 @@ export async function PATCH(request: Request) {
         { status: 404 }
       );
     }
+
+    const isPending = existing.status === "Menunggu Konfirmasi";
 
     const safeStr = (v: unknown) => (v === null ? "" : String(v).trim());
     const safeNullableStr = (v: unknown) => (v === null ? null : String(v).trim() || null);
@@ -432,18 +434,40 @@ export async function PATCH(request: Request) {
       updates.expiry_date = body.expiryDate ? new Date(body.expiryDate).toISOString() : null;
     }
 
-    // Allow upgrading Reguler -> PRO (updates unit price for billing recap); block self-downgrade to protect recap integrity
-    if (body.isPro !== undefined) {
-      const nextIsPro = Boolean(body.isPro);
-      if (existing.is_pro && !nextIsPro) {
+    // Approve a pending client self-order -> activates invitation & locks wholesale billing price
+    if (body.action === "approve") {
+      if (!isPending) {
         return NextResponse.json(
-          { error: "Downgrade dari paket PRO ke Reguler hanya dapat dilakukan oleh Admin." },
+          { error: "Undangan ini sudah berstatus aktif." },
           { status: 400 }
         );
       }
-      if (!existing.is_pro && nextIsPro) {
-        updates.is_pro = true;
-        updates.reseller_unit_price = Number(auth.reseller.price_pro ?? 45000);
+      const effectiveIsPro =
+        body.isPro !== undefined ? Boolean(body.isPro) : Boolean(existing.is_pro);
+      updates.status = "Selesai";
+      updates.is_pro = effectiveIsPro;
+      updates.reseller_unit_price = effectiveIsPro
+        ? Number(auth.reseller.price_pro ?? 45000)
+        : Number(auth.reseller.price_regular ?? 25000);
+      updates.reseller_billing_status = "unpaid";
+      updates.created_at = new Date().toISOString();
+    } else if (body.isPro !== undefined) {
+      const nextIsPro = Boolean(body.isPro);
+      if (isPending) {
+        // Pending drafts can freely switch Reguler <-> PRO before activation (unit price remains 0 until approved)
+        updates.is_pro = nextIsPro;
+      } else {
+        // Allow upgrading Reguler -> PRO on active invitations; block self-downgrade to protect recap integrity
+        if (existing.is_pro && !nextIsPro) {
+          return NextResponse.json(
+            { error: "Downgrade dari paket PRO ke Reguler hanya dapat dilakukan oleh Admin." },
+            { status: 400 }
+          );
+        }
+        if (!existing.is_pro && nextIsPro) {
+          updates.is_pro = true;
+          updates.reseller_unit_price = Number(auth.reseller.price_pro ?? 45000);
+        }
       }
     }
 
@@ -518,6 +542,68 @@ export async function PATCH(request: Request) {
     });
   } catch (error: any) {
     console.error("Reseller PATCH invitation error:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
+// DELETE /api/reseller/invitations?id=<id>
+// STRICTLY ONLY allows rejecting/deleting UNAPPROVED pending client drafts ("Menunggu Konfirmasi").
+// Approved ("Selesai") invitations can NEVER be deleted by resellers to protect monthly billing integrity.
+export async function DELETE(request: Request) {
+  const auth = await validateResellerSession(request);
+  if (!auth.ok) {
+    return NextResponse.json(
+      { error: auth.error, code: auth.code },
+      { status: auth.status }
+    );
+  }
+
+  try {
+    const { searchParams } = new URL(request.url);
+    const id = String(searchParams.get("id") || "").trim();
+    if (!id || !/^[a-zA-Z0-9_-]{1,120}$/.test(id)) {
+      return NextResponse.json({ error: "ID pesanan tidak valid." }, { status: 400 });
+    }
+
+    const supabase = getSupabaseAdmin();
+    const { data: existing, error: fetchErr } = await supabase
+      .from("invitations")
+      .select("id, status, reseller_id")
+      .eq("id", id)
+      .eq("reseller_id", auth.reseller.id)
+      .maybeSingle();
+
+    if (fetchErr || !existing) {
+      return NextResponse.json(
+        { error: "Pesanan tidak ditemukan atau bukan milik akun Anda." },
+        { status: 404 }
+      );
+    }
+
+    if (existing.status !== "Menunggu Konfirmasi") {
+      return NextResponse.json(
+        {
+          error:
+            "Undangan yang sudah aktif tidak dapat dihapus oleh reseller. Hubungi Admin jika butuh bantuan.",
+        },
+        { status: 403 }
+      );
+    }
+
+    const { error: delErr } = await supabase
+      .from("invitations")
+      .delete()
+      .eq("id", id)
+      .eq("reseller_id", auth.reseller.id)
+      .eq("status", "Menunggu Konfirmasi");
+
+    if (delErr) {
+      return NextResponse.json({ error: delErr.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (error: any) {
+    console.error("Reseller DELETE pending order error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

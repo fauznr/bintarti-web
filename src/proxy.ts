@@ -113,6 +113,12 @@ export async function proxy(request: NextRequest) {
       return NextResponse.rewrite(url);
     }
 
+    if (pathname === "/pesan") {
+      const url = request.nextUrl.clone();
+      url.pathname = `/toko/${sub}/pesan`;
+      return NextResponse.rewrite(url);
+    }
+
     return NextResponse.next();
   }
 
@@ -123,11 +129,15 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (pathname === "/" || pathname === "/katalog") {
+  if (pathname === "/" || pathname === "/katalog" || pathname === "/pesan") {
     const slug = await resolveCustomDomainSlug(hostHeader);
     const url = request.nextUrl.clone();
     // Never fall back to Bintarti main landing page on a reseller's custom domain
-    url.pathname = slug ? `/toko/${slug}` : "/toko/__unavailable__";
+    if (!slug) {
+      url.pathname = "/toko/__unavailable__";
+    } else {
+      url.pathname = pathname === "/pesan" ? `/toko/${slug}/pesan` : `/toko/${slug}`;
+    }
     return NextResponse.rewrite(url);
   }
 
