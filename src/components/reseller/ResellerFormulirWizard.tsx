@@ -355,15 +355,18 @@ export default function ResellerFormulirWizard({
   };
 
   const handleGalleryUpload = async (files: FileList) => {
-    if (photos.gallery.length + files.length > 10) {
+    // Snapshot FileList synchronously before e.target.value = "" clears the live FileList
+    const fileArray = Array.from(files);
+    if (fileArray.length === 0) return;
+    if (photos.gallery.length + fileArray.length > 10) {
       onNotify("Maksimal foto galeri adalah 10 foto.", "error");
       return;
     }
     setUploadingKey("gallery");
     try {
       const compressed: string[] = [...photos.gallery];
-      for (let i = 0; i < files.length; i++) {
-        const base64 = await compressImageFile(files[i]);
+      for (let i = 0; i < fileArray.length; i++) {
+        const base64 = await compressImageFile(fileArray[i]);
         if (base64) compressed.push(base64);
       }
       setPhotos((prev) => ({ ...prev, gallery: compressed }));
@@ -741,7 +744,7 @@ export default function ResellerFormulirWizard({
 
       {/* Main Step Card */}
       <form
-        onSubmit={handleSubmit}
+        onSubmit={(e) => e.preventDefault()}
         className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs p-5 sm:p-7 space-y-6"
       >
         {currentStep === 1 && (
