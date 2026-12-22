@@ -21,6 +21,7 @@ import { getWhatsAppLink, getAuthHeaders } from "./types";
 
 interface GuestbookManagerProps {
   onNotify?: (message: string, type?: "success" | "error") => void;
+  apiBasePath?: string;
 }
 
 interface GuestComment {
@@ -94,7 +95,10 @@ function downloadCommentsCsv(rowsData: GuestComment[], filenamePrefix: string) {
 const FEED_PER_PAGE = 20;
 const GROUPS_PER_PAGE = 10;
 
-export default function GuestbookManager({ onNotify }: GuestbookManagerProps) {
+export default function GuestbookManager({
+  onNotify,
+  apiBasePath = "/api/admin/comments",
+}: GuestbookManagerProps) {
   const [comments, setComments] = useState<GuestComment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -108,7 +112,7 @@ export default function GuestbookManager({ onNotify }: GuestbookManagerProps) {
   const fetchComments = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await fetch("/api/admin/comments", {
+      const res = await fetch(apiBasePath, {
         headers: await getAuthHeaders(),
         cache: "no-store",
       });
@@ -121,7 +125,7 @@ export default function GuestbookManager({ onNotify }: GuestbookManagerProps) {
     } finally {
       setIsLoading(false);
     }
-  }, [onNotify]);
+  }, [onNotify, apiBasePath]);
 
   useEffect(() => {
     fetchComments();
@@ -142,7 +146,7 @@ export default function GuestbookManager({ onNotify }: GuestbookManagerProps) {
 
     setIsDeleting(comment.id);
     try {
-      const res = await fetch(`/api/admin/comments?id=${encodeURIComponent(String(comment.id))}`, {
+      const res = await fetch(`${apiBasePath}?id=${encodeURIComponent(String(comment.id))}`, {
         method: "DELETE",
         headers: await getAuthHeaders(),
       });

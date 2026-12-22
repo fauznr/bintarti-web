@@ -5,6 +5,7 @@ import { X, Plus, Loader2 } from "lucide-react";
 import {
   type AdminInvitation,
   type MusicCatalogItem,
+  formatRupiah,
   getAuthHeaders,
   parseBankAccounts,
 } from "./types";
@@ -14,6 +15,9 @@ interface CreateInvitationModalProps {
   onClose: () => void;
   onCreated: (created: AdminInvitation) => void;
   onNotify: (message: string, type?: "success" | "error") => void;
+  apiBasePath?: string;
+  isResellerMode?: boolean;
+  priceInfo?: { regular: number; pro: number };
 }
 
 const INITIAL_FIELDS: Partial<AdminInvitation> = {
@@ -45,6 +49,9 @@ export default function CreateInvitationModal({
   onClose,
   onCreated,
   onNotify,
+  apiBasePath = "/api/admin/invitations",
+  isResellerMode = false,
+  priceInfo,
 }: CreateInvitationModalProps) {
   const [fields, setFields] = useState<Partial<AdminInvitation>>(INITIAL_FIELDS);
   const [isCreating, setIsCreating] = useState(false);
@@ -79,7 +86,7 @@ export default function CreateInvitationModal({
         music: fields.music === "custom" ? "" : fields.music || "",
       };
 
-      const res = await fetch("/api/admin/invitations", {
+      const res = await fetch(apiBasePath, {
         method: "POST",
         headers: await getAuthHeaders(true),
         body: JSON.stringify(payload),
@@ -135,10 +142,18 @@ export default function CreateInvitationModal({
           activitiesPhotoUrl: inv.activities_photo_url || "",
           layoutConfig: inv.layout_config || null,
           weddingData: parsedWeddingData,
+          resellerId: inv.reseller_id || null,
+          resellerUnitPrice: Number(inv.reseller_unit_price || 0),
+          resellerBillingStatus: inv.reseller_billing_status === "paid" ? "paid" : "unpaid",
           createdAt: inv.created_at,
         };
         onCreated(newItem);
-        onNotify("Undangan baru berhasil dibuat.", "success");
+        onNotify(
+          isResellerMode
+            ? "Undangan klien berhasil dibuat dan langsung aktif!"
+            : "Undangan baru berhasil dibuat.",
+          "success"
+        );
         onClose();
       } else {
         onNotify(`Gagal membuat undangan: ${resData.error || "Unknown error"}`, "error");
@@ -190,6 +205,22 @@ export default function CreateInvitationModal({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
+          {isResellerMode && priceInfo && (
+            <div className="bg-slate-900 text-white rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                <p className="font-extrabold">Status Otomatis Aktif (Langsung Jadi)</p>
+                <p className="text-[11px] text-slate-300">
+                  Dicatat otomatis ke Rekap Bulanan sesuai paket yang dipilih.
+                </p>
+              </div>
+              <div className="px-3 py-1.5 rounded-xl bg-white/10 font-black text-emerald-300">
+                {fields.isPro
+                  ? `PRO • ${formatRupiah(priceInfo.pro)}`
+                  : `Reguler • ${formatRupiah(priceInfo.regular)}`}
+              </div>
+            </div>
+          )}
+
           {/* Section 1 */}
           <div className="space-y-3">
             <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">

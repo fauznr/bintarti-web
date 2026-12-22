@@ -7,6 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: [
         "/admin/",
+        "/reseller/",
         "/api/",
         "/cek-undangan/",
         "/checkin/",

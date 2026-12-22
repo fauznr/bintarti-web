@@ -34,6 +34,8 @@ interface InvitationDetailModalProps {
   onClose: () => void;
   onUpdated: (updated: AdminInvitation) => void;
   onNotify: (message: string, type?: "success" | "error") => void;
+  apiBasePath?: string;
+  isResellerMode?: boolean;
 }
 
 type ModalSectionTab = "info" | "media" | "gift" | "system";
@@ -57,6 +59,8 @@ export default function InvitationDetailModal({
   onClose,
   onUpdated,
   onNotify,
+  apiBasePath = "/api/admin/invitations",
+  isResellerMode = false,
 }: InvitationDetailModalProps) {
   const isWedding = !!invitation.type?.toLowerCase().includes("wedding");
 
@@ -278,7 +282,7 @@ export default function InvitationDetailModal({
         payload.music = "";
       }
 
-      const res = await fetch("/api/admin/invitations", {
+      const res = await fetch(apiBasePath, {
         method: "PATCH",
         headers: await getAuthHeaders(true),
         body: JSON.stringify({
@@ -308,6 +312,14 @@ export default function InvitationDetailModal({
             savedRow?.gallery_images !== undefined
               ? savedRow.gallery_images || []
               : payload.galleryImages ?? invitation.galleryImages,
+          resellerUnitPrice:
+            savedRow?.reseller_unit_price !== undefined
+              ? Number(savedRow.reseller_unit_price)
+              : invitation.resellerUnitPrice,
+          resellerBillingStatus:
+            savedRow?.reseller_billing_status !== undefined
+              ? savedRow.reseller_billing_status
+              : invitation.resellerBillingStatus,
         };
 
         setModalDetails((prev) => ({
@@ -341,7 +353,7 @@ export default function InvitationDetailModal({
     setIsSavingExpiryDate(true);
     try {
       const updatedExpiry = modalExpiryDate ? new Date(modalExpiryDate).toISOString() : null;
-      const res = await fetch("/api/admin/invitations", {
+      const res = await fetch(apiBasePath, {
         method: "PATCH",
         headers: await getAuthHeaders(true),
         body: JSON.stringify({
@@ -375,7 +387,7 @@ export default function InvitationDetailModal({
         });
       }
 
-      const res = await fetch("/api/admin/invitations", {
+      const res = await fetch(apiBasePath, {
         method: "PATCH",
         headers: await getAuthHeaders(true),
         body: JSON.stringify({
@@ -1490,7 +1502,7 @@ export default function InvitationDetailModal({
                         type="button"
                         onClick={() =>
                           handleCopy(
-                            modalDetails.receptionistPin || "2104",
+                            modalDetails.receptionistPin || "",
                             "pin",
                             "PIN scanner"
                           )
@@ -1549,10 +1561,10 @@ export default function InvitationDetailModal({
                 </div>
               </div>
 
-              {/* Catatan Admin */}
+              {/* Catatan */}
               <div className="space-y-3">
                 <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">
-                  Catatan Admin
+                  {isResellerMode ? "Catatan Pesanan" : "Catatan Admin"}
                 </h4>
                 <div className="space-y-2.5">
                   <textarea
@@ -1592,13 +1604,15 @@ export default function InvitationDetailModal({
         <div className="px-4 sm:px-6 py-3.5 border-t border-slate-100 bg-slate-50/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
           {/* Quick Links */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <Link
-              href={`/sandbox-tema/${invitation.id}?admin=true`}
-              target="_blank"
-              className="px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 font-bold text-xs transition-colors inline-flex items-center gap-1.5"
-            >
-              <Palette className="w-3.5 h-3.5" /> Desain Visual
-            </Link>
+            {!isResellerMode && (
+              <Link
+                href={`/sandbox-tema/${invitation.id}?admin=true`}
+                target="_blank"
+                className="px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 font-bold text-xs transition-colors inline-flex items-center gap-1.5"
+              >
+                <Palette className="w-3.5 h-3.5" /> Desain Visual
+              </Link>
+            )}
             <Link
               href={`/cek-undangan/${invitation.id}`}
               target="_blank"
