@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import sharp from "sharp";
 import { supabase } from "./supabase";
 
 let bucketChecked = false;
@@ -32,17 +33,48 @@ function isSafeSegment(segment: string): boolean {
   return /^[a-zA-Z0-9._-]{1,120}$/.test(segment) && !segment.includes("..");
 }
 
+function toWebpFileName(fileName: string): string {
+  const cleaned = fileName.trim();
+  if (/\.webp$/i.test(cleaned)) return cleaned;
+  if (/\.[a-z0-9]{2,5}$/i.test(cleaned)) {
+    return cleaned.replace(/\.[a-z0-9]{2,5}$/i, ".webp");
+  }
+  return `${cleaned}.webp`;
+}
+
+export function isWebpBuffer(buf: Buffer): boolean {
+  return (
+    buf.length >= 12 &&
+    buf.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buf.subarray(8, 12).toString("ascii") === "WEBP"
+  );
+}
+
+/**
+ * Converts any image buffer (JPEG/PNG/GIF/AVIF/WebP) into a genuine,
+ * EXIF-oriented, optimized WebP buffer (max 1600px on longest side).
+ */
+export async function convertImageBufferToWebp(input: Buffer): Promise<Buffer> {
+  return sharp(input)
+    .rotate()
+    .resize(1600, 1600, { fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 82, effort: 4 })
+    .toBuffer();
+}
+
 export async function uploadBase64ToStorage(
   base64Data: string,
   invitationId: string,
   fileName: string
 ): Promise<string> {
   const cleanId = (invitationId || "").trim();
-  const cleanFile = (fileName || "").trim();
+  const rawCleanFile = (fileName || "").trim();
 
-  if (!isSafeSegment(cleanId) || !isSafeSegment(cleanFile)) {
+  if (!isSafeSegment(cleanId) || !isSafeSegment(rawCleanFile)) {
     throw new Error("Invalid storage path segment");
   }
+
+  const cleanFile = toWebpFileName(rawCleanFile);
 
   const matches = base64Data.match(/^data:([a-zA-Z0-9.+/-]+);base64,(.+)$/);
   if (!matches || matches.length !== 3) {
@@ -53,9 +85,25 @@ export async function uploadBase64ToStorage(
     throw new Error("Unsupported image MIME type");
   }
 
-  const buffer = Buffer.from(matches[2], "base64");
-  if (buffer.byteLength === 0 || buffer.byteLength > MAX_IMAGE_BYTES) {
+  const rawBuffer = Buffer.from(matches[2], "base64");
+  if (rawBuffer.byteLength === 0 || rawBuffer.byteLength > MAX_IMAGE_BYTES) {
     throw new Error("Image size exceeds allowed limit (10MB)");
+  }
+
+  // Always guarantee genuine WebP on the server (even if client browser sent JPEG/PNG)
+  let finalBuffer: Buffer = rawBuffer;
+  try {
+    if (!isWebpBuffer(rawBuffer) || rawBuffer.byteLength > 250 * 1024) {
+      const converted = await convertImageBufferToWebp(rawBuffer);
+      // Keep original only if it was already valid WebP and smaller than re-encoded
+      finalBuffer =
+        isWebpBuffer(rawBuffer) && rawBuffer.byteLength <= converted.byteLength
+          ? rawBuffer
+          : converted;
+    }
+  } catch (convErr) {
+    console.error("WebP conversion error:", convErr);
+    throw new Error("Gagal mengonversi gambar ke format WebP");
   }
 
   const client = getStorageAdminClient();
@@ -78,8 +126,9 @@ export async function uploadBase64ToStorage(
   const path = `${cleanId}/${cleanFile}`;
   const { error } = await client.storage
     .from("invitation-assets")
-    .upload(path, buffer, {
-      contentType: mimeType === "image/jpg" ? "image/jpeg" : mimeType,
+    .upload(path, finalBuffer, {
+      contentType: "image/webp",
+      cacheControl: "31536000",
       upsert: true,
     });
 

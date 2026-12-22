@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     }
 
     const timestamp = Date.now();
-    const fileName = `bg_${cleanSection}_${timestamp}.${ext}`;
+    const fileName = `bg_${cleanSection}_${timestamp}.webp`;
 
     const publicUrl = await uploadBase64ToStorage(base64Data, cleanId, fileName);
 

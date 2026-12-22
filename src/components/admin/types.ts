@@ -213,13 +213,18 @@ export function compressImage(file: File): Promise<string> {
           }
         }
 
+        width = Math.max(1, Math.round(width));
+        height = Math.max(1, Math.round(height));
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext("2d");
         if (!ctx) return reject(new Error("Canvas context is not available"));
         ctx.drawImage(img, 0, 0, width, height);
 
-        const base64 = canvas.toDataURL("image/jpeg", 0.8);
+        let base64 = canvas.toDataURL("image/webp", 0.82);
+        if (!base64.startsWith("data:image/webp")) {
+          base64 = canvas.toDataURL("image/jpeg", 0.82);
+        }
         resolve(base64);
       };
       img.onerror = () => reject(new Error("Failed to load image"));

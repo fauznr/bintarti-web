@@ -533,6 +533,8 @@ export function compressImageFile(file: File): Promise<string> {
           }
         }
 
+        width = Math.max(1, Math.round(width));
+        height = Math.max(1, Math.round(height));
         canvas.width = width;
         canvas.height = height;
 
@@ -544,12 +546,12 @@ export function compressImageFile(file: File): Promise<string> {
 
         ctx.drawImage(img, 0, 0, width, height);
 
-        let quality = 0.8;
-        const mime =
-          file.type === "image/png" || file.type === "image/webp" ? "image/webp" : "image/jpeg";
-        let base64 = canvas.toDataURL(mime, quality);
+        let quality = 0.82;
+        const testWebp = canvas.toDataURL("image/webp", quality);
+        const mime = testWebp.startsWith("data:image/webp") ? "image/webp" : "image/jpeg";
+        let base64 = mime === "image/webp" ? testWebp : canvas.toDataURL(mime, quality);
 
-        while (base64.length * 0.75 > 200 * 1024 && quality > 0.3) {
+        while (base64.length * 0.75 > 200 * 1024 && quality > 0.35) {
           quality -= 0.1;
           base64 = canvas.toDataURL(mime, quality);
         }

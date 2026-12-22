@@ -16,6 +16,7 @@ import {
   X,
   ArrowLeft,
   Maximize2,
+  Sparkles,
 } from "lucide-react";
 import Image from "next/image";
 import { getAuthHeaders } from "./types";
@@ -63,6 +64,22 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
   const [files, setFiles] = useState<MediaFile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingFiles, setIsLoadingFiles] = useState(false);
+
+  // Batch WebP Migration state
+  const [webpScan, setWebpScan] = useState<{
+    totalImages: number;
+    pendingCount: number;
+    alreadyWebpCount: number;
+  } | null>(null);
+  const [isConvertingWebp, setIsConvertingWebp] = useState(false);
+  const [webpProgress, setWebpProgress] = useState<{
+    converted: number;
+    remaining: number;
+    savedBytes: number;
+    dbRowsUpdated: number;
+    failed: number;
+    done: boolean;
+  } | null>(null);
   const [deletingPath, setDeletingPath] = useState<string | null>(null);
   const [invitations, setInvitations] = useState<InvitationLite[]>([]);
 
@@ -331,6 +348,108 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
     }
   };
 
+  const fetchWebpScan = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/media/convert-webp", {
+        headers: await getAuthHeaders(),
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setWebpScan({
+          totalImages: Number(data.totalImages || 0),
+          pendingCount: Number(data.pendingCount || 0),
+          alreadyWebpCount: Number(data.alreadyWebpCount || 0),
+        });
+      }
+    } catch {
+      // ignore scan error
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchWebpScan();
+  }, [fetchWebpScan]);
+
+  const handleConvertAllToWebp = async () => {
+    if (isConvertingWebp) return;
+    if (
+      !confirm(
+        "Konversi semua foto lama di Supabase Storage ke format WebP? Tautan foto di database undangan & reseller akan diperbarui otomatis tanpa memutus gambar."
+      )
+    ) {
+      return;
+    }
+
+    setIsConvertingWebp(true);
+    setWebpProgress({
+      converted: 0,
+      remaining: webpScan?.pendingCount ?? 0,
+      savedBytes: 0,
+      dbRowsUpdated: 0,
+      failed: 0,
+      done: false,
+    });
+
+    let totalConverted = 0;
+    let totalSavedBytes = 0;
+    let totalDbUpdated = 0;
+    let totalFailed = 0;
+    const skipPaths: string[] = [];
+
+    try {
+      while (true) {
+        const res = await fetch("/api/admin/media/convert-webp", {
+          method: "POST",
+          headers: await getAuthHeaders(true),
+          body: JSON.stringify({ batchSize: 12, skipPaths }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          onNotify?.(data?.error || "Gagal mengonversi media ke WebP.", "error");
+          break;
+        }
+
+        totalConverted += Number(data.converted || 0);
+        totalSavedBytes += Number(data.savedBytes || 0);
+        totalDbUpdated += Number(data.dbRowsUpdated || 0);
+        totalFailed += Number(data.failed || 0);
+        if (Array.isArray(data.failedPaths)) {
+          data.failedPaths.forEach((p: string) => skipPaths.push(p));
+        }
+
+        const remaining = Number(data.remaining || 0);
+        setWebpProgress({
+          converted: totalConverted,
+          remaining,
+          savedBytes: totalSavedBytes,
+          dbRowsUpdated: totalDbUpdated,
+          failed: totalFailed,
+          done: remaining === 0,
+        });
+
+        if (remaining === 0 || Number(data.processedInBatch || 0) === 0) {
+          break;
+        }
+      }
+
+      const savedKb = (totalSavedBytes / 1024).toFixed(1);
+      onNotify?.(
+        totalConverted > 0
+          ? `Selesai! ${totalConverted} foto berhasil dikonversi ke WebP (hemat ${savedKb} KB).`
+          : "Semua foto di Storage sudah berformat WebP.",
+        "success"
+      );
+      await fetchWebpScan();
+      await fetchFolders();
+    } catch (err) {
+      console.error("Batch WebP conversion error:", err);
+      onNotify?.("Koneksi terputus saat konversi WebP. Klik ulang untuk melanjutkan.", "error");
+    } finally {
+      setIsConvertingWebp(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[320px] text-slate-400 gap-2.5">
@@ -411,9 +530,32 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
 
                 <button
                   type="button"
+                  disabled={isConvertingWebp}
+                  onClick={handleConvertAllToWebp}
+                  className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                  title="Konversi semua foto lama di Storage ke format WebP dan perbarui link otomatis"
+                >
+                  {isConvertingWebp ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {isConvertingWebp
+                      ? "Mengonversi..."
+                      : webpScan && webpScan.pendingCount > 0
+                      ? `Konversi ke WebP (${webpScan.pendingCount})`
+                      : "Konversi Semua ke WebP"}
+                  </span>
+                  <span className="sm:hidden">WebP</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => {
                     fetchFolders();
                     fetchInvitations();
+                    fetchWebpScan();
                   }}
                   className="p-2 sm:px-3 sm:py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   title="Segarkan folder"
@@ -453,6 +595,57 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                 );
               })}
             </div>
+
+            {/* WebP Status / Progress Banner */}
+            {(webpProgress || (webpScan && webpScan.totalImages > 0)) && (
+              <div
+                className={`rounded-xl border px-3.5 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                  webpProgress && !webpProgress.done
+                    ? "bg-blue-50 border-blue-200 text-blue-900"
+                    : webpScan && webpScan.pendingCount === 0
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                    : "bg-amber-50 border-amber-200 text-amber-900"
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  {isConvertingWebp ? (
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0 text-blue-600" />
+                  ) : (
+                    <Sparkles className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>
+                    {webpProgress && !webpProgress.done ? (
+                      <>
+                        Sedang mengonversi ke WebP...{" "}
+                        <strong>{webpProgress.converted} selesai</strong>, tersisa{" "}
+                        <strong>{webpProgress.remaining} file</strong> (hemat{" "}
+                        {(webpProgress.savedBytes / 1024).toFixed(1)} KB)
+                      </>
+                    ) : webpProgress && webpProgress.done ? (
+                      <>
+                        Konversi selesai: <strong>{webpProgress.converted} foto</strong> diubah ke
+                        WebP, hemat <strong>{(webpProgress.savedBytes / 1024).toFixed(1)} KB</strong>
+                        {webpProgress.dbRowsUpdated > 0 && (
+                          <> ({webpProgress.dbRowsUpdated} data undangan diperbarui)</>
+                        )}
+                        {webpProgress.failed > 0 && <> • {webpProgress.failed} gagal</>}
+                      </>
+                    ) : webpScan && webpScan.pendingCount === 0 ? (
+                      <>
+                        Semua <strong>{webpScan.totalImages} foto</strong> di Storage sudah
+                        berformat WebP asli. Upload baru juga otomatis dikonversi ke WebP.
+                      </>
+                    ) : webpScan ? (
+                      <>
+                        Ditemukan <strong>{webpScan.pendingCount} foto</strong> dari total{" "}
+                        {webpScan.totalImages} media yang belum berformat WebP asli. Klik{" "}
+                        <strong>Konversi ke WebP</strong> untuk mengoptimalkan semuanya otomatis.
+                      </>
+                    ) : null}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Folder List */}
