@@ -23,7 +23,7 @@ export default function InvitationBrandFooter({
 
   if (variant === "classic") {
     return (
-      <footer className="absolute bottom-8 left-0 right-0 flex flex-col items-center justify-center z-10 pointer-events-none opacity-80">
+      <footer className="absolute bottom-24 left-0 right-0 flex flex-col items-center justify-center z-10 pointer-events-none opacity-85">
         {logoUrl && (
           <img
             src={logoUrl}

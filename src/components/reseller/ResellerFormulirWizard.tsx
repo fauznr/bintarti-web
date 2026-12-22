@@ -466,6 +466,7 @@ export default function ResellerFormulirWizard({
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (currentStep !== 4) return;
     if (!validateStep(1) || !validateStep(2)) return;
 
     setIsSubmitting(true);
@@ -823,6 +824,7 @@ export default function ResellerFormulirWizard({
 
           {currentStep < 4 ? (
             <button
+              key="next-step-btn"
               type="button"
               onClick={handleNext}
               className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
@@ -831,7 +833,9 @@ export default function ResellerFormulirWizard({
             </button>
           ) : (
             <button
-              type="submit"
+              key="submit-reseller-btn"
+              type="button"
+              onClick={() => handleSubmit()}
               disabled={isSubmitting || Boolean(uploadingKey)}
               className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white font-bold text-xs inline-flex items-center gap-2 cursor-pointer shadow-xs"
             >
