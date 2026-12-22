@@ -7,6 +7,7 @@ import MediaManager from "../../components/admin/MediaManager";
 import MusicManager from "../../components/admin/MusicManager";
 import GuestbookManager from "../../components/admin/GuestbookManager";
 import AnalyticsDashboard from "../../components/admin/AnalyticsDashboard";
+import ResellerManager from "../../components/admin/ResellerManager";
 import AdminAuth from "../../components/admin/AdminAuth";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 import InvitationDetailModal from "../../components/admin/InvitationDetailModal";
@@ -55,12 +56,17 @@ import {
   CalendarClock,
   ShieldAlert,
   Send,
+  Store,
 } from "lucide-react";
 
 const TAB_HEADERS: Record<AdminTab, { title: string; subtitle: string }> = {
   dashboard: {
     title: "Manajemen Undangan",
     subtitle: "Kelola pesanan, status pengerjaan, dan tautan undangan klien",
+  },
+  resellers: {
+    title: "Reseller & Rekap Bulanan",
+    subtitle: "Buat akun reseller manual, atur tarif modal & white-label, dan kelola rekap tagihan bulanan",
   },
   analytics: {
     title: "Analitik & Statistik",
@@ -119,6 +125,7 @@ export default function AdminDashboard() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [expiryFilter, setExpiryFilter] = useState("all");
+  const [sourceFilter, setSourceFilter] = useState<"all" | "direct" | "reseller">("all");
   const [currentPage, setCurrentPage] = useState(1);
 
   // Inline editing & expanded link section on mobile
@@ -294,6 +301,7 @@ export default function AdminDashboard() {
     setExpiryFilter("all");
     setStatusFilter("all");
     setTypeFilter("all");
+    setSourceFilter("all");
     setSearchQuery("");
     setActiveAdminTab("dashboard");
   };
@@ -547,12 +555,16 @@ export default function AdminDashboard() {
         (item.whatsapp || "").toLowerCase().includes(query) ||
         (item.shopeeOrder || "").toLowerCase().includes(query) ||
         (item.theme || "").toLowerCase().includes(query) ||
-        (item.id || "").toLowerCase().includes(query);
+        (item.id || "").toLowerCase().includes(query) ||
+        (item.resellerBrandName || "").toLowerCase().includes(query);
 
       const matchesStatus =
         statusFilter === "all" || (item.status || "").toLowerCase() === statusFilter.toLowerCase();
       const matchesType =
         typeFilter === "all" || (item.type || "").toLowerCase() === typeFilter.toLowerCase();
+      const matchesSource =
+        sourceFilter === "all" ||
+        (sourceFilter === "reseller" ? Boolean(item.resellerId) : !item.resellerId);
 
       let matchesExpiry = true;
       const expired = isInvitationExpired(item.expiryDate);
@@ -560,7 +572,7 @@ export default function AdminDashboard() {
       else if (expiryFilter === "expired") matchesExpiry = expired;
       else if (expiryFilter === "upcoming7d") matchesExpiry = getUpcomingActiveEvent(item, 7) !== null;
 
-      return matchesSearch && matchesStatus && matchesType && matchesExpiry;
+      return matchesSearch && matchesStatus && matchesType && matchesExpiry && matchesSource;
     });
 
     if (expiryFilter === "upcoming7d") {
@@ -572,7 +584,7 @@ export default function AdminDashboard() {
     }
 
     return list;
-  }, [invitations, searchQuery, statusFilter, typeFilter, expiryFilter]);
+  }, [invitations, searchQuery, statusFilter, typeFilter, expiryFilter, sourceFilter]);
 
   const itemsPerPage = 10;
   const totalPages = Math.max(1, Math.ceil(filteredInvitations.length / itemsPerPage));
@@ -584,7 +596,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, statusFilter, typeFilter, expiryFilter]);
+  }, [searchQuery, statusFilter, typeFilter, expiryFilter, sourceFilter]);
 
   useEffect(() => {
     if (currentPage > totalPages) {
@@ -611,13 +623,15 @@ export default function AdminDashboard() {
     searchQuery.trim() !== "" ||
     statusFilter !== "all" ||
     typeFilter !== "all" ||
-    expiryFilter !== "all";
+    expiryFilter !== "all" ||
+    sourceFilter !== "all";
 
   const resetFilters = () => {
     setSearchQuery("");
     setStatusFilter("all");
     setTypeFilter("all");
     setExpiryFilter("all");
+    setSourceFilter("all");
   };
 
   const getCountdownBadgeClass = (daysUntil: number) => {
@@ -844,6 +858,7 @@ export default function AdminDashboard() {
               )}
 
               {/* SUB-MANAGER TABS */}
+              {activeAdminTab === "resellers" && <ResellerManager onNotify={showToast} />}
               {activeAdminTab === "media" && <MediaManager onNotify={showToast} />}
               {activeAdminTab === "music" && (
                 <MusicManager onNotify={showToast} onCatalogChanged={loadMusicCatalog} />
@@ -1168,7 +1183,17 @@ export default function AdminDashboard() {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2">
+                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+                      <select
+                        value={sourceFilter}
+                        onChange={(e) => setSourceFilter(e.target.value as any)}
+                        className="px-2.5 sm:px-3 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white font-semibold text-slate-700 cursor-pointer"
+                      >
+                        <option value="all">Semua Sumber</option>
+                        <option value="direct">Langsung Bintarti</option>
+                        <option value="reseller">Dari Reseller</option>
+                      </select>
+
                       <select
                         value={typeFilter}
                         onChange={(e) => setTypeFilter(e.target.value)}
@@ -1310,6 +1335,12 @@ export default function AdminDashboard() {
                                     >
                                       {currentIsPro ? "PRO" : "Regular"}
                                     </span>
+                                    {item.resellerId && (
+                                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 inline-flex items-center gap-1">
+                                        <Store className="w-2.5 h-2.5" />
+                                        {item.resellerBrandName || "Reseller"}
+                                      </span>
+                                    )}
                                   </div>
 
                                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-slate-500">
@@ -1650,6 +1681,12 @@ export default function AdminDashboard() {
                                             )}
                                             {item.type}
                                           </span>
+                                          {item.resellerId && (
+                                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 inline-flex items-center gap-1">
+                                              <Store className="w-2.5 h-2.5" />
+                                              {item.resellerBrandName || "Reseller"}
+                                            </span>
+                                          )}
                                           {item.expiryDate && (
                                             <span
                                               className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${

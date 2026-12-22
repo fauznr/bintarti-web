@@ -17,16 +17,26 @@ export async function GET(request: Request) {
 
   try {
     const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
-      .from("invitations")
-      .select("*")
-      .not("full_name", "ilike", "%Tema Template%")
-      .order("created_at", { ascending: false });
+    const [{ data, error }, { data: resellerRows }] = await Promise.all([
+      supabase
+        .from("invitations")
+        .select("*")
+        .not("full_name", "ilike", "%Tema Template%")
+        .order("created_at", { ascending: false }),
+      supabase.from("resellers").select("id, brand_name"),
+    ]);
 
     if (error) {
       console.error("Supabase fetch invitations error:", error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+
+    const resellerBrandMap = new Map<string, string>();
+    (resellerRows || []).forEach((r: any) => {
+      if (r?.id && r?.brand_name) {
+        resellerBrandMap.set(r.id, r.brand_name);
+      }
+    });
 
     // Format fields for frontend consistency
     const formatted = (data || []).map((item) => {
@@ -76,6 +86,11 @@ export async function GET(request: Request) {
         activitiesPhotoUrl: item.activities_photo_url || "",
         layoutConfig: item.layout_config || null,
         weddingData,
+        resellerId: item.reseller_id || null,
+        resellerBrandName: item.reseller_id ? resellerBrandMap.get(item.reseller_id) || "Reseller" : null,
+        createdByRole: item.created_by_role || "customer",
+        resellerUnitPrice: Number(item.reseller_unit_price || 0),
+        resellerBillingStatus: item.reseller_billing_status || "unpaid",
         createdAt: item.created_at
       };
     });

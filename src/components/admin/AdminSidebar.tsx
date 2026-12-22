@@ -15,6 +15,7 @@ import {
   Eraser,
   X,
   Menu,
+  Store,
 } from "lucide-react";
 import { type AdminTab, getAuthHeaders } from "./types";
 
@@ -29,6 +30,7 @@ interface AdminSidebarProps {
 
 const PRIMARY_NAV: { id: AdminTab; label: string; shortLabel: string; icon: any }[] = [
   { id: "dashboard", label: "Manajemen Undangan", shortLabel: "Undangan", icon: LayoutTemplate },
+  { id: "resellers", label: "Reseller & Rekap", shortLabel: "Reseller", icon: Store },
   { id: "analytics", label: "Analitik & Statistik", shortLabel: "Analitik", icon: BarChart3 },
   { id: "media", label: "Pengelola Media", shortLabel: "Media", icon: ImageIcon },
   { id: "music", label: "Pengelola Musik", shortLabel: "Musik", icon: Music },
@@ -315,19 +317,23 @@ export default function AdminSidebar({
             );
           })}
 
-          {/* 5th slot: More / Menu (gives access to Ucapan, Pengaturan, Cache, Logout) */}
+          {/* 5th slot: More / Menu (gives access to Musik, Ucapan, Pengaturan, Cache, Logout) */}
           <button
             type="button"
             onClick={() => setIsSidebarOpen(true)}
             className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-colors cursor-pointer ${
-              activeAdminTab === "guestbook" || activeAdminTab === "settings"
+              activeAdminTab === "music" ||
+              activeAdminTab === "guestbook" ||
+              activeAdminTab === "settings"
                 ? "text-primary"
                 : "text-slate-500 hover:text-slate-800"
             }`}
           >
             <div
               className={`p-1 rounded-lg transition-colors ${
-                activeAdminTab === "guestbook" || activeAdminTab === "settings"
+                activeAdminTab === "music" ||
+                activeAdminTab === "guestbook" ||
+                activeAdminTab === "settings"
                   ? "bg-primary/10"
                   : ""
               }`}

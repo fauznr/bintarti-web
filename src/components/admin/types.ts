@@ -2,6 +2,7 @@ import { supabase } from "../../utils/supabase";
 
 export type AdminTab =
   | "dashboard"
+  | "resellers"
   | "analytics"
   | "media"
   | "music"
@@ -53,7 +54,46 @@ export interface AdminInvitation {
   galleryImages?: string[];
   activitiesPhotoUrl?: string;
   layoutConfig?: any;
+  resellerId?: string | null;
+  resellerBrandName?: string | null;
+  createdByRole?: string;
+  resellerUnitPrice?: number;
+  resellerBillingStatus?: "unpaid" | "paid";
   createdAt: string;
+}
+
+export interface AdminReseller {
+  id: string;
+  authUserId: string;
+  email: string;
+  ownerName: string;
+  whatsapp: string;
+  status: "active" | "suspended";
+  priceRegular: number;
+  pricePro: number;
+  brandName: string;
+  logoUrl: string;
+  footerText: string;
+  hideBrandFooter: boolean;
+  adminNotes: string;
+  createdAt: string;
+  updatedAt: string;
+  stats?: {
+    totalOrders: number;
+    monthOrders: number;
+    monthAmount: number;
+    unpaidOrders: number;
+    unpaidAmount: number;
+  };
+}
+
+export function formatRupiah(amount: number): string {
+  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(safe);
 }
 
 export const DEFAULT_MUSIC_CATALOG: MusicCatalogItem[] = [
