@@ -186,6 +186,15 @@ export default function ResellerPortalPage() {
   const [isUpcomingExpanded, setIsUpcomingExpanded] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [busyPendingId, setBusyPendingId] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
+
+  // Silent auto-refresh guards & new-order detector
+  const isFetchingInvRef = useRef(false);
+  const isFetchingProfileRef = useRef(false);
+  const isFetchingRecapRef = useRef(false);
+  const hasLoadedInvOnceRef = useRef(false);
+  const knownPendingIdsRef = useRef<Set<string>>(new Set());
+  const lastAutoSyncMsRef = useRef<number>(0);
 
   // Modals & Download Cover
   const [selectedInvitation, setSelectedInvitation] = useState<AdminInvitation | null>(null);
@@ -262,33 +271,98 @@ export default function ResellerPortalPage() {
     [showToast]
   );
 
-  const fetchInvitations = useCallback(async () => {
-    setIsLoadingData(true);
+  const fetchInvitations = useCallback(
+    async (options?: { silent?: boolean }) => {
+      const silent = Boolean(options?.silent);
+      if (isFetchingInvRef.current) return;
+      isFetchingInvRef.current = true;
+      if (!silent) setIsLoadingData(true);
+      try {
+        const res = await fetch(`/api/reseller/invitations?_t=${Date.now()}`, {
+          headers: await getAuthHeaders(),
+          cache: "no-store",
+        });
+        if (res.status === 401 || res.status === 403) {
+          const errData = await res.json().catch(() => ({}));
+          await handleForceSignOut(
+            errData?.error || "Sesi reseller berakhir. Silakan login ulang."
+          );
+          return;
+        }
+        if (res.ok) {
+          const data = await res.json();
+          const list: AdminInvitation[] = Array.isArray(data) ? data : [];
+          const nextPendingIds = new Set(
+            list.filter((item) => item.status === "Menunggu Konfirmasi").map((item) => item.id)
+          );
+
+          if (hasLoadedInvOnceRef.current && silent) {
+            let newlyArrived = 0;
+            nextPendingIds.forEach((id) => {
+              if (!knownPendingIdsRef.current.has(id)) newlyArrived += 1;
+            });
+            if (newlyArrived > 0) {
+              showToast(
+                `Ada ${newlyArrived} pesanan baru masuk dari formulir toko!`,
+                "success"
+              );
+            }
+          }
+
+          knownPendingIdsRef.current = nextPendingIds;
+          hasLoadedInvOnceRef.current = true;
+          setInvitations(list);
+          setLastSyncedAt(new Date());
+          lastAutoSyncMsRef.current = Date.now();
+        }
+      } catch (err) {
+        console.error("Reseller fetch invitations error:", err);
+        if (!silent) showToast("Gagal memuat daftar undangan.", "error");
+      } finally {
+        isFetchingInvRef.current = false;
+        if (!silent) setIsLoadingData(false);
+      }
+    },
+    [handleForceSignOut, showToast]
+  );
+
+  const fetchResellerProfileSilent = useCallback(async () => {
+    if (isFetchingProfileRef.current) return;
+    isFetchingProfileRef.current = true;
     try {
-      const res = await fetch(`/api/reseller/invitations?_t=${Date.now()}`, {
+      const res = await fetch(`/api/reseller/me?_t=${Date.now()}`, {
         headers: await getAuthHeaders(),
         cache: "no-store",
       });
       if (res.status === 401 || res.status === 403) {
         const errData = await res.json().catch(() => ({}));
-        await handleForceSignOut(errData?.error || "Sesi reseller berakhir. Silakan login ulang.");
+        await handleForceSignOut(
+          errData?.error || "Sesi reseller berakhir. Silakan login ulang."
+        );
         return;
       }
       if (res.ok) {
         const data = await res.json();
-        setInvitations(Array.isArray(data) ? data : []);
+        if (data?.reseller) {
+          const nextProfile = data.reseller as ResellerProfile;
+          setReseller((prev) =>
+            prev && JSON.stringify(prev) === JSON.stringify(nextProfile) ? prev : nextProfile
+          );
+        }
       }
-    } catch (err) {
-      console.error("Reseller fetch invitations error:", err);
-      showToast("Gagal memuat daftar undangan.", "error");
+    } catch {
+      // silent background sync
     } finally {
-      setIsLoadingData(false);
+      isFetchingProfileRef.current = false;
     }
-  }, [handleForceSignOut, showToast]);
+  }, [handleForceSignOut]);
 
   const fetchRecap = useCallback(
-    async (monthVal: string) => {
-      setIsLoadingRecap(true);
+    async (monthVal: string, options?: { silent?: boolean }) => {
+      const silent = Boolean(options?.silent);
+      if (isFetchingRecapRef.current) return;
+      isFetchingRecapRef.current = true;
+      if (!silent) setIsLoadingRecap(true);
       try {
         const res = await fetch(
           `/api/reseller/recap?month=${encodeURIComponent(monthVal)}&_t=${Date.now()}`,
@@ -308,9 +382,10 @@ export default function ResellerPortalPage() {
         }
       } catch (err) {
         console.error("Reseller fetch recap error:", err);
-        showToast("Gagal memuat rekap bulanan.", "error");
+        if (!silent) showToast("Gagal memuat rekap bulanan.", "error");
       } finally {
-        setIsLoadingRecap(false);
+        isFetchingRecapRef.current = false;
+        if (!silent) setIsLoadingRecap(false);
       }
     },
     [handleForceSignOut, showToast]
@@ -371,10 +446,53 @@ export default function ResellerPortalPage() {
   }, [fetchInvitations, syncBrandForm]);
 
   useEffect(() => {
-    if (reseller && activeTab === "recap") {
+    if (reseller?.id && activeTab === "recap") {
       fetchRecap(selectedMonth);
     }
-  }, [reseller, activeTab, selectedMonth, fetchRecap]);
+  }, [reseller?.id, activeTab, selectedMonth, fetchRecap]);
+
+  // Silent auto-refresh: polls every 15s while tab is visible + instant sync on window focus
+  useEffect(() => {
+    if (!reseller?.id) return;
+
+    const runSilentSync = (minGapMs = 0) => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      if (selectedInvitation) return;
+      if (minGapMs > 0 && Date.now() - lastAutoSyncMsRef.current < minGapMs) return;
+
+      fetchInvitations({ silent: true });
+      if (activeTab !== "landing" && activeTab !== "brand") {
+        fetchResellerProfileSilent();
+      }
+      if (activeTab === "recap") {
+        fetchRecap(selectedMonth, { silent: true });
+      }
+    };
+
+    const intervalId = window.setInterval(() => runSilentSync(0), 15_000);
+    const handleFocusOrVisible = () => {
+      if (document.visibilityState === "visible") {
+        runSilentSync(4_000);
+      }
+    };
+
+    window.addEventListener("focus", handleFocusOrVisible);
+    document.addEventListener("visibilitychange", handleFocusOrVisible);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", handleFocusOrVisible);
+      document.removeEventListener("visibilitychange", handleFocusOrVisible);
+    };
+  }, [
+    reseller?.id,
+    activeTab,
+    selectedMonth,
+    selectedInvitation,
+    fetchInvitations,
+    fetchResellerProfileSilent,
+    fetchRecap,
+  ]);
 
   // Separate pending client self-orders from active/billable invitations
   const pendingOrders = useMemo(
@@ -930,8 +1048,13 @@ export default function ResellerPortalPage() {
                     active ? "text-primary" : "text-slate-500"
                   }`}
                 >
-                  <div className={`p-1 rounded-lg ${active ? "bg-primary/10" : ""}`}>
+                  <div className={`relative p-1 rounded-lg ${active ? "bg-primary/10" : ""}`}>
                     <Icon className="w-4 h-4" />
+                    {item.id === "invitations" && pendingOrders.length > 0 && (
+                      <span className="absolute -top-1 -right-1.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-amber-500 text-white text-[8px] font-black flex items-center justify-center leading-none">
+                        {pendingOrders.length}
+                      </span>
+                    )}
                   </div>
                   <span className="text-[9px] font-bold leading-none truncate max-w-full px-0.5">
                     {item.shortLabel}
@@ -965,9 +1088,28 @@ export default function ResellerPortalPage() {
 
             {activeTab === "invitations" && (
               <div className="flex items-center gap-2 shrink-0">
+                <span
+                  className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[10px] font-bold"
+                  title="Data otomatis diperbarui setiap 15 detik & saat kembali ke halaman ini"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Auto-sync
+                  {lastSyncedAt && (
+                    <span className="text-emerald-600/80 font-mono">
+                      •{" "}
+                      {lastSyncedAt.toLocaleTimeString("id-ID", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  )}
+                </span>
                 <button
                   type="button"
-                  onClick={fetchInvitations}
+                  onClick={() => {
+                    fetchInvitations();
+                    fetchResellerProfileSilent();
+                  }}
                   className="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 bg-white cursor-pointer inline-flex items-center gap-1.5 text-xs font-bold"
                 >
                   <RefreshCw className={`w-4 h-4 ${isLoadingData ? "animate-spin" : ""}`} />
