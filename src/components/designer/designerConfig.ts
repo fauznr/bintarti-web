@@ -147,8 +147,8 @@ export const DESIGNER_SECTION_META: Array<{
   { key: "activities", label: "Rangkaian Acara", shortLabel: "Rundown" },
   { key: "gallery", label: "Galeri & Video", shortLabel: "Galeri" },
   { key: "rsvp", label: "Ucapan & RSVP", shortLabel: "RSVP" },
-  { key: "envelope", label: "Amplop Digital", shortLabel: "Kado" },
-  { key: "checkin", label: "Barcode Check-In", shortLabel: "QR" },
+  { key: "envelope", label: "Amplop Digital", shortLabel: "Amplop" },
+  { key: "checkin", label: "Barcode Check-In", shortLabel: "Barcode" },
   { key: "turut", label: "Turut Mengundang", shortLabel: "Turut" },
   { key: "closing", label: "Penutup & Footer", shortLabel: "Penutup" },
 ];

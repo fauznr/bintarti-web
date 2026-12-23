@@ -642,8 +642,8 @@ export default function ModernVisualDesigner({
             </button>
           </div>
 
-          {/* Section Selector Pills */}
-          <div className="px-3 py-2 border-b border-slate-100 flex gap-1.5 overflow-x-auto scrollbar-none shrink-0 bg-white">
+          {/* Section Selector Pills (All 11 sections visible at once) */}
+          <div className="px-3 py-2.5 border-b border-slate-100 flex flex-wrap gap-1.5 shrink-0 bg-white">
             {DESIGNER_SECTION_META.map((sec) => {
               const selected = activeSection === sec.key;
               const isHidden = Boolean(config.sections?.[sec.key]?.hidden);
@@ -652,7 +652,7 @@ export default function ModernVisualDesigner({
                   key={sec.key}
                   type="button"
                   onClick={() => selectSection(sec.key)}
-                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap inline-flex items-center gap-1 transition-all cursor-pointer shrink-0 ${
+                  className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold whitespace-nowrap inline-flex items-center gap-1 transition-all cursor-pointer ${
                     selected
                       ? "bg-slate-900 text-white shadow-xs"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200"
