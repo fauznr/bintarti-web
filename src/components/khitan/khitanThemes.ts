@@ -90,11 +90,11 @@ export const KHITAN_THEMES: Record<KhitanThemeKey, KhitanThemeSpec> = {
     bgSection: "/templates/khitan-1/bg-pattern.jpg",
     bgEvent: "/templates/khitan-1/bg-leaves.jpg",
     coverOverlay:
-      "linear-gradient(180deg, rgba(7,21,48,0.78) 0%, rgba(7,21,48,0.52) 48%, rgba(7,21,48,0.72) 78%, rgba(7,21,48,0.88) 100%)",
+      "linear-gradient(180deg, rgba(7,21,48,0.68) 0%, rgba(7,21,48,0.42) 48%, rgba(7,21,48,0.62) 78%, rgba(7,21,48,0.82) 100%)",
     sectionOverlay:
-      "linear-gradient(180deg, rgba(7,21,48,0.76) 0%, rgba(7,21,48,0.68) 50%, rgba(7,21,48,0.80) 100%)",
+      "linear-gradient(180deg, rgba(7,21,48,0.64) 0%, rgba(7,21,48,0.52) 50%, rgba(7,21,48,0.72) 100%)",
     eventOverlay:
-      "linear-gradient(180deg, rgba(7,21,48,0.72) 0%, rgba(7,21,48,0.62) 55%, rgba(7,21,48,0.82) 100%)",
+      "linear-gradient(180deg, rgba(7,21,48,0.58) 0%, rgba(7,21,48,0.46) 55%, rgba(7,21,48,0.72) 100%)",
     outerBg: "#040D1E",
     canvasBg: "#071530",
     accentHex: "#F5C451",
@@ -108,50 +108,52 @@ export const KHITAN_THEMES: Record<KhitanThemeKey, KhitanThemeSpec> = {
     textPrimary: "#F8FAFC",
     textSecondary: "#DCE6F8",
     textMuted: "#A5B8D8",
-    coverFrameBorder: "border-amber-300/30",
+    coverFrameBorder: "border-amber-300/25",
     badgeClass:
-      "bg-amber-400/15 text-amber-200 border border-amber-300/40 backdrop-blur-sm",
+      "bg-white/[0.12] text-amber-200 backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_4px_14px_rgba(2,8,24,0.24)]",
     cardClass:
-      "bg-[#0B1D40]/78 shadow-[0_12px_36px_rgba(0,0,0,0.35)] backdrop-blur-md",
-    innerSurfaceClass: "bg-[#07142E]/70",
+      "bg-gradient-to-br from-white/[0.14] via-[#1B3A7A]/[0.16] to-white/[0.03] backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_1px_rgba(255,255,255,0.34),inset_0_-1px_1px_rgba(255,255,255,0.06),0_18px_44px_rgba(2,8,24,0.42)]",
+    innerSurfaceClass:
+      "bg-gradient-to-br from-white/[0.11] to-white/[0.03] backdrop-blur-xl shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.22),0_4px_16px_rgba(2,8,24,0.18)]",
     guestCardClass:
-      "bg-[#07142E]/72 backdrop-blur-md shadow-lg",
+      "bg-gradient-to-br from-white/[0.16] via-white/[0.07] to-white/[0.03] backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_1px_rgba(255,255,255,0.36),0_16px_38px_rgba(2,8,24,0.42)]",
     photoFrameClass: "border-[3px] border-[#F5C451]/85 shadow-[0_14px_34px_rgba(0,0,0,0.45)]",
     photoRingClass: "border border-amber-200/35",
     btnPrimaryClass:
       "bg-gradient-to-r from-[#D99B26] via-[#F2BE49] to-[#D99B26] text-[#071530] hover:brightness-105 shadow-[0_8px_22px_rgba(245,196,81,0.3)] font-extrabold",
     btnSecondaryClass:
-      "bg-[#132957]/90 hover:bg-[#1A3670] text-amber-100 border border-amber-300/40",
+      "bg-white/[0.12] hover:bg-white/[0.18] text-amber-100 backdrop-blur-xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_6px_18px_rgba(2,8,24,0.24)]",
     countdownBoxClass:
-      "bg-[#07142E]/85 shadow-inner",
+      "bg-gradient-to-b from-white/[0.15] to-white/[0.04] backdrop-blur-xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_8px_20px_rgba(2,8,24,0.24)]",
     countdownValueClass: "text-[#F5C451]",
-    countdownLabelClass: "text-blue-200/80",
+    countdownLabelClass: "text-blue-100/85",
     timelineLineClass: "bg-amber-300/30",
     timelineDotClass: "bg-[#F5C451] ring-4 ring-[#F5C451]/20",
     scheduleTimeClass:
-      "bg-amber-400/15 text-amber-200 border border-amber-300/35",
+      "bg-amber-400/18 text-amber-200 backdrop-blur-md shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.2)]",
     inputClass:
-      "bg-[#07142E]/80 border border-amber-200/25 text-white placeholder:text-slate-400 focus:border-[#F5C451] focus:ring-2 focus:ring-[#F5C451]/25",
+      "bg-white/[0.09] backdrop-blur-md shadow-[inset_0_1px_1px_rgba(255,255,255,0.20)] text-white placeholder:text-slate-300/75 focus:bg-white/[0.14] focus:ring-2 focus:ring-[#F5C451]/45",
     rsvpActiveClass:
       "bg-[#F5C451] border-[#F5C451] text-[#071530] font-extrabold shadow-sm",
     rsvpInactiveClass:
-      "bg-[#07142E]/70 border-amber-200/25 text-blue-100 hover:bg-[#0E224A]",
+      "bg-white/[0.09] border-transparent text-blue-100 hover:bg-white/[0.15] backdrop-blur-md shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.18)]",
     commentCardClass:
-      "bg-[#07142E]/75",
-    commentAvatarClass: "bg-amber-400/20 text-[#F5C451] border border-amber-300/35",
+      "bg-gradient-to-br from-white/[0.11] to-white/[0.03] backdrop-blur-lg shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.20),0_6px_18px_rgba(2,8,24,0.18)]",
+    commentAvatarClass:
+      "bg-amber-400/20 text-[#F5C451] backdrop-blur-md shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.25)]",
     bankCardClass:
-      "bg-[#07142E]/82",
+      "bg-gradient-to-br from-white/[0.13] to-white/[0.04] backdrop-blur-xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.26),0_8px_22px_rgba(2,8,24,0.22)]",
     bankIconClass: "bg-[#F5C451] text-[#071530]",
     copyBtnClass:
-      "bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-300/40",
+      "bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 backdrop-blur-md shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.25)]",
     dockClass:
-      "bg-[#071530]/92 border border-amber-300/30 shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl",
+      "bg-gradient-to-b from-white/[0.16] to-white/[0.07] backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_1px_rgba(255,255,255,0.36),0_14px_34px_rgba(2,8,24,0.48)]",
     dockActiveClass: "bg-[#F5C451] text-[#071530]",
-    dockInactiveClass: "text-blue-100/75 hover:text-white",
+    dockInactiveClass: "text-blue-100/80 hover:text-white",
     floatingBtnClass:
-      "bg-[#0B1D40]/90 border border-amber-300/35 text-amber-200 shadow-lg backdrop-blur-md",
+      "bg-gradient-to-br from-white/[0.18] to-white/[0.06] text-amber-200 backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_1px_rgba(255,255,255,0.34),0_8px_22px_rgba(2,8,24,0.38)]",
     floatingBtnActiveClass:
-      "bg-[#F5C451] border-[#F5C451] text-[#071530] shadow-lg",
+      "bg-[#F5C451] text-[#071530] shadow-lg",
   },
 
   "khitan-2": {
