@@ -219,7 +219,7 @@ export default function Wedding6View({
     weddingNotes?.giftAddress || invitationData?.gift_address || (isDemo ? "Jl. Otto Iskandar Dinata No.3, Babakan Ciamis, Kec. Sumur Bandung, Kota Bandung" : "")
   ).trim();
 
-  const loveStoryList = (weddingNotes.loveStoryList && weddingNotes.loveStoryList.length > 0) ? weddingNotes.loveStoryList : [
+  const demoLoveStoryList = [
     { year: "2018", title: "Awal Berjumpa", description: "Kami bertemu pertama kali di acara kampus. Sebuah sapaan sederhana yang mengawali segalanya." },
     { year: "2020", title: "Menjalin Kasih", description: "Setelah lulus, kami memutuskan untuk menjalin hubungan dan saling mendukung karir masing-masing." },
     { year: "2023", title: "Momen Lamaran", description: "Di bawah rintik hujan kota Bandung, ia melamar saya. Sebuah 'Ya' yang mengubah hidup kami." },
@@ -286,11 +286,20 @@ export default function Wedding6View({
   // Gallery Slideshow State
   const [currentSlide, setCurrentSlide] = useState(0);
   const loveStory: Array<{ year: string; title: string; desc: string }> = (() => {
-    const src =
+    const rawSrc =
       (Array.isArray(weddingNotes?.loveStory) && weddingNotes.loveStory.length > 0 && weddingNotes.loveStory) ||
       (Array.isArray(weddingNotes?.loveStoryList) && weddingNotes.loveStoryList.length > 0 && weddingNotes.loveStoryList) ||
-      loveStoryList;
-    return src.map((s: any) => ({ year: s.year || "", title: s.title || "", desc: s.description || s.desc || "" }));
+      [];
+    const cleaned = rawSrc
+      .map((s: any) => ({
+        year: String(s?.year || "").trim(),
+        title: String(s?.title || "").trim(),
+        desc: String(s?.description || s?.desc || "").trim(),
+      }))
+      .filter((s: any) => s.year || s.title || s.desc);
+    if (cleaned.length > 0) return cleaned;
+    if (!isDemo) return [];
+    return demoLoveStoryList.map((s) => ({ year: s.year, title: s.title, desc: s.description }));
   })();
 
   useEffect(() => {
@@ -666,6 +675,7 @@ export default function Wedding6View({
         {/* ======================================================== */}
         {/* SECTION 4: A PEAK OF LOVE / STORY TIMELINE               */}
         {/* ======================================================== */}
+        {loveStory.length > 0 && (
         <section className="relative min-h-screen flex flex-col justify-center items-center py-20 px-6 border-b border-white/10 text-center overflow-hidden">
           <div className="absolute inset-0 z-0">
             <Image
@@ -712,6 +722,7 @@ export default function Wedding6View({
             </div>
           </ScrollReveal>
         </section>
+        )}
 
         {/* ======================================================== */}
         {/* SECTION 5: SAVE THE DATE & EVENT DETAILS                 */}

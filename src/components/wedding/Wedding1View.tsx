@@ -223,13 +223,21 @@ export default function Wedding1View({
     ];
   })();
 
-  // Our Story timeline — from notes.loveStory
+  // Our Story timeline — from notes.loveStory (hidden on real invitations if customer leaves empty)
   const loveStory: Array<{ year: string; title: string; desc: string }> = (() => {
     try {
-      if (weddingNotes?.loveStory && Array.isArray(weddingNotes.loveStory) && weddingNotes.loveStory.length > 0) {
-        return weddingNotes.loveStory.map((s: any) => ({ year: s.year, title: s.title, desc: s.description || s.desc || "" }));
+      if (weddingNotes?.loveStory && Array.isArray(weddingNotes.loveStory)) {
+        const cleaned = weddingNotes.loveStory
+          .map((s: any) => ({
+            year: String(s?.year || "").trim(),
+            title: String(s?.title || "").trim(),
+            desc: String(s?.description || s?.desc || "").trim(),
+          }))
+          .filter((s: any) => s.year || s.title || s.desc);
+        if (cleaned.length > 0) return cleaned;
       }
     } catch {}
+    if (!isDemo) return [];
     return [
       { year: "2021", title: "Awal Bertemu", desc: "Pertama kali kami dipertemukan dan mulai saling mengenal satu sama lain." },
       { year: "2023", title: "Menjalin Hubungan", desc: "Setelah komunikasi yang intens, kami memutuskan untuk berkomitmen bersama." },
@@ -630,6 +638,7 @@ export default function Wedding1View({
           </section>
 
           {/* 4. OUR STORY TIMELINE */}
+          {loveStory.length > 0 && (
           <section className="px-6 py-10 space-y-6 text-center relative z-10 bg-transparent">
             <ScrollReveal variant="slide-left">
               <div className="space-y-1">
@@ -642,9 +651,11 @@ export default function Wedding1View({
               {loveStory.map((item, idx) => (
                 <ScrollReveal key={idx} delay={idx * 150} variant={idx % 2 === 0 ? "slide-left" : "slide-right"}>
                   <div className="bg-zinc-950/65 backdrop-blur-md p-4 rounded-2xl border border-zinc-800 flex gap-4 items-start shadow-md">
-                    <div className="px-3 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-100 font-extrabold text-xs shrink-0">
-                      {item.year}
-                    </div>
+                    {item.year && (
+                      <div className="px-3 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-100 font-extrabold text-xs shrink-0">
+                        {item.year}
+                      </div>
+                    )}
                     <div className="space-y-1">
                       <h4 className="text-sm font-bold text-white font-serif">{item.title}</h4>
                       <p className="text-xs text-zinc-300 leading-relaxed font-sans">{item.desc}</p>
@@ -654,6 +665,7 @@ export default function Wedding1View({
               ))}
             </div>
           </section>
+          )}
 
           {/* 5. ACARA (AKAD & RESEPSI) */}
           <section className="px-6 py-10 space-y-6 text-center relative z-10 bg-transparent">

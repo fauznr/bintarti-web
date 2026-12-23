@@ -453,7 +453,7 @@ export function createInitialFormData(tab: FormTab, music = ""): FormulirData {
       { name: "Silver", hex: "#D4D4D4" },
       { name: "White", hex: "#FFFFFF" },
     ],
-    loveStoryList: DEFAULT_LOVE_STORY.map((item) => ({ ...item })),
+    loveStoryList: [],
 
     scheduleList: [{ time: "", description: "" }],
     schedule: "",
@@ -664,6 +664,7 @@ export function generateWhatsAppSummary(
     text += `• ${themeCfg.galleryWaLabel}: ${photos.gallery.length} foto terunggah\n\n`;
 
     const storyLines = formData.loveStoryList
+      .filter((s) => s.year?.trim() || s.title?.trim() || s.description?.trim())
       .map((s) => {
         if (themeCfg.hasLoveStoryYear) {
           return `  [${s.year || "-"}] ${s.title || "-"}: ${s.description || "-"}`;

@@ -149,8 +149,8 @@ export default function FormulirPage() {
             delete parsed.bankAccount;
           }
 
-          if (!Array.isArray(parsed.loveStoryList) || parsed.loveStoryList.length === 0) {
-            parsed.loveStoryList = DEFAULT_LOVE_STORY.map((item) => ({ ...item }));
+          if (!Array.isArray(parsed.loveStoryList)) {
+            parsed.loveStoryList = [];
           }
 
           restoredData = parsed;

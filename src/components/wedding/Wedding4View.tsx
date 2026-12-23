@@ -197,9 +197,25 @@ export default function Wedding4View({
         "/wedding4-couple2.jpg"
       ];
       
-  const loveStoryItems = Array.isArray(invitationData?.love_story) && invitationData.love_story.length > 0
+  const rawLoveStory = Array.isArray(invitationData?.love_story) && invitationData.love_story.length > 0
     ? invitationData.love_story
-    : (weddingNotes?.loveStory || []);
+    : (Array.isArray(weddingNotes?.loveStory) ? weddingNotes.loveStory : []);
+  const cleanedLoveStory = rawLoveStory.filter((item: any) =>
+    item &&
+    (String(item.year || item.tahun || "").trim() ||
+      String(item.title || item.judul || "").trim() ||
+      String(item.desc || item.description || item.cerita || "").trim())
+  );
+  const loveStoryItems = cleanedLoveStory.length > 0
+    ? cleanedLoveStory
+    : isDemo
+      ? [
+          { year: "2022", badge: "FIRST MEETING", title: "Tak Sengaja Ketemu", desc: "Pertama kali ketemu di coffee shop aesthetic di Senopati, saling lirik lalu tukeran Instagram." },
+          { year: "2023", badge: "OFFICIALLY DATING", title: "Resmi Pacaran", desc: "Satu tahun nongkrong bareng, baru sadar kita klop banget. Akhirnya jadian di akhir tahun!" },
+          { year: "2025", badge: "SHE SAID YES", title: "Momen Lamaran", desc: "Dimas kejutan lamaran pas sunset trip di Bali. She said YES tanpa ragu!" },
+          { year: "2026", badge: "THE WEDDING DAY", title: "Menikah!", desc: "Momen spesial mengikat janji suci dan memulai perjalanan keluarga kecil bahagia kami." }
+        ]
+      : [];
     
   let parsedBanks: any[] = [];
   try {
@@ -646,6 +662,7 @@ export default function Wedding4View({
           </section>
 
           {/* 4. OUR STORY TIMELINE (GEN Z CASUAL & FUN) */}
+          {loveStoryItems.length > 0 && (
           <section className="px-6 py-10 space-y-6 text-center bg-white">
             <ScrollReveal>
               <div className="space-y-1">
@@ -655,18 +672,15 @@ export default function Wedding4View({
             </ScrollReveal>
 
             <div className="space-y-3.5 text-left">
-              {(loveStoryItems.length > 0 ? loveStoryItems : [
-                { year: "2022", badge: "FIRST MEETING", title: "Tak Sengaja Ketemu", desc: "Pertama kali ketemu di coffee shop aesthetic di Senopati, saling lirik lalu tukeran Instagram." },
-                { year: "2023", badge: "OFFICIALLY DATING", title: "Resmi Pacaran", desc: "Satu tahun nongkrong bareng, baru sadar kita klop banget. Akhirnya jadian di akhir tahun!" },
-                { year: "2025", badge: "SHE SAID YES", title: "Momen Lamaran", desc: "Dimas kejutan lamaran pas sunset trip di Bali. She said YES tanpa ragu!" },
-                { year: "2026", badge: "THE WEDDING DAY", title: "Menikah!", desc: "Momen spesial mengikat janji suci dan memulai perjalanan keluarga kecil bahagia kami." }
-              ]).map((item: any, idx: number) => (
+              {loveStoryItems.map((item: any, idx: number) => (
                 <ScrollReveal key={idx} delay={idx * 120}>
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/90 shadow-sm space-y-1.5 hover:shadow-md transition-shadow">
                     <div className="flex items-center justify-between">
+                      {(item.year || item.tahun) && (
                       <span className="px-2.5 py-0.5 rounded-full bg-slate-900 text-white font-extrabold text-[10px]">
                         {item.year || item.tahun}
                       </span>
+                      )}
                       {item.badge && (<span className="text-[9px] font-extrabold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
                         {item.badge}
                       </span>)}
@@ -678,6 +692,7 @@ export default function Wedding4View({
               ))}
             </div>
           </section>
+          )}
 
           {/* 5. RANGKAIAN ACARA (AKAD & RESEPSI - PURE WHITE CARDS) */}
           <section className="px-6 py-10 space-y-6 text-center bg-slate-50/50">

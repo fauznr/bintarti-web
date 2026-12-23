@@ -147,8 +147,8 @@ export default function ResellerFormulirWizard({
               { bankName: "", accountNumber: "", recipientName: "" },
             ];
           }
-          if (!Array.isArray(parsed.loveStoryList) || parsed.loveStoryList.length === 0) {
-            parsed.loveStoryList = DEFAULT_LOVE_STORY.map((item) => ({ ...item }));
+          if (!Array.isArray(parsed.loveStoryList)) {
+            parsed.loveStoryList = [];
           }
           setFormData((prev) => ({ ...prev, ...parsed }));
         }

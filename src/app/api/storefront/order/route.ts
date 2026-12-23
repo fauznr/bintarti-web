@@ -260,7 +260,15 @@ export async function POST(request: Request) {
         resepsiTime: String(formData.resepsiTime || formData.eventTime || "").trim(),
         resepsiLocation: String(formData.resepsiLocation || formData.eventLocation || "").trim(),
         resepsiGmaps: String(formData.resepsiGmaps || "").trim(),
-        loveStory: Array.isArray(formData.loveStoryList) ? formData.loveStoryList : [],
+        loveStory: Array.isArray(formData.loveStoryList)
+          ? formData.loveStoryList.filter(
+              (s: any) =>
+                s &&
+                (String(s.year || "").trim() ||
+                  String(s.title || "").trim() ||
+                  String(s.description || s.desc || "").trim())
+            )
+          : [],
         bankAccounts: bankAccountsList,
         youtubeVideo: String(formData.youtubeVideo || formData.videoLink || "").trim(),
         isPro: proFlag,

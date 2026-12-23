@@ -796,6 +796,15 @@ export default function InvitationDetailModal({
                         {(Array.isArray(modalDetails.weddingData?.loveStory)
                           ? modalDetails.weddingData.loveStory
                           : []
+                        ).length === 0 && (
+                          <p className="text-[11px] text-slate-500 bg-slate-50 border border-dashed border-slate-200 rounded-xl px-3.5 py-2.5">
+                            Kosong — bagian <strong>Our Story</strong> tidak ditampilkan di undangan.
+                          </p>
+                        )}
+
+                        {(Array.isArray(modalDetails.weddingData?.loveStory)
+                          ? modalDetails.weddingData.loveStory
+                          : []
                         ).map((story: any, idx: number) => (
                           <div
                             key={idx}

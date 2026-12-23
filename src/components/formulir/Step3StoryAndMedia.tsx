@@ -101,15 +101,25 @@ export default function Step3StoryAndMedia({
         <div className="space-y-5">
           {/* Our Story Timeline */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">
-                Our Story (Perjalanan Cinta)
-              </h3>
-              <span className="text-[11px] font-semibold text-slate-500">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">
+                  Our Story (Perjalanan Cinta) — Opsional
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Kosongkan atau hapus semua momen jika tidak ingin menampilkan bagian Kisah Cinta di undangan.
+                </p>
+              </div>
+              <span className="text-[11px] font-semibold text-slate-500 shrink-0">
                 {formData.loveStoryList.length}/10 momen
               </span>
             </div>
 
+            {formData.loveStoryList.length === 0 ? (
+              <div className="p-4 rounded-2xl bg-slate-50/80 border border-dashed border-slate-200 text-center text-xs text-slate-500">
+                Belum ada momen cerita. Bagian <strong>Our Story</strong> tidak akan ditampilkan di undangan.
+              </div>
+            ) : (
             <div className="space-y-3">
               {formData.loveStoryList.map((story, index) => (
                 <div
@@ -120,17 +130,15 @@ export default function Step3StoryAndMedia({
                     <span className="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">
                       Momen {index + 1}
                     </span>
-                    {formData.loveStoryList.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => onRemoveLoveStory(index)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer"
-                        title="Hapus momen"
-                        aria-label={`Hapus momen ${index + 1}`}
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => onRemoveLoveStory(index)}
+                      className="px-2 py-1 rounded-lg text-[11px] font-bold text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                      title="Hapus momen"
+                      aria-label={`Hapus momen ${index + 1}`}
+                    >
+                      <X className="w-3.5 h-3.5" /> Hapus
+                    </button>
                   </div>
 
                   <div
@@ -181,6 +189,7 @@ export default function Step3StoryAndMedia({
                 </div>
               ))}
             </div>
+            )}
 
             {formData.loveStoryList.length < 10 && (
               <button

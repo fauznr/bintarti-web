@@ -364,15 +364,19 @@ export default function Wedding7View({
         "/indo_prewed_closing_1_1785093445446.jpg"
       ];
 
-  // Love Story Data
+  // Love Story Data (hidden on real invitations if customer leaves empty)
   const loveStory = (() => {
-    if (weddingNotes?.loveStory && Array.isArray(weddingNotes.loveStory) && weddingNotes.loveStory.length > 0) {
-      return weddingNotes.loveStory.map((s: any) => ({
-        date: s.year,
-        title: s.title,
-        desc: s.description || s.desc || ""
-      }));
+    if (weddingNotes?.loveStory && Array.isArray(weddingNotes.loveStory)) {
+      const cleaned = weddingNotes.loveStory
+        .map((s: any) => ({
+          date: String(s?.year || "").trim(),
+          title: String(s?.title || "").trim(),
+          desc: String(s?.description || s?.desc || "").trim(),
+        }))
+        .filter((s: any) => s.date || s.title || s.desc);
+      if (cleaned.length > 0) return cleaned;
     }
+    if (!isDemo) return [];
     return [
       {
         title: "Pertama Bertemu",
@@ -854,49 +858,52 @@ export default function Wedding7View({
           </ScrollReveal>
         </section>
 
-        <TornPaperBottom color="#FAFBFB" />
+        {loveStory.length > 0 && (
+          <>
+            <TornPaperBottom color="#FAFBFB" />
 
-
-        {/* ======================================================== */}
-        {/* SECTION 6: LOVE STORY                                  */}
-        {/* ======================================================== */}
-        <section id="story" className="relative py-16 px-6 text-center space-y-8 bg-[#FAFBFB]">
-          <ScrollReveal variant="fade-up">
-            <div className="space-y-2">
-              <span className="font-cinzel text-[10px] text-[#6a8f7f] tracking-[0.3em] uppercase font-bold">
-                OUR
-              </span>
-              <h2 className="font-cinzel text-2xl font-bold text-[#1A202C] tracking-widest uppercase">
-                LOVE STORY
-              </h2>
-              <div className="h-0.5 w-12 bg-[#6a8f7f]/50 mx-auto my-2" />
-              <p className="font-lora text-xs text-[#4A5568] italic max-w-xs mx-auto">
-                “Menikah bukan perlombaan, bukan soal cepat atau lambat. Tetapi, siapa yang siap mengemban amanah yang besar.”
-              </p>
-            </div>
-          </ScrollReveal>
-
-          {/* Timeline Cards */}
-          <div className="space-y-4 text-left">
-            {loveStory.map((story: any, idx: number) => (
-              <ScrollReveal key={idx} delay={idx * 150} variant="slide-left">
-                <div className="p-5 rounded-3xl bg-white border border-[#6a8f7f]/30 shadow-md space-y-1 relative overflow-hidden">
-                  <div className="flex items-center justify-between text-[10px] font-cinzel text-[#6a8f7f] font-bold tracking-wider">
-                    <span>{story.title}</span>
-                    <span>{story.date}</span>
-                  </div>
-                  <p className="font-montserrat text-xs text-[#4A5568] leading-relaxed pt-1 font-light">
-                    {story.desc}
+            {/* ======================================================== */}
+            {/* SECTION 6: LOVE STORY                                  */}
+            {/* ======================================================== */}
+            <section id="story" className="relative py-16 px-6 text-center space-y-8 bg-[#FAFBFB]">
+              <ScrollReveal variant="fade-up">
+                <div className="space-y-2">
+                  <span className="font-cinzel text-[10px] text-[#6a8f7f] tracking-[0.3em] uppercase font-bold">
+                    OUR
+                  </span>
+                  <h2 className="font-cinzel text-2xl font-bold text-[#1A202C] tracking-widest uppercase">
+                    LOVE STORY
+                  </h2>
+                  <div className="h-0.5 w-12 bg-[#6a8f7f]/50 mx-auto my-2" />
+                  <p className="font-lora text-xs text-[#4A5568] italic max-w-xs mx-auto">
+                    “Menikah bukan perlombaan, bukan soal cepat atau lambat. Tetapi, siapa yang siap mengemban amanah yang besar.”
                   </p>
                 </div>
               </ScrollReveal>
-            ))}
-          </div>
-        </section>
 
-        <div className="bg-[#6a8f7f]">
-          <TornPaperTop color="#FAFBFB" />
-        </div>
+              {/* Timeline Cards */}
+              <div className="space-y-4 text-left">
+                {loveStory.map((story: any, idx: number) => (
+                  <ScrollReveal key={idx} delay={idx * 150} variant="slide-left">
+                    <div className="p-5 rounded-3xl bg-white border border-[#6a8f7f]/30 shadow-md space-y-1 relative overflow-hidden">
+                      <div className="flex items-center justify-between text-[10px] font-cinzel text-[#6a8f7f] font-bold tracking-wider">
+                        <span>{story.title}</span>
+                        <span>{story.date}</span>
+                      </div>
+                      <p className="font-montserrat text-xs text-[#4A5568] leading-relaxed pt-1 font-light">
+                        {story.desc}
+                      </p>
+                    </div>
+                  </ScrollReveal>
+                ))}
+              </div>
+            </section>
+
+            <div className="bg-[#6a8f7f]">
+              <TornPaperTop color="#FAFBFB" />
+            </div>
+          </>
+        )}
 
         {/* ======================================================== */}
         {/* SECTION 7: PHOTO GALLERY & CINEMATIC VIDEO             */}

@@ -631,6 +631,27 @@ export default function Wedding5View({
           </section>
 
           {/* 4. HERITAGE TIMELINE */}
+          {(() => {
+            const cleanedStory = Array.isArray(weddingNotes?.loveStory)
+              ? weddingNotes.loveStory.filter((item: any) =>
+                  item &&
+                  (String(item.year || "").trim() ||
+                    String(item.title || "").trim() ||
+                    String(item.desc || item.description || "").trim())
+                )
+              : [];
+            const storiesToShow = cleanedStory.length > 0
+              ? cleanedStory
+              : isDemoMode
+                ? [
+                    { year: "2023", tag: "KAWITAN ☕", title: "Tepang pisanan", desc: "Sepisanan kepanggih wonten ing acara pameran budaya seni ing Jogja, saling tukar sapa lalu terjalin komunikasi." },
+                    { year: "2024", tag: "SANGSULAN ⚡", title: "Komitmen Tresna", desc: "Sakwise setahun nongkrong & diskusi bareng, kita sadar saling melengkapi lan mantap melangkah bareng." },
+                    { year: "2025", tag: "PIREMBAGAN 💍", title: "Prosesi Lamaran", desc: "Nyuwun pangestu kalih keluarga besar, dianakake prosesi lamaran adat Jawa ingkang hangat lan khidmat." },
+                    { year: "2026", tag: "PAWIWAHAN 💒", title: "Pernikahan Sakral", desc: "Momen sakral pawiwahan ngikat janji suci dadi pasangan garwa lan mbina rumah tangga ingkang berkah." }
+                  ]
+                : [];
+            if (storiesToShow.length === 0) return null;
+            return (
           <section className="px-6 py-10 space-y-6 text-center relative z-10">
             <ScrollReveal>
               <div className="space-y-1">
@@ -640,23 +661,22 @@ export default function Wedding5View({
             </ScrollReveal>
 
             <div className="relative border-l-2 border-[#5C3A21] ml-4 pl-6 space-y-6 text-left">
-              {((weddingNotes?.loveStory && weddingNotes.loveStory.length > 0) ? weddingNotes.loveStory : [
-                { year: "2023", tag: "KAWITAN ☕", title: "Tepang pisanan", desc: "Sepisanan kepanggih wonten ing acara pameran budaya seni ing Jogja, saling tukar sapa lalu terjalin komunikasi." },
-                { year: "2024", tag: "SANGSULAN ⚡", title: "Komitmen Tresna", desc: "Sakwise setahun nongkrong & diskusi bareng, kita sadar saling melengkapi lan mantap melangkah bareng." },
-                { year: "2025", tag: "PIREMBAGAN 💍", title: "Prosesi Lamaran", desc: "Nyuwun pangestu kalih keluarga besar, dianakake prosesi lamaran adat Jawa ingkang hangat lan khidmat." },
-                { year: "2026", tag: "PAWIWAHAN 💒", title: "Pernikahan Sakral", desc: "Momen sakral pawiwahan ngikat janji suci dadi pasangan garwa lan mbina rumah tangga ingkang berkah." }
-              ]).map((item: any, idx: number) => (
+              {storiesToShow.map((item: any, idx: number) => (
                 <ScrollReveal key={idx} delay={idx * 120}>
                   <div className="relative bg-white/60 backdrop-blur-xl p-4 rounded-2xl border border-[#5C3A21]/40 shadow-md space-y-1.5">
                     {/* Golden Lotus Node */}
                     <div className="absolute -left-[35px] top-4 w-4 h-4 rounded-full bg-[#5C3A21] border-2 border-[#FAF6F0] shadow-md" />
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-black text-[#FAF6F0] bg-[#3E2312] px-2.5 py-0.5 rounded-full">
-                        {item.year}
-                      </span>
-                      <span className="text-[9px] font-extrabold text-[#3E2312] bg-[#FAF6F0] border border-[#5C3A21] px-2 py-0.5 rounded-full">
-                        {item.tag || item.title}
-                      </span>
+                      {item.year && (
+                        <span className="text-[10px] font-black text-[#FAF6F0] bg-[#3E2312] px-2.5 py-0.5 rounded-full">
+                          {item.year}
+                        </span>
+                      )}
+                      {(item.tag || item.title) && (
+                        <span className="text-[9px] font-extrabold text-[#3E2312] bg-[#FAF6F0] border border-[#5C3A21] px-2 py-0.5 rounded-full">
+                          {item.tag || item.title}
+                        </span>
+                      )}
                     </div>
                     <h4 className="text-base font-adea-forum font-extrabold text-[#2A1E17] tracking-wider uppercase">{item.title}</h4>
                     <p className="text-xs text-[#3E2312] leading-relaxed font-adea-lora font-medium">{item.desc || item.description}</p>
@@ -665,6 +685,8 @@ export default function Wedding5View({
               ))}
             </div>
           </section>
+            );
+          })()}
 
           {/* 5. RANGKAIAN ACARA (HIGH CONTRAST COKLAT TUA) */}
           <section className="px-6 py-10 space-y-6 text-center relative z-10">

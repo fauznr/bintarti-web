@@ -195,13 +195,21 @@ export default function Wedding2View({
   })();
 
   const storyPhoto = weddingNotes?.storyPhotoUrl || invitationData?.child_photo_url || "/wedding2-couple4.jpg";
-  // Our Story timeline — from notes.loveStory
+  // Our Story timeline — from notes.loveStory (hidden on real invitations if customer leaves empty)
   const loveStory: Array<{ year: string; title: string; desc: string }> = (() => {
     try {
-      if (weddingNotes?.loveStory && Array.isArray(weddingNotes.loveStory) && weddingNotes.loveStory.length > 0) {
-        return weddingNotes.loveStory.map((s: any) => ({ year: s.year, title: s.title, desc: s.description || s.desc || "" }));
+      if (weddingNotes?.loveStory && Array.isArray(weddingNotes.loveStory)) {
+        const cleaned = weddingNotes.loveStory
+          .map((s: any) => ({
+            year: String(s?.year || "").trim(),
+            title: String(s?.title || "").trim(),
+            desc: String(s?.description || s?.desc || "").trim(),
+          }))
+          .filter((s: any) => s.year || s.title || s.desc);
+        if (cleaned.length > 0) return cleaned;
       }
     } catch {}
+    if (!isDemo) return [];
     return [
       { year: "2021", title: "Awal Bertemu", desc: "Pertama kali kami dipertemukan dan mulai saling mengenal satu sama lain." },
       { year: "2023", title: "Menjalin Hubungan", desc: "Setelah komunikasi yang intens, kami memutuskan untuk berkomitmen bersama." },
@@ -716,6 +724,7 @@ export default function Wedding2View({
           </section>
 
           {/* 6. LOVE STORY - SOLID CANVAS */}
+          {loveStory.length > 0 && (
           <section className="px-6 py-12 space-y-6 text-center border-t border-[#E5DBCF] bg-[#FAF7F2] relative z-10">
             <ScrollReveal variant="flip-up">
               <h2 className="text-3xl font-adea-forum text-[#2E2B2A] uppercase tracking-widest">Love Story</h2>
@@ -746,6 +755,7 @@ export default function Wedding2View({
               </div>
             </ScrollReveal>
           </section>
+          )}
 
           {/* 7. PHOTO GALLERY - SOLID CANVAS */}
           <section className="px-6 py-12 space-y-6 text-center border-t border-[#E5DBCF] bg-[#FAF7F2] relative z-10">

@@ -217,7 +217,15 @@ export async function POST(request: Request) {
         resepsiTime:     formData.resepsiTime      || formData.eventTime || "",
         resepsiLocation: formData.resepsiLocation  || formData.eventLocation || "",
         resepsiGmaps:    formData.resepsiGmaps     || "",
-        loveStory:       formData.loveStoryList    || [],
+        loveStory: Array.isArray(formData.loveStoryList)
+          ? formData.loveStoryList.filter(
+              (s: any) =>
+                s &&
+                (String(s.year || "").trim() ||
+                  String(s.title || "").trim() ||
+                  String(s.description || s.desc || "").trim())
+            )
+          : [],
         bankAccounts:    formData.bankAccounts     || [],
         youtubeVideo:    formData.youtubeVideo     || "",
         isPro:           false,

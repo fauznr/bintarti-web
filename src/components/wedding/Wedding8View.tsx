@@ -375,14 +375,18 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
 
   const loveStory = (() => {
     try {
-      if (weddingNotes?.loveStory && Array.isArray(weddingNotes.loveStory) && weddingNotes.loveStory.length > 0) {
-        return weddingNotes.loveStory.map((s: any) => ({
-          year: s.year || "",
-          title: s.title || "",
-          desc: s.description || s.desc || ""
-        }));
+      if (weddingNotes?.loveStory && Array.isArray(weddingNotes.loveStory)) {
+        const cleaned = weddingNotes.loveStory
+          .map((s: any) => ({
+            year: String(s?.year || "").trim(),
+            title: String(s?.title || "").trim(),
+            desc: String(s?.description || s?.desc || "").trim(),
+          }))
+          .filter((s: any) => s.year || s.title || s.desc);
+        if (cleaned.length > 0) return cleaned;
       }
     } catch {}
+    if (!isDemo) return [];
     return [
       {
         year: "2018",
@@ -1036,6 +1040,7 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
       {/* ══════════════════════════════════════════════════════════════════════
           OVERLAPPING SECTION 4: LOVE STORY (-MT-10 Z-INDEX 40)
           ══════════════════════════════════════════════════════════════════════ */}
+      {loveStory.length > 0 && (
       <section className="relative -mt-10 py-16 px-6 z-40" style={{ background: "#F5EDD6" }}>
         <TornEdgeTop color="#F5EDD6" />
         <PaperTexture />
@@ -1083,9 +1088,11 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
                     }}
                   >
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[9px] font-black px-1.5 py-0.5 text-amber-100" style={{ background: "#8B4513" }}>
-                        {item.year}
-                      </span>
+                      {item.year && (
+                        <span className="text-[9px] font-black px-1.5 py-0.5 text-amber-100" style={{ background: "#8B4513" }}>
+                          {item.year}
+                        </span>
+                      )}
                       <h4 className="font-black text-amber-950 text-sm">{item.title}</h4>
                     </div>
                     <p className="text-xs text-amber-900/70 italic leading-relaxed">{item.desc}</p>
@@ -1096,6 +1103,7 @@ export default function Wedding8View({ invitationData, guestName, themeId = "wed
           </div>
         </Reveal>
       </section>
+      )}
 
       {/* ══════════════════════════════════════════════════════════════════════
           OVERLAPPING SECTION 5: GALLERY (-MT-10 Z-INDEX 50)

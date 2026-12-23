@@ -193,10 +193,18 @@ export default function Wedding3View({
 
   const loveStory = (() => {
     try {
-      if (weddingNotes?.loveStory && Array.isArray(weddingNotes.loveStory) && weddingNotes.loveStory.length > 0) {
-        return weddingNotes.loveStory.map((s: any) => ({ year: s.year, title: s.title, desc: s.description || s.desc || "" }));
+      if (weddingNotes?.loveStory && Array.isArray(weddingNotes.loveStory)) {
+        const cleaned = weddingNotes.loveStory
+          .map((s: any) => ({
+            year: String(s?.year || "").trim(),
+            title: String(s?.title || "").trim(),
+            desc: String(s?.description || s?.desc || "").trim(),
+          }))
+          .filter((s: any) => s.year || s.title || s.desc);
+        if (cleaned.length > 0) return cleaned;
       }
     } catch (e) {}
+    if (!isDemo) return [];
     return [
       { year: "2024", title: "Awal Berjumpa", desc: "Pertemuan tak terduga di sebuah acara yang menumbuhkan rasa." },
       { year: "2025", title: "Momen Lamaran", desc: "Dengan restu kedua orang tua, kami mengikat janji dalam prosesi lamaran." },
@@ -628,6 +636,7 @@ export default function Wedding3View({
         {/* ======================================================== */}
         {/* SECTION 5: JOURNEY OF LOVE (TIMELINE)                   */}
         {/* ======================================================== */}
+        {loveStory.length > 0 && (
         <section className="relative py-24 px-6 text-center border-b border-[#2C1A14]/15 overflow-hidden">
           <div className="absolute inset-0 z-0">
             <Image
@@ -662,6 +671,7 @@ export default function Wedding3View({
             </div>
           </ScrollReveal>
         </section>
+        )}
 
         {/* ======================================================== */}
         {/* SECTION 6: EVENT DETAILS (PEMBERKATAN & RESEPSI)         */}
