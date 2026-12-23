@@ -1850,7 +1850,8 @@ export default function InvitationDetailModal({
           <div className="flex flex-wrap items-center gap-1.5">
             {!isResellerMode &&
               invitation.type?.toLowerCase() !== "wedding" &&
-              invitation.type?.toLowerCase() !== "khitan" && (
+              invitation.type?.toLowerCase() !== "khitan" &&
+              invitation.type?.toLowerCase() !== "birthday" && (
               <Link
                 href={`/sandbox-tema/${invitation.id}?admin=true`}
                 target="_blank"

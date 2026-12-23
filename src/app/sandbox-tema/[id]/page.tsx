@@ -28,7 +28,7 @@ const SERVER_DEMO_KHITAN_IDS = new Set([
   "khitan-8",
 ]);
 
-const SERVER_DEMO_CLASSIC_IDS = new Set([
+const SERVER_DEMO_BIRTHDAY_IDS = new Set([
   "birthday-1",
   "birthday-2",
   "birthday-3",
@@ -37,6 +37,9 @@ const SERVER_DEMO_CLASSIC_IDS = new Set([
   "birthday-6",
   "birthday-7",
   "birthday-8",
+]);
+
+const SERVER_DEMO_CLASSIC_IDS = new Set([
   "aqiqah-1",
 ]);
 
@@ -61,6 +64,7 @@ export default async function ThemePreviewRouterPage({ params }: PageProps) {
 
   const isDemoWedding = SERVER_DEMO_WEDDING_IDS.has(themeId);
   const isDemoKhitan = SERVER_DEMO_KHITAN_IDS.has(themeId);
+  const isDemoBirthday = SERVER_DEMO_BIRTHDAY_IDS.has(themeId);
   const isDemoClassic = SERVER_DEMO_CLASSIC_IDS.has(themeId);
   const isCustomSlug =
     themeId.startsWith("wedding_") ||
@@ -73,7 +77,7 @@ export default async function ThemePreviewRouterPage({ params }: PageProps) {
   let initialBaseTemplateConfig: string | null = null;
   let initialNotFound = false;
 
-  if (!isDemoWedding && !isDemoKhitan && !isDemoClassic && isCustomSlug) {
+  if (!isDemoWedding && !isDemoKhitan && !isDemoBirthday && !isDemoClassic && isCustomSlug) {
     // Shared via React.cache with layout.tsx generateMetadata — zero extra DB query
     initialInvitation = await getPublicInvitationById(themeId);
     if (!initialInvitation) {
@@ -89,7 +93,12 @@ export default async function ThemePreviewRouterPage({ params }: PageProps) {
         initialInvitation.type === "Khitan" ||
         String(initialInvitation.theme || "").toLowerCase().includes("khitan");
 
-      if (!isWedding && !isKhitan) {
+      const isBirthday =
+        themeId.startsWith("birthday_") ||
+        initialInvitation.type === "Birthday" ||
+        String(initialInvitation.theme || "").toLowerCase().includes("birthday");
+
+      if (!isWedding && !isKhitan && !isBirthday) {
         const tplId = resolveClassicTemplateId(initialInvitation.theme, initialInvitation.type);
         const tplLayout = await getPublicTemplateLayoutById(tplId);
         if (tplLayout) {
