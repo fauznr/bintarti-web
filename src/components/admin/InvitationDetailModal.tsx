@@ -1427,8 +1427,8 @@ export default function InvitationDetailModal({
                     </div>
                   </div>
 
-                  {/* Activities Photo (only used by Birthday & Aqiqah classic themes) */}
-                  {invitation.type?.toLowerCase() !== "khitan" && (
+                  {/* Activities Photo (used by Birthday modern themes) */}
+                  {invitation.type?.toLowerCase() === "birthday" && (
                   <div>
                     <label className={labelClass}>Foto Activities & Highlights (URL / Upload)</label>
                     <div className="flex flex-col sm:flex-row gap-2.5 sm:items-center">
@@ -1849,9 +1849,7 @@ export default function InvitationDetailModal({
           {/* Quick Links */}
           <div className="flex flex-wrap items-center gap-1.5">
             {!isResellerMode &&
-              invitation.type?.toLowerCase() !== "wedding" &&
-              invitation.type?.toLowerCase() !== "khitan" &&
-              invitation.type?.toLowerCase() !== "birthday" && (
+              invitation.type?.toLowerCase() !== "wedding" && (
               <Link
                 href={`/sandbox-tema/${invitation.id}?admin=true`}
                 target="_blank"

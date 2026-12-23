@@ -6,11 +6,13 @@ export type KhitanThemeKey =
   | "khitan-5"
   | "khitan-6"
   | "khitan-7"
-  | "khitan-8";
+  | "khitan-8"
+  | "aqiqah-1";
 
 export interface KhitanThemeSpec {
   id: KhitanThemeKey;
   label: string;
+  eventMode?: "khitan" | "aqiqah";
   isDark: boolean;
   defaultMusic: string;
   bgCover: string;
@@ -663,12 +665,85 @@ export const KHITAN_THEMES: Record<KhitanThemeKey, KhitanThemeSpec> = {
     floatingBtnActiveClass:
       "bg-[#0F766E] border-[#0F766E] text-white shadow-md",
   },
+
+  "aqiqah-1": {
+    id: "aqiqah-1",
+    label: "Aqiqah Baby Blue",
+    eventMode: "aqiqah",
+    isDark: false,
+    defaultMusic: MUSIC_ISLAMIC,
+    bgCover: "/templates/aqiqah-1/bg-cover.jpg",
+    bgSection: "/templates/aqiqah-1/bg-sections.jpg",
+    bgEvent: "/templates/aqiqah-1/bg-corners.jpg",
+    coverOverlay:
+      "linear-gradient(180deg, rgba(240,249,255,0.38) 0%, rgba(240,249,255,0.68) 48%, rgba(224,242,254,0.45) 100%)",
+    sectionOverlay:
+      "linear-gradient(180deg, rgba(240,249,255,0.45) 0%, rgba(255,255,255,0.68) 50%, rgba(240,249,255,0.52) 100%)",
+    eventOverlay:
+      "linear-gradient(180deg, rgba(240,249,255,0.55) 0%, rgba(248,252,255,0.75) 50%, rgba(240,249,255,0.58) 100%)",
+    outerBg: "#D6EEFC",
+    canvasBg: "#F0F9FF",
+    accentHex: "#0284C7",
+    displayFont: FONT_PLAYFAIR,
+    bodyFont: FONT_KARLA,
+    coverTitleSize: "text-[42px] sm:text-[46px] leading-[1.12]",
+    sectionTitleSize: "text-[28px] sm:text-[31px] leading-[1.2]",
+    photoFrameShape: "arch",
+    dividerStyle: "sparkle",
+    headingColor: "#0369A1",
+    textPrimary: "#0C4A6E",
+    textSecondary: "#1E587A",
+    textMuted: "#4B809E",
+    coverFrameBorder: "border-sky-300/60",
+    badgeClass:
+      "bg-white/92 text-[#0284C7] border border-sky-200/90 shadow-xs",
+    cardClass:
+      "bg-white/92 border border-sky-200/80 shadow-[0_12px_32px_rgba(2,132,199,0.10)] backdrop-blur-md",
+    innerSurfaceClass: "bg-sky-50/80 border border-sky-200/70",
+    guestCardClass:
+      "bg-white/92 border border-sky-200/90 backdrop-blur-md shadow-md",
+    photoFrameClass:
+      "border-[4px] border-white shadow-[0_14px_30px_rgba(2,132,199,0.16)]",
+    photoRingClass: "border-2 border-sky-300/70",
+    btnPrimaryClass:
+      "bg-gradient-to-r from-[#0284C7] to-[#38BDF8] hover:from-[#0369A1] hover:to-[#0284C7] text-white shadow-[0_8px_22px_rgba(2,132,199,0.28)] font-bold",
+    btnSecondaryClass:
+      "bg-sky-50 hover:bg-sky-100 text-[#0369A1] border border-sky-200",
+    countdownBoxClass: "bg-sky-50/95 border border-sky-200/80",
+    countdownValueClass: "text-[#0284C7]",
+    countdownLabelClass: "text-[#1E587A]",
+    timelineLineClass: "bg-sky-300/70",
+    timelineDotClass: "bg-[#0284C7] ring-4 ring-sky-200",
+    scheduleTimeClass: "bg-[#0284C7] text-white",
+    inputClass:
+      "bg-white border border-sky-200 text-[#0C4A6E] placeholder:text-slate-400 focus:border-[#0284C7] focus:ring-2 focus:ring-sky-500/20",
+    rsvpActiveClass:
+      "bg-[#0284C7] border-[#0284C7] text-white font-bold shadow-sm",
+    rsvpInactiveClass:
+      "bg-white border-sky-200 text-[#1E587A] hover:bg-sky-50",
+    commentCardClass: "bg-sky-50/70 border border-sky-100",
+    commentAvatarClass: "bg-sky-100 text-[#0369A1]",
+    bankCardClass: "bg-sky-50/85 border border-sky-200/80",
+    bankIconClass: "bg-[#0284C7] text-white",
+    copyBtnClass: "bg-[#0284C7] hover:bg-[#0369A1] text-white",
+    dockClass:
+      "bg-white/95 border border-sky-200/90 shadow-[0_10px_28px_rgba(2,132,199,0.16)] backdrop-blur-xl",
+    dockActiveClass: "bg-gradient-to-r from-[#0284C7] to-[#38BDF8] text-white",
+    dockInactiveClass: "text-[#1E587A]/75 hover:text-[#0284C7]",
+    floatingBtnClass:
+      "bg-white/95 border border-sky-200 text-[#0284C7] shadow-md backdrop-blur-md",
+    floatingBtnActiveClass:
+      "bg-[#0284C7] border-[#0284C7] text-white shadow-md",
+  },
 };
 
 export function normalizeKhitanTheme(rawTheme?: string | null): KhitanThemeKey {
   const normalized = (rawTheme || "khitan-1").toLowerCase().trim().replace(/\s+/g, "-");
   if (normalized in KHITAN_THEMES) {
     return normalized as KhitanThemeKey;
+  }
+  if (normalized.includes("aqiqah")) {
+    return "aqiqah-1";
   }
   return "khitan-1";
 }

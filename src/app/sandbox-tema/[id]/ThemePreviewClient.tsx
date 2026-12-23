@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { useParams, useSearchParams } from "next/navigation";
 import { safeDecodeWeddingGuest } from "@/components/wedding/weddingHelpers";
 import WeddingThemeRouter, { type WeddingThemeKey } from "@/components/wedding/WeddingThemeRouter";
@@ -11,18 +10,6 @@ import { normalizeKhitanTheme, type KhitanThemeKey } from "@/components/khitan/k
 import BirthdayThemeRouter from "@/components/birthday/BirthdayThemeRouter";
 import { normalizeBirthdayTheme, type BirthdayThemeKey } from "@/components/birthday/birthdayThemes";
 import type { PublicInvitationPayload } from "@/utils/publicInvitation";
-
-const ClassicThemePreview = dynamic(
-  () => import("@/components/sandbox/ClassicThemePreview"),
-  {
-    loading: () => (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center font-sans">
-        <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm text-slate-500 mt-4">Memuat undangan...</p>
-      </div>
-    ),
-  }
-);
 
 export const DEMO_WEDDING_IDS = new Set<WeddingThemeKey>([
   "wedding-1",
@@ -44,6 +31,7 @@ export const DEMO_KHITAN_IDS = new Set<KhitanThemeKey>([
   "khitan-6",
   "khitan-7",
   "khitan-8",
+  "aqiqah-1",
 ]);
 
 export const DEMO_BIRTHDAY_IDS = new Set<BirthdayThemeKey>([
@@ -55,10 +43,6 @@ export const DEMO_BIRTHDAY_IDS = new Set<BirthdayThemeKey>([
   "birthday-6",
   "birthday-7",
   "birthday-8",
-]);
-
-export const DEMO_CLASSIC_IDS = new Set([
-  "aqiqah-1",
 ]);
 
 function normalizeWeddingTheme(rawTheme?: string | null): WeddingThemeKey {
@@ -105,10 +89,9 @@ export default function ThemePreviewClient({
   const isDemoWedding = DEMO_WEDDING_IDS.has(themeId as WeddingThemeKey);
   const isDemoKhitan = DEMO_KHITAN_IDS.has(themeId as KhitanThemeKey);
   const isDemoBirthday = DEMO_BIRTHDAY_IDS.has(themeId as BirthdayThemeKey);
-  const isDemoClassic = DEMO_CLASSIC_IDS.has(themeId);
-  const isCustomClassicPrefix = themeId.startsWith("aqiqah_");
+  const isCustomKhitanPrefix =
+    themeId.startsWith("khitan_") || themeId.startsWith("aqiqah_");
   const isCustomBirthdayPrefix = themeId.startsWith("birthday_");
-  const isCustomKhitanPrefix = themeId.startsWith("khitan_");
   const isCustomWeddingPrefix = themeId.startsWith("wedding_");
   const isCustomGenericPrefix = themeId.startsWith("custom_");
 
@@ -119,7 +102,9 @@ export default function ThemePreviewClient({
     isCustomGenericPrefix;
   const hasServerData = Boolean(initialInvitation && initialInvitation.id === themeId);
 
-  const [invitationData, setInvitationData] = useState<any>(hasServerData ? initialInvitation : null);
+  const [invitationData, setInvitationData] = useState<any>(
+    hasServerData ? initialInvitation : null
+  );
   const [loading, setLoading] = useState<boolean>(
     needsRouterFetch && !hasServerData && !initialNotFound
   );
@@ -175,7 +160,7 @@ export default function ThemePreviewClient({
     };
   }, [themeId, needsRouterFetch, hasServerData, initialNotFound]);
 
-  // 1. Demo Wedding (instant, zero Classic bundle)
+  // 1. Demo Wedding 1-8
   if (isDemoWedding) {
     return (
       <WeddingThemeRouter
@@ -186,39 +171,31 @@ export default function ThemePreviewClient({
     );
   }
 
-  // 1b. Demo Khitan 1-8 (dedicated bespoke Khitan architecture, zero Classic bundle)
+  // 2. Demo Khitan 1-8 & Aqiqah 1 (modern architecture + Modern Visual Designer)
   if (isDemoKhitan) {
     return (
       <KhitanThemeRouter
         activeTheme={themeId as KhitanThemeKey}
+        initialBaseTemplateConfig={initialBaseTemplateConfig}
         guestName={guestName}
         themeId={themeId}
       />
     );
   }
 
-  // 1c. Demo Birthday 1-8 (dedicated modern Birthday architecture, zero Classic bundle)
+  // 3. Demo Birthday 1-8 (modern architecture + Modern Visual Designer)
   if (isDemoBirthday) {
     return (
       <BirthdayThemeRouter
         activeTheme={themeId as BirthdayThemeKey}
+        initialBaseTemplateConfig={initialBaseTemplateConfig}
         guestName={guestName}
         themeId={themeId}
       />
     );
   }
 
-  // 2. Demo Classic or Custom Classic (aqiqah_) — dynamically load ClassicThemePreview
-  if (isDemoClassic || isCustomClassicPrefix) {
-    return (
-      <ClassicThemePreview
-        initialInvitationData={hasServerData ? initialInvitation : null}
-        initialBaseTemplateConfig={initialBaseTemplateConfig}
-      />
-    );
-  }
-
-  // 3. Unknown route slug
+  // 4. Unknown route slug
   if (!needsRouterFetch) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center font-sans">
@@ -236,7 +213,7 @@ export default function ThemePreviewClient({
     );
   }
 
-  // 4. Custom Wedding or Generic Custom loading / error states
+  // 5. Custom invitation loading / error states
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center font-sans">
@@ -294,22 +271,6 @@ export default function ThemePreviewClient({
     );
   }
 
-  const isKhitanRecord =
-    isCustomKhitanPrefix ||
-    invitationData.type === "Khitan" ||
-    String(invitationData.theme || "").toLowerCase().includes("khitan");
-
-  if (isKhitanRecord) {
-    return (
-      <KhitanThemeRouter
-        activeTheme={normalizeKhitanTheme(invitationData.theme)}
-        invitationData={invitationData}
-        guestName={guestName}
-        themeId={themeId}
-      />
-    );
-  }
-
   const isBirthdayRecord =
     isCustomBirthdayPrefix ||
     invitationData.type === "Birthday" ||
@@ -320,17 +281,26 @@ export default function ThemePreviewClient({
       <BirthdayThemeRouter
         activeTheme={normalizeBirthdayTheme(invitationData.theme)}
         invitationData={invitationData}
+        initialBaseTemplateConfig={initialBaseTemplateConfig}
         guestName={guestName}
         themeId={themeId}
       />
     );
   }
 
-  // Fallback for custom_* Aqiqah invitations
+  // Khitan, Aqiqah, and generic fallback -> modern Khitan/Aqiqah router
+  const resolvedKhitanTheme =
+    themeId.startsWith("aqiqah_") || invitationData.type === "Aqiqah"
+      ? "aqiqah-1"
+      : normalizeKhitanTheme(invitationData.theme);
+
   return (
-    <ClassicThemePreview
-      initialInvitationData={invitationData}
+    <KhitanThemeRouter
+      activeTheme={resolvedKhitanTheme}
+      invitationData={invitationData}
       initialBaseTemplateConfig={initialBaseTemplateConfig}
+      guestName={guestName}
+      themeId={themeId}
     />
   );
 }

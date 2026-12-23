@@ -11,6 +11,7 @@ import KhitanInvitationView from "./KhitanInvitationView";
 interface KhitanThemeRouterProps {
   activeTheme: KhitanThemeKey;
   invitationData?: any;
+  initialBaseTemplateConfig?: string | null;
   guestName: string;
   themeId: string;
 }
@@ -18,6 +19,7 @@ interface KhitanThemeRouterProps {
 export default function KhitanThemeRouter({
   activeTheme,
   invitationData,
+  initialBaseTemplateConfig = null,
   guestName,
   themeId,
 }: KhitanThemeRouterProps) {
@@ -112,7 +114,10 @@ export default function KhitanThemeRouter({
   const playableMusic = parseWeddingAudioUrl(rawMusic) ? rawMusic : themeSpec.defaultMusic;
 
   const isCustomInvitation = Boolean(
-    invitationData && invitationData.id && !invitationData.id.startsWith("khitan-")
+    invitationData &&
+      invitationData.id &&
+      !invitationData.id.startsWith("khitan-") &&
+      !invitationData.id.startsWith("aqiqah-")
   );
 
   const mergedData = {
@@ -127,6 +132,7 @@ export default function KhitanThemeRouter({
     <KhitanInvitationView
       theme={themeSpec}
       invitationData={mergedData}
+      initialBaseTemplateConfig={initialBaseTemplateConfig}
       guestName={guestName}
       themeId={themeId}
       isCustomInvitation={isCustomInvitation}

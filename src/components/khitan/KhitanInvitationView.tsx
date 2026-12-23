@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
@@ -42,10 +43,28 @@ import {
   safeFormatIndonesianDate,
 } from "@/components/wedding/weddingHelpers";
 import type { KhitanThemeSpec } from "./khitanThemes";
+import {
+  buildDynamicOverlay,
+  getSpacingMultiplier,
+  resolveDesignerFontCss,
+  resolvePhotoShapeClass,
+  type DesignerSectionKey,
+  type ModernSectionOverride,
+} from "@/components/designer/designerConfig";
+import {
+  DesignerOrnamentsLayer,
+  useModernVisualDesignerState,
+} from "@/components/designer/useModernVisualDesigner";
+
+const ModernVisualDesigner = dynamic(
+  () => import("@/components/designer/ModernVisualDesigner"),
+  { ssr: false }
+);
 
 interface KhitanInvitationViewProps {
   theme: KhitanThemeSpec;
   invitationData?: any;
+  initialBaseTemplateConfig?: string | null;
   guestName: string;
   themeId: string;
   isCustomInvitation: boolean;
@@ -212,11 +231,91 @@ function SectionDivider({ theme }: { theme: KhitanThemeSpec }) {
 export default function KhitanInvitationView({
   theme,
   invitationData,
+  initialBaseTemplateConfig = null,
   guestName,
   themeId,
   isCustomInvitation,
 }: KhitanInvitationViewProps) {
   const router = useRouter();
+  const isAqiqah =
+    theme.eventMode === "aqiqah" ||
+    invitationData?.type === "Aqiqah" ||
+    themeId.startsWith("aqiqah");
+
+  const {
+    isAdminDesigner,
+    visualConfig,
+    setVisualConfig,
+    previewWidth,
+    setPreviewWidth,
+  } = useModernVisualDesignerState(
+    initialBaseTemplateConfig,
+    invitationData?.layout_config
+  );
+
+  // Resolved visual theme tokens (merging official defaults + Modern Visual Designer overrides)
+  const glob = visualConfig.global || {};
+  const effDisplayFont = resolveDesignerFontCss(glob.displayFont, theme.displayFont);
+  const effBodyFont = resolveDesignerFontCss(glob.bodyFont, theme.bodyFont);
+  const effHeadingColor = glob.headingColor || theme.headingColor;
+  const effAccentHex = glob.accentColor || glob.headingColor || theme.accentHex;
+  const effTextPrimary = glob.textPrimary || theme.textPrimary;
+  const effTextSecondary = glob.textSecondary || theme.textSecondary;
+  const effCanvasBg = glob.canvasBg || theme.canvasBg;
+  const effPhotoScale = glob.photoScale ?? 1;
+  const spacingMult = getSpacingMultiplier(glob.spacingMode);
+
+  const sec = (key: DesignerSectionKey): ModernSectionOverride =>
+    visualConfig.sections?.[key] || {};
+
+  const getSectionContainerStyle = (
+    key: DesignerSectionKey,
+    defaultBg: string,
+    defaultPadY = 56
+  ): React.CSSProperties => {
+    const s = sec(key);
+    const padY = Math.round((s.paddingY ?? defaultPadY) * spacingMult);
+    return {
+      backgroundImage: `url(${s.bgUrl || defaultBg})`,
+      backgroundPosition:
+        s.bgPosition === "top"
+          ? "center top"
+          : s.bgPosition === "bottom"
+          ? "center bottom"
+          : "center center",
+      paddingTop: key === "closing" ? `${padY}px` : `${padY}px`,
+      paddingBottom: key === "closing" ? `${Math.max(112, padY + 56)}px` : `${padY}px`,
+    };
+  };
+
+  const getSectionOverlay = (
+    key: DesignerSectionKey,
+    defaultOverlay: string
+  ): string => {
+    return buildDynamicOverlay(defaultOverlay, effCanvasBg, sec(key).overlayOpacity);
+  };
+
+  const getTitleStyle = (key: DesignerSectionKey): React.CSSProperties => ({
+    fontFamily: effDisplayFont,
+    color: effHeadingColor,
+    transform:
+      sec(key).titleScale && sec(key).titleScale !== 1
+        ? `scale(${sec(key).titleScale})`
+        : undefined,
+    transformOrigin: "center",
+  });
+
+  const getBodyStyle = (
+    key: DesignerSectionKey,
+    color: string
+  ): React.CSSProperties => ({
+    color,
+    fontSize:
+      sec(key).bodyScale && sec(key).bodyScale !== 1
+        ? `${(13.5 * (sec(key).bodyScale || 1)).toFixed(1)}px`
+        : undefined,
+  });
+
   const [isOpened, setIsOpened] = useState(false);
   const [isOpeningCover, setIsOpeningCover] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -359,6 +458,13 @@ export default function KhitanInvitationView({
           .filter(Boolean)
       : isCustomInvitation
       ? []
+      : isAqiqah
+      ? [
+          "08:00 WIB - Pembukaan & Pembacaan Ayat Suci Al-Qur'an",
+          "08:45 WIB - Sambutan Keluarga & Tasyakuran Aqiqah",
+          "09:30 WIB - Prosesi Pemotongan Rambut & Doa Bersama",
+          "10:30 WIB - Ramah Tamah & Penutup",
+        ]
       : [
           "08:00 WIB - Pembukaan & Pembacaan Ayat Suci Al-Qur'an",
           "08:45 WIB - Sambutan Keluarga & Prosesi Doa Bersama",
@@ -431,7 +537,7 @@ export default function KhitanInvitationView({
 
     const showCheckin = !isCustomInvitation || Boolean(invitationData?.is_pro);
     const musicSrc = parseWeddingAudioUrl(
-      invitationData?.music || invitationData?.music_url || theme.defaultMusic
+      glob.musicUrl || invitationData?.music || invitationData?.music_url || theme.defaultMusic
     );
 
     const baseOrigin =
@@ -441,7 +547,7 @@ export default function KhitanInvitationView({
     const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=6&data=${encodeURIComponent(
       `${baseOrigin}/checkin?id=${encodeURIComponent(themeId)}&code=${encodeURIComponent(
         safeEncodeGuestCode(guestName)
-      )}&type=Khitan`
+      )}&type=${isAqiqah ? "Aqiqah" : "Khitan"}`
     )}`;
 
     return {
@@ -469,7 +575,7 @@ export default function KhitanInvitationView({
       musicSrc,
       qrCodeUrl,
     };
-  }, [invitationData, theme.id, theme.defaultMusic, isCustomInvitation, themeId, guestName]);
+  }, [invitationData, theme.id, theme.defaultMusic, isCustomInvitation, themeId, guestName, glob.musicUrl, isAqiqah]);
 
   // Countdown timer
   const [timeLeft, setTimeLeft] = useState({
@@ -648,30 +754,40 @@ export default function KhitanInvitationView({
   };
 
   const navItems = useMemo(() => {
-    const items = [
-      { id: "profile", label: "Profil", icon: User },
-      { id: "event", label: "Acara", icon: Calendar },
-      { id: "maps", label: "Lokasi", icon: MapPin },
-    ];
-    if (parsed.galleryList.length > 0 || parsed.showVideo) {
+    const items: Array<{ id: DesignerSectionKey; label: string; icon: any }> = [];
+    if (!sec("profile").hidden) items.push({ id: "profile", label: "Profil", icon: User });
+    if (!sec("event").hidden) items.push({ id: "event", label: "Acara", icon: Calendar });
+    if (!sec("maps").hidden) items.push({ id: "maps", label: "Lokasi", icon: MapPin });
+    if (!sec("gallery").hidden && (parsed.galleryList.length > 0 || parsed.showVideo)) {
       items.push({ id: "gallery", label: "Galeri", icon: Camera });
     }
-    items.push({ id: "rsvp", label: "Ucapan", icon: MessageCircle });
-    if (parsed.showEnvelope) {
+    if (!sec("rsvp").hidden) items.push({ id: "rsvp", label: "Ucapan", icon: MessageCircle });
+    if (!sec("envelope").hidden && parsed.showEnvelope) {
       items.push({ id: "envelope", label: "Kado", icon: Gift });
     }
     return items;
-  }, [parsed.galleryList.length, parsed.showVideo, parsed.showEnvelope]);
+  }, [parsed.galleryList.length, parsed.showVideo, parsed.showEnvelope, visualConfig.sections]);
 
-  const photoShape = getPhotoShapeClass(theme.photoFrameShape);
+  const photoShape = resolvePhotoShapeClass(glob.photoShape, theme.photoFrameShape);
+  const canvasMaxWidth = isAdminDesigner ? `${previewWidth}px` : "430px";
+  const resolvedTheme: KhitanThemeSpec = {
+    ...theme,
+    accentHex: effAccentHex,
+    headingColor: effHeadingColor,
+    textPrimary: effTextPrimary,
+    textSecondary: effTextSecondary,
+    canvasBg: effCanvasBg,
+    displayFont: effDisplayFont,
+    bodyFont: effBodyFont,
+  };
 
   return (
     <div
       className="min-h-screen w-full antialiased selection:bg-amber-300/30"
       style={{
         backgroundColor: theme.outerBg,
-        color: theme.textPrimary,
-        fontFamily: theme.bodyFont,
+        color: effTextPrimary,
+        fontFamily: effBodyFont,
       }}
     >
       {/* Audio element */}
@@ -693,7 +809,7 @@ export default function KhitanInvitationView({
       {/* ════════════════════════════════════════════════════════════════
           COVER LOCKSCREEN
           ════════════════════════════════════════════════════════════════ */}
-      {!isOpened && (
+      {!isOpened && !sec("cover").hidden && (
         <div
           className={`fixed inset-0 z-50 flex items-center justify-center sm:p-4 overflow-y-auto transition-opacity duration-300 ${
             isOpeningCover ? "opacity-0 scale-[1.02]" : "opacity-100 scale-100"
@@ -702,17 +818,26 @@ export default function KhitanInvitationView({
         >
           <section
             id="cover-section"
-            className="relative w-full max-w-[430px] min-h-[100dvh] sm:min-h-[760px] sm:max-h-[860px] sm:rounded-[36px] overflow-hidden shadow-2xl flex flex-col justify-between text-center bg-cover bg-center"
+            className="relative w-full min-h-[100dvh] sm:min-h-[760px] sm:max-h-[860px] sm:rounded-[36px] overflow-hidden shadow-2xl flex flex-col justify-between text-center bg-cover"
             style={{
-              backgroundColor: theme.canvasBg,
-              backgroundImage: `url(${theme.bgCover})`,
+              maxWidth: canvasMaxWidth,
+              backgroundColor: effCanvasBg,
+              backgroundImage: `url(${sec("cover").bgUrl || theme.bgCover})`,
+              backgroundPosition:
+                sec("cover").bgPosition === "top"
+                  ? "center top"
+                  : sec("cover").bgPosition === "bottom"
+                  ? "center bottom"
+                  : "center center",
             }}
           >
             {/* Atmospheric Scrim Overlay */}
             <div
               className="absolute inset-0 pointer-events-none"
-              style={{ background: theme.coverOverlay }}
+              style={{ background: getSectionOverlay("cover", theme.coverOverlay) }}
             />
+
+            <DesignerOrnamentsLayer ornaments={sec("cover").ornaments} />
 
             {/* Delicate Architectural Inner Frame */}
             <div
@@ -727,34 +852,33 @@ export default function KhitanInvitationView({
                   className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.22em] ${theme.badgeClass}`}
                 >
                   <Sparkles className="w-3 h-3" />
-                  Walimatul Khitan
+                  {sec("cover").badgeText || (isAqiqah ? "Tasyakuran Aqiqah" : "Walimatul Khitan")}
                 </span>
 
                 <p
                   className="mt-6 text-[11px] font-bold uppercase tracking-[0.26em]"
-                  style={{ color: theme.textSecondary }}
+                  style={getBodyStyle("cover", effTextSecondary)}
                 >
-                  Undangan Khitanan
+                  {sec("cover").subtitleText || (isAqiqah ? "Undangan Aqiqah" : "Undangan Khitanan")}
                 </p>
 
                 <h1
                   className={`mt-2.5 font-bold px-2 ${theme.coverTitleSize}`}
                   style={{
-                    fontFamily: theme.displayFont,
-                    color: theme.headingColor,
+                    ...getTitleStyle("cover"),
                     textShadow: theme.isDark
                       ? "0 4px 18px rgba(0,0,0,0.45)"
                       : "0 2px 10px rgba(255,255,255,0.85)",
                   }}
                 >
-                  {parsed.childNickname}
+                  {sec("cover").titleText || parsed.childNickname}
                 </h1>
 
-                <SectionDivider theme={theme} />
+                <SectionDivider theme={resolvedTheme} />
 
                 <p
                   className="mt-4 text-xs font-bold uppercase tracking-[0.16em]"
-                  style={{ color: theme.textPrimary }}
+                  style={{ color: effTextPrimary }}
                 >
                   {parsed.eventDateStr}
                 </p>
@@ -764,14 +888,15 @@ export default function KhitanInvitationView({
               <div className="my-6">
                 <div className={`p-1.5 ${photoShape} ${theme.photoRingClass}`}>
                   <div
-                    className={`relative w-[124px] sm:w-[134px] aspect-[3/4] overflow-hidden ${photoShape} ${theme.photoFrameClass}`}
+                    className={`relative aspect-[3/4] overflow-hidden ${photoShape} ${theme.photoFrameClass}`}
+                    style={{ width: `${Math.round(130 * effPhotoScale)}px` }}
                   >
                     <Image
                       src={parsed.childPhoto}
                       alt={parsed.childFullName}
                       fill
                       priority
-                      sizes="140px"
+                      sizes="160px"
                       className="object-cover"
                     />
                   </div>
@@ -789,7 +914,7 @@ export default function KhitanInvitationView({
                   </p>
                   <p
                     className="mt-1.5 text-[15px] font-extrabold tracking-wide truncate"
-                    style={{ color: theme.textPrimary }}
+                    style={{ color: effTextPrimary }}
                   >
                     {guestName}
                   </p>
@@ -812,31 +937,33 @@ export default function KhitanInvitationView({
       {/* ════════════════════════════════════════════════════════════════
           MAIN INVITATION FLOW (SINGLE UNIFIED MOBILE CANVAS)
           ════════════════════════════════════════════════════════════════ */}
-      {isOpened && (
+      {(isOpened || sec("cover").hidden) && (
         <main
-          className="relative max-w-[430px] mx-auto min-h-screen shadow-[0_0_60px_rgba(0,0,0,0.28)] overflow-x-clip"
-          style={{ backgroundColor: theme.canvasBg }}
+          className="relative mx-auto min-h-screen shadow-[0_0_60px_rgba(0,0,0,0.28)] overflow-x-clip transition-[max-width] duration-200"
+          style={{ maxWidth: canvasMaxWidth, backgroundColor: effCanvasBg }}
         >
           {/* ─── SECTION 1: PROFIL PUTRA ─────────────────────────────── */}
+          {!sec("profile").hidden && (
           <section
             id="profile-section"
-            className="relative px-6 pt-16 pb-14 text-center bg-cover bg-center"
-            style={{ backgroundImage: `url(${theme.bgSection})` }}
+            className="relative px-6 text-center bg-cover"
+            style={getSectionContainerStyle("profile", theme.bgSection, 60)}
           >
             <div
               className="absolute inset-0 pointer-events-none"
-              style={{ background: theme.sectionOverlay }}
+              style={{ background: getSectionOverlay("profile", theme.sectionOverlay) }}
             />
+            <DesignerOrnamentsLayer ornaments={sec("profile").ornaments} />
 
             <ScrollReveal className="relative z-10 flex flex-col items-center">
               <p
                 className="text-[20px] sm:text-[22px] font-semibold leading-relaxed"
                 style={{
                   fontFamily: "Georgia, serif",
-                  color: theme.headingColor,
+                  color: effHeadingColor,
                 }}
               >
-                بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم
+                {sec("profile").badgeText || "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم"}
               </p>
 
               <p
@@ -848,24 +975,27 @@ export default function KhitanInvitationView({
 
               <p
                 className="mt-3.5 text-[13.5px] leading-[1.78] max-w-[330px]"
-                style={{ color: theme.textSecondary }}
+                style={getBodyStyle("profile", effTextSecondary)}
               >
-                Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud
-                menyelenggarakan tasyakuran Walimatul Khitan putra tercinta kami:
+                {sec("profile").subtitleText ||
+                  (isAqiqah
+                    ? "Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud menyelenggarakan Tasyakuran Aqiqah putra/putri tercinta kami:"
+                    : "Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud menyelenggarakan tasyakuran Walimatul Khitan putra tercinta kami:")}
               </p>
 
               {/* Framed Portrait */}
               <div className="mt-8 mb-6">
                 <div className={`p-2 ${photoShape} ${theme.photoRingClass}`}>
                   <div
-                    className={`relative w-[178px] sm:w-[190px] aspect-[3/4] overflow-hidden ${photoShape} ${theme.photoFrameClass}`}
+                    className={`relative aspect-[3/4] overflow-hidden ${photoShape} ${theme.photoFrameClass}`}
+                    style={{ width: `${Math.round(184 * effPhotoScale)}px` }}
                   >
                     <Image
                       src={parsed.childPhoto}
                       alt={parsed.childFullName}
                       fill
                       priority
-                      sizes="200px"
+                      sizes="220px"
                       className="object-cover"
                     />
                   </div>
@@ -874,12 +1004,9 @@ export default function KhitanInvitationView({
 
               <h2
                 className={`font-bold px-2 ${theme.sectionTitleSize}`}
-                style={{
-                  fontFamily: theme.displayFont,
-                  color: theme.headingColor,
-                }}
+                style={getTitleStyle("profile")}
               >
-                {parsed.childFullName}
+                {sec("profile").titleText || parsed.childFullName}
               </h2>
 
               {parsed.childOrder && (
@@ -894,49 +1021,49 @@ export default function KhitanInvitationView({
                 className="mt-4 text-[11px] uppercase tracking-[0.18em] font-semibold"
                 style={{ color: theme.textMuted }}
               >
-                Putra tercinta dari
+                {isAqiqah ? "Putra / Putri tercinta dari" : "Putra tercinta dari"}
               </p>
               <p
                 className="mt-1.5 text-[14px] font-bold leading-relaxed max-w-[310px]"
-                style={{ color: theme.textPrimary }}
+                style={{ color: effTextPrimary }}
               >
                 {parsed.parentsName}
               </p>
 
-              <SectionDivider theme={theme} />
+              <SectionDivider theme={resolvedTheme} />
             </ScrollReveal>
           </section>
+          )}
 
           {/* ─── SECTION 2: WAKTU & LOKASI ACARA ────────────────────── */}
+          {!sec("event").hidden && (
           <section
             id="event-section"
-            className="relative px-6 py-14 text-center bg-cover bg-center"
-            style={{ backgroundImage: `url(${theme.bgEvent})` }}
+            className="relative px-6 text-center bg-cover"
+            style={getSectionContainerStyle("event", theme.bgEvent, 56)}
           >
             <div
               className="absolute inset-0 pointer-events-none"
-              style={{ background: theme.eventOverlay }}
+              style={{ background: getSectionOverlay("event", theme.eventOverlay) }}
             />
+            <DesignerOrnamentsLayer ornaments={sec("event").ornaments} />
 
             <ScrollReveal className="relative z-10 flex flex-col items-center">
               <span
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
               >
                 <Calendar className="w-3 h-3" />
-                Save The Date
+                {sec("event").badgeText || "Save The Date"}
               </span>
 
               <h2
                 className={`mt-3 font-bold ${theme.sectionTitleSize}`}
-                style={{
-                  fontFamily: theme.displayFont,
-                  color: theme.headingColor,
-                }}
+                style={getTitleStyle("event")}
               >
-                Walimatul Khitan
+                {sec("event").titleText || (isAqiqah ? "Tasyakuran Aqiqah" : "Walimatul Khitan")}
               </h2>
 
-              <SectionDivider theme={theme} />
+              <SectionDivider theme={resolvedTheme} />
 
               {/* Unified Event Card */}
               <div className={`mt-7 w-full rounded-[28px] p-6 space-y-5 ${theme.cardClass}`}>
@@ -1070,11 +1197,11 @@ export default function KhitanInvitationView({
                     type="button"
                     onClick={() =>
                       downloadWeddingIcs({
-                        title: `Walimatul Khitan ${parsed.childFullName}`,
+                        title: `${isAqiqah ? "Tasyakuran Aqiqah" : "Walimatul Khitan"} ${parsed.childFullName}`,
                         location: parsed.eventLocationStr,
                         dateStr: parsed.rawEventDate,
                         timeStr: invitationData?.event_time || "09:00",
-                        filename: `khitan-${parsed.childNickname}`,
+                        filename: `${isAqiqah ? "aqiqah" : "khitan"}-${parsed.childNickname}`,
                       })
                     }
                     className={`h-11 px-4 rounded-xl text-[12px] font-bold inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer ${theme.btnSecondaryClass}`}
@@ -1086,43 +1213,43 @@ export default function KhitanInvitationView({
               </div>
             </ScrollReveal>
           </section>
+          )}
 
           {/* ─── SECTION 3: PETA LOKASI ──────────────────────────────── */}
+          {!sec("maps").hidden && (
           <section
             id="maps-section"
-            className="relative px-6 py-14 text-center bg-cover bg-center"
-            style={{ backgroundImage: `url(${theme.bgSection})` }}
+            className="relative px-6 text-center bg-cover"
+            style={getSectionContainerStyle("maps", theme.bgSection, 56)}
           >
             <div
               className="absolute inset-0 pointer-events-none"
-              style={{ background: theme.sectionOverlay }}
+              style={{ background: getSectionOverlay("maps", theme.sectionOverlay) }}
             />
+            <DesignerOrnamentsLayer ornaments={sec("maps").ornaments} />
 
             <ScrollReveal className="relative z-10 flex flex-col items-center">
               <span
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
               >
                 <MapPin className="w-3 h-3" />
-                Google Maps
+                {sec("maps").badgeText || "Google Maps"}
               </span>
 
               <h2
                 className={`mt-3 font-bold ${theme.sectionTitleSize}`}
-                style={{
-                  fontFamily: theme.displayFont,
-                  color: theme.headingColor,
-                }}
+                style={getTitleStyle("maps")}
               >
-                Petunjuk Arah
+                {sec("maps").titleText || "Petunjuk Arah"}
               </h2>
 
-              <SectionDivider theme={theme} />
+              <SectionDivider theme={resolvedTheme} />
 
               <div className={`mt-7 w-full rounded-[28px] p-4 space-y-4 ${theme.cardClass}`}>
                 <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden border border-white/20 shadow-inner bg-slate-200">
                   <iframe
                     src={parsed.mapsEmbedUrl}
-                    title="Peta Lokasi Acara Khitan"
+                    title="Peta Lokasi Acara"
                     width="100%"
                     height="100%"
                     loading="lazy"
@@ -1133,10 +1260,10 @@ export default function KhitanInvitationView({
 
                 <p
                   className="text-[12.5px] leading-[1.65] px-2"
-                  style={{ color: theme.textSecondary }}
+                  style={getBodyStyle("maps", effTextSecondary)}
                 >
-                  Ketuk tombol di bawah ini untuk membuka navigasi langsung menuju
-                  lokasi acara melalui Google Maps.
+                  {sec("maps").subtitleText ||
+                    "Ketuk tombol di bawah ini untuk membuka navigasi langsung menuju lokasi acara melalui Google Maps."}
                 </p>
 
                 <a
@@ -1151,38 +1278,37 @@ export default function KhitanInvitationView({
               </div>
             </ScrollReveal>
           </section>
+          )}
 
           {/* ─── SECTION 4: RANGKAIAN ACARA (TIMELINE) ──────────────── */}
-          {parsed.scheduleLines.length > 0 && (
+          {!sec("activities").hidden && parsed.scheduleLines.length > 0 && (
             <section
               id="activities-section"
-              className="relative px-6 py-14 text-center bg-cover bg-center"
-              style={{ backgroundImage: `url(${theme.bgEvent})` }}
+              className="relative px-6 text-center bg-cover"
+              style={getSectionContainerStyle("activities", theme.bgEvent, 56)}
             >
               <div
                 className="absolute inset-0 pointer-events-none"
-                style={{ background: theme.eventOverlay }}
+                style={{ background: getSectionOverlay("activities", theme.eventOverlay) }}
               />
+              <DesignerOrnamentsLayer ornaments={sec("activities").ornaments} />
 
               <ScrollReveal className="relative z-10 flex flex-col items-center">
                 <span
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
                 >
                   <Clock className="w-3 h-3" />
-                  Susunan Acara
+                  {sec("activities").badgeText || "Susunan Acara"}
                 </span>
 
                 <h2
                   className={`mt-3 font-bold ${theme.sectionTitleSize}`}
-                  style={{
-                    fontFamily: theme.displayFont,
-                    color: theme.headingColor,
-                  }}
+                  style={getTitleStyle("activities")}
                 >
-                  Rangkaian Acara
+                  {sec("activities").titleText || "Rangkaian Acara"}
                 </h2>
 
-                <SectionDivider theme={theme} />
+                <SectionDivider theme={resolvedTheme} />
 
                 <div className={`mt-7 w-full rounded-[28px] p-6 text-left ${theme.cardClass}`}>
                   <div className="relative pl-6 space-y-5">
@@ -1229,36 +1355,34 @@ export default function KhitanInvitationView({
           )}
 
           {/* ─── SECTION 5: GALERI FOTO & VIDEO ─────────────────────── */}
-          {(parsed.galleryList.length > 0 || parsed.showVideo) && (
+          {!sec("gallery").hidden && (parsed.galleryList.length > 0 || parsed.showVideo) && (
             <section
               id="gallery-section"
-              className="relative px-6 py-14 text-center bg-cover bg-center"
-              style={{ backgroundImage: `url(${theme.bgSection})` }}
+              className="relative px-6 text-center bg-cover"
+              style={getSectionContainerStyle("gallery", theme.bgSection, 56)}
             >
               <div
                 className="absolute inset-0 pointer-events-none"
-                style={{ background: theme.sectionOverlay }}
+                style={{ background: getSectionOverlay("gallery", theme.sectionOverlay) }}
               />
+              <DesignerOrnamentsLayer ornaments={sec("gallery").ornaments} />
 
               <ScrollReveal className="relative z-10 flex flex-col items-center">
                 <span
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
                 >
                   <Camera className="w-3 h-3" />
-                  Momen Bahagia
+                  {sec("gallery").badgeText || "Momen Bahagia"}
                 </span>
 
                 <h2
                   className={`mt-3 font-bold ${theme.sectionTitleSize}`}
-                  style={{
-                    fontFamily: theme.displayFont,
-                    color: theme.headingColor,
-                  }}
+                  style={getTitleStyle("gallery")}
                 >
-                  Galeri Foto
+                  {sec("gallery").titleText || "Galeri Foto"}
                 </h2>
 
-                <SectionDivider theme={theme} />
+                <SectionDivider theme={resolvedTheme} />
 
                 {parsed.galleryList.length > 0 && (
                   <div className="mt-7 w-full grid grid-cols-2 gap-3">
@@ -1315,42 +1439,41 @@ export default function KhitanInvitationView({
           )}
 
           {/* ─── SECTION 6: UCAPAN & DOA RESTU (RSVP) ───────────────── */}
+          {!sec("rsvp").hidden && (
           <section
             id="rsvp-section"
-            className="relative px-6 py-14 text-center bg-cover bg-center"
-            style={{ backgroundImage: `url(${theme.bgEvent})` }}
+            className="relative px-6 text-center bg-cover"
+            style={getSectionContainerStyle("rsvp", theme.bgEvent, 56)}
           >
             <div
               className="absolute inset-0 pointer-events-none"
-              style={{ background: theme.eventOverlay }}
+              style={{ background: getSectionOverlay("rsvp", theme.eventOverlay) }}
             />
+            <DesignerOrnamentsLayer ornaments={sec("rsvp").ornaments} />
 
             <ScrollReveal className="relative z-10 flex flex-col items-center">
               <span
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
               >
                 <MessageCircle className="w-3 h-3" />
-                RSVP &amp; Doa
+                {sec("rsvp").badgeText || "RSVP & Doa"}
               </span>
 
               <h2
                 className={`mt-3 font-bold ${theme.sectionTitleSize}`}
-                style={{
-                  fontFamily: theme.displayFont,
-                  color: theme.headingColor,
-                }}
+                style={getTitleStyle("rsvp")}
               >
-                Ucapan &amp; Doa Restu
+                {sec("rsvp").titleText || "Ucapan & Doa Restu"}
               </h2>
 
-              <SectionDivider theme={theme} />
+              <SectionDivider theme={resolvedTheme} />
 
               <p
                 className="mt-3.5 text-[13px] leading-[1.68] max-w-[310px]"
-                style={{ color: theme.textSecondary }}
+                style={getBodyStyle("rsvp", effTextSecondary)}
               >
-                Kirimkan doa terbaik serta konfirmasi kehadiran Anda untuk
-                ananda {parsed.childNickname}.
+                {sec("rsvp").subtitleText ||
+                  `Kirimkan doa terbaik serta konfirmasi kehadiran Anda untuk ananda ${parsed.childNickname}.`}
               </p>
 
               {/* Form Card */}
@@ -1525,46 +1648,44 @@ export default function KhitanInvitationView({
               </div>
             </ScrollReveal>
           </section>
+          )}
 
           {/* ─── SECTION 7: AMPLOP DIGITAL ───────────────────────────── */}
-          {parsed.showEnvelope && (
+          {!sec("envelope").hidden && parsed.showEnvelope && (
             <section
               id="envelope-section"
-              className="relative px-6 py-14 text-center bg-cover bg-center"
-              style={{ backgroundImage: `url(${theme.bgSection})` }}
+              className="relative px-6 text-center bg-cover"
+              style={getSectionContainerStyle("envelope", theme.bgSection, 56)}
             >
               <div
                 className="absolute inset-0 pointer-events-none"
-                style={{ background: theme.sectionOverlay }}
+                style={{ background: getSectionOverlay("envelope", theme.sectionOverlay) }}
               />
+              <DesignerOrnamentsLayer ornaments={sec("envelope").ornaments} />
 
               <ScrollReveal className="relative z-10 flex flex-col items-center">
                 <span
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
                 >
                   <Gift className="w-3 h-3" />
-                  Tanda Kasih
+                  {sec("envelope").badgeText || "Tanda Kasih"}
                 </span>
 
                 <h2
                   className={`mt-3 font-bold ${theme.sectionTitleSize}`}
-                  style={{
-                    fontFamily: theme.displayFont,
-                    color: theme.headingColor,
-                  }}
+                  style={getTitleStyle("envelope")}
                 >
-                  Amplop Digital
+                  {sec("envelope").titleText || "Amplop Digital"}
                 </h2>
 
-                <SectionDivider theme={theme} />
+                <SectionDivider theme={resolvedTheme} />
 
                 <p
                   className="mt-3.5 text-[13px] leading-[1.72] max-w-[320px]"
-                  style={{ color: theme.textSecondary }}
+                  style={getBodyStyle("envelope", effTextSecondary)}
                 >
-                  Doa restu Bapak/Ibu/Saudara/i merupakan karunia terindah bagi
-                  kami. Namun apabila berkenan memberikan tanda kasih, dapat
-                  disalurkan melalui:
+                  {sec("envelope").subtitleText ||
+                    "Doa restu Bapak/Ibu/Saudara/i merupakan karunia terindah bagi kami. Namun apabila berkenan memberikan tanda kasih, dapat disalurkan melalui:"}
                 </p>
 
                 <div className={`mt-6 w-full rounded-[28px] p-5 space-y-3.5 ${theme.cardClass}`}>
@@ -1701,43 +1822,41 @@ export default function KhitanInvitationView({
           )}
 
           {/* ─── SECTION 8: CHECK-IN QR BARCODE ─────────────────────── */}
-          {parsed.showCheckin && (
+          {!sec("checkin").hidden && parsed.showCheckin && (
             <section
               id="checkin-section"
-              className="relative px-6 py-14 text-center bg-cover bg-center"
-              style={{ backgroundImage: `url(${theme.bgEvent})` }}
+              className="relative px-6 text-center bg-cover"
+              style={getSectionContainerStyle("checkin", theme.bgEvent, 56)}
             >
               <div
                 className="absolute inset-0 pointer-events-none"
-                style={{ background: theme.eventOverlay }}
+                style={{ background: getSectionOverlay("checkin", theme.eventOverlay) }}
               />
+              <DesignerOrnamentsLayer ornaments={sec("checkin").ornaments} />
 
               <ScrollReveal className="relative z-10 flex flex-col items-center">
                 <span
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
                 >
                   <QrCode className="w-3 h-3" />
-                  Akses Masuk
+                  {sec("checkin").badgeText || "Akses Masuk"}
                 </span>
 
                 <h2
                   className={`mt-3 font-bold ${theme.sectionTitleSize}`}
-                  style={{
-                    fontFamily: theme.displayFont,
-                    color: theme.headingColor,
-                  }}
+                  style={getTitleStyle("checkin")}
                 >
-                  Barcode Kehadiran
+                  {sec("checkin").titleText || "Barcode Kehadiran"}
                 </h2>
 
-                <SectionDivider theme={theme} />
+                <SectionDivider theme={resolvedTheme} />
 
                 <p
                   className="mt-3.5 text-[13px] leading-[1.68] max-w-[300px]"
-                  style={{ color: theme.textSecondary }}
+                  style={getBodyStyle("checkin", effTextSecondary)}
                 >
-                  Tunjukkan kode QR berikut kepada penerima tamu saat tiba di
-                  lokasi acara.
+                  {sec("checkin").subtitleText ||
+                    "Tunjukkan kode QR berikut kepada penerima tamu saat tiba di lokasi acara."}
                 </p>
 
                 <div
@@ -1773,43 +1892,41 @@ export default function KhitanInvitationView({
           )}
 
           {/* ─── SECTION 9: TURUT MENGUNDANG ─────────────────────────── */}
-          {parsed.invitedGuests.length > 0 && (
+          {!sec("turut").hidden && parsed.invitedGuests.length > 0 && (
             <section
               id="turut-section"
-              className="relative px-6 py-14 text-center bg-cover bg-center"
-              style={{ backgroundImage: `url(${theme.bgSection})` }}
+              className="relative px-6 text-center bg-cover"
+              style={getSectionContainerStyle("turut", theme.bgSection, 56)}
             >
               <div
                 className="absolute inset-0 pointer-events-none"
-                style={{ background: theme.sectionOverlay }}
+                style={{ background: getSectionOverlay("turut", theme.sectionOverlay) }}
               />
+              <DesignerOrnamentsLayer ornaments={sec("turut").ornaments} />
 
               <ScrollReveal className="relative z-10 flex flex-col items-center">
                 <span
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
                 >
                   <Users className="w-3 h-3" />
-                  Keluarga Besar
+                  {sec("turut").badgeText || "Keluarga Besar"}
                 </span>
 
                 <h2
                   className={`mt-3 font-bold ${theme.sectionTitleSize}`}
-                  style={{
-                    fontFamily: theme.displayFont,
-                    color: theme.headingColor,
-                  }}
+                  style={getTitleStyle("turut")}
                 >
-                  Turut Mengundang
+                  {sec("turut").titleText || "Turut Mengundang"}
                 </h2>
 
-                <SectionDivider theme={theme} />
+                <SectionDivider theme={resolvedTheme} />
 
                 <div className={`mt-6 w-full rounded-[28px] p-6 space-y-2.5 ${theme.cardClass}`}>
                   {parsed.invitedGuests.map((name, idx) => (
                     <p
                       key={idx}
                       className="text-[13.5px] font-semibold leading-relaxed"
-                      style={{ color: theme.textPrimary }}
+                      style={{ color: effTextPrimary }}
                     >
                       {name}
                     </p>
@@ -1820,26 +1937,29 @@ export default function KhitanInvitationView({
           )}
 
           {/* ─── SECTION 10: PENUTUP & FOOTER ───────────────────────── */}
+          {!sec("closing").hidden && (
           <section
             id="closing-section"
-            className="relative px-6 pt-14 pb-28 text-center bg-cover bg-center"
-            style={{ backgroundImage: `url(${theme.bgCover})` }}
+            className="relative px-6 text-center bg-cover"
+            style={getSectionContainerStyle("closing", theme.bgCover, 56)}
           >
             <div
               className="absolute inset-0 pointer-events-none"
-              style={{ background: theme.coverOverlay }}
+              style={{ background: getSectionOverlay("closing", theme.coverOverlay) }}
             />
+            <DesignerOrnamentsLayer ornaments={sec("closing").ornaments} />
 
             <ScrollReveal className="relative z-10 flex flex-col items-center">
               <div className={`p-1.5 ${photoShape} ${theme.photoRingClass}`}>
                 <div
-                  className={`relative w-[112px] aspect-[3/4] overflow-hidden ${photoShape} ${theme.photoFrameClass}`}
+                  className={`relative aspect-[3/4] overflow-hidden ${photoShape} ${theme.photoFrameClass}`}
+                  style={{ width: `${Math.round(112 * effPhotoScale)}px` }}
                 >
                   <Image
                     src={parsed.childPhoto}
                     alt={parsed.childFullName}
                     fill
-                    sizes="120px"
+                    sizes="140px"
                     className="object-cover"
                   />
                 </div>
@@ -1848,12 +1968,10 @@ export default function KhitanInvitationView({
               <div className={`mt-6 w-full rounded-[26px] px-6 py-5 ${theme.cardClass}`}>
                 <p
                   className="text-[13px] leading-[1.78]"
-                  style={{ color: theme.textSecondary }}
+                  style={getBodyStyle("closing", effTextSecondary)}
                 >
-                  Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila
-                  Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu
-                  kepada putra kami. Atas kehadiran dan doa restunya kami
-                  ucapkan terima kasih.
+                  {sec("closing").subtitleText ||
+                    `Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu kepada ${isAqiqah ? "buah hati" : "putra"} kami. Atas kehadiran dan doa restunya kami ucapkan terima kasih.`}
                 </p>
 
                 <div className="mt-5 pt-4 border-t border-current/10 space-y-1.5">
@@ -1861,11 +1979,11 @@ export default function KhitanInvitationView({
                     className="text-[10px] font-bold uppercase tracking-[0.2em]"
                     style={{ color: theme.textMuted }}
                   >
-                    Kami Yang Berbahagia
+                    {sec("closing").badgeText || "Kami Yang Berbahagia"}
                   </p>
                   <p
                     className="text-[14.5px] font-extrabold leading-snug"
-                    style={{ color: theme.textPrimary }}
+                    style={{ color: effTextPrimary }}
                   >
                     {parsed.parentsName.startsWith("Kel.")
                       ? parsed.parentsName
@@ -1876,12 +1994,9 @@ export default function KhitanInvitationView({
 
               <p
                 className="mt-6 text-[20px] sm:text-[22px] font-bold"
-                style={{
-                  fontFamily: theme.displayFont,
-                  color: theme.headingColor,
-                }}
+                style={getTitleStyle("closing")}
               >
-                Wassalamu&apos;alaikum Wr. Wb.
+                {sec("closing").titleText || "Wassalamu'alaikum Wr. Wb."}
               </p>
 
               <div className="mt-8 w-full">
@@ -1892,6 +2007,7 @@ export default function KhitanInvitationView({
               </div>
             </ScrollReveal>
           </section>
+          )}
 
           {/* ─── FLOATING UTILITY CONTROLS ──────────────────────────── */}
           <div className="fixed bottom-[84px] right-4 z-40 flex flex-col gap-2.5">
@@ -2079,6 +2195,48 @@ export default function KhitanInvitationView({
             </p>
           </div>
         </div>
+      )}
+
+      {/* ─── MODERN VISUAL DESIGNER (ADMIN ONLY, LAZY LOADED) ───────── */}
+      {isAdminDesigner && (
+        <ModernVisualDesigner
+          themeId={themeId}
+          isCustomInvitation={isCustomInvitation}
+          invitationType={isAqiqah ? "Aqiqah" : "Khitan"}
+          config={visualConfig}
+          onChange={setVisualConfig}
+          defaults={{
+            themeLabel: theme.label,
+            headingColor: theme.headingColor,
+            accentColor: theme.accentHex,
+            textPrimary: theme.textPrimary,
+            textSecondary: theme.textSecondary,
+            canvasBg: theme.canvasBg,
+            photoShape: theme.photoFrameShape,
+            sectionBgs: {
+              cover: theme.bgCover,
+              profile: theme.bgSection,
+              event: theme.bgEvent,
+              maps: theme.bgSection,
+              activities: theme.bgEvent,
+              gallery: theme.bgSection,
+              rsvp: theme.bgEvent,
+              envelope: theme.bgSection,
+              checkin: theme.bgEvent,
+              turut: theme.bgSection,
+              closing: theme.bgCover,
+            },
+            musicUrl:
+              invitationData?.music ||
+              invitationData?.music_url ||
+              theme.defaultMusic,
+          }}
+          previewWidth={previewWidth}
+          onPreviewWidthChange={setPreviewWidth}
+          isOpened={isOpened}
+          onToggleCover={setIsOpened}
+          onScrollToSection={scrollToSection}
+        />
       )}
     </div>
   );

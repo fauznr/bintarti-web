@@ -11,6 +11,7 @@ import BirthdayInvitationView from "./BirthdayInvitationView";
 interface BirthdayThemeRouterProps {
   activeTheme: BirthdayThemeKey;
   invitationData?: any;
+  initialBaseTemplateConfig?: string | null;
   guestName: string;
   themeId: string;
 }
@@ -18,6 +19,7 @@ interface BirthdayThemeRouterProps {
 export default function BirthdayThemeRouter({
   activeTheme,
   invitationData,
+  initialBaseTemplateConfig = null,
   guestName,
   themeId,
 }: BirthdayThemeRouterProps) {
@@ -131,6 +133,7 @@ export default function BirthdayThemeRouter({
     <BirthdayInvitationView
       theme={themeSpec}
       invitationData={mergedData}
+      initialBaseTemplateConfig={initialBaseTemplateConfig}
       guestName={guestName}
       themeId={themeId}
       isCustomInvitation={isCustomInvitation}

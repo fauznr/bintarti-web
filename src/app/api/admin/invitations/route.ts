@@ -255,28 +255,44 @@ export async function PATCH(request: Request) {
     let resError;
 
     if (!existing) {
-      // If it doesn't exist, it's a theme template config. Insert a default row for it!
+      // If it doesn't exist, it's a theme template config. Insert a default template row for it!
+      const inferredType =
+        body.type && typeof body.type === "string"
+          ? body.type
+          : id.startsWith("khitan-")
+          ? "Khitan"
+          : id.startsWith("aqiqah-")
+          ? "Aqiqah"
+          : "Birthday";
+      const inferredThemeName = id.startsWith("birthday-")
+        ? `Birthday ${id.split("-")[1]}`
+        : id.startsWith("khitan-")
+        ? `Khitan ${id.split("-")[1]}`
+        : id.startsWith("aqiqah-")
+        ? `Aqiqah ${id.split("-")[1]}`
+        : id;
+
       const insertData = {
         id,
-        type: "Birthday",
-        full_name: `Default Theme ${id}`,
+        type: inferredType,
+        full_name: `Tema Template ${id}`,
         nickname: "",
         parents_name: "",
         whatsapp: "0000000000",
         shopee_order: "",
-        theme: id.startsWith("birthday-") ? `Birthday ${id.split("-")[1]}` : id,
-        music: "",
+        theme: inferredThemeName,
+        music: music ? safeStr(music) : "",
         event_date: "",
         event_time: "",
         event_location: "",
         maps_link: "",
         video_link: "",
         is_pro: false,
-        status: "Diproses",
+        status: "Selesai",
         receptionist_pin: "0000",
         link_undangan: `https://bintarti.store/sandbox-tema/${id}`,
         link_tamu: `https://bintarti.store/sandbox-tema/${id}#`,
-        layout_config: layoutConfig || null
+        layout_config: updates.layout_config || null
       };
 
       const { data, error } = await supabase

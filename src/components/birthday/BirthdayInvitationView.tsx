@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
@@ -43,10 +44,28 @@ import {
   safeFormatIndonesianDate,
 } from "@/components/wedding/weddingHelpers";
 import type { BirthdayThemeSpec } from "./birthdayThemes";
+import {
+  buildDynamicOverlay,
+  getSpacingMultiplier,
+  resolveDesignerFontCss,
+  resolvePhotoShapeClass,
+  type DesignerSectionKey,
+  type ModernSectionOverride,
+} from "@/components/designer/designerConfig";
+import {
+  DesignerOrnamentsLayer,
+  useModernVisualDesignerState,
+} from "@/components/designer/useModernVisualDesigner";
+
+const ModernVisualDesigner = dynamic(
+  () => import("@/components/designer/ModernVisualDesigner"),
+  { ssr: false }
+);
 
 interface BirthdayInvitationViewProps {
   theme: BirthdayThemeSpec;
   invitationData?: any;
+  initialBaseTemplateConfig?: string | null;
   guestName: string;
   themeId: string;
   isCustomInvitation: boolean;
@@ -204,11 +223,87 @@ function SectionDivider({ accentHex }: { accentHex: string }) {
 export default function BirthdayInvitationView({
   theme,
   invitationData,
+  initialBaseTemplateConfig = null,
   guestName,
   themeId,
   isCustomInvitation,
 }: BirthdayInvitationViewProps) {
   const router = useRouter();
+  const {
+    isAdminDesigner,
+    visualConfig,
+    setVisualConfig,
+    previewWidth,
+    setPreviewWidth,
+  } = useModernVisualDesignerState(
+    initialBaseTemplateConfig,
+    invitationData?.layout_config
+  );
+
+  const glob = visualConfig.global || {};
+  const effDisplayFont = resolveDesignerFontCss(glob.displayFont, theme.displayFont);
+  const effBodyFont = resolveDesignerFontCss(glob.bodyFont, theme.bodyFont);
+  const effHeadingColor = glob.headingColor || theme.headingColor;
+  const effAccentHex = glob.accentColor || glob.headingColor || theme.accentHex;
+  const effTextPrimary = glob.textPrimary || theme.textPrimary;
+  const effTextSecondary = glob.textSecondary || theme.textSecondary;
+  const effCanvasBg = glob.canvasBg || theme.canvasBg;
+  const effPhotoScale = glob.photoScale ?? 1;
+  const spacingMult = getSpacingMultiplier(glob.spacingMode);
+  const photoShape = resolvePhotoShapeClass(glob.photoShape, "rounded");
+  const canvasMaxWidth = isAdminDesigner ? `${previewWidth}px` : "430px";
+
+  const sec = (key: DesignerSectionKey): ModernSectionOverride =>
+    visualConfig.sections?.[key] || {};
+
+  const getSectionContainerStyle = (
+    key: DesignerSectionKey,
+    defaultBg: string,
+    defaultPadY = 56,
+    extraBgColor?: string
+  ): React.CSSProperties => {
+    const s = sec(key);
+    const padY = Math.round((s.paddingY ?? defaultPadY) * spacingMult);
+    return {
+      ...(extraBgColor ? { backgroundColor: extraBgColor } : {}),
+      backgroundImage: `url(${s.bgUrl || defaultBg})`,
+      backgroundPosition:
+        s.bgPosition === "top"
+          ? "center top"
+          : s.bgPosition === "bottom"
+          ? "center bottom"
+          : "center center",
+      paddingTop: `${padY}px`,
+      paddingBottom: key === "closing" ? `${Math.max(112, padY + 56)}px` : `${padY}px`,
+    };
+  };
+
+  const getSectionOverlay = (
+    key: DesignerSectionKey,
+    defaultOverlay: string
+  ): string => buildDynamicOverlay(defaultOverlay, effCanvasBg, sec(key).overlayOpacity);
+
+  const getTitleStyle = (key: DesignerSectionKey): React.CSSProperties => ({
+    fontFamily: effDisplayFont,
+    color: effHeadingColor,
+    transform:
+      sec(key).titleScale && sec(key).titleScale !== 1
+        ? `scale(${sec(key).titleScale})`
+        : undefined,
+    transformOrigin: "center",
+  });
+
+  const getBodyStyle = (
+    key: DesignerSectionKey,
+    color: string
+  ): React.CSSProperties => ({
+    color,
+    fontSize:
+      sec(key).bodyScale && sec(key).bodyScale !== 1
+        ? `${(13.5 * (sec(key).bodyScale || 1)).toFixed(1)}px`
+        : undefined,
+  });
+
   const [isOpened, setIsOpened] = useState(false);
   const [isOpeningCover, setIsOpeningCover] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
@@ -424,7 +519,7 @@ export default function BirthdayInvitationView({
 
     const showCheckin = !isCustomInvitation || Boolean(invitationData?.is_pro);
     const musicSrc = parseWeddingAudioUrl(
-      invitationData?.music || invitationData?.music_url || theme.defaultMusic
+      glob.musicUrl || invitationData?.music || invitationData?.music_url || theme.defaultMusic
     );
 
     const baseOrigin =
@@ -465,7 +560,7 @@ export default function BirthdayInvitationView({
       musicSrc,
       qrCodeUrl,
     };
-  }, [invitationData, theme, isCustomInvitation, themeId, guestName]);
+  }, [invitationData, theme, isCustomInvitation, themeId, guestName, glob.musicUrl]);
 
   // Countdown timer
   const [timeLeft, setTimeLeft] = useState({
@@ -646,28 +741,27 @@ export default function BirthdayInvitationView({
   };
 
   const navItems = useMemo(() => {
-    const items = [
-      { id: "profile", label: "Profil", icon: User },
-      { id: "event", label: "Acara", icon: Calendar },
-      { id: "maps", label: "Lokasi", icon: MapPin },
-    ];
-    if (parsed.galleryList.length > 0 || parsed.showVideo) {
+    const items: Array<{ id: DesignerSectionKey; label: string; icon: any }> = [];
+    if (!sec("profile").hidden) items.push({ id: "profile", label: "Profil", icon: User });
+    if (!sec("event").hidden) items.push({ id: "event", label: "Acara", icon: Calendar });
+    if (!sec("maps").hidden) items.push({ id: "maps", label: "Lokasi", icon: MapPin });
+    if (!sec("gallery").hidden && (parsed.galleryList.length > 0 || parsed.showVideo)) {
       items.push({ id: "gallery", label: "Galeri", icon: Camera });
     }
-    items.push({ id: "rsvp", label: "Ucapan", icon: MessageCircle });
-    if (parsed.showEnvelope) {
+    if (!sec("rsvp").hidden) items.push({ id: "rsvp", label: "Ucapan", icon: MessageCircle });
+    if (!sec("envelope").hidden && parsed.showEnvelope) {
       items.push({ id: "envelope", label: "Kado", icon: Gift });
     }
     return items;
-  }, [parsed.galleryList.length, parsed.showVideo, parsed.showEnvelope]);
+  }, [parsed.galleryList.length, parsed.showVideo, parsed.showEnvelope, visualConfig.sections]);
 
   return (
     <div
       className="min-h-screen w-full antialiased"
       style={{
         backgroundColor: theme.outerBg,
-        color: theme.textPrimary,
-        fontFamily: theme.bodyFont,
+        color: effTextPrimary,
+        fontFamily: effBodyFont,
       }}
     >
       {/* Subtle Confetti Animation Style */}
@@ -706,7 +800,7 @@ export default function BirthdayInvitationView({
       {/* ════════════════════════════════════════════════════════════════
           COVER LOCKSCREEN
           ════════════════════════════════════════════════════════════════ */}
-      {!isOpened && (
+      {!isOpened && !sec("cover").hidden && (
         <div
           className={`fixed inset-0 z-50 flex items-center justify-center sm:p-4 overflow-y-auto transition-opacity duration-300 ${
             isOpeningCover ? "opacity-0 scale-[1.02]" : "opacity-100 scale-100"
@@ -715,16 +809,24 @@ export default function BirthdayInvitationView({
         >
           <section
             id="cover-section"
-            className="relative w-full max-w-[430px] min-h-[100dvh] sm:min-h-[760px] sm:max-h-[860px] sm:rounded-[36px] overflow-hidden shadow-2xl flex flex-col justify-between text-center bg-cover bg-center"
+            className="relative w-full min-h-[100dvh] sm:min-h-[760px] sm:max-h-[860px] sm:rounded-[36px] overflow-hidden shadow-2xl flex flex-col justify-between text-center bg-cover"
             style={{
-              backgroundColor: theme.canvasBg,
-              backgroundImage: `url(${theme.bgs.cover})`,
+              maxWidth: canvasMaxWidth,
+              backgroundColor: effCanvasBg,
+              backgroundImage: `url(${sec("cover").bgUrl || theme.bgs.cover})`,
+              backgroundPosition:
+                sec("cover").bgPosition === "top"
+                  ? "center top"
+                  : sec("cover").bgPosition === "bottom"
+                  ? "center bottom"
+                  : "center center",
             }}
           >
             <div
               className="absolute inset-0 pointer-events-none"
-              style={{ background: theme.coverOverlay }}
+              style={{ background: getSectionOverlay("cover", theme.coverOverlay) }}
             />
+            <DesignerOrnamentsLayer ornaments={sec("cover").ornaments} />
 
             <div
               className={`absolute inset-3.5 sm:inset-4 rounded-[26px] border pointer-events-none ${theme.coverFrameBorder}`}
@@ -737,42 +839,41 @@ export default function BirthdayInvitationView({
             >
               {/* Top: Badge & Child Name */}
               <div className="w-full flex flex-col items-center">
-                {!theme.hideCoverEyebrow && (
+                {(!theme.hideCoverEyebrow || sec("cover").badgeText || sec("cover").subtitleText) && (
                   <>
                     <span
                       className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
                     >
                       <PartyPopper className="w-3 h-3" />
-                      You&apos;re Invited
+                      {sec("cover").badgeText || "You're Invited"}
                     </span>
 
                     <p
                       className="mt-5 text-[11px] font-bold uppercase tracking-[0.24em]"
-                      style={{ color: theme.textSecondary }}
+                      style={getBodyStyle("cover", effTextSecondary)}
                     >
-                      To The Birthday of
+                      {sec("cover").subtitleText || "To The Birthday of"}
                     </p>
                   </>
                 )}
 
                 <h1
                   className={`${
-                    theme.hideCoverEyebrow ? "mt-1" : "mt-2"
+                    theme.hideCoverEyebrow && !sec("cover").badgeText ? "mt-1" : "mt-2"
                   } font-bold px-2 ${theme.coverTitleSize}`}
                   style={{
-                    fontFamily: theme.displayFont,
-                    color: theme.headingColor,
+                    ...getTitleStyle("cover"),
                     textShadow: "0 2px 12px rgba(255,255,255,0.92)",
                   }}
                 >
-                  {parsed.childNickname}
+                  {sec("cover").titleText || parsed.childNickname}
                 </h1>
 
-                <SectionDivider accentHex={theme.accentHex} />
+                <SectionDivider accentHex={effAccentHex} />
 
                 <p
                   className="mt-3.5 text-xs font-bold uppercase tracking-[0.14em]"
-                  style={{ color: theme.textPrimary }}
+                  style={{ color: effTextPrimary }}
                 >
                   {parsed.eventDateStr}
                 </p>
@@ -780,16 +881,17 @@ export default function BirthdayInvitationView({
 
               {/* Center: Mini Portrait Medallion */}
               <div className="my-5">
-                <div className={`p-1.5 rounded-[28px] ${theme.photoRingClass}`}>
+                <div className={`p-1.5 ${photoShape} ${theme.photoRingClass}`}>
                   <div
-                    className={`relative w-[120px] sm:w-[130px] aspect-[3/4] overflow-hidden rounded-[24px] ${theme.photoFrameClass}`}
+                    className={`relative aspect-[3/4] overflow-hidden ${photoShape} ${theme.photoFrameClass}`}
+                    style={{ width: `${Math.round(126 * effPhotoScale)}px` }}
                   >
                     <Image
                       src={parsed.childPhoto}
                       alt={parsed.childFullName}
                       fill
                       priority
-                      sizes="140px"
+                      sizes="160px"
                       className="object-cover"
                     />
                   </div>
@@ -807,7 +909,7 @@ export default function BirthdayInvitationView({
                   </p>
                   <p
                     className="mt-1.5 text-[15px] font-extrabold tracking-wide truncate"
-                    style={{ color: theme.textPrimary }}
+                    style={{ color: effTextPrimary }}
                   >
                     {guestName}
                   </p>
@@ -830,10 +932,10 @@ export default function BirthdayInvitationView({
       {/* ════════════════════════════════════════════════════════════════
           MAIN INVITATION FLOW
           ════════════════════════════════════════════════════════════════ */}
-      {isOpened && (
+      {(isOpened || sec("cover").hidden) && (
         <main
-          className="relative max-w-[430px] mx-auto min-h-screen shadow-[0_0_60px_rgba(0,0,0,0.22)] overflow-x-clip"
-          style={{ backgroundColor: theme.canvasBg }}
+          className="relative mx-auto min-h-screen shadow-[0_0_60px_rgba(0,0,0,0.22)] overflow-x-clip transition-[max-width] duration-200"
+          style={{ maxWidth: canvasMaxWidth, backgroundColor: effCanvasBg }}
         >
           {/* Confetti Burst on Open */}
           {showConfetti && (
@@ -856,45 +958,47 @@ export default function BirthdayInvitationView({
           )}
 
           {/* ─── SECTION 1: PROFIL ULANG TAHUN ───────────────────────── */}
+          {!sec("profile").hidden && (
           <section
             id="profile-section"
-            className="relative px-6 pt-16 pb-14 text-center bg-cover bg-center"
-            style={{ backgroundImage: `url(${theme.bgs.profile})` }}
+            className="relative px-6 text-center bg-cover"
+            style={getSectionContainerStyle("profile", theme.bgs.profile, 60)}
           >
             <div
               className="absolute inset-0 pointer-events-none"
-              style={{ background: theme.sectionOverlay }}
+              style={{ background: getSectionOverlay("profile", theme.sectionOverlay) }}
             />
+            <DesignerOrnamentsLayer ornaments={sec("profile").ornaments} />
 
             <ScrollReveal className="relative z-10 flex flex-col items-center">
               <span
                 className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
               >
                 <Cake className="w-3.5 h-3.5" />
-                A Day Full of Happiness
+                {sec("profile").badgeText || "A Day Full of Happiness"}
               </span>
 
               <p
                 className="mt-4 text-[13.5px] leading-[1.75] max-w-[325px]"
-                style={{ color: theme.textSecondary }}
+                style={getBodyStyle("profile", effTextSecondary)}
               >
-                Dengan penuh sukacita, kami mengundang Bapak/Ibu/Saudara/i dan
-                teman-teman tercinta untuk merayakan hari ulang tahun buah hati
-                kami:
+                {sec("profile").subtitleText ||
+                  "Dengan penuh sukacita, kami mengundang Bapak/Ibu/Saudara/i dan teman-teman tercinta untuk merayakan hari ulang tahun buah hati kami:"}
               </p>
 
               {/* Framed Portrait */}
               <div className="mt-7 mb-6">
-                <div className={`p-2 rounded-[32px] ${theme.photoRingClass}`}>
+                <div className={`p-2 ${photoShape} ${theme.photoRingClass}`}>
                   <div
-                    className={`relative w-[178px] sm:w-[190px] aspect-[3/4] overflow-hidden rounded-[26px] ${theme.photoFrameClass}`}
+                    className={`relative aspect-[3/4] overflow-hidden ${photoShape} ${theme.photoFrameClass}`}
+                    style={{ width: `${Math.round(184 * effPhotoScale)}px` }}
                   >
                     <Image
                       src={parsed.childPhoto}
                       alt={parsed.childFullName}
                       fill
                       priority
-                      sizes="200px"
+                      sizes="220px"
                       className="object-cover"
                     />
                   </div>
@@ -903,12 +1007,9 @@ export default function BirthdayInvitationView({
 
               <h2
                 className={`font-bold px-2 ${theme.sectionTitleSize}`}
-                style={{
-                  fontFamily: theme.displayFont,
-                  color: theme.headingColor,
-                }}
+                style={getTitleStyle("profile")}
               >
-                {parsed.childFullName}
+                {sec("profile").titleText || parsed.childFullName}
               </h2>
 
               <span
@@ -921,7 +1022,7 @@ export default function BirthdayInvitationView({
               {parsed.childOrder && (
                 <p
                   className="mt-3 text-[12px] font-semibold"
-                  style={{ color: theme.textSecondary }}
+                  style={{ color: effTextSecondary }}
                 >
                   {parsed.childOrder}
                 </p>
@@ -935,45 +1036,45 @@ export default function BirthdayInvitationView({
               </p>
               <p
                 className="mt-1.5 text-[14px] font-bold leading-relaxed max-w-[310px]"
-                style={{ color: theme.textPrimary }}
+                style={{ color: effTextPrimary }}
               >
                 {parsed.parentsName}
               </p>
 
-              <SectionDivider accentHex={theme.accentHex} />
+              <SectionDivider accentHex={effAccentHex} />
             </ScrollReveal>
           </section>
+          )}
 
           {/* ─── SECTION 2: WAKTU & LOKASI ACARA ────────────────────── */}
+          {!sec("event").hidden && (
           <section
             id="event-section"
-            className="relative px-6 py-14 text-center bg-cover bg-center"
-            style={{ backgroundImage: `url(${theme.bgs.event})` }}
+            className="relative px-6 text-center bg-cover"
+            style={getSectionContainerStyle("event", theme.bgs.event, 56)}
           >
             <div
               className="absolute inset-0 pointer-events-none"
-              style={{ background: theme.sectionOverlay }}
+              style={{ background: getSectionOverlay("event", theme.sectionOverlay) }}
             />
+            <DesignerOrnamentsLayer ornaments={sec("event").ornaments} />
 
             <ScrollReveal className="relative z-10 flex flex-col items-center">
               <span
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
               >
                 <Calendar className="w-3 h-3" />
-                Save The Date
+                {sec("event").badgeText || "Save The Date"}
               </span>
 
               <h2
                 className={`mt-3 font-bold ${theme.sectionTitleSize}`}
-                style={{
-                  fontFamily: theme.displayFont,
-                  color: theme.headingColor,
-                }}
+                style={getTitleStyle("event")}
               >
-                Birthday Party
+                {sec("event").titleText || "Birthday Party"}
               </h2>
 
-              <SectionDivider accentHex={theme.accentHex} />
+              <SectionDivider accentHex={effAccentHex} />
 
               <div className={`mt-7 w-full rounded-[28px] p-6 space-y-5 ${theme.cardClass}`}>
                 <div className="space-y-3.5">
@@ -1121,37 +1222,37 @@ export default function BirthdayInvitationView({
               </div>
             </ScrollReveal>
           </section>
+          )}
 
           {/* ─── SECTION 3: PETA LOKASI ──────────────────────────────── */}
+          {!sec("maps").hidden && (
           <section
             id="maps-section"
-            className="relative px-6 py-14 text-center bg-cover bg-center"
-            style={{ backgroundImage: `url(${theme.bgs.maps})` }}
+            className="relative px-6 text-center bg-cover"
+            style={getSectionContainerStyle("maps", theme.bgs.maps, 56)}
           >
             <div
               className="absolute inset-0 pointer-events-none"
-              style={{ background: theme.sectionOverlay }}
+              style={{ background: getSectionOverlay("maps", theme.sectionOverlay) }}
             />
+            <DesignerOrnamentsLayer ornaments={sec("maps").ornaments} />
 
             <ScrollReveal className="relative z-10 flex flex-col items-center">
               <span
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
               >
                 <MapPin className="w-3 h-3" />
-                Google Maps
+                {sec("maps").badgeText || "Google Maps"}
               </span>
 
               <h2
                 className={`mt-3 font-bold ${theme.sectionTitleSize}`}
-                style={{
-                  fontFamily: theme.displayFont,
-                  color: theme.headingColor,
-                }}
+                style={getTitleStyle("maps")}
               >
-                Petunjuk Arah
+                {sec("maps").titleText || "Petunjuk Arah"}
               </h2>
 
-              <SectionDivider accentHex={theme.accentHex} />
+              <SectionDivider accentHex={effAccentHex} />
 
               <div className={`mt-7 w-full rounded-[28px] p-4 space-y-4 ${theme.cardClass}`}>
                 <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden border border-black/10 shadow-inner bg-slate-200">
@@ -1168,10 +1269,10 @@ export default function BirthdayInvitationView({
 
                 <p
                   className="text-[12.5px] leading-[1.65] px-2"
-                  style={{ color: theme.textSecondary }}
+                  style={getBodyStyle("maps", effTextSecondary)}
                 >
-                  Ketuk tombol di bawah untuk membuka petunjuk arah langsung
-                  menuju lokasi pesta melalui Google Maps.
+                  {sec("maps").subtitleText ||
+                    "Ketuk tombol di bawah untuk membuka petunjuk arah langsung menuju lokasi pesta melalui Google Maps."}
                 </p>
 
                 <a
@@ -1186,38 +1287,37 @@ export default function BirthdayInvitationView({
               </div>
             </ScrollReveal>
           </section>
+          )}
 
           {/* ─── SECTION 4: ACTIVITIES & HIGHLIGHTS ─────────────────── */}
-          {parsed.showActivities && (
+          {!sec("activities").hidden && parsed.showActivities && (
             <section
               id="activities-section"
-              className="relative px-6 py-14 text-center bg-cover bg-center"
-              style={{ backgroundImage: `url(${theme.bgs.activities})` }}
+              className="relative px-6 text-center bg-cover"
+              style={getSectionContainerStyle("activities", theme.bgs.activities, 56)}
             >
               <div
                 className="absolute inset-0 pointer-events-none"
-                style={{ background: theme.sectionOverlay }}
+                style={{ background: getSectionOverlay("activities", theme.sectionOverlay) }}
               />
+              <DesignerOrnamentsLayer ornaments={sec("activities").ornaments} />
 
               <ScrollReveal className="relative z-10 flex flex-col items-center">
                 <span
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
                 >
                   <Sparkles className="w-3 h-3" />
-                  Highlights
+                  {sec("activities").badgeText || "Highlights"}
                 </span>
 
                 <h2
                   className={`mt-3 font-bold ${theme.sectionTitleSize}`}
-                  style={{
-                    fontFamily: theme.displayFont,
-                    color: theme.headingColor,
-                  }}
+                  style={getTitleStyle("activities")}
                 >
-                  Activities &amp; Rundown
+                  {sec("activities").titleText || "Activities & Rundown"}
                 </h2>
 
-                <SectionDivider accentHex={theme.accentHex} />
+                <SectionDivider accentHex={effAccentHex} />
 
                 <div className={`mt-7 w-full rounded-[28px] p-6 space-y-5 ${theme.cardClass}`}>
                   {parsed.activitiesPhoto && (
@@ -1284,39 +1384,34 @@ export default function BirthdayInvitationView({
           )}
 
           {/* ─── SECTION 5: GALERI FOTO & VIDEO ─────────────────────── */}
-          {(parsed.galleryList.length > 0 || parsed.showVideo) && (
+          {!sec("gallery").hidden && (parsed.galleryList.length > 0 || parsed.showVideo) && (
             <section
               id="gallery-section"
-              className="relative px-6 py-14 text-center bg-cover bg-center"
-              style={{
-                backgroundColor: theme.galleryBg,
-                backgroundImage: `url(${theme.bgs.gallery})`,
-              }}
+              className="relative px-6 text-center bg-cover"
+              style={getSectionContainerStyle("gallery", theme.bgs.gallery, 56, theme.galleryBg)}
             >
               <div
                 className="absolute inset-0 pointer-events-none"
-                style={{ background: theme.sectionOverlay }}
+                style={{ background: getSectionOverlay("gallery", theme.sectionOverlay) }}
               />
+              <DesignerOrnamentsLayer ornaments={sec("gallery").ornaments} />
 
               <ScrollReveal className="relative z-10 flex flex-col items-center">
                 <span
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
                 >
                   <Camera className="w-3 h-3" />
-                  Sweet Moments
+                  {sec("gallery").badgeText || "Sweet Moments"}
                 </span>
 
                 <h2
                   className={`mt-3 font-bold ${theme.sectionTitleSize}`}
-                  style={{
-                    fontFamily: theme.displayFont,
-                    color: theme.headingColor,
-                  }}
+                  style={getTitleStyle("gallery")}
                 >
-                  Galeri Foto
+                  {sec("gallery").titleText || "Galeri Foto"}
                 </h2>
 
-                <SectionDivider accentHex={theme.accentHex} />
+                <SectionDivider accentHex={effAccentHex} />
 
                 {parsed.galleryList.length > 0 && (
                   <div className="mt-7 w-full grid grid-cols-2 gap-3">
@@ -1373,42 +1468,41 @@ export default function BirthdayInvitationView({
           )}
 
           {/* ─── SECTION 6: UCAPAN & DOA (RSVP) ─────────────────────── */}
+          {!sec("rsvp").hidden && (
           <section
             id="rsvp-section"
-            className="relative px-6 py-14 text-center bg-cover bg-center"
-            style={{ backgroundImage: `url(${theme.bgs.rsvp})` }}
+            className="relative px-6 text-center bg-cover"
+            style={getSectionContainerStyle("rsvp", theme.bgs.rsvp, 56)}
           >
             <div
               className="absolute inset-0 pointer-events-none"
-              style={{ background: theme.sectionOverlay }}
+              style={{ background: getSectionOverlay("rsvp", theme.sectionOverlay) }}
             />
+            <DesignerOrnamentsLayer ornaments={sec("rsvp").ornaments} />
 
             <ScrollReveal className="relative z-10 flex flex-col items-center">
               <span
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
               >
                 <MessageCircle className="w-3 h-3" />
-                RSVP &amp; Wishes
+                {sec("rsvp").badgeText || "RSVP & Wishes"}
               </span>
 
               <h2
                 className={`mt-3 font-bold ${theme.sectionTitleSize}`}
-                style={{
-                  fontFamily: theme.displayFont,
-                  color: theme.headingColor,
-                }}
+                style={getTitleStyle("rsvp")}
               >
-                Greetings &amp; Prayers
+                {sec("rsvp").titleText || "Greetings & Prayers"}
               </h2>
 
-              <SectionDivider accentHex={theme.accentHex} />
+              <SectionDivider accentHex={effAccentHex} />
 
               <p
                 className="mt-3.5 text-[13px] leading-[1.68] max-w-[310px]"
-                style={{ color: theme.textSecondary }}
+                style={getBodyStyle("rsvp", effTextSecondary)}
               >
-                Berikan ucapan ulang tahun dan konfirmasi kehadiran Anda untuk
-                pesta {parsed.childNickname}.
+                {sec("rsvp").subtitleText ||
+                  `Berikan ucapan ulang tahun dan konfirmasi kehadiran Anda untuk pesta ${parsed.childNickname}.`}
               </p>
 
               <div className={`mt-6 w-full rounded-[28px] p-5 sm:p-6 text-left ${theme.cardClass}`}>
@@ -1582,46 +1676,44 @@ export default function BirthdayInvitationView({
               </div>
             </ScrollReveal>
           </section>
+          )}
 
           {/* ─── SECTION 7: AMPLOP DIGITAL / BIRTHDAY GIFT ───────────── */}
-          {parsed.showEnvelope && (
+          {!sec("envelope").hidden && parsed.showEnvelope && (
             <section
               id="envelope-section"
-              className="relative px-6 py-14 text-center bg-cover bg-center"
-              style={{ backgroundImage: `url(${theme.bgs.envelope})` }}
+              className="relative px-6 text-center bg-cover"
+              style={getSectionContainerStyle("envelope", theme.bgs.envelope, 56)}
             >
               <div
                 className="absolute inset-0 pointer-events-none"
-                style={{ background: theme.sectionOverlay }}
+                style={{ background: getSectionOverlay("envelope", theme.sectionOverlay) }}
               />
+              <DesignerOrnamentsLayer ornaments={sec("envelope").ornaments} />
 
               <ScrollReveal className="relative z-10 flex flex-col items-center">
                 <span
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
                 >
                   <Gift className="w-3 h-3" />
-                  Birthday Gift
+                  {sec("envelope").badgeText || "Birthday Gift"}
                 </span>
 
                 <h2
                   className={`mt-3 font-bold ${theme.sectionTitleSize}`}
-                  style={{
-                    fontFamily: theme.displayFont,
-                    color: theme.headingColor,
-                  }}
+                  style={getTitleStyle("envelope")}
                 >
-                  Amplop Digital
+                  {sec("envelope").titleText || "Amplop Digital"}
                 </h2>
 
-                <SectionDivider accentHex={theme.accentHex} />
+                <SectionDivider accentHex={effAccentHex} />
 
                 <p
                   className="mt-3.5 text-[13px] leading-[1.72] max-w-[320px]"
-                  style={{ color: theme.textSecondary }}
+                  style={getBodyStyle("envelope", effTextSecondary)}
                 >
-                  Kehadiran dan doa Anda adalah hadiah terindah bagi kami.
-                  Apabila berkenan berbagi tanda kasih, dapat dikirimkan
-                  melalui:
+                  {sec("envelope").subtitleText ||
+                    "Kehadiran dan doa Anda adalah hadiah terindah bagi kami. Apabila berkenan berbagi tanda kasih, dapat dikirimkan melalui:"}
                 </p>
 
                 <div className={`mt-6 w-full rounded-[28px] p-5 space-y-3.5 ${theme.cardClass}`}>
@@ -1758,42 +1850,41 @@ export default function BirthdayInvitationView({
           )}
 
           {/* ─── SECTION 8: CHECK-IN QR BARCODE ─────────────────────── */}
-          {parsed.showCheckin && (
+          {!sec("checkin").hidden && parsed.showCheckin && (
             <section
               id="checkin-section"
-              className="relative px-6 py-14 text-center bg-cover bg-center"
-              style={{ backgroundImage: `url(${theme.bgs.checkin})` }}
+              className="relative px-6 text-center bg-cover"
+              style={getSectionContainerStyle("checkin", theme.bgs.checkin, 56)}
             >
               <div
                 className="absolute inset-0 pointer-events-none"
-                style={{ background: theme.sectionOverlay }}
+                style={{ background: getSectionOverlay("checkin", theme.sectionOverlay) }}
               />
+              <DesignerOrnamentsLayer ornaments={sec("checkin").ornaments} />
 
               <ScrollReveal className="relative z-10 flex flex-col items-center">
                 <span
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
                 >
                   <QrCode className="w-3 h-3" />
-                  Party Pass
+                  {sec("checkin").badgeText || "Party Pass"}
                 </span>
 
                 <h2
                   className={`mt-3 font-bold ${theme.sectionTitleSize}`}
-                  style={{
-                    fontFamily: theme.displayFont,
-                    color: theme.headingColor,
-                  }}
+                  style={getTitleStyle("checkin")}
                 >
-                  Barcode Kehadiran
+                  {sec("checkin").titleText || "Barcode Kehadiran"}
                 </h2>
 
-                <SectionDivider accentHex={theme.accentHex} />
+                <SectionDivider accentHex={effAccentHex} />
 
                 <p
                   className="mt-3.5 text-[13px] leading-[1.68] max-w-[300px]"
-                  style={{ color: theme.textSecondary }}
+                  style={getBodyStyle("checkin", effTextSecondary)}
                 >
-                  Tunjukkan barcode ini kepada panitia saat tiba di lokasi pesta.
+                  {sec("checkin").subtitleText ||
+                    "Tunjukkan barcode ini kepada panitia saat tiba di lokasi pesta."}
                 </p>
 
                 <div
@@ -1829,43 +1920,41 @@ export default function BirthdayInvitationView({
           )}
 
           {/* ─── SECTION 9: TURUT MENGUNDANG ─────────────────────────── */}
-          {parsed.invitedGuests.length > 0 && (
+          {!sec("turut").hidden && parsed.invitedGuests.length > 0 && (
             <section
               id="turut-section"
-              className="relative px-6 py-14 text-center bg-cover bg-center"
-              style={{ backgroundImage: `url(${theme.bgs.turut})` }}
+              className="relative px-6 text-center bg-cover"
+              style={getSectionContainerStyle("turut", theme.bgs.turut, 56)}
             >
               <div
                 className="absolute inset-0 pointer-events-none"
-                style={{ background: theme.sectionOverlay }}
+                style={{ background: getSectionOverlay("turut", theme.sectionOverlay) }}
               />
+              <DesignerOrnamentsLayer ornaments={sec("turut").ornaments} />
 
               <ScrollReveal className="relative z-10 flex flex-col items-center">
                 <span
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] ${theme.badgeClass}`}
                 >
                   <Users className="w-3 h-3" />
-                  Keluarga Besar
+                  {sec("turut").badgeText || "Keluarga Besar"}
                 </span>
 
                 <h2
                   className={`mt-3 font-bold ${theme.sectionTitleSize}`}
-                  style={{
-                    fontFamily: theme.displayFont,
-                    color: theme.headingColor,
-                  }}
+                  style={getTitleStyle("turut")}
                 >
-                  Turut Mengundang
+                  {sec("turut").titleText || "Turut Mengundang"}
                 </h2>
 
-                <SectionDivider accentHex={theme.accentHex} />
+                <SectionDivider accentHex={effAccentHex} />
 
                 <div className={`mt-6 w-full rounded-[28px] p-6 space-y-2.5 ${theme.cardClass}`}>
                   {parsed.invitedGuests.map((name, idx) => (
                     <p
                       key={idx}
                       className="text-[13.5px] font-semibold leading-relaxed"
-                      style={{ color: theme.textPrimary }}
+                      style={{ color: effTextPrimary }}
                     >
                       {name}
                     </p>
@@ -1876,26 +1965,29 @@ export default function BirthdayInvitationView({
           )}
 
           {/* ─── SECTION 10: PENUTUP & FOOTER ───────────────────────── */}
+          {!sec("closing").hidden && (
           <section
             id="closing-section"
-            className="relative px-6 pt-14 pb-28 text-center bg-cover bg-center"
-            style={{ backgroundImage: `url(${theme.bgs.closing})` }}
+            className="relative px-6 text-center bg-cover"
+            style={getSectionContainerStyle("closing", theme.bgs.closing, 56)}
           >
             <div
               className="absolute inset-0 pointer-events-none"
-              style={{ background: theme.coverOverlay }}
+              style={{ background: getSectionOverlay("closing", theme.coverOverlay) }}
             />
+            <DesignerOrnamentsLayer ornaments={sec("closing").ornaments} />
 
             <ScrollReveal className="relative z-10 flex flex-col items-center">
-              <div className={`p-1.5 rounded-[28px] ${theme.photoRingClass}`}>
+              <div className={`p-1.5 ${photoShape} ${theme.photoRingClass}`}>
                 <div
-                  className={`relative w-[112px] aspect-[3/4] overflow-hidden rounded-[22px] ${theme.photoFrameClass}`}
+                  className={`relative aspect-[3/4] overflow-hidden ${photoShape} ${theme.photoFrameClass}`}
+                  style={{ width: `${Math.round(112 * effPhotoScale)}px` }}
                 >
                   <Image
                     src={parsed.childPhoto}
                     alt={parsed.childFullName}
                     fill
-                    sizes="120px"
+                    sizes="140px"
                     className="object-cover"
                   />
                 </div>
@@ -1904,21 +1996,17 @@ export default function BirthdayInvitationView({
               <div className={`mt-6 w-full rounded-[26px] px-6 py-5 ${theme.cardClass}`}>
                 <h3
                   className={`font-bold ${theme.sectionTitleSize}`}
-                  style={{
-                    fontFamily: theme.displayFont,
-                    color: theme.headingColor,
-                  }}
+                  style={getTitleStyle("closing")}
                 >
-                  Hope to see you there!
+                  {sec("closing").titleText || "Hope to see you there!"}
                 </h3>
 
                 <p
                   className="mt-3 text-[13px] leading-[1.75]"
-                  style={{ color: theme.textSecondary }}
+                  style={getBodyStyle("closing", effTextSecondary)}
                 >
-                  Merupakan kebahagiaan besar bagi kami apabila Bapak/Ibu,
-                  kerabat, dan sahabat berkenan hadir memeriahkan hari ulang
-                  tahun {parsed.childNickname}.
+                  {sec("closing").subtitleText ||
+                    `Merupakan kebahagiaan besar bagi kami apabila Bapak/Ibu, kerabat, dan sahabat berkenan hadir memeriahkan hari ulang tahun ${parsed.childNickname}.`}
                 </p>
 
                 <div className="mt-5 pt-4 border-t border-black/10 space-y-1.5">
@@ -1926,17 +2014,17 @@ export default function BirthdayInvitationView({
                     className="text-[10px] font-bold uppercase tracking-[0.2em]"
                     style={{ color: theme.textMuted }}
                   >
-                    With Love
+                    {sec("closing").badgeText || "With Love"}
                   </p>
                   <p
                     className="text-[14.5px] font-extrabold leading-snug"
-                    style={{ color: theme.textPrimary }}
+                    style={{ color: effTextPrimary }}
                   >
                     {parsed.childNickname} &amp; Keluarga
                   </p>
                   <p
                     className="text-[12px] font-medium"
-                    style={{ color: theme.textSecondary }}
+                    style={{ color: effTextSecondary }}
                   >
                     {parsed.parentsName}
                   </p>
@@ -1951,6 +2039,7 @@ export default function BirthdayInvitationView({
               </div>
             </ScrollReveal>
           </section>
+          )}
 
           {/* ─── FLOATING UTILITY CONTROLS ──────────────────────────── */}
           <div className="fixed bottom-[84px] right-4 z-40 flex flex-col gap-2.5">
@@ -2138,6 +2227,36 @@ export default function BirthdayInvitationView({
             </p>
           </div>
         </div>
+      )}
+
+      {/* ─── MODERN VISUAL DESIGNER (ADMIN ONLY, LAZY LOADED) ───────── */}
+      {isAdminDesigner && (
+        <ModernVisualDesigner
+          themeId={themeId}
+          isCustomInvitation={isCustomInvitation}
+          invitationType="Birthday"
+          config={visualConfig}
+          onChange={setVisualConfig}
+          defaults={{
+            themeLabel: theme.label,
+            headingColor: theme.headingColor,
+            accentColor: theme.accentHex,
+            textPrimary: theme.textPrimary,
+            textSecondary: theme.textSecondary,
+            canvasBg: theme.canvasBg,
+            photoShape: "rounded",
+            sectionBgs: theme.bgs,
+            musicUrl:
+              invitationData?.music ||
+              invitationData?.music_url ||
+              theme.defaultMusic,
+          }}
+          previewWidth={previewWidth}
+          onPreviewWidthChange={setPreviewWidth}
+          isOpened={isOpened}
+          onToggleCover={setIsOpened}
+          onScrollToSection={scrollToSection}
+        />
       )}
     </div>
   );
