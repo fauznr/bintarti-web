@@ -273,7 +273,8 @@ export default function KhitanInvitationView({
       childFullName.split(" ")[0] ||
       "Saka";
     const childOrder =
-      invitationData?.child_order?.trim() || "Putra Pertama";
+      invitationData?.child_order?.trim() ||
+      (isCustomInvitation ? "" : "Putra Pertama");
     const parentsName =
       invitationData?.parents_name?.trim() ||
       "Bapak Adrian Mahendra & Ibu Natasha Salsabila";
@@ -881,11 +882,13 @@ export default function KhitanInvitationView({
                 {parsed.childFullName}
               </h2>
 
-              <span
-                className={`mt-3 inline-flex items-center px-4 py-1 rounded-full text-[11px] font-bold tracking-wider ${theme.badgeClass}`}
-              >
-                {parsed.childOrder}
-              </span>
+              {parsed.childOrder && (
+                <span
+                  className={`mt-3 inline-flex items-center px-4 py-1 rounded-full text-[11px] font-bold tracking-wider ${theme.badgeClass}`}
+                >
+                  {parsed.childOrder}
+                </span>
+              )}
 
               <p
                 className="mt-4 text-[11px] uppercase tracking-[0.18em] font-semibold"

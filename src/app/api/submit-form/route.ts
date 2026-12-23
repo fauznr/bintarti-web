@@ -271,6 +271,8 @@ export async function POST(request: Request) {
         invited_guests: formData.invitedGuests || null,
         bank_account: formData.bankAccount || (formData.bankAccounts ? JSON.stringify(formData.bankAccounts) : null),
         gift_address: formData.giftAddress || null,
+        maps_link: (formData.mapsLink || formData.akadGmaps || "").trim() || null,
+        video_link: (formData.videoLink || formData.youtubeVideo || "").trim() || null,
         notes: notesJson,
         status: "Diproses",
         link_undangan: `https://bintarti.store/${generatedId}`,
