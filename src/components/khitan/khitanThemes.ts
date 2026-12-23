@@ -112,10 +112,10 @@ export const KHITAN_THEMES: Record<KhitanThemeKey, KhitanThemeSpec> = {
     badgeClass:
       "bg-amber-400/15 text-amber-200 border border-amber-300/40 backdrop-blur-sm",
     cardClass:
-      "bg-[#0B1D40]/78 border border-amber-300/25 shadow-[0_12px_36px_rgba(0,0,0,0.35)] backdrop-blur-md",
-    innerSurfaceClass: "bg-[#07142E]/70 border border-amber-300/20",
+      "bg-[#0B1D40]/78 shadow-[0_12px_36px_rgba(0,0,0,0.35)] backdrop-blur-md",
+    innerSurfaceClass: "bg-[#07142E]/70",
     guestCardClass:
-      "bg-[#07142E]/72 border border-amber-300/35 backdrop-blur-md shadow-lg",
+      "bg-[#07142E]/72 backdrop-blur-md shadow-lg",
     photoFrameClass: "border-[3px] border-[#F5C451]/85 shadow-[0_14px_34px_rgba(0,0,0,0.45)]",
     photoRingClass: "border border-amber-200/35",
     btnPrimaryClass:
@@ -123,7 +123,7 @@ export const KHITAN_THEMES: Record<KhitanThemeKey, KhitanThemeSpec> = {
     btnSecondaryClass:
       "bg-[#132957]/90 hover:bg-[#1A3670] text-amber-100 border border-amber-300/40",
     countdownBoxClass:
-      "bg-[#07142E]/85 border border-amber-300/30 shadow-inner",
+      "bg-[#07142E]/85 shadow-inner",
     countdownValueClass: "text-[#F5C451]",
     countdownLabelClass: "text-blue-200/80",
     timelineLineClass: "bg-amber-300/30",
@@ -137,10 +137,10 @@ export const KHITAN_THEMES: Record<KhitanThemeKey, KhitanThemeSpec> = {
     rsvpInactiveClass:
       "bg-[#07142E]/70 border-amber-200/25 text-blue-100 hover:bg-[#0E224A]",
     commentCardClass:
-      "bg-[#07142E]/75 border border-amber-200/20",
+      "bg-[#07142E]/75",
     commentAvatarClass: "bg-amber-400/20 text-[#F5C451] border border-amber-300/35",
     bankCardClass:
-      "bg-[#07142E]/82 border border-amber-300/25",
+      "bg-[#07142E]/82",
     bankIconClass: "bg-[#F5C451] text-[#071530]",
     copyBtnClass:
       "bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-300/40",
