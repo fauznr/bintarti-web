@@ -42,10 +42,12 @@ export async function GET(req: NextRequest) {
             .from("invitation-assets")
             .getPublicUrl(`${folder}/${file.name}`);
 
+          const meta = (file.metadata || {}) as Record<string, any>;
           return {
             ...file,
             publicUrl,
             folderPath: folder,
+            size: Number(meta.size || 0),
           };
         });
 
@@ -65,7 +67,50 @@ export async function GET(req: NextRequest) {
         (item) => !item.id && item.name !== ".emptyFolderPlaceholder"
       );
 
-      return NextResponse.json(folders);
+      // Compute file count & total size per folder in bounded parallel batches
+      const CONCURRENCY = 10;
+      const enrichedFolders: Array<any> = [];
+
+      const computeFolderStats = async (
+        prefix: string,
+        depth = 0
+      ): Promise<{ fileCount: number; totalBytes: number }> => {
+        const { data: items, error: listErr } = await supabaseAdmin.storage
+          .from("invitation-assets")
+          .list(prefix, { limit: 1000 });
+        if (listErr || !items || items.length === 0) {
+          return { fileCount: 0, totalBytes: 0 };
+        }
+        let fileCount = 0;
+        let totalBytes = 0;
+        for (const entry of items) {
+          if (!entry.name || entry.name === ".emptyFolderPlaceholder") continue;
+          if (entry.id) {
+            fileCount += 1;
+            const meta = (entry.metadata || {}) as Record<string, any>;
+            totalBytes += Number(meta.size || 0);
+          } else if (depth < 1) {
+            const sub = await computeFolderStats(`${prefix}/${entry.name}`, depth + 1);
+            fileCount += sub.fileCount;
+            totalBytes += sub.totalBytes;
+          }
+        }
+        return { fileCount, totalBytes };
+      };
+
+      for (let i = 0; i < folders.length; i += CONCURRENCY) {
+        const batch = folders.slice(i, i + CONCURRENCY);
+        const statsList = await Promise.all(batch.map((f) => computeFolderStats(f.name)));
+        batch.forEach((f, idx) => {
+          enrichedFolders.push({
+            ...f,
+            fileCount: statsList[idx].fileCount,
+            totalBytes: statsList[idx].totalBytes,
+          });
+        });
+      }
+
+      return NextResponse.json(enrichedFolders);
     }
   } catch (error: any) {
     console.error("Error fetching media:", error);

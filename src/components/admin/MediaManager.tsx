@@ -31,10 +31,23 @@ interface MediaFile {
   created_at: string;
   publicUrl: string;
   folderPath: string;
+  size?: number;
 }
 
 interface MediaFolder {
   name: string;
+  fileCount?: number;
+  totalBytes?: number;
+}
+
+function formatBytes(bytes?: number | null): string {
+  const b = Math.max(0, Number(bytes || 0));
+  if (b < 1024) return `${b} B`;
+  const kb = b / 1024;
+  if (kb < 1024) return `${kb.toFixed(1)} KB`;
+  const mb = kb / 1024;
+  if (mb < 1024) return `${mb.toFixed(2)} MB`;
+  return `${(mb / 1024).toFixed(2)} GB`;
 }
 
 interface InvitationLite {
@@ -85,6 +98,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
 
   const [sourceTab, setSourceTab] = useState<SourceTab>("customer");
   const [categoryTab, setCategoryTab] = useState<MediaCategory>("all");
+  const [sortBy, setSortBy] = useState<"name" | "size">("size");
   const [searchQuery, setSearchQuery] = useState("");
   const [fileSearch, setFileSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -229,7 +243,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
 
   const filteredFolders = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    return activeSourceFolders.filter((f) => {
+    const list = activeSourceFolders.filter((f) => {
       if (categoryTab !== "all" && getCategory(f.name, isDefaultSource) !== categoryTab) {
         return false;
       }
@@ -241,7 +255,21 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
         (inv?.whatsapp || "").toLowerCase().includes(q)
       );
     });
-  }, [activeSourceFolders, categoryTab, getCategory, isDefaultSource, searchQuery, invById]);
+    if (sortBy === "size") {
+      return [...list].sort((a, b) => (b.totalBytes || 0) - (a.totalBytes || 0));
+    }
+    return list;
+  }, [activeSourceFolders, categoryTab, getCategory, isDefaultSource, searchQuery, invById, sortBy]);
+
+  const totalFilteredBytes = useMemo(
+    () => filteredFolders.reduce((sum, f) => sum + Number(f.totalBytes || 0), 0),
+    [filteredFolders]
+  );
+
+  const totalSelectedFolderBytes = useMemo(
+    () => files.reduce((sum, f) => sum + Number(f.size || 0), 0),
+    [files]
+  );
 
   const totalPages = Math.max(1, Math.ceil(filteredFolders.length / ITEMS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -566,34 +594,50 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
               </div>
             </div>
 
-            {/* Category Pills */}
-            <div className="flex overflow-x-auto gap-1.5 no-scrollbar pb-0.5">
-              {CATEGORY_TABS.map((tab) => {
-                const count = categoryCounts[tab.id];
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setCategoryTab(tab.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
-                      categoryTab === tab.id
-                        ? "bg-slate-900 text-white"
-                        : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
-                    }`}
-                  >
-                    <span>{tab.label}</span>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded-md ${
+            {/* Category Pills + Total Size & Sort */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex overflow-x-auto gap-1.5 no-scrollbar pb-0.5">
+                {CATEGORY_TABS.map((tab) => {
+                  const count = categoryCounts[tab.id];
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setCategoryTab(tab.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                         categoryTab === tab.id
-                          ? "bg-white/20 text-white"
-                          : "bg-slate-100 text-slate-500"
+                          ? "bg-slate-900 text-white"
+                          : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
                       }`}
                     >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
+                      <span>{tab.label}</span>
+                      <span
+                        className={`text-[10px] px-1.5 py-0.5 rounded-md ${
+                          categoryTab === tab.id
+                            ? "bg-white/20 text-white"
+                            : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2 text-[11px]">
+                <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-700">
+                  Total: {formatBytes(totalFilteredBytes)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSortBy((s) => (s === "size" ? "name" : "size"))}
+                  className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold text-slate-600 cursor-pointer"
+                  title="Ubah urutan folder"
+                >
+                  Urut: {sortBy === "size" ? "Terbesar" : "Nama A-Z"}
+                </button>
+              </div>
             </div>
 
             {/* WebP Status / Progress Banner */}
@@ -680,7 +724,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                         <FolderOpen className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <p className="font-bold text-slate-900 text-xs sm:text-sm truncate">
                             {matchedInv?.fullName || folder.name}
                           </p>
@@ -688,9 +732,14 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                             {cat}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-400 font-mono truncate">
-                          {folder.name}
-                        </p>
+                        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                          <p className="text-[11px] text-slate-400 font-mono truncate max-w-[200px] sm:max-w-xs">
+                            {folder.name}
+                          </p>
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 shrink-0">
+                            {formatBytes(folder.totalBytes)} • {folder.fileCount ?? 0} file
+                          </span>
+                        </div>
                       </div>
                     </button>
 
@@ -812,7 +861,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                   </span>
                 </h3>
                 <p className="text-[11px] text-slate-500 font-mono truncate mt-0.5">
-                  {selectedFolder} • {files.length} file
+                  {selectedFolder} • {files.length} file • {formatBytes(totalSelectedFolderBytes)}
                 </p>
               </div>
 
@@ -882,12 +931,19 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                       </button>
 
                       <div className="p-2.5 border-t border-slate-100 space-y-2">
-                        <p
-                          className="text-slate-700 text-[11px] font-semibold truncate"
-                          title={file.name}
-                        >
-                          {file.name}
-                        </p>
+                        <div>
+                          <p
+                            className="text-slate-700 text-[11px] font-semibold truncate"
+                            title={file.name}
+                          >
+                            {file.name}
+                          </p>
+                          {typeof file.size === "number" && file.size > 0 && (
+                            <p className="text-[10px] font-semibold text-slate-400 mt-0.5">
+                              {formatBytes(file.size)}
+                            </p>
+                          )}
+                        </div>
                         <div className="grid grid-cols-3 gap-1.5">
                           <button
                             type="button"
