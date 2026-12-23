@@ -251,6 +251,10 @@ export default function BirthdayInvitationView({
   const effPhotoScale = glob.photoScale ?? 1;
   const spacingMult = getSpacingMultiplier(glob.spacingMode);
   const photoShape = resolvePhotoShapeClass(glob.photoShape, "rounded");
+  const photoAspect =
+    (glob.photoShape || "rounded") === "circle"
+      ? "aspect-square"
+      : "aspect-[3/4]";
   const canvasMaxWidth = isAdminDesigner ? `${previewWidth}px` : "430px";
 
   const sec = (key: DesignerSectionKey): ModernSectionOverride =>
@@ -834,8 +838,21 @@ export default function BirthdayInvitationView({
 
             <div
               className={`relative z-10 flex-1 flex flex-col justify-between items-center px-7 pb-10 ${
-                theme.coverTopPaddingClass || "pt-12"
+                sec("cover").paddingY !== undefined
+                  ? ""
+                  : theme.coverTopPaddingClass || "pt-12"
               }`}
+              style={
+                sec("cover").paddingY !== undefined || spacingMult !== 1
+                  ? {
+                      paddingTop:
+                        sec("cover").paddingY !== undefined
+                          ? `${Math.round((sec("cover").paddingY ?? 48) * spacingMult)}px`
+                          : undefined,
+                      paddingBottom: `${Math.round(Math.max(32, (sec("cover").paddingY ?? 48) - 8) * spacingMult)}px`,
+                    }
+                  : undefined
+              }
             >
               {/* Top: Badge & Child Name */}
               <div className="w-full flex flex-col items-center">
@@ -880,23 +897,25 @@ export default function BirthdayInvitationView({
               </div>
 
               {/* Center: Mini Portrait Medallion */}
-              <div className="my-5">
-                <div className={`p-1.5 ${photoShape} ${theme.photoRingClass}`}>
-                  <div
-                    className={`relative aspect-[3/4] overflow-hidden ${photoShape} ${theme.photoFrameClass}`}
-                    style={{ width: `${Math.round(126 * effPhotoScale)}px` }}
-                  >
-                    <Image
-                      src={parsed.childPhoto}
-                      alt={parsed.childFullName}
-                      fill
-                      priority
-                      sizes="160px"
-                      className="object-cover"
-                    />
+              {!sec("cover").hidePhoto && (
+                <div className="my-5">
+                  <div className={`p-1.5 ${photoShape} ${theme.photoRingClass}`}>
+                    <div
+                      className={`relative ${photoAspect} overflow-hidden ${photoShape} ${theme.photoFrameClass}`}
+                      style={{ width: `${Math.round(126 * effPhotoScale)}px` }}
+                    >
+                      <Image
+                        src={parsed.childPhoto}
+                        alt={parsed.childFullName}
+                        fill
+                        priority
+                        sizes="160px"
+                        className="object-cover"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Bottom: Guest Card & Open CTA */}
               <div className="w-full max-w-[300px] space-y-3.5">
@@ -905,7 +924,7 @@ export default function BirthdayInvitationView({
                     className="text-[10px] font-semibold uppercase tracking-[0.18em]"
                     style={{ color: theme.textMuted }}
                   >
-                    Kepada Yth. Bapak/Ibu/Sdr/i
+                    {sec("cover").extraText || "Kepada Yth. Bapak/Ibu/Sdr/i"}
                   </p>
                   <p
                     className="mt-1.5 text-[15px] font-extrabold tracking-wide truncate"
@@ -921,7 +940,7 @@ export default function BirthdayInvitationView({
                   className={`w-full h-12 px-6 rounded-full text-xs uppercase tracking-[0.16em] inline-flex items-center justify-center gap-2.5 transition-all duration-200 active:scale-[0.98] cursor-pointer ${theme.btnPrimaryClass}`}
                 >
                   <PartyPopper className="w-4 h-4" />
-                  Buka Undangan
+                  {sec("cover").buttonText || "Buka Undangan"}
                 </button>
               </div>
             </div>
@@ -987,26 +1006,28 @@ export default function BirthdayInvitationView({
               </p>
 
               {/* Framed Portrait */}
-              <div className="mt-7 mb-6">
-                <div className={`p-2 ${photoShape} ${theme.photoRingClass}`}>
-                  <div
-                    className={`relative aspect-[3/4] overflow-hidden ${photoShape} ${theme.photoFrameClass}`}
-                    style={{ width: `${Math.round(184 * effPhotoScale)}px` }}
-                  >
-                    <Image
-                      src={parsed.childPhoto}
-                      alt={parsed.childFullName}
-                      fill
-                      priority
-                      sizes="220px"
-                      className="object-cover"
-                    />
+              {!sec("profile").hidePhoto && (
+                <div className="mt-7 mb-6">
+                  <div className={`p-2 ${photoShape} ${theme.photoRingClass}`}>
+                    <div
+                      className={`relative ${photoAspect} overflow-hidden ${photoShape} ${theme.photoFrameClass}`}
+                      style={{ width: `${Math.round(184 * effPhotoScale)}px` }}
+                    >
+                      <Image
+                        src={parsed.childPhoto}
+                        alt={parsed.childFullName}
+                        fill
+                        priority
+                        sizes="220px"
+                        className="object-cover"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               <h2
-                className={`font-bold px-2 ${theme.sectionTitleSize}`}
+                className={`${sec("profile").hidePhoto ? "mt-6" : ""} font-bold px-2 ${theme.sectionTitleSize}`}
                 style={getTitleStyle("profile")}
               >
                 {sec("profile").titleText || parsed.childFullName}
@@ -1032,7 +1053,7 @@ export default function BirthdayInvitationView({
                 className="mt-4 text-[10.5px] uppercase tracking-[0.18em] font-semibold"
                 style={{ color: theme.textMuted }}
               >
-                Buah hati tercinta dari
+                {sec("profile").buttonText || "Buah hati tercinta dari"}
               </p>
               <p
                 className="mt-1.5 text-[14px] font-bold leading-relaxed max-w-[310px]"
@@ -1082,8 +1103,8 @@ export default function BirthdayInvitationView({
                     <div
                       className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
                       style={{
-                        backgroundColor: `${theme.accentHex}1F`,
-                        color: theme.headingColor,
+                        backgroundColor: `${effAccentHex}1F`,
+                        color: effHeadingColor,
                       }}
                     >
                       <Calendar className="w-4 h-4" />
@@ -1097,7 +1118,7 @@ export default function BirthdayInvitationView({
                       </p>
                       <p
                         className="mt-0.5 text-[14px] font-extrabold leading-snug"
-                        style={{ color: theme.textPrimary }}
+                        style={getBodyStyle("event", effTextPrimary)}
                       >
                         {parsed.eventDateStr}
                       </p>
@@ -1108,8 +1129,8 @@ export default function BirthdayInvitationView({
                     <div
                       className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
                       style={{
-                        backgroundColor: `${theme.accentHex}1F`,
-                        color: theme.headingColor,
+                        backgroundColor: `${effAccentHex}1F`,
+                        color: effHeadingColor,
                       }}
                     >
                       <Clock className="w-4 h-4" />
@@ -1123,7 +1144,7 @@ export default function BirthdayInvitationView({
                       </p>
                       <p
                         className="mt-0.5 text-[14px] font-extrabold leading-snug"
-                        style={{ color: theme.textPrimary }}
+                        style={getBodyStyle("event", effTextPrimary)}
                       >
                         {parsed.eventTimeStr}
                       </p>
@@ -1134,8 +1155,8 @@ export default function BirthdayInvitationView({
                     <div
                       className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
                       style={{
-                        backgroundColor: `${theme.accentHex}1F`,
-                        color: theme.headingColor,
+                        backgroundColor: `${effAccentHex}1F`,
+                        color: effHeadingColor,
                       }}
                     >
                       <MapPin className="w-4 h-4" />
@@ -1149,7 +1170,7 @@ export default function BirthdayInvitationView({
                       </p>
                       <p
                         className="mt-0.5 text-[13.5px] font-semibold leading-[1.6]"
-                        style={{ color: theme.textPrimary }}
+                        style={getBodyStyle("event", effTextPrimary)}
                       >
                         {parsed.eventLocationStr}
                       </p>
@@ -1158,38 +1179,40 @@ export default function BirthdayInvitationView({
                 </div>
 
                 {/* Countdown Timer */}
-                <div className="pt-1">
-                  <p
-                    className="text-[10px] font-bold uppercase tracking-[0.2em] mb-3"
-                    style={{ color: theme.textMuted }}
-                  >
-                    Menuju Hari Pesta
-                  </p>
-                  <div className="grid grid-cols-4 gap-2">
-                    {[
-                      { val: timeLeft.days, label: "Hari" },
-                      { val: timeLeft.hours, label: "Jam" },
-                      { val: timeLeft.minutes, label: "Menit" },
-                      { val: timeLeft.seconds, label: "Detik" },
-                    ].map((box) => (
-                      <div
-                        key={box.label}
-                        className={`rounded-2xl py-3 px-1 text-center ${theme.countdownBoxClass}`}
-                      >
-                        <span
-                          className={`block text-[22px] font-extrabold leading-none tabular-nums ${theme.countdownValueClass}`}
+                {!sec("event").hideCountdown && (
+                  <div className="pt-1">
+                    <p
+                      className="text-[10px] font-bold uppercase tracking-[0.2em] mb-3"
+                      style={{ color: theme.textMuted }}
+                    >
+                      {sec("event").subtitleText || "Menuju Hari Pesta"}
+                    </p>
+                    <div className="grid grid-cols-4 gap-2">
+                      {[
+                        { val: timeLeft.days, label: "Hari" },
+                        { val: timeLeft.hours, label: "Jam" },
+                        { val: timeLeft.minutes, label: "Menit" },
+                        { val: timeLeft.seconds, label: "Detik" },
+                      ].map((box) => (
+                        <div
+                          key={box.label}
+                          className={`rounded-2xl py-3 px-1 text-center ${theme.countdownBoxClass}`}
                         >
-                          {String(box.val).padStart(2, "0")}
-                        </span>
-                        <span
-                          className={`block mt-1.5 text-[9px] font-bold uppercase tracking-wider ${theme.countdownLabelClass}`}
-                        >
-                          {box.label}
-                        </span>
-                      </div>
-                    ))}
+                          <span
+                            className={`block text-[22px] font-extrabold leading-none tabular-nums ${theme.countdownValueClass}`}
+                          >
+                            {String(box.val).padStart(2, "0")}
+                          </span>
+                          <span
+                            className={`block mt-1.5 text-[9px] font-bold uppercase tracking-wider ${theme.countdownLabelClass}`}
+                          >
+                            {box.label}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Action Buttons */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
@@ -1200,7 +1223,7 @@ export default function BirthdayInvitationView({
                     className={`h-11 px-4 rounded-xl text-[12px] inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${theme.btnPrimaryClass}`}
                   >
                     <Navigation className="w-3.5 h-3.5" />
-                    Lihat Lokasi
+                    {sec("event").buttonText || "Lihat Lokasi"}
                   </a>
                   <button
                     type="button"
@@ -1216,7 +1239,7 @@ export default function BirthdayInvitationView({
                     className={`h-11 px-4 rounded-xl text-[12px] font-bold inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer ${theme.btnSecondaryClass}`}
                   >
                     <CalendarPlus className="w-3.5 h-3.5" />
-                    Save The Date
+                    {sec("event").extraText || "Save The Date"}
                   </button>
                 </div>
               </div>
@@ -1282,7 +1305,7 @@ export default function BirthdayInvitationView({
                   className={`w-full h-11 px-5 rounded-xl text-[12px] inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${theme.btnPrimaryClass}`}
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  Buka di Google Maps
+                  {sec("maps").buttonText || "Buka di Google Maps"}
                 </a>
               </div>
             </ScrollReveal>
@@ -1318,6 +1341,15 @@ export default function BirthdayInvitationView({
                 </h2>
 
                 <SectionDivider accentHex={effAccentHex} />
+
+                {sec("activities").subtitleText && (
+                  <p
+                    className="mt-3.5 text-[13px] leading-[1.68] max-w-[310px]"
+                    style={getBodyStyle("activities", effTextSecondary)}
+                  >
+                    {sec("activities").subtitleText}
+                  </p>
+                )}
 
                 <div className={`mt-7 w-full rounded-[28px] p-6 space-y-5 ${theme.cardClass}`}>
                   {parsed.activitiesPhoto && (
@@ -1368,7 +1400,7 @@ export default function BirthdayInvitationView({
                               )}
                               <p
                                 className="text-[13.5px] font-semibold leading-[1.55]"
-                                style={{ color: theme.textPrimary }}
+                                style={getBodyStyle("activities", effTextPrimary)}
                               >
                                 {descLabel}
                               </p>
@@ -1413,6 +1445,15 @@ export default function BirthdayInvitationView({
 
                 <SectionDivider accentHex={effAccentHex} />
 
+                {sec("gallery").subtitleText && (
+                  <p
+                    className="mt-3.5 text-[13px] leading-[1.68] max-w-[310px]"
+                    style={getBodyStyle("gallery", effTextSecondary)}
+                  >
+                    {sec("gallery").subtitleText}
+                  </p>
+                )}
+
                 {parsed.galleryList.length > 0 && (
                   <div className="mt-7 w-full grid grid-cols-2 gap-3">
                     {parsed.galleryList.map((imgUrl, idx) => {
@@ -1443,10 +1484,10 @@ export default function BirthdayInvitationView({
                 {parsed.showVideo && parsed.ytId && (
                   <div className={`mt-6 w-full rounded-[24px] p-4 space-y-3 ${theme.cardClass}`}>
                     <div className="flex items-center justify-center gap-2">
-                      <Video className="w-4 h-4" style={{ color: theme.headingColor }} />
+                      <Video className="w-4 h-4" style={{ color: effHeadingColor }} />
                       <h3
                         className="text-sm font-bold"
-                        style={{ color: theme.textPrimary }}
+                        style={{ color: effTextPrimary }}
                       >
                         Momen Spesial {parsed.childNickname}
                       </h3>
@@ -1511,7 +1552,7 @@ export default function BirthdayInvitationView({
                     <label
                       htmlFor="bday-rsvp-name"
                       className="block text-[11px] font-bold uppercase tracking-[0.14em] mb-1.5"
-                      style={{ color: theme.textSecondary }}
+                      style={{ color: effTextSecondary }}
                     >
                       Nama Anda
                     </label>
@@ -1529,7 +1570,7 @@ export default function BirthdayInvitationView({
                   <div>
                     <span
                       className="block text-[11px] font-bold uppercase tracking-[0.14em] mb-1.5"
-                      style={{ color: theme.textSecondary }}
+                      style={{ color: effTextSecondary }}
                     >
                       Konfirmasi Kehadiran
                     </span>
@@ -1561,7 +1602,7 @@ export default function BirthdayInvitationView({
                     <label
                       htmlFor="bday-rsvp-msg"
                       className="block text-[11px] font-bold uppercase tracking-[0.14em] mb-1.5"
-                      style={{ color: theme.textSecondary }}
+                      style={{ color: effTextSecondary }}
                     >
                       Ucapan &amp; Doa
                     </label>
@@ -1580,8 +1621,8 @@ export default function BirthdayInvitationView({
                     <p
                       className="text-[12px] font-semibold text-center px-3 py-2 rounded-xl"
                       style={{
-                        backgroundColor: `${theme.accentHex}1A`,
-                        color: theme.headingColor,
+                        backgroundColor: `${effAccentHex}1A`,
+                        color: effHeadingColor,
                       }}
                     >
                       {submitFeedback}
@@ -1594,7 +1635,7 @@ export default function BirthdayInvitationView({
                     className={`w-full h-11 px-5 rounded-xl text-[12px] uppercase tracking-[0.14em] inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer disabled:opacity-60 ${theme.btnPrimaryClass}`}
                   >
                     <Send className="w-3.5 h-3.5" />
-                    {isSubmitting ? "Mengirim..." : "Kirim Ucapan"}
+                    {isSubmitting ? "Mengirim..." : sec("rsvp").buttonText || "Kirim Ucapan"}
                   </button>
                 </form>
 
@@ -1603,7 +1644,7 @@ export default function BirthdayInvitationView({
                   <div className="flex items-center justify-between mb-3.5">
                     <h3
                       className="text-[11px] font-extrabold uppercase tracking-[0.16em]"
-                      style={{ color: theme.textSecondary }}
+                      style={{ color: effTextSecondary }}
                     >
                       Buku Ucapan
                     </h3>
@@ -1640,7 +1681,7 @@ export default function BirthdayInvitationView({
                               <div className="flex items-center justify-between gap-2">
                                 <span
                                   className="text-[12.5px] font-extrabold truncate"
-                                  style={{ color: theme.textPrimary }}
+                                  style={{ color: effTextPrimary }}
                                 >
                                   {c.name}
                                 </span>
@@ -1656,7 +1697,7 @@ export default function BirthdayInvitationView({
                               </div>
                               <p
                                 className="mt-1.5 text-[12.5px] leading-[1.6] break-words"
-                                style={{ color: theme.textSecondary }}
+                                style={{ color: effTextSecondary }}
                               >
                                 {c.comment}
                               </p>
@@ -1739,14 +1780,14 @@ export default function BirthdayInvitationView({
                           </p>
                           <p
                             className="mt-0.5 text-[15px] font-extrabold tracking-wider tabular-nums truncate"
-                            style={{ color: theme.textPrimary }}
+                            style={{ color: effTextPrimary }}
                           >
                             {acc.accountNumber}
                           </p>
                           {acc.recipientName && (
                             <p
                               className="mt-0.5 text-[11px] font-semibold truncate"
-                              style={{ color: theme.textSecondary }}
+                              style={{ color: effTextSecondary }}
                             >
                               a.n. {acc.recipientName}
                             </p>
@@ -1785,7 +1826,7 @@ export default function BirthdayInvitationView({
                       </p>
                       <p
                         className="text-[13px] font-bold whitespace-pre-line leading-relaxed"
-                        style={{ color: theme.textPrimary }}
+                        style={{ color: effTextPrimary }}
                       >
                         {parsed.legacyBankText}
                       </p>
@@ -1821,7 +1862,7 @@ export default function BirthdayInvitationView({
                       </p>
                       <p
                         className="text-[13px] font-medium whitespace-pre-line leading-relaxed"
-                        style={{ color: theme.textPrimary }}
+                        style={{ color: effTextPrimary }}
                       >
                         {parsed.giftAddress}
                       </p>
@@ -1909,7 +1950,7 @@ export default function BirthdayInvitationView({
                     </p>
                     <p
                       className="mt-0.5 text-[14px] font-extrabold"
-                      style={{ color: theme.textPrimary }}
+                      style={{ color: effTextPrimary }}
                     >
                       {guestName}
                     </p>
@@ -1949,12 +1990,21 @@ export default function BirthdayInvitationView({
 
                 <SectionDivider accentHex={effAccentHex} />
 
+                {sec("turut").subtitleText && (
+                  <p
+                    className="mt-3.5 text-[13px] leading-[1.68] max-w-[310px]"
+                    style={getBodyStyle("turut", effTextSecondary)}
+                  >
+                    {sec("turut").subtitleText}
+                  </p>
+                )}
+
                 <div className={`mt-6 w-full rounded-[28px] p-6 space-y-2.5 ${theme.cardClass}`}>
                   {parsed.invitedGuests.map((name, idx) => (
                     <p
                       key={idx}
                       className="text-[13.5px] font-semibold leading-relaxed"
-                      style={{ color: effTextPrimary }}
+                      style={getBodyStyle("turut", effTextPrimary)}
                     >
                       {name}
                     </p>
@@ -1978,22 +2028,24 @@ export default function BirthdayInvitationView({
             <DesignerOrnamentsLayer ornaments={sec("closing").ornaments} />
 
             <ScrollReveal className="relative z-10 flex flex-col items-center">
-              <div className={`p-1.5 ${photoShape} ${theme.photoRingClass}`}>
-                <div
-                  className={`relative aspect-[3/4] overflow-hidden ${photoShape} ${theme.photoFrameClass}`}
-                  style={{ width: `${Math.round(112 * effPhotoScale)}px` }}
-                >
-                  <Image
-                    src={parsed.childPhoto}
-                    alt={parsed.childFullName}
-                    fill
-                    sizes="140px"
-                    className="object-cover"
-                  />
+              {!sec("closing").hidePhoto && (
+                <div className={`p-1.5 ${photoShape} ${theme.photoRingClass}`}>
+                  <div
+                    className={`relative ${photoAspect} overflow-hidden ${photoShape} ${theme.photoFrameClass}`}
+                    style={{ width: `${Math.round(112 * effPhotoScale)}px` }}
+                  >
+                    <Image
+                      src={parsed.childPhoto}
+                      alt={parsed.childFullName}
+                      fill
+                      sizes="140px"
+                      className="object-cover"
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
-              <div className={`mt-6 w-full rounded-[26px] px-6 py-5 ${theme.cardClass}`}>
+              <div className={`${sec("closing").hidePhoto ? "mt-0" : "mt-6"} w-full rounded-[26px] px-6 py-5 ${theme.cardClass}`}>
                 <h3
                   className={`font-bold ${theme.sectionTitleSize}`}
                   style={getTitleStyle("closing")}

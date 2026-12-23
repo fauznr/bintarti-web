@@ -67,6 +67,7 @@ import {
   createEmptyModernVisualConfig,
   DESIGNER_FONT_OPTIONS,
   DESIGNER_SECTION_META,
+  getSectionEditorSpec,
   type BgPositionKey,
   type DesignerSectionKey,
   type ModernOrnament,
@@ -465,9 +466,21 @@ export default function ModernVisualDesigner({
 
   const secCfg = config.sections?.[activeSection] || {};
   const globCfg = config.global || {};
+  const sectionSpec = getSectionEditorSpec(activeSection, invitationType);
   const currentBgPreview =
     secCfg.bgUrl || defaults.sectionBgs[activeSection] || defaults.sectionBgs.cover;
   const ornaments = secCfg.ornaments || [];
+
+  const handleResetActiveSection = () => {
+    const nextSections = { ...(config.sections || {}) };
+    delete nextSections[activeSection];
+    commitConfig({
+      ...config,
+      modernVisualDesignerV1: true,
+      sections: nextSections,
+    });
+    showToast("success", `Seksi ${activeSection.toUpperCase()} dikembalikan ke bawaan.`);
+  };
 
   const updateOrnament = (ornId: string, patch: Partial<ModernOrnament>) => {
     const nextOrns = ornaments.map((o) =>
@@ -694,111 +707,148 @@ export default function ModernVisualDesigner({
 
           {/* Scrollable Tab Content */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {/* ─── TAB 1: TEKS & TATA LETAK ───────────────────────── */}
+            {/* ─── TAB 1: TEKS & TATA LETAK (TAILORED PER SECTION) ── */}
             {activeTab === "layout" && (
               <>
-                <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
-                  <div>
-                    <p className="text-xs font-extrabold text-slate-800">
-                      Seksi:{" "}
-                      {
-                        DESIGNER_SECTION_META.find(
-                          (s) => s.key === activeSection
-                        )?.label
+                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold text-slate-800 truncate">
+                        {
+                          DESIGNER_SECTION_META.find(
+                            (s) => s.key === activeSection
+                          )?.label
+                        }
+                      </p>
+                      <p className="text-[10px] text-slate-500 leading-snug mt-0.5">
+                        {sectionSpec.description}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateSection(activeSection, { hidden: !secCfg.hidden })
                       }
-                    </p>
-                    <p className="text-[10px] text-slate-500">
-                      {secCfg.hidden
-                        ? "Disembunyikan dari tamu"
-                        : "Tampil di undangan"}
-                    </p>
+                      className={`px-2.5 py-1.5 rounded-xl text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer border shrink-0 ${
+                        secCfg.hidden
+                          ? "bg-rose-50 border-rose-200 text-rose-700"
+                          : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                      }`}
+                    >
+                      {secCfg.hidden ? (
+                        <>
+                          <EyeOff className="w-3.5 h-3.5" /> Sembunyi
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="w-3.5 h-3.5" /> Tampil
+                        </>
+                      )}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateSection(activeSection, { hidden: !secCfg.hidden })
-                    }
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer border ${
-                      secCfg.hidden
-                        ? "bg-rose-50 border-rose-200 text-rose-700"
-                        : "bg-emerald-50 border-emerald-200 text-emerald-700"
-                    }`}
-                  >
-                    {secCfg.hidden ? (
-                      <>
-                        <EyeOff className="w-3.5 h-3.5" /> Sembunyi
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="w-3.5 h-3.5" /> Tampil
-                      </>
-                    )}
-                  </button>
+
+                  {/* Section-specific quick toggles */}
+                  {sectionSpec.hasPhotoControls && (
+                    <div className="pt-2 border-t border-slate-200/70 flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-slate-700">
+                        Tampilkan Foto di Seksi Ini
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSection(activeSection, {
+                            hidePhoto: !secCfg.hidePhoto,
+                          })
+                        }
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border cursor-pointer ${
+                          secCfg.hidePhoto
+                            ? "bg-slate-200 border-slate-300 text-slate-600"
+                            : "bg-slate-900 border-slate-900 text-white"
+                        }`}
+                      >
+                        {secCfg.hidePhoto ? "Disembunyikan" : "Aktif"}
+                      </button>
+                    </div>
+                  )}
+
+                  {sectionSpec.hasCountdownToggle && (
+                    <div className="pt-2 border-t border-slate-200/70 flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-slate-700">
+                        Tampilkan Hitung Mundur
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSection(activeSection, {
+                            hideCountdown: !secCfg.hideCountdown,
+                          })
+                        }
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border cursor-pointer ${
+                          secCfg.hideCountdown
+                            ? "bg-slate-200 border-slate-300 text-slate-600"
+                            : "bg-slate-900 border-slate-900 text-white"
+                        }`}
+                      >
+                        {secCfg.hideCountdown ? "Disembunyikan" : "Aktif"}
+                      </button>
+                    </div>
+                  )}
                 </div>
 
-                {/* Custom Texts for Active Section */}
+                {/* Tailored Text Inputs for Active Section */}
                 <div className="space-y-3">
-                  <div>
-                    <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-                      Label / Badge Atas (Opsional)
-                    </label>
-                    <input
-                      type="text"
-                      value={secCfg.badgeText ?? ""}
-                      onChange={(e) =>
-                        updateSection(activeSection, {
-                          badgeText: e.target.value || undefined,
-                        })
-                      }
-                      placeholder="Kosongkan untuk teks bawaan tema"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-                      Judul Seksi (Opsional)
-                    </label>
-                    <input
-                      type="text"
-                      value={secCfg.titleText ?? ""}
-                      onChange={(e) =>
-                        updateSection(activeSection, {
-                          titleText: e.target.value || undefined,
-                        })
-                      }
-                      placeholder="Kosongkan untuk judul bawaan"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
-                      Subjudul / Paragraf Pembuka (Opsional)
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={secCfg.subtitleText ?? ""}
-                      onChange={(e) =>
-                        updateSection(activeSection, {
-                          subtitleText: e.target.value || undefined,
-                        })
-                      }
-                      placeholder="Kosongkan untuk paragraf bawaan tema..."
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
-                    />
-                  </div>
+                  {sectionSpec.fields.map((ctrl) => (
+                    <div key={`${activeSection}-${ctrl.field}`}>
+                      <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                        {ctrl.label}
+                      </label>
+                      {ctrl.multiline ? (
+                        <textarea
+                          rows={3}
+                          value={(secCfg[ctrl.field] as string) ?? ""}
+                          onChange={(e) =>
+                            updateSection(activeSection, {
+                              [ctrl.field]: e.target.value || undefined,
+                            })
+                          }
+                          placeholder={ctrl.placeholder}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+                        />
+                      ) : (
+                        <input
+                          type="text"
+                          value={(secCfg[ctrl.field] as string) ?? ""}
+                          onChange={(e) =>
+                            updateSection(activeSection, {
+                              [ctrl.field]: e.target.value || undefined,
+                            })
+                          }
+                          placeholder={ctrl.placeholder}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"
+                        />
+                      )}
+                    </div>
+                  ))}
                 </div>
 
                 {/* Precision Sliders */}
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3.5">
-                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                    Proporsi &amp; Jarak Seksi Ini
-                  </p>
+                  <div className="flex items-center justify-between">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                      Proporsi &amp; Jarak Seksi Ini
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleResetActiveSection}
+                      className="text-[10px] font-bold text-sky-600 hover:underline cursor-pointer"
+                    >
+                      Reset Seksi
+                    </button>
+                  </div>
 
                   <div>
                     <div className="flex justify-between text-[11px] font-bold text-slate-700 mb-1">
-                      <span>Padding Atas &amp; Bawah</span>
+                      <span>{sectionSpec.paddingLabel || "Padding Atas & Bawah"}</span>
                       <span>{secCfg.paddingY ?? 56}px</span>
                     </div>
                     <input
@@ -836,43 +886,47 @@ export default function ModernVisualDesigner({
                     />
                   </div>
 
-                  <div>
-                    <div className="flex justify-between text-[11px] font-bold text-slate-700 mb-1">
-                      <span>Skala Ukuran Teks Isi</span>
-                      <span>{Math.round((secCfg.bodyScale ?? 1) * 100)}%</span>
+                  {sectionSpec.hasBodyScale && (
+                    <div>
+                      <div className="flex justify-between text-[11px] font-bold text-slate-700 mb-1">
+                        <span>Skala Ukuran Teks Isi</span>
+                        <span>{Math.round((secCfg.bodyScale ?? 1) * 100)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.85}
+                        max={1.35}
+                        step={0.05}
+                        value={secCfg.bodyScale ?? 1}
+                        onChange={(e) =>
+                          updateSection(activeSection, {
+                            bodyScale: Number(e.target.value),
+                          })
+                        }
+                        className="w-full accent-slate-900 cursor-pointer"
+                      />
                     </div>
-                    <input
-                      type="range"
-                      min={0.85}
-                      max={1.35}
-                      step={0.05}
-                      value={secCfg.bodyScale ?? 1}
-                      onChange={(e) =>
-                        updateSection(activeSection, {
-                          bodyScale: Number(e.target.value),
-                        })
-                      }
-                      className="w-full accent-slate-900 cursor-pointer"
-                    />
-                  </div>
+                  )}
 
-                  <div>
-                    <div className="flex justify-between text-[11px] font-bold text-slate-700 mb-1">
-                      <span>Ukuran Foto Profil / Cover (Global)</span>
-                      <span>{Math.round((globCfg.photoScale ?? 1) * 100)}%</span>
+                  {sectionSpec.hasPhotoControls && (
+                    <div>
+                      <div className="flex justify-between text-[11px] font-bold text-slate-700 mb-1">
+                        <span>Ukuran Foto (Cover / Profil / Penutup)</span>
+                        <span>{Math.round((globCfg.photoScale ?? 1) * 100)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.75}
+                        max={1.3}
+                        step={0.05}
+                        value={globCfg.photoScale ?? 1}
+                        onChange={(e) =>
+                          updateGlobal({ photoScale: Number(e.target.value) })
+                        }
+                        className="w-full accent-slate-900 cursor-pointer"
+                      />
                     </div>
-                    <input
-                      type="range"
-                      min={0.75}
-                      max={1.3}
-                      step={0.05}
-                      value={globCfg.photoScale ?? 1}
-                      onChange={(e) =>
-                        updateGlobal({ photoScale: Number(e.target.value) })
-                      }
-                      className="w-full accent-slate-900 cursor-pointer"
-                    />
-                  </div>
+                  )}
 
                   <div>
                     <span className="block text-[11px] font-bold text-slate-700 mb-1.5">
@@ -1040,9 +1094,17 @@ export default function ModernVisualDesigner({
                           <input
                             type="text"
                             value={val}
-                            onChange={(e) =>
-                              updateGlobal({ [item.key]: e.target.value })
-                            }
+                            onChange={(e) => {
+                              const hex = e.target.value;
+                              if (item.key === "headingColor") {
+                                updateGlobal({
+                                  headingColor: hex,
+                                  accentColor: hex,
+                                });
+                              } else {
+                                updateGlobal({ [item.key]: hex });
+                              }
+                            }}
                             className="w-20 px-2 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-mono text-slate-700"
                           />
                         </div>

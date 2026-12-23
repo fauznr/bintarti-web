@@ -30,6 +30,10 @@ export interface ModernSectionOverride {
   badgeText?: string;
   titleText?: string;
   subtitleText?: string;
+  buttonText?: string;
+  extraText?: string;
+  hidePhoto?: boolean;
+  hideCountdown?: boolean;
   bgUrl?: string;
   bgPosition?: BgPositionKey;
   overlayOpacity?: number; // 0..95 (%)
@@ -254,6 +258,374 @@ export function mergeModernVisualConfigs(
     global: mergedGlobal,
     sections: mergedSections,
   };
+}
+
+export interface SectionFieldControl {
+  field: "badgeText" | "titleText" | "subtitleText" | "buttonText" | "extraText";
+  label: string;
+  placeholder: string;
+  multiline?: boolean;
+}
+
+export interface SectionEditorSpec {
+  description: string;
+  fields: SectionFieldControl[];
+  hasPhotoControls?: boolean;
+  hasCountdownToggle?: boolean;
+  hasBodyScale?: boolean;
+  paddingLabel?: string;
+}
+
+export function getSectionEditorSpec(
+  section: DesignerSectionKey,
+  invitationType: "Khitan" | "Birthday" | "Aqiqah"
+): SectionEditorSpec {
+  const isBirthday = invitationType === "Birthday";
+  const isAqiqah = invitationType === "Aqiqah";
+
+  switch (section) {
+    case "cover":
+      return {
+        description: "Halaman sampul depan sebelum tamu menekan Buka Undangan.",
+        hasPhotoControls: true,
+        hasBodyScale: true,
+        paddingLabel: "Jarak Atas & Bawah Konten Cover",
+        fields: [
+          {
+            field: "badgeText",
+            label: "Badge Atas Sampul",
+            placeholder: isBirthday
+              ? "You're Invited"
+              : isAqiqah
+              ? "Tasyakuran Aqiqah"
+              : "Walimatul Khitan",
+          },
+          {
+            field: "subtitleText",
+            label: "Subjudul Sampul",
+            placeholder: isBirthday
+              ? "To The Birthday of"
+              : isAqiqah
+              ? "Undangan Aqiqah"
+              : "Undangan Khitanan",
+          },
+          {
+            field: "titleText",
+            label: "Nama Utama di Cover (Override)",
+            placeholder: "Kosongkan untuk memakai Nama Panggilan anak",
+          },
+          {
+            field: "extraText",
+            label: "Label Sapaan Tamu",
+            placeholder: "Kepada Yth. Bapak/Ibu/Saudara/i",
+          },
+          {
+            field: "buttonText",
+            label: "Teks Tombol Buka",
+            placeholder: "Buka Undangan",
+          },
+        ],
+      };
+
+    case "profile":
+      return {
+        description: "Perkenalan anak, foto portrait utama, dan nama kedua orang tua.",
+        hasPhotoControls: true,
+        hasBodyScale: true,
+        fields: [
+          {
+            field: "badgeText",
+            label: isBirthday ? "Badge Pembuka" : "Lafaz Bismillah / Pembuka",
+            placeholder: isBirthday
+              ? "A Day Full of Happiness"
+              : "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم",
+          },
+          ...(!isBirthday
+            ? [
+                {
+                  field: "extraText" as const,
+                  label: "Salam Pembuka",
+                  placeholder: "Assalamu'alaikum Warahmatullahi Wabarakatuh",
+                },
+              ]
+            : []),
+          {
+            field: "subtitleText",
+            label: "Paragraf Pembuka",
+            placeholder: isBirthday
+              ? "Dengan penuh sukacita, kami mengundang Bapak/Ibu/Saudara/i..."
+              : isAqiqah
+              ? "Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud menyelenggarakan Tasyakuran Aqiqah..."
+              : "Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud menyelenggarakan tasyakuran Walimatul Khitan...",
+            multiline: true,
+          },
+          {
+            field: "titleText",
+            label: "Nama Lengkap Anak (Override)",
+            placeholder: "Kosongkan untuk memakai data formulir",
+          },
+          {
+            field: "buttonText",
+            label: "Label Keterangan Orang Tua",
+            placeholder: isBirthday
+              ? "Buah hati tercinta dari"
+              : isAqiqah
+              ? "Putra / Putri tercinta dari"
+              : "Putra tercinta dari",
+          },
+        ],
+      };
+
+    case "event":
+      return {
+        description: "Kartu detail hari, tanggal, jam, lokasi, hitung mundur, dan tombol aksi.",
+        hasCountdownToggle: true,
+        hasBodyScale: true,
+        fields: [
+          {
+            field: "badgeText",
+            label: "Badge Atas",
+            placeholder: "Save The Date",
+          },
+          {
+            field: "titleText",
+            label: "Judul Acara",
+            placeholder: isBirthday
+              ? "Birthday Party"
+              : isAqiqah
+              ? "Tasyakuran Aqiqah"
+              : "Walimatul Khitan",
+          },
+          {
+            field: "subtitleText",
+            label: "Label Hitung Mundur",
+            placeholder: isBirthday ? "Menuju Hari Pesta" : "Menuju Hari Bahagia",
+          },
+          {
+            field: "buttonText",
+            label: "Teks Tombol Lokasi",
+            placeholder: "Lihat Lokasi",
+          },
+          {
+            field: "extraText",
+            label: "Teks Tombol Kalender",
+            placeholder: isBirthday ? "Save The Date" : "Simpan Tanggal",
+          },
+        ],
+      };
+
+    case "maps":
+      return {
+        description: "Embed peta Google Maps dan tombol arah navigasi langsung.",
+        hasBodyScale: true,
+        fields: [
+          {
+            field: "badgeText",
+            label: "Badge Atas",
+            placeholder: "Google Maps",
+          },
+          {
+            field: "titleText",
+            label: "Judul Seksi",
+            placeholder: "Petunjuk Arah",
+          },
+          {
+            field: "subtitleText",
+            label: "Keterangan di Bawah Peta",
+            placeholder: "Ketuk tombol di bawah ini untuk membuka navigasi langsung menuju lokasi acara...",
+            multiline: true,
+          },
+          {
+            field: "buttonText",
+            label: "Teks Tombol Google Maps",
+            placeholder: "Buka di Google Maps",
+          },
+        ],
+      };
+
+    case "activities":
+      return {
+        description: isBirthday
+          ? "Foto highlight aktivitas serta timeline susunan acara pesta."
+          : "Timeline susunan / rangkaian acara.",
+        hasBodyScale: true,
+        fields: [
+          {
+            field: "badgeText",
+            label: "Badge Atas",
+            placeholder: isBirthday ? "Highlights" : "Susunan Acara",
+          },
+          {
+            field: "titleText",
+            label: "Judul Seksi",
+            placeholder: isBirthday ? "Activities & Rundown" : "Rangkaian Acara",
+          },
+          {
+            field: "subtitleText",
+            label: "Catatan / Subjudul Tambahan (Opsional)",
+            placeholder: "Contoh: Mohon hadir tepat waktu sesuai jadwal berikut",
+            multiline: true,
+          },
+        ],
+      };
+
+    case "gallery":
+      return {
+        description: "Grid foto simetris, Lightbox layar penuh, dan video YouTube (jika ada).",
+        hasBodyScale: true,
+        fields: [
+          {
+            field: "badgeText",
+            label: "Badge Atas",
+            placeholder: isBirthday ? "Sweet Moments" : "Momen Bahagia",
+          },
+          {
+            field: "titleText",
+            label: "Judul Galeri",
+            placeholder: "Galeri Foto",
+          },
+          {
+            field: "subtitleText",
+            label: "Subjudul Galeri (Opsional)",
+            placeholder: "Contoh: Ketuk foto untuk melihat tampilan layar penuh",
+            multiline: true,
+          },
+        ],
+      };
+
+    case "rsvp":
+      return {
+        description: "Formulir konfirmasi kehadiran dan daftar Buku Ucapan tamu.",
+        hasBodyScale: true,
+        fields: [
+          {
+            field: "badgeText",
+            label: "Badge Atas",
+            placeholder: isBirthday ? "RSVP & Wishes" : "RSVP & Doa",
+          },
+          {
+            field: "titleText",
+            label: "Judul Seksi",
+            placeholder: isBirthday ? "Greetings & Prayers" : "Ucapan & Doa Restu",
+          },
+          {
+            field: "subtitleText",
+            label: "Kalimat Ajakan Ucapan",
+            placeholder: isBirthday
+              ? "Berikan ucapan ulang tahun dan konfirmasi kehadiran Anda..."
+              : "Kirimkan doa terbaik serta konfirmasi kehadiran Anda...",
+            multiline: true,
+          },
+          {
+            field: "buttonText",
+            label: "Teks Tombol Kirim",
+            placeholder: "Kirim Ucapan",
+          },
+        ],
+      };
+
+    case "envelope":
+      return {
+        description: "Kartu rekening transfer, e-wallet, dan alamat pengiriman kado.",
+        hasBodyScale: true,
+        fields: [
+          {
+            field: "badgeText",
+            label: "Badge Atas",
+            placeholder: isBirthday ? "Birthday Gift" : "Tanda Kasih",
+          },
+          {
+            field: "titleText",
+            label: "Judul Seksi",
+            placeholder: "Amplop Digital",
+          },
+          {
+            field: "subtitleText",
+            label: "Kalimat Pengantar Tanda Kasih",
+            placeholder: "Doa restu Bapak/Ibu/Saudara/i merupakan karunia terindah bagi kami...",
+            multiline: true,
+          },
+        ],
+      };
+
+    case "checkin":
+      return {
+        description: "Kartu QR Code Check-in tamu (aktif pada demo dan paket PRO).",
+        hasBodyScale: true,
+        fields: [
+          {
+            field: "badgeText",
+            label: "Badge Atas",
+            placeholder: isBirthday ? "Party Pass" : "Akses Masuk",
+          },
+          {
+            field: "titleText",
+            label: "Judul Seksi",
+            placeholder: "Barcode Kehadiran",
+          },
+          {
+            field: "subtitleText",
+            label: "Instruksi Scan QR",
+            placeholder: "Tunjukkan kode QR berikut kepada penerima tamu saat tiba di lokasi acara.",
+            multiline: true,
+          },
+        ],
+      };
+
+    case "turut":
+      return {
+        description: "Daftar keluarga besar atau kerabat yang turut mengundang.",
+        hasBodyScale: true,
+        fields: [
+          {
+            field: "badgeText",
+            label: "Badge Atas",
+            placeholder: "Keluarga Besar",
+          },
+          {
+            field: "titleText",
+            label: "Judul Seksi",
+            placeholder: "Turut Mengundang",
+          },
+          {
+            field: "subtitleText",
+            label: "Catatan Singkat (Opsional)",
+            placeholder: "Contoh: Keluarga besar yang turut berbahagia",
+            multiline: true,
+          },
+        ],
+      };
+
+    case "closing":
+    default:
+      return {
+        description: "Foto penutup, ucapan terima kasih, nama keluarga, dan salam penutup.",
+        hasPhotoControls: true,
+        hasBodyScale: true,
+        fields: [
+          {
+            field: "subtitleText",
+            label: "Paragraf Ucapan Terima Kasih",
+            placeholder: isBirthday
+              ? "Merupakan kebahagiaan besar bagi kami apabila Bapak/Ibu, kerabat, dan sahabat berkenan hadir..."
+              : "Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir...",
+            multiline: true,
+          },
+          {
+            field: "badgeText",
+            label: "Label Nama Keluarga",
+            placeholder: isBirthday ? "With Love" : "Kami Yang Berbahagia",
+          },
+          {
+            field: "titleText",
+            label: isBirthday ? "Judul Penutup" : "Salam Penutup",
+            placeholder: isBirthday
+              ? "Hope to see you there!"
+              : "Wassalamu'alaikum Wr. Wb.",
+          },
+        ],
+      };
+  }
 }
 
 export function createEmptyModernVisualConfig(): ModernVisualConfig {
