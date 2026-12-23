@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { validateResellerSession } from "../../../../utils/auth";
 import { getSupabaseAdmin } from "../../../../utils/supabaseAdmin";
-import { uploadBase64ToStorage } from "../../../../utils/storage";
+import { uploadBase64ToStorage, uploadWeddingNotesImages } from "../../../../utils/storage";
 import { generateInvitationSlug, calculateExpiryDate } from "../../../../utils/invitation";
 import { getResellerBaseOrigin, rewriteUrlToOrigin } from "../../../../utils/storefront";
 
@@ -440,7 +440,10 @@ export async function PATCH(request: Request) {
     if (body.whatsapp !== undefined) updates.whatsapp = safeStr(body.whatsapp);
     if (body.shopeeOrder !== undefined) updates.shopee_order = safeStr(body.shopeeOrder);
     if (body.receptionistPin !== undefined) updates.receptionist_pin = safeStr(body.receptionistPin);
-    if (body.notes !== undefined) updates.notes = body.notes === null ? null : String(body.notes).trim();
+    if (body.notes !== undefined) {
+      updates.notes =
+        body.notes === null ? null : await uploadWeddingNotesImages(String(body.notes), id);
+    }
     if (body.expiryDate !== undefined) {
       updates.expiry_date = body.expiryDate ? new Date(body.expiryDate).toISOString() : null;
     }

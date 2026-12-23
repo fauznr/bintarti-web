@@ -92,6 +92,7 @@ export default function InvitationDetailModal({
   const [profileLoading, setProfileLoading] = useState(false);
   const [activitiesLoading, setActivitiesLoading] = useState(false);
   const [galleryLoading, setGalleryLoading] = useState(false);
+  const [weddingPhotoUploadingKey, setWeddingPhotoUploadingKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Initialize form ONLY when opening a different invitation so saving expiry/note never wipes unsaved edits in other tabs
@@ -223,6 +224,27 @@ export default function InvitationDetailModal({
     }
   };
 
+  const handleWeddingPhotoUpload = async (
+    key: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setWeddingPhotoUploadingKey(key);
+    try {
+      const base64 = await compressImage(file);
+      handleWeddingDataChange(key, base64);
+    } catch (err) {
+      onNotify(
+        "Gagal mengompres foto: " + (err instanceof Error ? err.message : String(err)),
+        "error"
+      );
+    } finally {
+      setWeddingPhotoUploadingKey(null);
+      e.target.value = "";
+    }
+  };
+
   const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -309,9 +331,23 @@ export default function InvitationDetailModal({
         const resData = await res.json();
         const savedRow = resData?.invitation;
 
+        let savedWeddingData = payload.weddingData ? { ...payload.weddingData } : undefined;
+        if (isWedding && typeof savedRow?.notes === "string" && savedRow.notes.trim().startsWith("{")) {
+          try {
+            const parsedNotes = JSON.parse(savedRow.notes);
+            if (parsedNotes && typeof parsedNotes === "object") {
+              const { adminNoteText: _omit, ...restWd } = parsedNotes;
+              savedWeddingData = restWd;
+            }
+          } catch {
+            // keep local payload.weddingData
+          }
+        }
+
         const merged: AdminInvitation = {
           ...invitation,
           ...payload,
+          weddingData: savedWeddingData ?? payload.weddingData ?? invitation.weddingData,
           notes: adminNote,
           childPhotoUrl:
             savedRow?.child_photo_url !== undefined
@@ -1097,15 +1133,52 @@ export default function InvitationDetailModal({
                     {!["Wedding 1", "Wedding 4", "Wedding 5", "Wedding 6", "Wedding 7"].includes(
                       activeTheme
                     ) && (
-                      <div className="pt-2 border-t border-slate-200/70">
-                        <label className={labelClass}>Foto Bagian Love Story (URL)</label>
-                        <input
-                          type="text"
-                          value={modalDetails.weddingData?.storyPhotoUrl || ""}
-                          onChange={(e) => handleWeddingDataChange("storyPhotoUrl", e.target.value)}
-                          placeholder="https://..."
-                          className={inputClass}
-                        />
+                      <div className="pt-2 border-t border-slate-200/70 space-y-1.5">
+                        <label className={labelClass}>Foto Bagian Love Story</label>
+                        <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+                          <input
+                            type="text"
+                            value={modalDetails.weddingData?.storyPhotoUrl || ""}
+                            onChange={(e) => handleWeddingDataChange("storyPhotoUrl", e.target.value)}
+                            placeholder="https://..."
+                            className={`flex-1 ${inputClass}`}
+                          />
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => handleWeddingPhotoUpload("storyPhotoUrl", e)}
+                              className="hidden"
+                              id="admin-wedding-story-upload"
+                              disabled={weddingPhotoUploadingKey === "storyPhotoUrl"}
+                            />
+                            <label
+                              htmlFor="admin-wedding-story-upload"
+                              className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold cursor-pointer border border-slate-200 inline-flex items-center gap-1.5 shrink-0"
+                            >
+                              <Camera className="w-3.5 h-3.5" />
+                              {weddingPhotoUploadingKey === "storyPhotoUrl"
+                                ? "Mengompres..."
+                                : "Unggah"}
+                            </label>
+                            {modalDetails.weddingData?.storyPhotoUrl && (
+                              <div className="relative w-10 h-10 rounded-xl overflow-hidden border border-slate-200 shrink-0">
+                                <img
+                                  src={modalDetails.weddingData.storyPhotoUrl}
+                                  alt="Love Story"
+                                  className="w-full h-full object-cover"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => handleWeddingDataChange("storyPhotoUrl", "")}
+                                  className="absolute top-0.5 right-0.5 w-4 h-4 bg-red-600 text-white rounded-full flex items-center justify-center text-[10px] cursor-pointer"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -1116,31 +1189,65 @@ export default function InvitationDetailModal({
                       <h5 className="font-bold text-slate-800 text-xs">
                         Foto Profil Kedua Mempelai (Opsional)
                       </h5>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                          <label className={labelClass}>Foto Profil Pria (URL)</label>
-                          <input
-                            type="text"
-                            value={modalDetails.weddingData?.groomPhotoUrl || ""}
-                            onChange={(e) =>
-                              handleWeddingDataChange("groomPhotoUrl", e.target.value)
-                            }
-                            placeholder="https://..."
-                            className={inputClass}
-                          />
-                        </div>
-                        <div>
-                          <label className={labelClass}>Foto Profil Wanita (URL)</label>
-                          <input
-                            type="text"
-                            value={modalDetails.weddingData?.bridePhotoUrl || ""}
-                            onChange={(e) =>
-                              handleWeddingDataChange("bridePhotoUrl", e.target.value)
-                            }
-                            placeholder="https://..."
-                            className={inputClass}
-                          />
-                        </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        {[
+                          { key: "groomPhotoUrl", label: "Foto Profil Pria", alt: "Mempelai Pria" },
+                          { key: "bridePhotoUrl", label: "Foto Profil Wanita", alt: "Mempelai Wanita" },
+                        ].map((slot) => {
+                          const currentVal = modalDetails.weddingData?.[slot.key] || "";
+                          const isUploading = weddingPhotoUploadingKey === slot.key;
+                          const inputId = `admin-wedding-${slot.key}-upload`;
+                          return (
+                            <div key={slot.key} className="space-y-1.5">
+                              <label className={labelClass}>{slot.label}</label>
+                              <div className="flex flex-col gap-2">
+                                <input
+                                  type="text"
+                                  value={currentVal}
+                                  onChange={(e) =>
+                                    handleWeddingDataChange(slot.key, e.target.value)
+                                  }
+                                  placeholder="https://... atau klik Unggah"
+                                  className={inputClass}
+                                />
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={(e) => handleWeddingPhotoUpload(slot.key, e)}
+                                    className="hidden"
+                                    id={inputId}
+                                    disabled={isUploading}
+                                  />
+                                  <label
+                                    htmlFor={inputId}
+                                    className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold cursor-pointer border border-slate-200 inline-flex items-center gap-1.5 shrink-0"
+                                  >
+                                    <Camera className="w-3.5 h-3.5" />
+                                    {isUploading ? "Mengompres..." : "Unggah"}
+                                  </label>
+                                  {currentVal && (
+                                    <div className="relative w-10 h-10 rounded-xl overflow-hidden border border-slate-200 shrink-0">
+                                      <img
+                                        src={currentVal}
+                                        alt={slot.alt}
+                                        className="w-full h-full object-cover"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => handleWeddingDataChange(slot.key, "")}
+                                        className="absolute top-0.5 right-0.5 w-4 h-4 bg-red-600 text-white rounded-full flex items-center justify-center text-[10px] cursor-pointer"
+                                        title={`Hapus ${slot.label}`}
+                                      >
+                                        ×
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -1151,19 +1258,57 @@ export default function InvitationDetailModal({
                       <h5 className="font-bold text-amber-900 text-xs">
                         Pengaturan Background Tambahan (Wedding 6)
                       </h5>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {WEDDING_6_BACKGROUNDS.map((bg) => (
-                          <div key={bg.key}>
-                            <label className={labelClass}>{bg.label}</label>
-                            <input
-                              type="text"
-                              value={modalDetails.weddingData?.[bg.key] || ""}
-                              onChange={(e) => handleWeddingDataChange(bg.key, e.target.value)}
-                              placeholder="https://..."
-                              className={inputClass}
-                            />
-                          </div>
-                        ))}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        {WEDDING_6_BACKGROUNDS.map((bg) => {
+                          const currentVal = modalDetails.weddingData?.[bg.key] || "";
+                          const isUploading = weddingPhotoUploadingKey === bg.key;
+                          const inputId = `admin-wedding6-${bg.key}-upload`;
+                          return (
+                            <div key={bg.key} className="space-y-1.5">
+                              <label className={labelClass}>{bg.label}</label>
+                              <input
+                                type="text"
+                                value={currentVal}
+                                onChange={(e) => handleWeddingDataChange(bg.key, e.target.value)}
+                                placeholder="https://... atau klik Unggah"
+                                className={inputClass}
+                              />
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={(e) => handleWeddingPhotoUpload(bg.key, e)}
+                                  className="hidden"
+                                  id={inputId}
+                                  disabled={isUploading}
+                                />
+                                <label
+                                  htmlFor={inputId}
+                                  className="px-2.5 py-1.5 bg-white hover:bg-amber-100/70 text-slate-700 rounded-xl text-[11px] font-bold cursor-pointer border border-amber-200/80 inline-flex items-center gap-1.5 shrink-0"
+                                >
+                                  <Camera className="w-3.5 h-3.5" />
+                                  {isUploading ? "Mengompres..." : "Unggah"}
+                                </label>
+                                {currentVal && (
+                                  <div className="relative w-9 h-9 rounded-lg overflow-hidden border border-amber-200 shrink-0">
+                                    <img
+                                      src={currentVal}
+                                      alt={bg.label}
+                                      className="w-full h-full object-cover"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => handleWeddingDataChange(bg.key, "")}
+                                      className="absolute top-0.5 right-0.5 w-4 h-4 bg-red-600 text-white rounded-full flex items-center justify-center text-[10px] cursor-pointer"
+                                    >
+                                      ×
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -1171,16 +1316,53 @@ export default function InvitationDetailModal({
                   {/* Wedding 3 Closing Photo */}
                   {activeTheme === "Wedding 3" && (
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
-                      <label className={labelClass}>Foto Halaman Penutup (URL)</label>
-                      <input
-                        type="text"
-                        value={modalDetails.weddingData?.closingPhotoUrl || ""}
-                        onChange={(e) =>
-                          handleWeddingDataChange("closingPhotoUrl", e.target.value)
-                        }
-                        placeholder="https://..."
-                        className={inputClass}
-                      />
+                      <label className={labelClass}>Foto Halaman Penutup</label>
+                      <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+                        <input
+                          type="text"
+                          value={modalDetails.weddingData?.closingPhotoUrl || ""}
+                          onChange={(e) =>
+                            handleWeddingDataChange("closingPhotoUrl", e.target.value)
+                          }
+                          placeholder="https://... atau klik Unggah"
+                          className={`flex-1 ${inputClass}`}
+                        />
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handleWeddingPhotoUpload("closingPhotoUrl", e)}
+                            className="hidden"
+                            id="admin-wedding3-closing-upload"
+                            disabled={weddingPhotoUploadingKey === "closingPhotoUrl"}
+                          />
+                          <label
+                            htmlFor="admin-wedding3-closing-upload"
+                            className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold cursor-pointer border border-slate-200 inline-flex items-center gap-1.5 shrink-0"
+                          >
+                            <Camera className="w-3.5 h-3.5" />
+                            {weddingPhotoUploadingKey === "closingPhotoUrl"
+                              ? "Mengompres..."
+                              : "Unggah"}
+                          </label>
+                          {modalDetails.weddingData?.closingPhotoUrl && (
+                            <div className="relative w-10 h-10 rounded-xl overflow-hidden border border-slate-200 shrink-0">
+                              <img
+                                src={modalDetails.weddingData.closingPhotoUrl}
+                                alt="Penutup"
+                                className="w-full h-full object-cover"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleWeddingDataChange("closingPhotoUrl", "")}
+                                className="absolute top-0.5 right-0.5 w-4 h-4 bg-red-600 text-white rounded-full flex items-center justify-center text-[10px] cursor-pointer"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   )}
 

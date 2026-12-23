@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "../../../../utils/supabaseAdmin";
-import { uploadBase64ToStorage, deleteInvitationStorageFolder } from "../../../../utils/storage";
+import { uploadBase64ToStorage, deleteInvitationStorageFolder, uploadWeddingNotesImages } from "../../../../utils/storage";
 import { generateInvitationSlug, calculateExpiryDate } from "../../../../utils/invitation";
 import { validateSession } from "../../../../utils/auth";
 
@@ -155,7 +155,9 @@ export async function PATCH(request: Request) {
     if (status !== undefined) updates.status = status;
     if (linkUndangan !== undefined) updates.link_undangan = safeStr(linkUndangan);
     if (linkTamu !== undefined) updates.link_tamu = safeStr(linkTamu);
-    if (notes !== undefined) updates.notes = notes === null ? null : String(notes).trim();
+    if (notes !== undefined) {
+      updates.notes = notes === null ? null : await uploadWeddingNotesImages(String(notes), id);
+    }
     if (isPro !== undefined) updates.is_pro = !!isPro;
     if (expiryDate !== undefined) updates.expiry_date = expiryDate ? new Date(expiryDate).toISOString() : null;
 

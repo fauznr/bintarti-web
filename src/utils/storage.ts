@@ -144,6 +144,64 @@ export async function uploadBase64ToStorage(
   return publicUrl;
 }
 
+const WEDDING_NOTES_IMAGE_KEYS = [
+  "groomPhotoUrl",
+  "bridePhotoUrl",
+  "heroPhotoUrl",
+  "storyPhotoUrl",
+  "closingPhotoUrl",
+  "quoteBgUrl",
+  "loveStoryBgUrl",
+  "ourStoryPhotoUrl",
+  "saveTheDateBgUrl",
+  "eventBgUrl",
+  "dresscodeBgUrl",
+  "ourMomentBgUrl",
+  "giftBgUrl",
+  "rsvpBgUrl",
+  "qrBgUrl",
+] as const;
+
+/**
+ * Scans a Wedding `notes` JSON string for any inline base64 `data:image/...` photo fields,
+ * uploads each to Supabase Storage as genuine WebP, and replaces them with clean public URLs.
+ */
+export async function uploadWeddingNotesImages(
+  notesRaw: string | null | undefined,
+  invitationId: string
+): Promise<string | null> {
+  if (notesRaw === null || notesRaw === undefined) return null;
+  const trimmed = String(notesRaw).trim();
+  if (!trimmed) return null;
+  if (!trimmed.startsWith("{")) return trimmed;
+
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return trimmed;
+    }
+
+    let changed = false;
+    const timestamp = Date.now();
+    for (const key of WEDDING_NOTES_IMAGE_KEYS) {
+      const val = parsed[key];
+      if (typeof val === "string" && val.startsWith("data:")) {
+        const cleanSlug = key.replace(/Url$/i, "").replace(/[^a-zA-Z0-9_-]/g, "_").toLowerCase();
+        parsed[key] = await uploadBase64ToStorage(
+          val,
+          invitationId,
+          `${cleanSlug}_${timestamp}.webp`
+        );
+        changed = true;
+      }
+    }
+
+    return changed ? JSON.stringify(parsed) : trimmed;
+  } catch {
+    return trimmed;
+  }
+}
+
 function isProtectedTemplateFolder(folderId: string): boolean {
   if (!folderId || folderId.includes("..") || folderId.includes("/") || folderId.includes("\\")) {
     return true;
