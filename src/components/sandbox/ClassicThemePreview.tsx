@@ -322,252 +322,100 @@ interface ThemeConfig {
   global?: any;
 }
 
-const DEFAULT_CONFIG_THEME_KHITAN_1: ThemeConfig = {
-  cover: {
+const KHITAN_LAYOUT_VERSION = 2;
+
+function createKhitanDefaultConfig(headerFontFamily: string): ThemeConfig {
+  const baseSection = (
+    top: number,
+    bottom: number,
+    left = 10,
+    right = 10,
+    extra: Partial<CardConfig> = {}
+  ): CardConfig => ({
     bgSizeWidth: 100,
     bgSizeHeight: 100,
     bgPosX: 50,
     bgPosY: 50,
-    left: 10,
-    right: 10,
-    top: 25,
-    bottom: 25,
+    left,
+    right,
+    top,
+    bottom,
     fontScale: 1,
-    headerFontFamily: "Rolleston",
-    bodyFontFamily: "Karla"
-  },
-  profile: {
-    bgSizeWidth: 100,
-    bgSizeHeight: 100,
-    bgPosX: 50,
-    bgPosY: 50,
-    left: 10,
-    right: 10,
-    top: 15,
-    bottom: 20,
-    fontScale: 1,
-    avatarScale: 110,
-    headerFontFamily: "Karla",
-    bodyFontFamily: "Karla"
-  },
-  turut: {
-    bgSizeWidth: 100,
-    bgSizeHeight: 100,
-    bgPosX: 50,
-    bgPosY: 50,
-    left: 10,
-    right: 10,
-    top: 10,
-    bottom: 10,
-    fontScale: 1,
-    headerFontFamily: "Rolleston",
-    bodyFontFamily: "Karla"
-  },
-  event: {
-    bgSizeWidth: 100,
-    bgSizeHeight: 100,
-    bgPosX: 50,
-    bgPosY: 50,
-    left: 10,
-    right: 10,
-    top: 15,
-    bottom: 15,
-    fontScale: 1.1,
-    headerFontFamily: "Rolleston",
-    bodyFontFamily: "Karla"
-  },
-  maps: {
-    bgSizeWidth: 100,
-    bgSizeHeight: 100,
-    bgPosX: 50,
-    bgPosY: 50,
-    left: 10,
-    right: 10,
-    top: 10,
-    bottom: 10,
-    fontScale: 1,
-    headerFontFamily: "Rolleston",
-    bodyFontFamily: "Karla"
-  },
-  activities: {
-    bgSizeWidth: 100,
-    bgSizeHeight: 100,
-    bgPosX: 50,
-    bgPosY: 50,
-    left: 10,
-    right: 10,
-    top: 10,
-    bottom: 10,
-    fontScale: 1,
-    headerFontFamily: "Rolleston",
-    bodyFontFamily: "Karla"
-  },
-  gallery: {
-    bgSizeWidth: 100,
-    bgSizeHeight: 100,
-    bgPosX: 50,
-    bgPosY: 50,
-    left: 10,
-    right: 10,
-    top: 10,
-    bottom: 10,
-    fontScale: 1,
-    headerFontFamily: "Rolleston",
-    bodyFontFamily: "Karla"
-  },
-  rsvp: {
-    bgSizeWidth: 100,
-    bgSizeHeight: 100,
-    bgPosX: 50,
-    bgPosY: 50,
-    left: 10,
-    right: 10,
-    top: 25,
-    bottom: 15,
-    fontScale: 1,
-    headerFontFamily: "Rolleston",
+    headerFontFamily,
     bodyFontFamily: "Karla",
-    lineHeight: 1.5
-  },
-  envelope: {
-    bgSizeWidth: 100,
-    bgSizeHeight: 100,
-    bgPosX: 50,
-    bgPosY: 50,
-    left: 10,
-    right: 10,
-    top: 10,
-    bottom: 15,
-    fontScale: 1,
-    headerFontFamily: "Rolleston",
-    bodyFontFamily: "Karla"
-  },
-  checkin: {
-    bgSizeWidth: 100,
-    bgSizeHeight: 100,
-    bgPosX: 50,
-    bgPosY: 50,
-    left: 10,
-    right: 10,
-    top: 10,
-    bottom: 10,
-    fontScale: 1,
-    headerFontFamily: "Rolleston",
-    bodyFontFamily: "Karla"
-  },
-  closing: {
-    bgSizeWidth: 100,
-    bgSizeHeight: 100,
-    bgPosX: 50,
-    bgPosY: 50,
-    left: 10,
-    right: 10,
-    top: 15,
-    bottom: 15,
-    fontScale: 1,
-    avatarScale: 110,
-    headerFontFamily: "Rolleston",
-    bodyFontFamily: "Karla"
-  }
-};
+    ...extra,
+  });
 
-const DEFAULT_CONFIG_THEME_KHITAN_2: ThemeConfig = {
-  cover: { ...DEFAULT_CONFIG_THEME_KHITAN_1.cover },
-  profile: { ...DEFAULT_CONFIG_THEME_KHITAN_1.profile },
-  turut: { ...DEFAULT_CONFIG_THEME_KHITAN_1.turut },
-  event: { ...DEFAULT_CONFIG_THEME_KHITAN_1.event },
-  maps: { ...DEFAULT_CONFIG_THEME_KHITAN_1.maps },
-  activities: { ...DEFAULT_CONFIG_THEME_KHITAN_1.activities },
-  gallery: { ...DEFAULT_CONFIG_THEME_KHITAN_1.gallery },
-  rsvp: { ...DEFAULT_CONFIG_THEME_KHITAN_1.rsvp },
-  envelope: { ...DEFAULT_CONFIG_THEME_KHITAN_1.envelope },
-  checkin: { ...DEFAULT_CONFIG_THEME_KHITAN_1.checkin },
-  closing: { ...DEFAULT_CONFIG_THEME_KHITAN_1.closing }
-};
+  return {
+    cover: baseSection(24, 14, 10, 10, {
+      badgeFontFamily: "Karla",
+      headerFontFamily,
+      bodyFontFamily: "Karla",
+      bottomFontFamily: "Karla",
+    }),
+    profile: baseSection(12, 14, 10, 10, {
+      avatarScale: 92,
+      headerFontFamily: "Karla",
+      bodyFontFamily: headerFontFamily,
+      bottomFontFamily: "Karla",
+    }),
+    turut: baseSection(14, 14, 10, 10, {
+      headerFontFamily,
+      bodyFontFamily: "Karla",
+    }),
+    event: baseSection(20, 12, 9, 9, {
+      headerFontFamily,
+      bodyFontFamily: "Karla",
+      bottomFontFamily: "Karla",
+    }),
+    maps: baseSection(16, 12, 10, 10, {
+      headerFontFamily: "Karla",
+      bodyFontFamily: headerFontFamily,
+      bottomFontFamily: "Karla",
+    }),
+    activities: baseSection(20, 12, 9, 9, {
+      headerFontFamily: "Karla",
+      bodyFontFamily: "Karla",
+      bottomFontFamily: "Karla",
+    }),
+    gallery: baseSection(10, 10, 8, 8, {
+      headerFontFamily,
+      bodyFontFamily: "Karla",
+      bottomFontFamily: "Karla",
+    }),
+    rsvp: baseSection(12, 12, 8, 8, {
+      lineHeight: 1.5,
+      headerFontFamily,
+      bodyFontFamily: "Karla",
+    }),
+    envelope: baseSection(14, 12, 8, 8, {
+      headerFontFamily: "Karla",
+      bodyFontFamily: headerFontFamily,
+      bottomFontFamily: "Karla",
+    }),
+    checkin: baseSection(18, 12, 10, 10, {
+      headerFontFamily: "Karla",
+      bodyFontFamily: headerFontFamily,
+      bottomFontFamily: "Karla",
+    }),
+    closing: baseSection(12, 14, 10, 10, {
+      avatarScale: 96,
+      headerFontFamily: "Karla",
+      bodyFontFamily: "Karla",
+      bottomFontFamily: headerFontFamily,
+    }),
+    global: { khitanLayoutVersion: KHITAN_LAYOUT_VERSION },
+  };
+}
 
-const DEFAULT_CONFIG_THEME_KHITAN_3: ThemeConfig = {
-  cover: { ...DEFAULT_CONFIG_THEME_KHITAN_1.cover },
-  profile: { ...DEFAULT_CONFIG_THEME_KHITAN_1.profile },
-  turut: { ...DEFAULT_CONFIG_THEME_KHITAN_1.turut },
-  event: { ...DEFAULT_CONFIG_THEME_KHITAN_1.event },
-  maps: { ...DEFAULT_CONFIG_THEME_KHITAN_1.maps },
-  activities: { ...DEFAULT_CONFIG_THEME_KHITAN_1.activities },
-  gallery: { ...DEFAULT_CONFIG_THEME_KHITAN_1.gallery },
-  rsvp: { ...DEFAULT_CONFIG_THEME_KHITAN_1.rsvp },
-  envelope: { ...DEFAULT_CONFIG_THEME_KHITAN_1.envelope },
-  checkin: { ...DEFAULT_CONFIG_THEME_KHITAN_1.checkin },
-  closing: { ...DEFAULT_CONFIG_THEME_KHITAN_1.closing }
-};
-
-const DEFAULT_CONFIG_THEME_KHITAN_4: ThemeConfig = {
-  cover: { ...DEFAULT_CONFIG_THEME_KHITAN_1.cover, headerFontFamily: "Atma" },
-  profile: { ...DEFAULT_CONFIG_THEME_KHITAN_1.profile, headerFontFamily: "Atma" },
-  turut: { ...DEFAULT_CONFIG_THEME_KHITAN_1.turut, headerFontFamily: "Atma" },
-  event: { ...DEFAULT_CONFIG_THEME_KHITAN_1.event, headerFontFamily: "Atma" },
-  maps: { ...DEFAULT_CONFIG_THEME_KHITAN_1.maps, headerFontFamily: "Atma" },
-  activities: { ...DEFAULT_CONFIG_THEME_KHITAN_1.activities, headerFontFamily: "Atma" },
-  gallery: { ...DEFAULT_CONFIG_THEME_KHITAN_1.gallery, headerFontFamily: "Atma" },
-  rsvp: { ...DEFAULT_CONFIG_THEME_KHITAN_1.rsvp, headerFontFamily: "Atma" },
-  envelope: { ...DEFAULT_CONFIG_THEME_KHITAN_1.envelope, headerFontFamily: "Atma" },
-  checkin: { ...DEFAULT_CONFIG_THEME_KHITAN_1.checkin, headerFontFamily: "Atma" },
-  closing: { ...DEFAULT_CONFIG_THEME_KHITAN_1.closing, headerFontFamily: "Atma" }
-};
-
-const DEFAULT_CONFIG_THEME_KHITAN_5: ThemeConfig = {
-  cover: { ...DEFAULT_CONFIG_THEME_KHITAN_1.cover, headerFontFamily: "Bungee" },
-  profile: { ...DEFAULT_CONFIG_THEME_KHITAN_1.profile, headerFontFamily: "Bungee" },
-  turut: { ...DEFAULT_CONFIG_THEME_KHITAN_1.turut, headerFontFamily: "Bungee" },
-  event: { ...DEFAULT_CONFIG_THEME_KHITAN_1.event, headerFontFamily: "Bungee" },
-  maps: { ...DEFAULT_CONFIG_THEME_KHITAN_1.maps, headerFontFamily: "Bungee" },
-  activities: { ...DEFAULT_CONFIG_THEME_KHITAN_1.activities, headerFontFamily: "Bungee" },
-  gallery: { ...DEFAULT_CONFIG_THEME_KHITAN_1.gallery, headerFontFamily: "Bungee" },
-  rsvp: { ...DEFAULT_CONFIG_THEME_KHITAN_1.rsvp, headerFontFamily: "Bungee" },
-  envelope: { ...DEFAULT_CONFIG_THEME_KHITAN_1.envelope, headerFontFamily: "Bungee" },
-  checkin: { ...DEFAULT_CONFIG_THEME_KHITAN_1.checkin, headerFontFamily: "Bungee" },
-  closing: { ...DEFAULT_CONFIG_THEME_KHITAN_1.closing, headerFontFamily: "Bungee" }
-};
-
-const DEFAULT_CONFIG_THEME_KHITAN_6: ThemeConfig = {
-  cover: { ...DEFAULT_CONFIG_THEME_KHITAN_1.cover, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  profile: { ...DEFAULT_CONFIG_THEME_KHITAN_1.profile, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  turut: { ...DEFAULT_CONFIG_THEME_KHITAN_1.turut, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  event: { ...DEFAULT_CONFIG_THEME_KHITAN_1.event, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  maps: { ...DEFAULT_CONFIG_THEME_KHITAN_1.maps, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  activities: { ...DEFAULT_CONFIG_THEME_KHITAN_1.activities, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  gallery: { ...DEFAULT_CONFIG_THEME_KHITAN_1.gallery, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  rsvp: { ...DEFAULT_CONFIG_THEME_KHITAN_1.rsvp, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  envelope: { ...DEFAULT_CONFIG_THEME_KHITAN_1.envelope, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  checkin: { ...DEFAULT_CONFIG_THEME_KHITAN_1.checkin, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  closing: { ...DEFAULT_CONFIG_THEME_KHITAN_1.closing, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" }
-};
-
-const DEFAULT_CONFIG_THEME_KHITAN_7: ThemeConfig = {
-  cover: { ...DEFAULT_CONFIG_THEME_KHITAN_1.cover, headerFontFamily: "Atma", bodyFontFamily: "Atma" },
-  profile: { ...DEFAULT_CONFIG_THEME_KHITAN_1.profile, headerFontFamily: "Atma", bodyFontFamily: "Atma" },
-  turut: { ...DEFAULT_CONFIG_THEME_KHITAN_1.turut, headerFontFamily: "Atma", bodyFontFamily: "Atma" },
-  event: { ...DEFAULT_CONFIG_THEME_KHITAN_1.event, headerFontFamily: "Atma", bodyFontFamily: "Atma" },
-  maps: { ...DEFAULT_CONFIG_THEME_KHITAN_1.maps, headerFontFamily: "Atma", bodyFontFamily: "Atma" },
-  activities: { ...DEFAULT_CONFIG_THEME_KHITAN_1.activities, headerFontFamily: "Atma", bodyFontFamily: "Atma" },
-  gallery: { ...DEFAULT_CONFIG_THEME_KHITAN_1.gallery, headerFontFamily: "Atma", bodyFontFamily: "Atma" },
-  rsvp: { ...DEFAULT_CONFIG_THEME_KHITAN_1.rsvp, headerFontFamily: "Atma", bodyFontFamily: "Atma" },
-  envelope: { ...DEFAULT_CONFIG_THEME_KHITAN_1.envelope, headerFontFamily: "Atma", bodyFontFamily: "Atma" },
-  checkin: { ...DEFAULT_CONFIG_THEME_KHITAN_1.checkin, headerFontFamily: "Atma", bodyFontFamily: "Atma" },
-  closing: { ...DEFAULT_CONFIG_THEME_KHITAN_1.closing, headerFontFamily: "Atma", bodyFontFamily: "Atma" }
-};
-
-const DEFAULT_CONFIG_THEME_KHITAN_8: ThemeConfig = {
-  cover: { ...DEFAULT_CONFIG_THEME_KHITAN_1.cover, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  profile: { ...DEFAULT_CONFIG_THEME_KHITAN_1.profile, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  turut: { ...DEFAULT_CONFIG_THEME_KHITAN_1.turut, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  event: { ...DEFAULT_CONFIG_THEME_KHITAN_1.event, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  maps: { ...DEFAULT_CONFIG_THEME_KHITAN_1.maps, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  activities: { ...DEFAULT_CONFIG_THEME_KHITAN_1.activities, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  gallery: { ...DEFAULT_CONFIG_THEME_KHITAN_1.gallery, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  rsvp: { ...DEFAULT_CONFIG_THEME_KHITAN_1.rsvp, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  envelope: { ...DEFAULT_CONFIG_THEME_KHITAN_1.envelope, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  checkin: { ...DEFAULT_CONFIG_THEME_KHITAN_1.checkin, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" },
-  closing: { ...DEFAULT_CONFIG_THEME_KHITAN_1.closing, headerFontFamily: "ArefRuqaa", bodyFontFamily: "ArefRuqaa" }
-};
+const DEFAULT_CONFIG_THEME_KHITAN_1: ThemeConfig = createKhitanDefaultConfig("Rolleston");
+const DEFAULT_CONFIG_THEME_KHITAN_2: ThemeConfig = createKhitanDefaultConfig("Rolleston");
+const DEFAULT_CONFIG_THEME_KHITAN_3: ThemeConfig = createKhitanDefaultConfig("Bree");
+const DEFAULT_CONFIG_THEME_KHITAN_4: ThemeConfig = createKhitanDefaultConfig("Atma");
+const DEFAULT_CONFIG_THEME_KHITAN_5: ThemeConfig = createKhitanDefaultConfig("Bungee");
+const DEFAULT_CONFIG_THEME_KHITAN_6: ThemeConfig = createKhitanDefaultConfig("ArefRuqaa");
+const DEFAULT_CONFIG_THEME_KHITAN_7: ThemeConfig = createKhitanDefaultConfig("Atma");
+const DEFAULT_CONFIG_THEME_KHITAN_8: ThemeConfig = createKhitanDefaultConfig("ArefRuqaa");
 
 const DEFAULT_CONFIG_THEME_1: ThemeConfig = {
   "cover": {
@@ -3420,6 +3268,15 @@ function getDefaultConfigForTheme(theme: string): ThemeConfig {
     }
   };
 
+  if (theme.startsWith("khitan-")) {
+    const cleanClone: any = {};
+    for (const key in defaultForTheme) {
+      const val = (defaultForTheme as any)[key];
+      cleanClone[key] = val && typeof val === "object" ? { ...val } : val;
+    }
+    return cleanClone as ThemeConfig;
+  }
+
   const merged: any = {};
   for (const section in defaultForTheme) {
     merged[section] = {
@@ -3429,6 +3286,112 @@ function getDefaultConfigForTheme(theme: string): ThemeConfig {
   }
 
   return merged as ThemeConfig;
+}
+
+const KHITAN_SECTION_KEYS: Array<keyof ThemeConfig> = [
+  "cover",
+  "profile",
+  "turut",
+  "event",
+  "maps",
+  "activities",
+  "gallery",
+  "rsvp",
+  "envelope",
+  "checkin",
+  "closing",
+];
+
+/**
+ * Sanitizes legacy Khitan 1-8 DB/localStorage configs (created before KHITAN_LAYOUT_VERSION 2)
+ * that inherited Birthday-1 pixel offsets, crooked transforms, and unreadable body fonts,
+ * while strictly preserving uploaded bgUrl assets, ornaments, custom elements, visibility flags,
+ * custom texts, and global musicUrl. Future Visual Designer saves (v2+) are returned untouched.
+ */
+function normalizeKhitanLegacyConfig(
+  theme: string,
+  rawConfig: any,
+  defaultForTheme: ThemeConfig
+): ThemeConfig {
+  if (!rawConfig || typeof rawConfig !== "object") {
+    return defaultForTheme;
+  }
+
+  if (!theme.startsWith("khitan-")) {
+    return {
+      ...defaultForTheme,
+      ...rawConfig,
+    };
+  }
+
+  const savedVersion = Number(rawConfig?.global?.khitanLayoutVersion || 0);
+  if (savedVersion >= KHITAN_LAYOUT_VERSION) {
+    return {
+      ...defaultForTheme,
+      ...rawConfig,
+    };
+  }
+
+  const normalized: any = {
+    global: {
+      ...(defaultForTheme.global || {}),
+      ...(rawConfig.global || {}),
+      khitanLayoutVersion: KHITAN_LAYOUT_VERSION,
+    },
+  };
+
+  for (const sec of KHITAN_SECTION_KEYS) {
+    const defSec = { ...(defaultForTheme[sec] as any) };
+    const rawSec = rawConfig[sec];
+    if (rawSec && typeof rawSec === "object") {
+      if (typeof rawSec.bgUrl === "string" && rawSec.bgUrl.trim() !== "") {
+        defSec.bgUrl = rawSec.bgUrl;
+      }
+      if (Array.isArray(rawSec.ornaments)) {
+        const validOrnaments = rawSec.ornaments.filter(
+          (o: any) => o && typeof o === "object" && typeof o.url === "string" && o.url.trim() !== ""
+        );
+        if (validOrnaments.length > 0) {
+          defSec.ornaments = validOrnaments;
+        }
+      }
+      if (Array.isArray(rawSec.customElements) && rawSec.customElements.length > 0) {
+        defSec.customElements = rawSec.customElements;
+      }
+
+      const preserveFlags = ["hidden", "hideBadge", "hideHeader", "hideBody", "hideBottom"];
+      for (const flag of preserveFlags) {
+        if (rawSec[flag] !== undefined) defSec[flag] = rawSec[flag];
+      }
+
+      const preserveTexts = [
+        "badgeText",
+        "headerText",
+        "bodyText",
+        "bottomText",
+        "parentsText",
+        "dateText",
+        "timeText",
+        "customText",
+      ];
+      for (const tKey of preserveTexts) {
+        if (typeof rawSec[tKey] === "string") {
+          // Skip legacy hard-wrapped maps caption so it wraps naturally
+          if (
+            sec === "maps" &&
+            tKey === "bottomText" &&
+            rawSec[tKey].includes("Ketuk peta untuk memperbesar lokasi\n")
+          ) {
+            continue;
+          }
+          defSec[tKey] = rawSec[tKey];
+        }
+      }
+    }
+    normalized[sec] = defSec;
+  }
+
+  return normalized as ThemeConfig;
 }
 
 function formatFriendlyDate(dateStr: string) {
@@ -3764,87 +3727,87 @@ const THEME_STYLES: Record<string, {
     bubbleColor: "#C5A059"
   },
   "khitan-1": {
-    accentColor: "#E5A93B",
+    accentColor: "#F5C451",
     mainBg: "#071530",
     mainTextColor: "#FFFFFF",
     galleryBg: "#071530",
-    galleryTitleColor: "#E5A93B",
-    badgeBgClass: "bg-amber-950/50 border-amber-500/30 text-amber-300",
-    btnAccentClass: "bg-[#1214a1] hover:bg-[#0d0f81] text-white",
-    btnGradientClass: "from-[#1214a1] to-[#1a1da8] hover:from-[#0d0f81] hover:to-[#1a1da8] text-white",
-    avatarBorderClass: "border-amber-500/60",
-    bubbleColor: "#E5A93B"
+    galleryTitleColor: "#F5C451",
+    badgeBgClass: "bg-amber-400/15 border-amber-300/45 text-amber-200 backdrop-blur-sm",
+    btnAccentClass: "bg-[#1D4ED8] hover:bg-[#1E40AF] text-white border border-amber-300/40",
+    btnGradientClass: "from-[#1D4ED8] to-[#2563EB] hover:from-[#1E40AF] hover:to-[#1D4ED8] text-white border border-amber-300/40",
+    avatarBorderClass: "border-amber-300/80",
+    bubbleColor: "#F5C451"
   },
   "khitan-2": {
-    accentColor: "#8C6239",
+    accentColor: "#6B4423",
     mainBg: "#F2EDE4",
-    mainTextColor: "#5C3D2E",
+    mainTextColor: "#3A2316",
     galleryBg: "#F2EDE4",
-    galleryTitleColor: "#8C6239",
-    badgeBgClass: "bg-[#ebdcc7] border-[#8c6239]/30 text-[#5C3D2E]",
-    btnAccentClass: "bg-[#5C3D2E] hover:bg-[#462d22] text-white",
-    btnGradientClass: "from-[#5C3D2E] to-[#8C6239] hover:from-[#462d22] hover:to-[#5C3D2E] text-white",
-    avatarBorderClass: "border-[#8C6239]/60",
+    galleryTitleColor: "#6B4423",
+    badgeBgClass: "bg-[#EADAC5]/90 border-[#8C6239]/40 text-[#4A2E1B]",
+    btnAccentClass: "bg-[#5C3D2E] hover:bg-[#462D22] text-white",
+    btnGradientClass: "from-[#5C3D2E] to-[#8C6239] hover:from-[#462D22] hover:to-[#6B4423] text-white",
+    avatarBorderClass: "border-[#8C6239]/70",
     bubbleColor: "#8C6239"
   },
   "khitan-3": {
-    accentColor: "#D4AF37",
+    accentColor: "#F5DC8E",
     mainBg: "#0D5C68",
     mainTextColor: "#FFFFFF",
     galleryBg: "#0D5C68",
-    galleryTitleColor: "#D4AF37",
-    badgeBgClass: "bg-teal-950/50 border-teal-500/30 text-teal-200",
-    btnAccentClass: "bg-[#0D5C68] hover:bg-[#094751] text-white border border-[#D4AF37]/30",
-    btnGradientClass: "from-[#0D5C68] to-[#116A7B] hover:from-[#094751] hover:to-[#0D5C68] text-white",
-    avatarBorderClass: "border-[#D4AF37]/60",
-    bubbleColor: "#D4AF37"
+    galleryTitleColor: "#F5DC8E",
+    badgeBgClass: "bg-teal-950/65 border-[#F2DB8D]/45 text-[#F5DC8E] backdrop-blur-sm",
+    btnAccentClass: "bg-[#0B4A54] hover:bg-[#083A42] text-white border border-[#F2DB8D]/50",
+    btnGradientClass: "from-[#0A4E59] to-[#127382] hover:from-[#083D46] hover:to-[#0D5C68] text-white border border-[#F2DB8D]/45",
+    avatarBorderClass: "border-[#F2DB8D]/80",
+    bubbleColor: "#F5DC8E"
   },
   "khitan-4": {
-    accentColor: "#2563EB",
+    accentColor: "#1D4ED8",
     mainBg: "#DCEFFC",
-    mainTextColor: "#1E3A8A",
+    mainTextColor: "#0F295C",
     galleryBg: "#DCEFFC",
-    galleryTitleColor: "#1E3A8A",
-    badgeBgClass: "bg-blue-100 border-blue-300 text-blue-800",
+    galleryTitleColor: "#1D4ED8",
+    badgeBgClass: "bg-white/90 border-blue-300 text-blue-800 shadow-xs",
     btnAccentClass: "bg-[#2563EB] hover:bg-[#1D4ED8] text-white",
     btnGradientClass: "from-[#2563EB] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#2563EB] text-white",
-    avatarBorderClass: "border-blue-400/60",
+    avatarBorderClass: "border-blue-400/80",
     bubbleColor: "#2563EB"
   },
   "khitan-5": {
-    accentColor: "#38BDF8",
+    accentColor: "#D8FF57",
     mainBg: "#020617",
-    mainTextColor: "#FFFFFF",
+    mainTextColor: "#F8FAFC",
     galleryBg: "#020617",
-    galleryTitleColor: "#38BDF8",
-    badgeBgClass: "bg-sky-950/70 border-sky-500/40 text-sky-300",
-    btnAccentClass: "bg-[#0284C7] hover:bg-[#0369A1] text-white border border-sky-500/50",
-    btnGradientClass: "from-[#0369A1] to-[#38BDF8] hover:from-[#0284C7] hover:to-[#0369A1] text-white",
-    avatarBorderClass: "border-sky-500/60",
+    galleryTitleColor: "#D8FF57",
+    badgeBgClass: "bg-sky-950/85 border-sky-400/50 text-sky-200 backdrop-blur-sm",
+    btnAccentClass: "bg-[#0284C7] hover:bg-[#0369A1] text-white border border-sky-400/50",
+    btnGradientClass: "from-[#0369A1] to-[#0EA5E9] hover:from-[#0284C7] hover:to-[#0369A1] text-white border border-sky-400/50",
+    avatarBorderClass: "border-sky-400/80",
     bubbleColor: "#38BDF8"
   },
   "khitan-6": {
-    accentColor: "#B89047",
+    accentColor: "#E0B462",
     mainBg: "#130F0A",
-    mainTextColor: "#F4EFE6",
+    mainTextColor: "#F5EFE4",
     galleryBg: "#130F0A",
-    galleryTitleColor: "#B89047",
-    badgeBgClass: "bg-amber-950/60 border-amber-800/40 text-[#C5A880]",
-    btnAccentClass: "bg-[#7A5C2D] hover:bg-[#5C4522] text-[#F4EFE6] border border-[#B89047]/30",
-    btnGradientClass: "from-[#5C4522] to-[#7A5C2D] hover:from-[#453319] hover:to-[#5C4522] text-[#F4EFE6]",
-    avatarBorderClass: "border-[#B89047]/60",
-    bubbleColor: "#B89047"
+    galleryTitleColor: "#E0B462",
+    badgeBgClass: "bg-[#241B11]/85 border-[#D4AF37]/45 text-[#E8C882] backdrop-blur-sm",
+    btnAccentClass: "bg-[#8A652E] hover:bg-[#705123] text-[#FFFDF8] border border-[#E0B462]/45",
+    btnGradientClass: "from-[#705123] to-[#9C7336] hover:from-[#5A401B] hover:to-[#8A652E] text-[#FFFDF8] border border-[#E0B462]/45",
+    avatarBorderClass: "border-[#E0B462]/75",
+    bubbleColor: "#E0B462"
   },
   "khitan-7": {
     accentColor: "#EA580C",
     mainBg: "#E0F2FE",
-    mainTextColor: "#0369A1",
+    mainTextColor: "#0C4A6E",
     galleryBg: "#E0F2FE",
     galleryTitleColor: "#EA580C",
-    badgeBgClass: "bg-sky-100/90 border-sky-300/50 text-sky-800",
+    badgeBgClass: "bg-white/90 border-orange-300/70 text-[#C2410C] shadow-xs",
     btnAccentClass: "bg-[#EA580C] hover:bg-[#C2410C] text-white",
     btnGradientClass: "from-[#EA580C] to-[#F97316] hover:from-[#C2410C] hover:to-[#EA580C] text-white",
-    avatarBorderClass: "border-[#EA580C]/60",
+    avatarBorderClass: "border-orange-400/80",
     bubbleColor: "#EA580C"
   },
   "khitan-8": {
@@ -3853,10 +3816,10 @@ const THEME_STYLES: Record<string, {
     mainTextColor: "#1F2937",
     galleryBg: "#F2F5F5",
     galleryTitleColor: "#0F766E",
-    badgeBgClass: "bg-teal-50 border-teal-200 text-teal-800",
+    badgeBgClass: "bg-teal-50/95 border-teal-300/70 text-teal-800 shadow-xs",
     btnAccentClass: "bg-[#0F766E] hover:bg-[#0D5C68] text-white",
     btnGradientClass: "from-[#0F766E] to-[#14B8A6] hover:from-[#0D5C68] hover:to-[#0F766E] text-white",
-    avatarBorderClass: "border-[#0F766E]/60",
+    avatarBorderClass: "border-teal-500/75",
     bubbleColor: "#0F766E"
   },
   "birthday-1": {
@@ -3967,6 +3930,181 @@ const THEME_STYLES: Record<string, {
     avatarBorderClass: "border-sky-300",
     bubbleColor: "#38BDF8"
   }
+};
+
+type KhitanThemeToken = {
+  isDark: boolean;
+  primaryText: string;
+  secondaryText: string;
+  headingShadow: string;
+  bodyShadow: string;
+  dividerClass: string;
+  guestPillClass: string;
+  countdownCardClass: string;
+  countdownValueClass: string;
+  countdownLabelClass: string;
+  rsvpActiveBtnClass: string;
+  rsvpInputFocusClass: string;
+  commentAvatarClass: string;
+  scheduleCardClass: string;
+  scheduleTimeClass: string;
+  scheduleDescClass: string;
+  closingCardClass: string;
+};
+
+const KHITAN_THEME_TOKENS: Record<string, KhitanThemeToken> = {
+  "khitan-1": {
+    isDark: true,
+    primaryText: "#FFFFFF",
+    secondaryText: "#DCE6F8",
+    headingShadow: "drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)]",
+    bodyShadow: "drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)]",
+    dividerClass: "border-amber-300/35",
+    guestPillClass: "bg-slate-950/60 text-white border-amber-300/45 backdrop-blur-md",
+    countdownCardClass: "bg-slate-950/75 border-amber-300/45 backdrop-blur-sm",
+    countdownValueClass: "text-[#F5C451]",
+    countdownLabelClass: "text-slate-200",
+    rsvpActiveBtnClass: "bg-[#1D4ED8] border-[#1D4ED8] text-white shadow-sm",
+    rsvpInputFocusClass: "focus:ring-blue-500/20 focus:border-blue-600",
+    commentAvatarClass: "bg-amber-100 text-amber-900",
+    scheduleCardClass: "bg-white/95 border-amber-200/80 shadow-md",
+    scheduleTimeClass: "bg-blue-950 text-[#F5C451]",
+    scheduleDescClass: "text-slate-800",
+    closingCardClass: "bg-white/95 text-slate-800 border-amber-200/70",
+  },
+  "khitan-2": {
+    isDark: false,
+    primaryText: "#3A2316",
+    secondaryText: "#5C4030",
+    headingShadow: "drop-shadow-[0_1px_2px_rgba(255,255,255,0.85)]",
+    bodyShadow: "",
+    dividerClass: "border-[#8C6239]/35",
+    guestPillClass: "bg-white/85 text-[#3A2316] border-[#8C6239]/35 backdrop-blur-sm",
+    countdownCardClass: "bg-white/92 border-[#8C6239]/35",
+    countdownValueClass: "text-[#5C3D2E]",
+    countdownLabelClass: "text-[#7A5942]",
+    rsvpActiveBtnClass: "bg-[#5C3D2E] border-[#5C3D2E] text-white shadow-sm",
+    rsvpInputFocusClass: "focus:ring-amber-700/20 focus:border-[#8C6239]",
+    commentAvatarClass: "bg-[#EADAC5] text-[#4A2E1B]",
+    scheduleCardClass: "bg-white/92 border-[#8C6239]/25 shadow-sm",
+    scheduleTimeClass: "bg-[#5C3D2E] text-[#F5E8D3]",
+    scheduleDescClass: "text-[#3A2316]",
+    closingCardClass: "bg-white/92 text-[#3A2316] border-[#8C6239]/25",
+  },
+  "khitan-3": {
+    isDark: true,
+    primaryText: "#FFFFFF",
+    secondaryText: "#E2F4F6",
+    headingShadow: "drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]",
+    bodyShadow: "drop-shadow-[0_1px_3px_rgba(0,0,0,0.35)]",
+    dividerClass: "border-[#F2DB8D]/40",
+    guestPillClass: "bg-teal-950/60 text-white border-[#F2DB8D]/45 backdrop-blur-md",
+    countdownCardClass: "bg-teal-950/75 border-[#F2DB8D]/45 backdrop-blur-sm",
+    countdownValueClass: "text-[#F5DC8E]",
+    countdownLabelClass: "text-teal-100",
+    rsvpActiveBtnClass: "bg-[#0D5C68] border-[#0D5C68] text-white shadow-sm",
+    rsvpInputFocusClass: "focus:ring-teal-500/20 focus:border-[#0D5C68]",
+    commentAvatarClass: "bg-teal-100 text-teal-900",
+    scheduleCardClass: "bg-white/95 border-teal-200/80 shadow-md",
+    scheduleTimeClass: "bg-[#0D5C68] text-[#F5DC8E]",
+    scheduleDescClass: "text-slate-800",
+    closingCardClass: "bg-white/95 text-slate-800 border-teal-200/70",
+  },
+  "khitan-4": {
+    isDark: false,
+    primaryText: "#0F295C",
+    secondaryText: "#334E7B",
+    headingShadow: "drop-shadow-[0_1.5px_2px_rgba(255,255,255,0.95)]",
+    bodyShadow: "drop-shadow-[0_1px_1px_rgba(255,255,255,0.7)]",
+    dividerClass: "border-blue-400/35",
+    guestPillClass: "bg-white/90 text-[#0F295C] border-blue-200 backdrop-blur-sm",
+    countdownCardClass: "bg-white/92 border-blue-200",
+    countdownValueClass: "text-[#1D4ED8]",
+    countdownLabelClass: "text-slate-500",
+    rsvpActiveBtnClass: "bg-[#2563EB] border-[#2563EB] text-white shadow-sm",
+    rsvpInputFocusClass: "focus:ring-blue-500/20 focus:border-blue-500",
+    commentAvatarClass: "bg-blue-100 text-blue-800",
+    scheduleCardClass: "bg-white/92 border-blue-200/80 shadow-sm",
+    scheduleTimeClass: "bg-[#2563EB] text-white",
+    scheduleDescClass: "text-[#0F295C]",
+    closingCardClass: "bg-white/95 text-[#0F295C] border-blue-200/80",
+  },
+  "khitan-5": {
+    isDark: true,
+    primaryText: "#F8FAFC",
+    secondaryText: "#CBD5E1",
+    headingShadow: "drop-shadow-[0_2px_10px_rgba(56,189,248,0.35)]",
+    bodyShadow: "drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)]",
+    dividerClass: "border-sky-400/35",
+    guestPillClass: "bg-slate-900/85 text-white border-sky-400/45 backdrop-blur-md",
+    countdownCardClass: "bg-slate-900/90 border-sky-400/45 backdrop-blur-sm",
+    countdownValueClass: "text-[#D8FF57]",
+    countdownLabelClass: "text-sky-200",
+    rsvpActiveBtnClass: "bg-[#0284C7] border-[#0284C7] text-white shadow-sm",
+    rsvpInputFocusClass: "focus:ring-sky-500/20 focus:border-sky-500",
+    commentAvatarClass: "bg-sky-100 text-sky-900",
+    scheduleCardClass: "bg-white/95 border-sky-300/60 shadow-md",
+    scheduleTimeClass: "bg-slate-900 text-[#D8FF57]",
+    scheduleDescClass: "text-slate-800",
+    closingCardClass: "bg-white/95 text-slate-800 border-sky-300/60",
+  },
+  "khitan-6": {
+    isDark: true,
+    primaryText: "#F5EFE4",
+    secondaryText: "#DDD2BE",
+    headingShadow: "drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]",
+    bodyShadow: "drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)]",
+    dividerClass: "border-[#D4AF37]/35",
+    guestPillClass: "bg-[#1E170F]/85 text-[#F5EFE4] border-[#E0B462]/45 backdrop-blur-md",
+    countdownCardClass: "bg-[#1E170F]/90 border-[#E0B462]/45 backdrop-blur-sm",
+    countdownValueClass: "text-[#E8C882]",
+    countdownLabelClass: "text-[#DDD2BE]",
+    rsvpActiveBtnClass: "bg-[#8A652E] border-[#8A652E] text-white shadow-sm",
+    rsvpInputFocusClass: "focus:ring-amber-600/20 focus:border-[#8A652E]",
+    commentAvatarClass: "bg-amber-100 text-amber-900",
+    scheduleCardClass: "bg-[#FAF6EE]/95 border-[#D4AF37]/40 shadow-md",
+    scheduleTimeClass: "bg-[#3A2814] text-[#E8C882]",
+    scheduleDescClass: "text-[#2A1D10]",
+    closingCardClass: "bg-[#FAF6EE]/95 text-[#2A1D10] border-[#D4AF37]/40",
+  },
+  "khitan-7": {
+    isDark: false,
+    primaryText: "#0C4A6E",
+    secondaryText: "#164E63",
+    headingShadow: "drop-shadow-[0_1.5px_3px_rgba(255,255,255,0.95)]",
+    bodyShadow: "drop-shadow-[0_1px_2px_rgba(255,255,255,0.85)]",
+    dividerClass: "border-sky-700/25",
+    guestPillClass: "bg-white/90 text-[#0C4A6E] border-orange-200 backdrop-blur-sm",
+    countdownCardClass: "bg-white/92 border-orange-200",
+    countdownValueClass: "text-[#EA580C]",
+    countdownLabelClass: "text-[#0C4A6E]",
+    rsvpActiveBtnClass: "bg-[#EA580C] border-[#EA580C] text-white shadow-sm",
+    rsvpInputFocusClass: "focus:ring-orange-500/20 focus:border-[#EA580C]",
+    commentAvatarClass: "bg-orange-100 text-orange-800",
+    scheduleCardClass: "bg-white/92 border-sky-200/90 shadow-sm",
+    scheduleTimeClass: "bg-[#EA580C] text-white",
+    scheduleDescClass: "text-[#0C4A6E]",
+    closingCardClass: "bg-white/95 text-[#0C4A6E] border-sky-200/90",
+  },
+  "khitan-8": {
+    isDark: false,
+    primaryText: "#1F2937",
+    secondaryText: "#4B5563",
+    headingShadow: "drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]",
+    bodyShadow: "",
+    dividerClass: "border-teal-600/25",
+    guestPillClass: "bg-white/90 text-[#1F2937] border-teal-200 backdrop-blur-sm",
+    countdownCardClass: "bg-white/95 border-teal-200",
+    countdownValueClass: "text-[#0F766E]",
+    countdownLabelClass: "text-slate-500",
+    rsvpActiveBtnClass: "bg-[#0F766E] border-[#0F766E] text-white shadow-sm",
+    rsvpInputFocusClass: "focus:ring-teal-500/20 focus:border-[#0F766E]",
+    commentAvatarClass: "bg-teal-100 text-teal-800",
+    scheduleCardClass: "bg-white/95 border-teal-200/80 shadow-sm",
+    scheduleTimeClass: "bg-[#0F766E] text-white",
+    scheduleDescClass: "text-[#1F2937]",
+    closingCardClass: "bg-white/95 text-[#1F2937] border-teal-200/80",
+  },
 };
 
 
@@ -4568,39 +4706,39 @@ export default function ThemePreviewPage({
     };
   }, [isAutoScrolling, isOpened, activeTheme]);
 
-  const averiaFont = activeTheme === "khitan-8"
-    ? arefRuqaaFont
-    : activeTheme === "khitan-7"
-      ? atmaFontRaw
-      : activeTheme === "khitan-6"
-        ? arefRuqaaFont
-        : isKhitan
-          ? karlaFont
-          : activeTheme === "birthday-8"
-            ? bungeeFont
-            : (activeTheme === "birthday-7" || activeTheme === "birthday-6")
-              ? breeFont
-              : activeTheme === "birthday-5"
-                ? averiaFontRaw
-                : {};
+  const averiaFont = isKhitan
+    ? karlaFont
+    : activeTheme === "birthday-8"
+      ? bungeeFont
+      : (activeTheme === "birthday-7" || activeTheme === "birthday-6")
+        ? breeFont
+        : activeTheme === "birthday-5"
+          ? averiaFontRaw
+          : {};
 
-  const atmaFont = activeTheme === "khitan-8"
+  const atmaFont = activeTheme === "khitan-8" || activeTheme === "khitan-6"
     ? arefRuqaaFont
-    : activeTheme === "khitan-7"
+    : activeTheme === "khitan-7" || activeTheme === "khitan-4"
       ? atmaFontRaw
-      : activeTheme === "khitan-6"
-        ? arefRuqaaFont
-        : isKhitan
-          ? playfairDisplayFont
-          : activeTheme === "birthday-8"
-            ? bungeeFont
-            : activeTheme === "birthday-7"
-              ? bethFont
-              : activeTheme === "birthday-6"
-                ? cookieFont
-                : activeTheme === "birthday-5"
-                  ? averiaFont
-                  : atmaFontRaw;
+      : activeTheme === "khitan-5"
+        ? bungeeFont
+        : activeTheme === "khitan-3"
+          ? breeFont
+          : isKhitan
+            ? playfairDisplayFont
+            : activeTheme === "birthday-8"
+              ? bungeeFont
+              : activeTheme === "birthday-7"
+                ? bethFont
+                : activeTheme === "birthday-6"
+                  ? cookieFont
+                  : activeTheme === "birthday-5"
+                    ? averiaFont
+                    : atmaFontRaw;
+
+  const khitanTokens: KhitanThemeToken | null = isKhitan
+    ? (KHITAN_THEME_TOKENS[activeTheme] || KHITAN_THEME_TOKENS["khitan-1"])
+    : null;
 
   // Supabase Fetch Effect (skips redundant fetch when SSR already hydrated initialInvitationData)
   useEffect(() => {
@@ -4884,10 +5022,11 @@ export default function ThemePreviewPage({
       if (isCustomInvitation && baseTemplateConfig) {
         try {
           const parsedBase = JSON.parse(baseTemplateConfig);
-          resolvedDefaultForTheme = {
-            ...defaultForTheme,
-            ...parsedBase
-          };
+          resolvedDefaultForTheme = normalizeKhitanLegacyConfig(
+            activeTheme,
+            parsedBase,
+            defaultForTheme
+          );
         } catch (e) {
           console.error("Error parsing baseTemplateConfig JSON:", e);
         }
@@ -4909,16 +5048,18 @@ export default function ThemePreviewPage({
         if (dbConfig) {
           try {
             const parsed = typeof dbConfig === "string" ? JSON.parse(dbConfig) : dbConfig;
+            const mergedConfig = normalizeKhitanLegacyConfig(
+              activeTheme,
+              parsed,
+              resolvedDefaultForTheme
+            );
             
             if ((invitationData as any).music) {
-                if (!parsed.global) parsed.global = {};
-                parsed.global.musicUrl = (invitationData as any).music;
+                if (!mergedConfig.global) mergedConfig.global = {};
+                mergedConfig.global.musicUrl = (invitationData as any).music;
             }
             
-            setLayoutConfig({
-              ...resolvedDefaultForTheme,
-              ...parsed
-            });
+            setLayoutConfig(mergedConfig);
             setIsConfigLoaded(true);
             return;
           } catch (e) {
@@ -4932,10 +5073,9 @@ export default function ThemePreviewPage({
       if (savedConfig) {
         try {
           const parsed = JSON.parse(savedConfig);
-          setLayoutConfig({
-            ...resolvedDefaultForTheme,
-            ...parsed
-          });
+          setLayoutConfig(
+            normalizeKhitanLegacyConfig(activeTheme, parsed, resolvedDefaultForTheme)
+          );
         } catch {
           setLayoutConfig(resolvedDefaultForTheme);
         }
@@ -5155,7 +5295,7 @@ export default function ThemePreviewPage({
           return (
             <div
               key={ornament.id}
-              className={`absolute z-10 ${designerOpen ? 'cursor-pointer hover:outline hover:outline-2 hover:outline-dashed hover:outline-blue-500/80' : 'pointer-events-none'} ${isSelected ? 'outline outline-2 outline-blue-500' : ''}`}
+              className={`absolute ${!designerOpen && isKhitan ? "z-[5]" : "z-10"} ${designerOpen ? 'cursor-pointer hover:outline hover:outline-2 hover:outline-dashed hover:outline-blue-500/80' : 'pointer-events-none'} ${isSelected ? 'outline outline-2 outline-blue-500' : ''}`}
               style={{
                 left: "50%",
                 top: "50%",
@@ -5326,7 +5466,9 @@ export default function ThemePreviewPage({
 
   const getSectionBodyStyle = (sectionKey: keyof ThemeConfig, defaultFont: any, defaultColor: string) => {
     const conf = layoutConfig[sectionKey];
-    const defaultThemeColor = THEME_STYLES[activeTheme]?.mainTextColor || defaultColor;
+    const defaultThemeColor = isKhitan
+      ? (defaultColor || THEME_STYLES[activeTheme]?.mainTextColor)
+      : (THEME_STYLES[activeTheme]?.mainTextColor || defaultColor);
     if (!conf) return { ...defaultFont, color: defaultThemeColor };
     
     // Resolve font family object
@@ -5364,7 +5506,9 @@ export default function ThemePreviewPage({
 
   const getSectionBottomStyle = (sectionKey: keyof ThemeConfig, defaultFont: any, defaultColor: string) => {
     const conf = layoutConfig[sectionKey];
-    const defaultThemeColor = THEME_STYLES[activeTheme]?.mainTextColor || defaultColor;
+    const defaultThemeColor = isKhitan
+      ? (defaultColor || THEME_STYLES[activeTheme]?.mainTextColor)
+      : (THEME_STYLES[activeTheme]?.mainTextColor || defaultColor);
     if (!conf) return { ...defaultFont, color: defaultThemeColor };
     
     // Resolve font family object
@@ -5419,14 +5563,14 @@ export default function ThemePreviewPage({
   };
 
   const getBankCardClass = () => {
-    if (activeTheme === "khitan-2") return "bg-[#ebdcc7]/50 border-[#8c6239]/30";
-    if (activeTheme === "khitan-1") return "bg-blue-50/80 border-blue-200/60";
-    if (activeTheme === "khitan-3") return "bg-[#e0f2f1]/80 border-teal-300/50";
-    if (activeTheme === "khitan-4") return "bg-white/90 border-blue-200";
-    if (activeTheme === "khitan-5") return "bg-slate-900/95 border-sky-500/35";
-    if (activeTheme === "khitan-6") return "bg-[#f4efe6]/90 border-[#B89047]/30";
-    if (activeTheme === "khitan-7") return "bg-sky-50/90 border-sky-300/40 text-[#0369A1]";
-    if (activeTheme === "khitan-8") return "bg-[#F3F4F6]/90 border-teal-600/30 text-[#0F766E]";
+    if (activeTheme === "khitan-2") return "bg-[#F4EBDE]/90 border-[#8C6239]/30";
+    if (activeTheme === "khitan-1") return "bg-blue-50/95 border-amber-300/50";
+    if (activeTheme === "khitan-3") return "bg-[#E6F4F5]/95 border-teal-300/60";
+    if (activeTheme === "khitan-4") return "bg-blue-50/90 border-blue-200";
+    if (activeTheme === "khitan-5") return "bg-sky-50/95 border-sky-300/60";
+    if (activeTheme === "khitan-6") return "bg-[#F7F1E5]/95 border-[#D4AF37]/40";
+    if (activeTheme === "khitan-7") return "bg-sky-50/95 border-orange-200/70";
+    if (activeTheme === "khitan-8") return "bg-teal-50/80 border-teal-200/80";
     if (activeTheme === "birthday-8") return "bg-amber-50/80 border-amber-100";
     if (activeTheme === "birthday-7") return "bg-blue-50/80 border-blue-100";
     if (activeTheme === "birthday-6") return "bg-pink-50/80 border-pink-100";
@@ -5437,12 +5581,12 @@ export default function ThemePreviewPage({
   };
 
   const getBankBtnClass = () => {
-    if (activeTheme === "khitan-1") return "bg-[#1214a1]";
+    if (activeTheme === "khitan-1") return "bg-[#1D4ED8]";
     if (activeTheme === "khitan-2") return "bg-[#5C3D2E]";
     if (activeTheme === "khitan-3") return "bg-[#0D5C68]";
     if (activeTheme === "khitan-4") return "bg-[#2563EB]";
     if (activeTheme === "khitan-5") return "bg-[#0284C7]";
-    if (activeTheme === "khitan-6") return "bg-[#7A5C2D]";
+    if (activeTheme === "khitan-6") return "bg-[#8A652E]";
     if (activeTheme === "khitan-7") return "bg-[#EA580C]";
     if (activeTheme === "khitan-8") return "bg-[#0F766E]";
     if (activeTheme === "birthday-8") return "bg-[#EF8D20]";
@@ -6438,10 +6582,19 @@ export default function ThemePreviewPage({
     
     setIsSavingDbConfig(true);
     try {
+      const configToSave = activeTheme.startsWith("khitan-")
+        ? {
+            ...layoutConfig,
+            global: {
+              ...((layoutConfig as any).global || {}),
+              khitanLayoutVersion: KHITAN_LAYOUT_VERSION,
+            },
+          }
+        : layoutConfig;
       const patchPayload: Record<string, any> = {
         id: themeId,
-        layoutConfig: layoutConfig,
-        music: (layoutConfig as any).global?.musicUrl,
+        layoutConfig: configToSave,
+        music: (configToSave as any).global?.musicUrl,
       };
       if (isCustomInvitation && invitationData) {
         if (invitationData.full_name != null) patchPayload.fullName = invitationData.full_name;
@@ -6849,7 +7002,7 @@ export default function ThemePreviewPage({
             {renderKhitanOrnaments("both")}
             {renderCustomOrnaments("cover")}
             <div 
-              className="absolute flex flex-col justify-between items-center text-center"
+              className={`absolute flex flex-col justify-between items-center text-center ${isKhitan ? "z-[15]" : ""}`}
               style={{
                 color: themeStyle.mainTextColor,
                 left: `${layoutConfig.cover.left}%`,
@@ -6859,16 +7012,21 @@ export default function ThemePreviewPage({
                 fontSize: `${layoutConfig.cover.fontScale}rem`
               }}
             >
-              <div className="space-y-3 flex flex-col items-center w-full mt-2">
+              <div className={`${isKhitan ? "space-y-2.5" : "space-y-3"} flex flex-col items-center w-full mt-2`}>
                 {activeTheme !== "birthday-4" && !layoutConfig.cover.hideBadge && (
                   (() => {
-                    const props = getTextProps("cover", "badge", atmaFont, isKhitan ? "#1e293b" : "#ffffff");
+                    const props = getTextProps(
+                      "cover",
+                      "badge",
+                      atmaFont,
+                      khitanTokens ? (khitanTokens.isDark ? themeStyle.accentColor : khitanTokens.primaryText) : "#ffffff"
+                    );
                     return (
                       <div 
                         id={props.id}
                       onPointerDown={props.onPointerDown}
                       onDoubleClick={props.onDoubleClick}
-                        className={`${props.className} text-[10px] font-black ${isKhitan ? "bg-white text-slate-800 border border-slate-200" : "text-white"} ${isWedding ? "bg-slate-900/90 text-[#D4AF37] border border-[#C5A059]/50 font-serif" : activeTheme === "birthday-8" ? "bg-[#EF8D21]" : activeTheme === "birthday-7" ? "bg-[#7B68B1]" : activeTheme === "birthday-2" ? "bg-emerald-600/90" : isKhitan ? "" : "bg-pink-500/90"} px-3.5 py-1.5 rounded-full inline-block tracking-wider uppercase shadow-sm cursor-pointer`} 
+                        className={`${props.className} text-[10px] font-black ${isKhitan ? `${themeStyle.badgeBgClass} border` : "text-white"} ${isWedding ? "bg-slate-900/90 text-[#D4AF37] border border-[#C5A059]/50 font-serif" : activeTheme === "birthday-8" ? "bg-[#EF8D21]" : activeTheme === "birthday-7" ? "bg-[#7B68B1]" : activeTheme === "birthday-2" ? "bg-emerald-600/90" : isKhitan ? "" : "bg-pink-500/90"} px-3.5 py-1.5 rounded-full inline-block tracking-wider uppercase shadow-sm cursor-pointer`} 
                         style={props.style}
                       >
                         {layoutConfig.cover.badgeText !== undefined ? layoutConfig.cover.badgeText : (isWedding ? "The Wedding of" : isAqiqah ? "Tasyakuran Aqiqah" : isKhitan ? "Walimatul Khitan" : "🎉 You're Invited: Birthday Bash")}
@@ -6879,10 +7037,10 @@ export default function ThemePreviewPage({
                 
                 {activeTheme !== "birthday-4" && (
                   (() => {
-                    const props = getTextProps("cover", "body", averiaFont, "#1e293b");
+                    const props = getTextProps("cover", "body", averiaFont, khitanTokens ? khitanTokens.secondaryText : "#1e293b");
                     return (
                       <p 
-                        className={`${props.className} text-xs font-bold uppercase tracking-widest`} 
+                        className={`${props.className} ${isKhitan ? `text-[11px] font-bold uppercase tracking-[0.18em] ${khitanTokens?.bodyShadow || ""}` : "text-xs font-bold uppercase tracking-widest"}`} 
                         style={props.style}
                         id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -6898,7 +7056,7 @@ export default function ThemePreviewPage({
                   const props = getTextProps("cover", "header", isWedding ? playfairDisplayFont : activeTheme === "birthday-8" ? bungeeInlineFont : atmaFont, isWedding ? "#C5A059" : activeTheme === "birthday-8" ? "#EF8D20" : themeStyle.accentColor);
                   return (
                     <h1 
-                      className={`${props.className} ${isWedding ? "text-4xl sm:text-5xl font-serif filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]" : "text-6xl font-bold tracking-normal filter drop-shadow-[0_2.5px_0_rgba(255,255,255,1)] animate-pulse"}`} 
+                      className={`${props.className} ${isWedding ? "text-4xl sm:text-5xl font-serif filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]" : isKhitan ? `text-[44px] sm:text-5xl font-bold leading-[1.12] tracking-normal px-2 ${khitanTokens?.headingShadow || ""}` : "text-6xl font-bold tracking-normal filter drop-shadow-[0_2.5px_0_rgba(255,255,255,1)] animate-pulse"}`} 
                       style={props.style}
                       id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -6910,10 +7068,10 @@ export default function ThemePreviewPage({
                 })()}
                 
                 {(() => {
-                  const props = getTextProps("cover", "bottom", averiaFont, "#334155");
+                  const props = getTextProps("cover", "bottom", averiaFont, khitanTokens ? khitanTokens.primaryText : "#334155");
                   return (
                     <p 
-                      className={`${props.className} text-xs font-black uppercase tracking-wider opacity-85`} 
+                      className={`${props.className} ${isKhitan ? `text-xs font-bold uppercase tracking-wider ${khitanTokens?.bodyShadow || ""}` : "text-xs font-black uppercase tracking-wider opacity-85"}`} 
                       style={props.style}
                       id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -6928,10 +7086,15 @@ export default function ThemePreviewPage({
                 {renderCustomElements("cover")}
               </div>
 
-              <div className="w-full space-y-4 flex flex-col items-center mb-2">
-                <div className="border-t border-dashed border-[#1E4D2B]/30 pt-3 w-full space-y-1">
-                  <span className={`text-[9px] opacity-75 font-bold uppercase tracking-wider block ${isKhitan ? "text-slate-200" : "text-slate-600"}`} style={averiaFont}>Kepada Yth. Bapak/Ibu/Sdr:</span>
-                  <span className="text-base font-black tracking-wide block truncate bg-white/60 py-1.5 px-3 rounded-xl border border-white/40 shadow-sm max-w-[200px] mx-auto">
+              <div className="w-full space-y-3.5 flex flex-col items-center mb-2">
+                <div className={`border-t border-dashed ${khitanTokens ? khitanTokens.dividerClass : "border-[#1E4D2B]/30"} pt-3 w-full space-y-1.5`}>
+                  <span
+                    className={`text-[10px] font-bold uppercase tracking-wider block ${khitanTokens ? khitanTokens.bodyShadow : "opacity-75 text-slate-600"}`}
+                    style={{ ...averiaFont, ...(khitanTokens ? { color: khitanTokens.secondaryText } : {}) }}
+                  >
+                    Kepada Yth. Bapak/Ibu/Sdr:
+                  </span>
+                  <span className={`text-sm sm:text-base font-extrabold tracking-wide block truncate py-2 px-4 rounded-xl border shadow-sm max-w-[240px] mx-auto ${khitanTokens ? khitanTokens.guestPillClass : "bg-white/60 border-white/40"}`}>
                     {guestName}
                   </span>
                 </div>
@@ -6941,7 +7104,7 @@ export default function ThemePreviewPage({
                   {...(() => {
                     const p = getFixedElementProps("cover", "button", "default", `scale(${layoutConfig.cover.buttonScale || 1.0})`);
                     return {
-                      className: `w-full max-w-[200px] py-3.5 px-6 rounded-2xl bg-gradient-to-r ${themeStyle.btnGradientClass} text-white font-extrabold text-xs shadow-md transition-all duration-300 hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-2 border-none ${p.className}`,
+                      className: `w-full max-w-[220px] py-3.5 px-6 rounded-2xl bg-gradient-to-r ${themeStyle.btnGradientClass} text-white font-extrabold text-xs shadow-md transition-all duration-300 hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-2 ${isKhitan ? "" : "border-none"} ${p.className}`,
                       style: { ...p.style, transformOrigin: "center" },
                       onPointerDown: p.onPointerDown
                     };
@@ -7166,7 +7329,7 @@ export default function ThemePreviewPage({
             {renderKhitanOrnaments("both")}
             {renderCustomOrnaments("profile")}
             <div 
-              className="absolute flex flex-col justify-center items-center text-center space-y-4"
+              className={`absolute flex flex-col justify-center items-center text-center ${isKhitan ? "z-[15] space-y-3" : "space-y-4"}`}
               style={{
                 left: `${layoutConfig.profile.left}%`,
                 right: `${layoutConfig.profile.right}%`,
@@ -7238,10 +7401,10 @@ export default function ThemePreviewPage({
               ) : (isKhitan || isAqiqah) ? (
                 <>
                   {(() => {
-                    const props = getTextProps("profile", "badge", { fontFamily: "serif" }, "#f59e0b");
+                    const props = getTextProps("profile", "badge", { fontFamily: "serif" }, khitanTokens ? themeStyle.accentColor : "#f59e0b");
                     return (
                       <p 
-                        className={`${props.className} text-sm font-semibold leading-none px-4`} 
+                        className={`${props.className} ${isKhitan ? `text-base sm:text-lg font-semibold leading-normal px-2 ${khitanTokens?.headingShadow || ""}` : "text-sm font-semibold leading-none px-4"}`} 
                         style={props.style}
                         id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -7252,10 +7415,10 @@ export default function ThemePreviewPage({
                     );
                   })()}
                   {(() => {
-                    const props = getTextProps("profile", "header", karlaFont, "#FFFFFF");
+                    const props = getTextProps("profile", "header", karlaFont, khitanTokens ? khitanTokens.primaryText : "#FFFFFF");
                     return (
                       <p 
-                        className={`${props.className} text-[9px] font-medium leading-relaxed max-w-[320px] text-slate-100 opacity-90 px-4 mb-2`} 
+                        className={`${props.className} ${isKhitan ? `text-[11px] sm:text-xs font-medium leading-relaxed max-w-[295px] px-2 ${khitanTokens?.bodyShadow || ""}` : "text-[9px] font-medium leading-relaxed max-w-[320px] text-slate-100 opacity-90 px-4 mb-2"}`} 
                         style={props.style}
                         id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -7287,7 +7450,7 @@ export default function ThemePreviewPage({
               {/* Kid Picture in Rounded Frame */}
               <div 
                 onPointerDown={(e) => { if (designerOpen) handlePointerDown(e, "profile", "avatar", "avatar"); }}
-                className={`relative shrink-0 rounded-[24px] overflow-hidden border-4 border-white shadow-md mx-auto transition-all ${
+                className={`relative shrink-0 rounded-[24px] overflow-hidden ${isKhitan ? `border-[3px] ${themeStyle.avatarBorderClass} shadow-lg max-w-[168px]` : "border-4 border-white shadow-md"} mx-auto transition-all ${
                   designerOpen ? "touch-none hover:outline hover:outline-2 hover:outline-dashed hover:outline-blue-500/80 cursor-pointer" : ""
                 } ${
                   selectedElement?.section === "profile" && selectedElement?.type === "avatar"
@@ -7316,7 +7479,7 @@ export default function ThemePreviewPage({
                   const props = getTextProps("profile", "body", activeTheme === "birthday-8" ? bungeeInlineFont : atmaFont, activeTheme === "birthday-8" ? "#EF8D20" : themeStyle.accentColor);
                   return (
                     <h2 
-                      className={`${props.className} text-3xl font-bold tracking-normal filter drop-shadow-[0_1.5px_0_rgba(255,255,255,1)] px-4 mt-2`} 
+                      className={`${props.className} ${isKhitan ? `text-2xl sm:text-[28px] font-bold leading-snug tracking-normal px-2 mt-1 ${khitanTokens?.headingShadow || ""}` : "text-3xl font-bold tracking-normal filter drop-shadow-[0_1.5px_0_rgba(255,255,255,1)] px-4 mt-2"}`} 
                       style={props.style}
                       id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -7330,10 +7493,10 @@ export default function ThemePreviewPage({
                 {(isKhitan || isAqiqah) ? (
                   <>
                     {(() => {
-                      const props = getTextProps("profile", "bottom", karlaFont, "#FFFFFF");
+                      const props = getTextProps("profile", "bottom", karlaFont, khitanTokens ? khitanTokens.primaryText : "#FFFFFF");
                       return (
                         <p 
-                          className={`${props.className} text-xs font-bold tracking-wider opacity-90 px-4 mt-1`} 
+                          className={`${props.className} ${isKhitan ? `text-xs font-bold tracking-wide px-2 ${khitanTokens?.bodyShadow || ""}` : "text-xs font-bold tracking-wider opacity-90 px-4 mt-1"}`} 
                           style={props.style}
                           id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -7344,10 +7507,10 @@ export default function ThemePreviewPage({
                       );
                     })()}
                     {(() => {
-                      const props = getTextProps("profile", "parents", karlaFont, "#FFFFFF");
+                      const props = getTextProps("profile", "parents", karlaFont, khitanTokens ? khitanTokens.secondaryText : "#FFFFFF");
                       return (
                         <p 
-                          className={`${props.className} text-[10px] font-medium opacity-80 leading-normal px-4 mt-1`} 
+                          className={`${props.className} ${isKhitan ? `text-[11px] sm:text-xs font-medium leading-relaxed max-w-[290px] px-2 ${khitanTokens?.bodyShadow || ""}` : "text-[10px] font-medium opacity-80 leading-normal px-4 mt-1"}`} 
                           style={props.style}
                           id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -7396,7 +7559,7 @@ export default function ThemePreviewPage({
             {renderKhitanOrnaments("both")}
             {renderCustomOrnaments("event")}
             <div 
-              className="absolute flex flex-col justify-center items-center text-center space-y-4"
+              className={`absolute flex flex-col justify-center items-center text-center ${isKhitan ? "z-[15] space-y-3.5" : "space-y-4"}`}
               style={{
                 left: `${layoutConfig.event.left}%`,
                 right: `${layoutConfig.event.right}%`,
@@ -7405,12 +7568,12 @@ export default function ThemePreviewPage({
                 fontSize: `${layoutConfig.event.fontScale}rem`
               }}
             >
-              {/* Large Birthday title */}
+              {/* Large Event title */}
               {(() => {
                 const props = getTextProps("event", "header", atmaFont, activeTheme === "birthday-4" ? "#00B5C5" : themeStyle.galleryTitleColor);
                 return (
                   <h3 
-                    className={`${props.className} text-4xl font-bold filter drop-shadow-[0_2px_0_rgba(255,255,255,0.8)] leading-none`} 
+                    className={`${props.className} ${isKhitan ? `text-3xl sm:text-[34px] font-bold leading-tight ${khitanTokens?.headingShadow || ""}` : "text-4xl font-bold filter drop-shadow-[0_2px_0_rgba(255,255,255,0.8)] leading-none"}`} 
                     style={props.style}
                     id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -7422,31 +7585,30 @@ export default function ThemePreviewPage({
               })()}
 
               {/* Date & Time */}
-              {/* Date & Time */}
               {layoutConfig.event.bodyText !== undefined ? (
                 (() => {
-                  const props = getTextProps("event", "body", averiaFont, "#1e293b");
+                  const props = getTextProps("event", "body", averiaFont, khitanTokens ? khitanTokens.primaryText : "#1e293b");
                   return (
                     <div 
-                      className={`${props.className} space-y-0.5`} 
+                      className={`${props.className} space-y-1 ${khitanTokens?.bodyShadow || ""}`} 
                       style={props.style}
                       id={props.id}
                       onPointerDown={props.onPointerDown}
                       onDoubleClick={props.onDoubleClick}
                     >
-                      <p className="text-[1em] font-black leading-snug whitespace-pre-line">
+                      <p className={`${isKhitan ? "text-sm font-bold" : "text-[1em] font-black"} leading-snug whitespace-pre-line`}>
                         {layoutConfig.event.bodyText}
                       </p>
                     </div>
                   );
                 })()
               ) : (
-                <div className="space-y-0.5 flex flex-col items-center">
+                <div className={`${isKhitan ? "space-y-1" : "space-y-0.5"} flex flex-col items-center`}>
                   {(() => {
-                    const props = getTextProps("event", "date", averiaFont, "#1e293b");
+                    const props = getTextProps("event", "date", averiaFont, khitanTokens ? khitanTokens.primaryText : "#1e293b");
                     return (
                       <p 
-                        className={`${props.className} text-[1em] font-black leading-snug max-w-[280px] text-center`} 
+                        className={`${props.className} ${isKhitan ? `text-sm font-extrabold leading-snug max-w-[290px] ${khitanTokens?.bodyShadow || ""}` : "text-[1em] font-black leading-snug max-w-[280px]"} text-center`} 
                         style={props.style}
                         id={props.id}
                         onPointerDown={props.onPointerDown}
@@ -7457,10 +7619,10 @@ export default function ThemePreviewPage({
                     );
                   })()}
                   {(() => {
-                    const props = getTextProps("event", "time", averiaFont, "#1e293b");
+                    const props = getTextProps("event", "time", averiaFont, khitanTokens ? khitanTokens.secondaryText : "#1e293b");
                     return (
                       <p 
-                        className={`${props.className} text-[1em] font-black text-center`} 
+                        className={`${props.className} ${isKhitan ? `text-xs sm:text-[13px] font-bold ${khitanTokens?.bodyShadow || ""}` : "text-[1em] font-black"} text-center`} 
                         style={props.style}
                         id={props.id}
                         onPointerDown={props.onPointerDown}
@@ -7475,19 +7637,24 @@ export default function ThemePreviewPage({
 
               {/* Location */}
               {(() => {
-                const props = getTextProps("event", "bottom", averiaFont, "#475569");
+                const props = getTextProps("event", "bottom", averiaFont, khitanTokens ? khitanTokens.primaryText : "#475569");
                 return (
                   <div 
-                    className={`${props.className} space-y-0.5`} 
+                    className={`${props.className} ${isKhitan ? `space-y-1 max-w-[295px] mx-auto ${khitanTokens?.bodyShadow || ""}` : "space-y-0.5"}`} 
                     style={props.style}
                     id={props.id}
                       onPointerDown={props.onPointerDown}
                       onDoubleClick={props.onDoubleClick}
                   >
                     {layoutConfig.event.bottomText === undefined && (
-                      <p className="text-[0.85em] font-black uppercase tracking-wide opacity-75">Location:</p>
+                      <p
+                        className={`${isKhitan ? "text-[10px] font-extrabold uppercase tracking-widest opacity-80" : "text-[0.85em] font-black uppercase tracking-wide opacity-75"}`}
+                        style={khitanTokens ? { color: khitanTokens.secondaryText } : undefined}
+                      >
+                        {isKhitan ? "Lokasi Acara" : "Location:"}
+                      </p>
                     )}
-                    <p className="text-[1em] font-bold leading-snug">
+                    <p className={`${isKhitan ? "text-xs sm:text-[13px] font-semibold leading-relaxed" : "text-[1em] font-bold leading-snug"}`}>
                       {layoutConfig.event.bottomText !== undefined ? layoutConfig.event.bottomText : eventLocationStr}
                     </p>
                   </div>
@@ -7506,9 +7673,9 @@ export default function ThemePreviewPage({
                 target="_blank"
                 rel="noopener noreferrer"
                 {...(() => {
-                  const p = getFixedElementProps("event", "location", "default", `scale(${layoutConfig.event.buttonScale || 1.0})`, { ...atmaFont, color: "#ffffff", transformOrigin: "center" });
+                  const p = getFixedElementProps("event", "location", "default", `scale(${layoutConfig.event.buttonScale || 1.0})`, { ...(isKhitan ? averiaFont : atmaFont), color: "#ffffff", transformOrigin: "center" });
                   return {
-                    className: `inline-flex items-center gap-1.5 py-2 px-6 ${themeStyle.btnAccentClass} text-white rounded-full text-[11px] font-bold transition-all shadow-md cursor-pointer border-none uppercase tracking-wider mx-auto ${p.className}`,
+                    className: `inline-flex items-center gap-1.5 py-2.5 px-6 ${themeStyle.btnAccentClass} text-white rounded-full text-[11px] font-bold transition-all shadow-md cursor-pointer ${isKhitan ? "" : "border-none"} uppercase tracking-wider mx-auto ${p.className}`,
                     style: p.style,
                     onPointerDown: p.onPointerDown
                   };
@@ -7534,9 +7701,16 @@ export default function ThemePreviewPage({
                   { value: timeLeft.minutes, label: "Menit" },
                   { value: timeLeft.seconds, label: "Detik" }
                 ].map((item, idx) => (
-                  <div key={idx} className={`bg-white/90 border ${isWedding ? "border-[#C5A059]/40 bg-slate-900/90 text-amber-200" : activeTheme === "birthday-4" ? "border-lime-200" : activeTheme === "birthday-3" ? "border-amber-200" : activeTheme === "birthday-2" ? "border-emerald-200" : "border-yellow-200"} rounded-2xl px-2.5 py-2 text-center min-w-[52px] shadow-md`}>
-                    <span className={`block text-xl font-extrabold leading-none ${isWedding ? "text-[#D4AF37]" : "text-slate-800"}`}>{item.value}</span>
-                    <span className={`text-[8px] font-black uppercase tracking-wider block mt-1 ${isWedding ? "text-amber-100/80" : "text-slate-500"}`}>{item.label}</span>
+                  <div
+                    key={idx}
+                    className={`${
+                      khitanTokens
+                        ? `${khitanTokens.countdownCardClass} border rounded-2xl px-3 py-2.5 text-center min-w-[56px] shadow-md`
+                        : `bg-white/90 border ${isWedding ? "border-[#C5A059]/40 bg-slate-900/90 text-amber-200" : activeTheme === "birthday-4" ? "border-lime-200" : activeTheme === "birthday-3" ? "border-amber-200" : activeTheme === "birthday-2" ? "border-emerald-200" : "border-yellow-200"} rounded-2xl px-2.5 py-2 text-center min-w-[52px] shadow-md`
+                    }`}
+                  >
+                    <span className={`block text-xl font-extrabold leading-none ${khitanTokens ? khitanTokens.countdownValueClass : isWedding ? "text-[#D4AF37]" : "text-slate-800"}`}>{item.value}</span>
+                    <span className={`text-[8px] font-black uppercase tracking-wider block mt-1 ${khitanTokens ? khitanTokens.countdownLabelClass : isWedding ? "text-amber-100/80" : "text-slate-500"}`}>{item.label}</span>
                   </div>
                 ))}
               </div>
@@ -7558,9 +7732,9 @@ export default function ThemePreviewPage({
                   });
                 }}
                 {...(() => {
-                  const p = getFixedElementProps("event", "button", "default", `scale(${layoutConfig.event.buttonScale || 1.0})`, { ...atmaFont, transformOrigin: "center" });
+                  const p = getFixedElementProps("event", "button", "default", `scale(${layoutConfig.event.buttonScale || 1.0})`, { ...(isKhitan ? averiaFont : atmaFont), transformOrigin: "center" });
                   return {
-                    className: `inline-flex items-center gap-2 py-2.5 px-8 ${themeStyle.btnAccentClass} text-white rounded-full text-[11px] font-bold transition-all shadow-lg cursor-pointer border-none uppercase tracking-wider mx-auto ${p.className}`,
+                    className: `inline-flex items-center gap-2 py-2.5 px-8 ${themeStyle.btnAccentClass} text-white rounded-full text-[11px] font-bold transition-all shadow-lg cursor-pointer ${isKhitan ? "" : "border-none"} uppercase tracking-wider mx-auto ${p.className}`,
                     style: p.style,
                     onPointerDown: p.onPointerDown
                   };
@@ -7587,7 +7761,7 @@ export default function ThemePreviewPage({
             {renderKhitanOrnaments("both")}
             {renderCustomOrnaments("maps")}
             <div 
-              className="absolute flex flex-col justify-center items-center text-center space-y-3"
+              className={`absolute flex flex-col justify-center items-center text-center space-y-3 ${isKhitan ? "z-[15]" : ""}`}
               style={{
                 left: `${layoutConfig.maps.left}%`,
                 right: `${layoutConfig.maps.right}%`,
@@ -7597,10 +7771,10 @@ export default function ThemePreviewPage({
               }}
             >
               {(() => {
-                const props = getTextProps("maps", "header", atmaFont, themeStyle.accentColor);
+                const props = getTextProps("maps", "header", atmaFont, khitanTokens ? (khitanTokens.isDark ? themeStyle.accentColor : khitanTokens.primaryText) : themeStyle.accentColor);
                 return (
                   <span 
-                    className={`${props.className} text-[10px] font-black uppercase tracking-widest block ${themeStyle.badgeBgClass} px-3 py-1 rounded-full border`} 
+                    className={`${props.className} text-[10px] font-black uppercase tracking-widest block ${themeStyle.badgeBgClass} px-3.5 py-1 rounded-full border`} 
                     style={props.style}
                     id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -7615,7 +7789,7 @@ export default function ThemePreviewPage({
                 const props = getTextProps("maps", "body", atmaFont, themeStyle.accentColor);
                 return (
                   <h3 
-                    className={`${props.className} text-xl font-bold`} 
+                    className={`${props.className} ${isKhitan ? `text-2xl font-bold leading-tight ${khitanTokens?.headingShadow || ""}` : "text-xl font-bold"}`} 
                     style={props.style}
                     id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -7630,7 +7804,7 @@ export default function ThemePreviewPage({
                 {...(() => {
                   const p = getFixedElementProps("maps", "map", "default", "", { backgroundColor: themeStyle.accentColor });
                   return {
-                    className: `w-full aspect-square p-1 rounded-2xl border-2 border-white shadow-md mx-auto ${p.className}`,
+                    className: `w-full ${isKhitan ? "max-w-[270px]" : ""} aspect-square p-1 rounded-2xl border-2 border-white shadow-md mx-auto ${p.className}`,
                     style: p.style,
                     onPointerDown: p.onPointerDown
                   };
@@ -7656,10 +7830,10 @@ export default function ThemePreviewPage({
               </div>
 
               {(() => {
-                const props = getTextProps("maps", "bottom", averiaFont, "#334155");
+                const props = getTextProps("maps", "bottom", averiaFont, khitanTokens ? khitanTokens.secondaryText : "#334155");
                 return (
                   <p 
-                    className={`${props.className} text-[10px] font-medium leading-relaxed max-w-[200px] mx-auto`} 
+                    className={`${props.className} ${isKhitan ? `text-[11px] font-medium leading-relaxed max-w-[285px] mx-auto ${khitanTokens?.bodyShadow || ""}` : "text-[10px] font-medium leading-relaxed max-w-[200px] mx-auto"}`} 
                     style={props.style}
                     id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -7689,7 +7863,7 @@ export default function ThemePreviewPage({
             {renderKhitanOrnaments("both")}
             {renderCustomOrnaments("activities")}
               <div 
-                className="absolute flex flex-col justify-center items-center text-center space-y-3"
+                className={`absolute flex flex-col justify-center items-center text-center ${isKhitan ? "z-[15] space-y-3.5" : "space-y-3"}`}
                 style={{
                   left: `${layoutConfig.activities.left}%`,
                   right: `${layoutConfig.activities.right}%`,
@@ -7701,16 +7875,16 @@ export default function ThemePreviewPage({
                 {scheduleLines.length > 0 ? (
                   <>
                     {(() => {
-                      const props = getTextProps("activities", "header", atmaFont, themeStyle.accentColor);
+                      const props = getTextProps("activities", "header", atmaFont, khitanTokens ? (khitanTokens.isDark ? themeStyle.accentColor : khitanTokens.primaryText) : themeStyle.accentColor);
                       return (
                         <span 
-                          className={`${props.className} text-[10px] font-black uppercase tracking-widest block ${themeStyle.badgeBgClass} px-3 py-1 rounded-full border`} 
+                          className={`${props.className} text-[10px] font-black uppercase tracking-widest block ${themeStyle.badgeBgClass} px-3.5 py-1 rounded-full border`} 
                           style={props.style}
                           id={props.id}
                       onPointerDown={props.onPointerDown}
                       onDoubleClick={props.onDoubleClick}
                         >
-                          {layoutConfig.activities.headerText !== undefined ? layoutConfig.activities.headerText : (isWedding ? "💕 Our Love Story" : isAqiqah ? "Tasyakuran Aqiqah" : isKhitan ? "Syukuran & Walimatul Khitan" : "🎨 Activities & Highlights")}
+                          {layoutConfig.activities.headerText !== undefined ? layoutConfig.activities.headerText : (isWedding ? "💕 Our Love Story" : isAqiqah ? "Tasyakuran Aqiqah" : isKhitan ? "Rangkaian Acara" : "🎨 Activities & Highlights")}
                         </span>
                       );
                     })()}
@@ -7734,13 +7908,13 @@ export default function ThemePreviewPage({
                         />
                       </div>
                     )}
-                    <div className="w-full max-h-[200px] overflow-y-auto space-y-2 pr-1 select-none mt-1">
+                    <div className={`w-full ${isKhitan ? "max-w-[310px] max-h-[300px] space-y-2.5" : "max-h-[200px] space-y-2"} overflow-y-auto pr-1 select-none mt-1`}>
                       {layoutConfig.activities.bodyText !== undefined ? (
                         (() => {
                           const props = getTextProps("activities", "body", averiaFont, "#1e293b");
                           return (
                             <p 
-                              className={`${props.className} text-[11px] font-bold leading-relaxed whitespace-pre-line text-center p-2.5 ${(isKhitan || isAqiqah || isWedding) ? 'text-black' : 'bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl'}`} 
+                              className={`${props.className} text-xs font-semibold leading-relaxed whitespace-pre-line text-center p-3 ${khitanTokens ? `${khitanTokens.scheduleCardClass} ${khitanTokens.scheduleDescClass} border rounded-2xl` : (isKhitan || isAqiqah || isWedding) ? 'text-black' : 'bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl'}`} 
                               style={props.style}
                               id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -7761,7 +7935,36 @@ export default function ThemePreviewPage({
                             desc = match[2].trim();
                           }
                           
-                          if (isKhitan || isAqiqah || isWedding) {
+                          if (khitanTokens) {
+                            const timeProps = getTextProps("activities", "badge", averiaFont, "");
+                            const descProps = getTextProps("activities", "body", averiaFont, "#1e293b");
+                            return (
+                              <div key={idx} className={`${khitanTokens.scheduleCardClass} backdrop-blur-sm border rounded-2xl px-3.5 py-3 text-center flex flex-col items-center gap-1.5 justify-center mx-auto w-full`}>
+                                {time && (
+                                  <span 
+                                    id={timeProps.id}
+                                    onPointerDown={timeProps.onPointerDown}
+                                    onDoubleClick={timeProps.onDoubleClick}
+                                    className={`${timeProps.className} ${khitanTokens.scheduleTimeClass} text-[10px] font-extrabold tracking-wide px-2.5 py-0.5 rounded-full leading-tight`} 
+                                    style={{ ...timeProps.style, color: undefined }}
+                                  >
+                                    {time}
+                                  </span>
+                                )}
+                                <p 
+                                  id={descProps.id}
+                                  onPointerDown={descProps.onPointerDown}
+                                  onDoubleClick={descProps.onDoubleClick}
+                                  className={`${descProps.className} ${khitanTokens.scheduleDescClass} text-xs font-semibold leading-snug`} 
+                                  style={{ ...descProps.style, color: undefined }}
+                                >
+                                  {desc}
+                                </p>
+                              </div>
+                            );
+                          }
+
+                          if (isAqiqah || isWedding) {
                             const timeProps = getTextProps("activities", "badge", atmaFont, "#000000");
                             const descProps = getTextProps("activities", "body", averiaFont, "#000000");
                             return (
@@ -7881,10 +8084,10 @@ export default function ThemePreviewPage({
                     )}
 
                     {(() => {
-                      const props = getTextProps("activities", "bottom", averiaFont, "#334155");
+                      const props = getTextProps("activities", "bottom", averiaFont, khitanTokens ? khitanTokens.primaryText : "#334155");
                       return (
                         <p 
-                          className={`${props.className} text-[10px] font-bold leading-relaxed max-w-[190px] mx-auto`} 
+                          className={`${props.className} ${isKhitan ? `text-xs font-medium leading-relaxed max-w-[285px] mx-auto ${khitanTokens?.bodyShadow || ""}` : "text-[10px] font-bold leading-relaxed max-w-[190px] mx-auto"}`} 
                           style={props.style}
                           id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -7916,7 +8119,7 @@ export default function ThemePreviewPage({
             {renderKhitanOrnaments("both")}
             {renderCustomOrnaments("gallery")}
             <div 
-              className={`absolute inset-0 flex flex-col items-center text-center px-4 pb-6 ${showVideo ? 'space-y-4 pt-10' : 'justify-center space-y-6 pt-0'}`}
+              className={`absolute inset-0 flex flex-col items-center text-center ${isKhitan ? "z-[15] px-5 pb-8" : "px-4 pb-6"} ${showVideo ? 'space-y-4 pt-10' : 'justify-center space-y-5 pt-0'}`}
               style={{
                 fontSize: `${layoutConfig.gallery.fontScale}rem`
               }}
@@ -7925,7 +8128,7 @@ export default function ThemePreviewPage({
                 const props = getTextProps("gallery", "header", atmaFont, themeStyle.galleryTitleColor);
                 return (
                   <h3 
-                    className={`${props.className} text-3xl font-bold tracking-wide filter drop-shadow-[0_1.5px_0_rgba(255,255,255,0.6)]`} 
+                    className={`${props.className} text-3xl font-bold tracking-wide ${khitanTokens ? khitanTokens.headingShadow : "filter drop-shadow-[0_1.5px_0_rgba(255,255,255,0.6)]"}`} 
                     style={props.style}
                     id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -7956,8 +8159,8 @@ export default function ThemePreviewPage({
               </div>
 
               <p 
-                className="text-[9px] font-bold uppercase tracking-wider opacity-75 select-none" 
-                style={{ ...averiaFont, color: activeTheme === "birthday-4" ? "rgba(255,255,255,0.8)" : "#64748b" }}
+                className={`${isKhitan ? "text-[10px]" : "text-[9px]"} font-bold uppercase tracking-wider opacity-85 select-none`} 
+                style={{ ...averiaFont, color: khitanTokens ? khitanTokens.secondaryText : (activeTheme === "birthday-4" ? "rgba(255,255,255,0.8)" : "#64748b") }}
               >
                 Swipe ke kanan untuk melihat foto ➔
               </p>
@@ -8007,10 +8210,10 @@ export default function ThemePreviewPage({
                       />
                     </div>
                     {(() => {
-                      const props = getTextProps("gallery", "bottom", averiaFont, activeTheme === "birthday-4" ? "rgba(255,255,255,0.8)" : "#64748b");
+                      const props = getTextProps("gallery", "bottom", averiaFont, khitanTokens ? khitanTokens.secondaryText : (activeTheme === "birthday-4" ? "rgba(255,255,255,0.8)" : "#64748b"));
                       return (
                         <p 
-                          className={`${props.className} text-[8px] font-bold`} 
+                          className={`${props.className} ${isKhitan ? "text-[10px]" : "text-[8px]"} font-bold`} 
                           style={props.style}
                           id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -8043,7 +8246,7 @@ export default function ThemePreviewPage({
             {renderKhitanOrnaments("both")}
             {renderCustomOrnaments("rsvp")}
             <div 
-              className="flex flex-col items-center text-center space-y-4"
+              className={`flex flex-col items-center text-center space-y-4 ${isKhitan ? "relative z-[15]" : ""}`}
               style={{
                 paddingLeft: `${layoutConfig.rsvp.left}%`,
                 paddingRight: `${layoutConfig.rsvp.right}%`,
@@ -8052,12 +8255,12 @@ export default function ThemePreviewPage({
                 fontSize: `${layoutConfig.rsvp.fontScale}rem`
               }}
             >
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 {(() => {
                   const props = getTextProps("rsvp", "header", atmaFont, themeStyle.accentColor);
                   return (
                     <h3 
-                      className={`${props.className} ${isKhitan ? "text-4xl" : "text-2xl"} font-bold`} 
+                      className={`${props.className} ${isKhitan ? `text-3xl leading-tight ${khitanTokens?.headingShadow || ""}` : "text-2xl"} font-bold`} 
                       style={props.style}
                       id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -8068,10 +8271,10 @@ export default function ThemePreviewPage({
                   );
                 })()}
                 {(() => {
-                  const props = getTextProps("rsvp", "body", averiaFont, activeTheme === "birthday-4" ? "rgba(255,255,255,0.9)" : "#475569");
+                  const props = getTextProps("rsvp", "body", averiaFont, khitanTokens ? khitanTokens.secondaryText : (activeTheme === "birthday-4" ? "rgba(255,255,255,0.9)" : "#475569"));
                   return (
                     <p 
-                      className={`${props.className} text-[9px] font-bold uppercase tracking-wider`} 
+                      className={`${props.className} ${isKhitan ? `text-[11px] font-bold uppercase tracking-wider ${khitanTokens?.bodyShadow || ""}` : "text-[9px] font-bold uppercase tracking-wider"}`} 
                       style={props.style}
                       id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -8088,14 +8291,14 @@ export default function ThemePreviewPage({
                 {...(() => {
                   const p = getFixedElementProps("rsvp", "form", "default", "", { zIndex: 10 });
                   return {
-                    className: `w-full space-y-2.5 text-left bg-white/70 p-4 rounded-3xl border border-white/50 shadow-sm relative mx-auto ${p.className}`,
+                    className: `w-full space-y-3 text-left ${isKhitan ? "bg-white/90 backdrop-blur-md p-4 rounded-3xl border border-white/70 shadow-md" : "bg-white/70 p-4 rounded-3xl border border-white/50 shadow-sm"} relative mx-auto ${p.className}`,
                     style: p.style,
                     onPointerDown: p.onPointerDown
                   };
                 })()}
               >
                 <div>
-                  <label htmlFor="name" className={`block text-[8px] font-black uppercase tracking-wider mb-1 ${isKhitan ? "text-black" : "text-slate-500"}`} style={averiaFont}>
+                  <label htmlFor="name" className={`block ${isKhitan ? "text-[10px] font-extrabold text-slate-700" : "text-[8px] font-black text-slate-500"} uppercase tracking-wider mb-1`} style={averiaFont}>
                     Nama Anda
                   </label>
                   <input
@@ -8105,25 +8308,25 @@ export default function ThemePreviewPage({
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
                     placeholder="Masukkan nama Anda..."
-                    className={`w-full px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 ${activeTheme === "birthday-4" ? "focus:ring-lime-500/20 focus:border-lime-500" : activeTheme === "birthday-3" ? "focus:ring-amber-500/20 focus:border-amber-500" : activeTheme === "birthday-2" ? "focus:ring-emerald-500/20 focus:border-emerald-500" : "focus:ring-pink-500/20 focus:border-pink-500"} bg-white/80 ${isKhitan ? "text-black placeholder:text-slate-450 font-bold" : "text-slate-900"}`}
+                    className={`w-full ${isKhitan ? "px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 font-medium bg-white" : "px-2.5 py-1.5 text-xs bg-white/80 text-slate-900"} rounded-xl border border-slate-200 focus:outline-none focus:ring-2 ${khitanTokens ? khitanTokens.rsvpInputFocusClass : activeTheme === "birthday-4" ? "focus:ring-lime-500/20 focus:border-lime-500" : activeTheme === "birthday-3" ? "focus:ring-amber-500/20 focus:border-amber-500" : activeTheme === "birthday-2" ? "focus:ring-emerald-500/20 focus:border-emerald-500" : "focus:ring-pink-500/20 focus:border-pink-500"}`}
                     style={averiaFont}
                   />
                 </div>
 
                 <div>
-                  <label className={`block text-[8px] font-black uppercase tracking-wider mb-1 ${isKhitan ? "text-black" : "text-slate-500"}`} style={averiaFont}>
+                  <label className={`block ${isKhitan ? "text-[10px] font-extrabold text-slate-700" : "text-[8px] font-black text-slate-500"} uppercase tracking-wider mb-1`} style={averiaFont}>
                     Konfirmasi Kehadiran
                   </label>
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-2 gap-2">
                     {["Hadir", "Tidak Hadir"].map((status) => (
                       <button
                         key={status}
                         type="button"
                         onClick={() => setFormRsvp(status)}
-                        className={`py-1.5 px-2.5 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${
+                        className={`py-2 px-2.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
                           formRsvp === status
-                            ? (activeTheme === "birthday-8" ? "bg-[#EF8D20] border-[#EF8D20] text-white shadow-sm" : activeTheme === "birthday-7" ? "bg-[#7B68B1] border-[#7B68B1] text-white shadow-sm" : activeTheme === "birthday-4" ? "bg-lime-600 border-lime-600 text-white shadow-sm" : activeTheme === "birthday-3" ? "bg-amber-600 border-amber-600 text-white shadow-sm" : activeTheme === "birthday-2" ? "bg-emerald-600 border-emerald-600 text-white shadow-sm" : "bg-blue-600 border-blue-600 text-white shadow-sm")
-                            : (isKhitan ? "bg-white border-slate-300 text-black hover:bg-slate-50" : "bg-white border-slate-200 text-slate-500 hover:bg-slate-55")
+                            ? (khitanTokens ? khitanTokens.rsvpActiveBtnClass : activeTheme === "birthday-8" ? "bg-[#EF8D20] border-[#EF8D20] text-white shadow-sm" : activeTheme === "birthday-7" ? "bg-[#7B68B1] border-[#7B68B1] text-white shadow-sm" : activeTheme === "birthday-4" ? "bg-lime-600 border-lime-600 text-white shadow-sm" : activeTheme === "birthday-3" ? "bg-amber-600 border-amber-600 text-white shadow-sm" : activeTheme === "birthday-2" ? "bg-emerald-600 border-emerald-600 text-white shadow-sm" : "bg-blue-600 border-blue-600 text-white shadow-sm")
+                            : (isKhitan ? "bg-white border-slate-200 text-slate-700 hover:bg-slate-50" : "bg-white border-slate-200 text-slate-500 hover:bg-slate-55")
                         }`}
                         style={averiaFont}
                       >
@@ -8134,7 +8337,7 @@ export default function ThemePreviewPage({
                 </div>
 
                 <div>
-                  <label htmlFor="comment" className={`block text-[8px] font-black uppercase tracking-wider mb-1 ${isKhitan ? "text-black" : "text-slate-500"}`} style={averiaFont}>
+                  <label htmlFor="comment" className={`block ${isKhitan ? "text-[10px] font-extrabold text-slate-700" : "text-[8px] font-black text-slate-500"} uppercase tracking-wider mb-1`} style={averiaFont}>
                     Ucapan &amp; Doa Restu
                   </label>
                   <textarea
@@ -8144,7 +8347,7 @@ export default function ThemePreviewPage({
                     value={formComment}
                     onChange={(e) => setFormComment(e.target.value)}
                     placeholder="Tuliskan doa ucapan selamat..."
-                    className={`w-full px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 ${activeTheme === "birthday-8" ? "focus:ring-orange-500/20 focus:border-[#EF8D20]" : activeTheme === "birthday-7" ? "focus:ring-blue-500/20 focus:border-[#7B68B1]" : activeTheme === "birthday-4" ? "focus:ring-lime-500/20 focus:border-lime-500" : activeTheme === "birthday-3" ? "focus:ring-amber-500/20 focus:border-amber-500" : activeTheme === "birthday-2" ? "focus:ring-emerald-500/20 focus:border-emerald-500" : "focus:ring-pink-500/20 focus:border-pink-500"} bg-white/80 resize-none ${isKhitan ? "text-black placeholder:text-slate-450 font-bold" : "text-slate-900"}`}
+                    className={`w-full ${isKhitan ? "px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 font-medium bg-white" : "px-2.5 py-1.5 text-xs bg-white/80 text-slate-900"} rounded-xl border border-slate-200 focus:outline-none focus:ring-2 ${khitanTokens ? khitanTokens.rsvpInputFocusClass : activeTheme === "birthday-8" ? "focus:ring-orange-500/20 focus:border-[#EF8D20]" : activeTheme === "birthday-7" ? "focus:ring-blue-500/20 focus:border-[#7B68B1]" : activeTheme === "birthday-4" ? "focus:ring-lime-500/20 focus:border-lime-500" : activeTheme === "birthday-3" ? "focus:ring-amber-500/20 focus:border-amber-500" : activeTheme === "birthday-2" ? "focus:ring-emerald-500/20 focus:border-emerald-500" : "focus:ring-pink-500/20 focus:border-pink-500"} resize-none`}
                     style={averiaFont}
                   />
                 </div>
@@ -8152,10 +8355,10 @@ export default function ThemePreviewPage({
                 <button
                   type="submit"
                   disabled={isSubmittingComment}
-                  className={`w-full py-2 rounded-xl ${themeStyle.btnAccentClass} text-white font-extrabold text-xs shadow-sm transition-colors flex items-center justify-center gap-1.5 cursor-pointer border-none ${isSubmittingComment ? 'opacity-70 cursor-not-allowed' : ''}`}
-                  style={{ ...atmaFont, transform: `scale(${layoutConfig.rsvp.buttonScale || 1.0})`, transformOrigin: "center" }}
+                  className={`w-full py-2.5 rounded-xl ${themeStyle.btnAccentClass} text-white font-extrabold text-xs shadow-sm transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${isKhitan ? "" : "border-none"} ${isSubmittingComment ? 'opacity-70 cursor-not-allowed' : ''}`}
+                  style={{ ...(isKhitan ? averiaFont : atmaFont), transform: `scale(${layoutConfig.rsvp.buttonScale || 1.0})`, transformOrigin: "center" }}
                 >
-                  <Send className="w-3 h-3" /> {isSubmittingComment ? 'Mengirim...' : 'Kirim Ucapan'}
+                  <Send className="w-3.5 h-3.5" /> {isSubmittingComment ? 'Mengirim...' : 'Kirim Ucapan'}
                 </button>
               </form>
 
@@ -8164,31 +8367,34 @@ export default function ThemePreviewPage({
                 {...(() => {
                   const p = getFixedElementProps("rsvp", "comments", "default", "", { zIndex: 10 });
                   return {
-                    className: `w-full space-y-3 pt-3 border-t border-dashed border-[#1E4D2B]/20 text-left relative mx-auto ${p.className}`,
+                    className: `w-full space-y-3 pt-3 border-t border-dashed ${khitanTokens ? khitanTokens.dividerClass : "border-[#1E4D2B]/20"} text-left relative mx-auto ${p.className}`,
                     style: p.style,
                     onPointerDown: p.onPointerDown
                   };
                 })()}
               >
-                <h4 className={`text-[9px] font-black uppercase tracking-wider ${isKhitan ? "text-slate-200" : "text-slate-600"}`} style={averiaFont}>
+                <h4
+                  className={`${isKhitan ? `text-[11px] font-extrabold ${khitanTokens?.bodyShadow || ""}` : "text-[9px] font-black text-slate-600"} uppercase tracking-wider`}
+                  style={{ ...averiaFont, ...(khitanTokens ? { color: khitanTokens.primaryText } : {}) }}
+                >
                   💬 Buku Ucapan ({comments.length})
                 </h4>
-                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                <div className="space-y-2.5 max-h-52 overflow-y-auto pr-1">
                   {comments.map((comment) => (
-                    <div key={comment.id} className="p-2.5 bg-white/60 rounded-2xl border border-white/40 flex gap-2 shadow-sm">
-                      <div className={`w-6 h-6 rounded-full ${activeTheme === "birthday-8" ? "bg-orange-100 text-orange-800" : activeTheme === "birthday-7" ? "bg-blue-100 text-blue-800" : activeTheme === "birthday-4" ? "bg-lime-100 text-lime-800" : activeTheme === "birthday-3" ? "bg-amber-100 text-amber-800" : activeTheme === "birthday-2" ? "bg-emerald-100 text-emerald-800" : "bg-pink-100 text-pink-600"} flex items-center justify-center font-bold text-[10px] shrink-0 select-none`}>
+                    <div key={comment.id} className={`p-3 ${isKhitan ? "bg-white/92 backdrop-blur-sm border-white/70" : "bg-white/60 border-white/40"} rounded-2xl border flex gap-2.5 shadow-sm`}>
+                      <div className={`w-7 h-7 rounded-full ${khitanTokens ? khitanTokens.commentAvatarClass : activeTheme === "birthday-8" ? "bg-orange-100 text-orange-800" : activeTheme === "birthday-7" ? "bg-blue-100 text-blue-800" : activeTheme === "birthday-4" ? "bg-lime-100 text-lime-800" : activeTheme === "birthday-3" ? "bg-amber-100 text-amber-800" : activeTheme === "birthday-2" ? "bg-emerald-100 text-emerald-800" : "bg-pink-100 text-pink-600"} flex items-center justify-center font-bold text-[11px] shrink-0 select-none`}>
                         {comment.name ? comment.name.charAt(0).toUpperCase() : "?"}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-[10px] font-extrabold text-slate-700 truncate">{comment.name}</span>
-                          <span className={`px-1 py-0.5 rounded text-[6px] font-black uppercase ${
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="text-[11px] font-extrabold text-slate-800 truncate">{comment.name}</span>
+                          <span className={`px-1.5 py-0.5 rounded-md text-[8px] font-extrabold uppercase shrink-0 ${
                             comment.rsvp_status === "Hadir" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
                           }`}>
                             {comment.rsvp_status}
                           </span>
                         </div>
-                        <p className="text-[10px] text-slate-600 mt-0.5 font-sans leading-relaxed break-words bg-white/80 p-1.5 rounded-xl border border-slate-100 shadow-sm inline-block w-full">
+                        <p className="text-[11px] text-slate-600 mt-1 font-sans leading-relaxed break-words bg-slate-50/90 p-2 rounded-xl border border-slate-100 inline-block w-full">
                           {comment.comment}
                         </p>
                       </div>
@@ -8213,7 +8419,7 @@ export default function ThemePreviewPage({
             {renderKhitanOrnaments("both")}
             {renderCustomOrnaments("envelope")}
               <div
-                className="absolute flex flex-col justify-center items-center text-center space-y-4"
+                className={`absolute flex flex-col justify-center items-center text-center ${isKhitan ? "z-[15] space-y-3.5" : "space-y-4"}`}
                 style={{
                   left: `${layoutConfig.envelope.left}%`,
                   right: `${layoutConfig.envelope.right}%`,
@@ -8223,10 +8429,10 @@ export default function ThemePreviewPage({
                 }}
               >
                 {(() => {
-                  const props = getTextProps("envelope", "header", atmaFont, themeStyle.accentColor);
+                  const props = getTextProps("envelope", "header", atmaFont, khitanTokens ? (khitanTokens.isDark ? themeStyle.accentColor : khitanTokens.primaryText) : themeStyle.accentColor);
                   return (
                     <span 
-                      className={`${props.className} text-[10px] font-black uppercase tracking-widest block ${themeStyle.badgeBgClass} px-3 py-1 rounded-full border`} 
+                      className={`${props.className} text-[10px] font-black uppercase tracking-widest block ${themeStyle.badgeBgClass} px-3.5 py-1 rounded-full border`} 
                       style={props.style}
                       id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -8237,12 +8443,12 @@ export default function ThemePreviewPage({
                   );
                 })()}
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   {(() => {
                     const props = getTextProps("envelope", "body", atmaFont, themeStyle.accentColor);
                     return (
                       <h3 
-                        className={`${props.className} text-2xl font-bold`} 
+                        className={`${props.className} text-2xl font-bold leading-tight ${khitanTokens?.headingShadow || ""}`} 
                         style={props.style}
                         id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -8253,10 +8459,10 @@ export default function ThemePreviewPage({
                     );
                   })()}
                   {(() => {
-                    const props = getTextProps("envelope", "bottom", averiaFont, "#475569");
+                    const props = getTextProps("envelope", "bottom", averiaFont, khitanTokens ? khitanTokens.secondaryText : "#475569");
                     return (
                       <p 
-                        className={`${props.className} text-[10px] font-bold max-w-[200px] mx-auto leading-relaxed`} 
+                        className={`${props.className} ${isKhitan ? `text-[11px] font-medium max-w-[285px] mx-auto leading-relaxed ${khitanTokens?.bodyShadow || ""}` : "text-[10px] font-bold max-w-[200px] mx-auto leading-relaxed"}`} 
                         style={props.style}
                         id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -8269,10 +8475,10 @@ export default function ThemePreviewPage({
                 </div>
 
                 {/* Envelope decoration */}
-                <div className="relative w-[70px] h-[52px] mx-auto">
-                  <div className={`absolute inset-0 bg-gradient-to-br ${activeTheme === "birthday-8" ? "from-amber-400 to-[#EF8D20]" : activeTheme === "birthday-7" ? "from-blue-400 to-[#7B68B1]" : activeTheme === "birthday-6" ? "from-pink-400 to-rose-600" : activeTheme === "birthday-4" ? "from-lime-400 to-emerald-600" : (activeTheme === "birthday-3" || activeTheme === "birthday-5") ? "from-amber-400 to-orange-600" : activeTheme === "birthday-2" ? "from-emerald-400 to-teal-600" : "from-pink-400 to-blue-500"} rounded-xl shadow-lg`} />
+                <div className="relative w-[66px] h-[48px] mx-auto">
+                  <div className={`absolute inset-0 bg-gradient-to-br ${isKhitan ? themeStyle.btnGradientClass : activeTheme === "birthday-8" ? "from-amber-400 to-[#EF8D20]" : activeTheme === "birthday-7" ? "from-blue-400 to-[#7B68B1]" : activeTheme === "birthday-6" ? "from-pink-400 to-rose-600" : activeTheme === "birthday-4" ? "from-lime-400 to-emerald-600" : (activeTheme === "birthday-3" || activeTheme === "birthday-5") ? "from-amber-400 to-orange-600" : activeTheme === "birthday-2" ? "from-emerald-400 to-teal-600" : "from-pink-400 to-blue-500"} rounded-xl shadow-lg`} />
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <Gift className="w-7 h-7 text-white drop-shadow" />
+                    <Gift className="w-6 h-6 text-white drop-shadow" />
                   </div>
                   <div className="absolute -top-1 -right-1 w-4 h-4 bg-yellow-400 rounded-full border-2 border-white flex items-center justify-center">
                     <span className="text-[7px]">✨</span>
@@ -8285,7 +8491,7 @@ export default function ThemePreviewPage({
                     {...(() => {
                       const p = getFixedElementProps("envelope", "bank", "default", "", { zIndex: 10 });
                       return {
-                        className: `w-full bg-white/80 backdrop-blur-sm rounded-3xl border border-white/60 shadow-md p-4 space-y-3 mx-auto ${p.className}`,
+                        className: `w-full ${isKhitan ? "bg-white/92 backdrop-blur-md" : "bg-white/80 backdrop-blur-sm"} rounded-3xl border border-white/70 shadow-md p-4 space-y-2.5 mx-auto ${p.className}`,
                         style: p.style,
                         onPointerDown: p.onPointerDown
                       };
@@ -8413,7 +8619,7 @@ export default function ThemePreviewPage({
             {renderKhitanOrnaments("both")}
             {renderCustomOrnaments("checkin")}
               <div 
-                className="absolute flex flex-col justify-center items-center text-center space-y-5"
+                className={`absolute flex flex-col justify-center items-center text-center ${isKhitan ? "z-[15] space-y-4" : "space-y-5"}`}
                 style={{
                   left: `${layoutConfig.checkin.left}%`,
                   right: `${layoutConfig.checkin.right}%`,
@@ -8423,12 +8629,12 @@ export default function ThemePreviewPage({
                 }}
               >
                 {/* Header and Title */}
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   {(() => {
-                    const props = getTextProps("checkin", "header", atmaFont, themeStyle.accentColor);
+                    const props = getTextProps("checkin", "header", atmaFont, khitanTokens ? (khitanTokens.isDark ? themeStyle.accentColor : khitanTokens.primaryText) : themeStyle.accentColor);
                     return (
                       <span 
-                        className={`${props.className} text-[10px] font-black uppercase tracking-widest block ${themeStyle.badgeBgClass} px-3 py-1 rounded-full border`} 
+                        className={`${props.className} text-[10px] font-black uppercase tracking-widest block ${themeStyle.badgeBgClass} px-3.5 py-1 rounded-full border`} 
                         style={props.style}
                         id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -8442,7 +8648,7 @@ export default function ThemePreviewPage({
                     const props = getTextProps("checkin", "body", atmaFont, themeStyle.accentColor);
                     return (
                       <h3 
-                        className={`${props.className} text-2xl font-bold filter drop-shadow-[0_1px_0_rgba(255,255,255,1)]`} 
+                        className={`${props.className} text-2xl font-bold leading-tight ${khitanTokens ? khitanTokens.headingShadow : "filter drop-shadow-[0_1px_0_rgba(255,255,255,1)]"}`} 
                         style={props.style}
                         id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -8455,10 +8661,10 @@ export default function ThemePreviewPage({
                 </div>
 
                 {(() => {
-                  const props = getTextProps("checkin", "bottom", averiaFont, "#475569");
+                  const props = getTextProps("checkin", "bottom", averiaFont, khitanTokens ? khitanTokens.secondaryText : "#475569");
                   return (
                     <p 
-                      className={`${props.className} text-[10px] font-bold max-w-[200px] mx-auto leading-relaxed`} 
+                      className={`${props.className} ${isKhitan ? `text-[11px] font-medium max-w-[285px] mx-auto leading-relaxed ${khitanTokens?.bodyShadow || ""}` : "text-[10px] font-bold max-w-[200px] mx-auto leading-relaxed"}`} 
                       style={props.style}
                       id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -8520,7 +8726,7 @@ export default function ThemePreviewPage({
             {renderKhitanOrnaments("both")}
             {renderCustomOrnaments("turut")}
               <div
-                className="absolute flex flex-col justify-center items-center text-center"
+                className={`absolute flex flex-col justify-center items-center text-center ${isKhitan ? "z-[15]" : ""}`}
                 style={{
                   left: `${layoutConfig.turut.left}%`,
                   right: `${layoutConfig.turut.right}%`,
@@ -8533,7 +8739,7 @@ export default function ThemePreviewPage({
                   const props = getTextProps("turut", "header", atmaFont, themeStyle.accentColor);
                   return (
                     <h3 
-                      className={`${props.className} text-3xl font-bold filter drop-shadow-[0_1.5px_0_rgba(255,255,255,1)] mb-8`} 
+                      className={`${props.className} text-3xl font-bold leading-tight ${khitanTokens ? `${khitanTokens.headingShadow} mb-5` : "filter drop-shadow-[0_1.5px_0_rgba(255,255,255,1)] mb-8"}`} 
                       style={props.style}
                       id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -8545,13 +8751,13 @@ export default function ThemePreviewPage({
                 })()}
 
                 {/* Simple flat name list - no box */}
-                <div className="space-y-3 w-full">
+                <div className={`${isKhitan ? "space-y-2.5" : "space-y-3"} w-full`}>
                   {(() => {
-                    const props = getTextProps("turut", "body", atmaFont, "#1e293b");
+                    const props = getTextProps("turut", "body", isKhitan ? averiaFont : atmaFont, khitanTokens ? khitanTokens.primaryText : "#1e293b");
                     if (layoutConfig.turut.bodyText !== undefined) {
                       return (
                         <p 
-                          className={`${props.className} text-sm font-bold leading-relaxed whitespace-pre-line`} 
+                          className={`${props.className} text-sm ${isKhitan ? `font-semibold ${khitanTokens?.bodyShadow || ""}` : "font-bold"} leading-relaxed whitespace-pre-line`} 
                           style={props.style}
                           id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -8563,14 +8769,14 @@ export default function ThemePreviewPage({
                     }
                     return (
                       <div 
-                        className={`${props.className} space-y-3 w-full`} 
+                        className={`${props.className} ${isKhitan ? `space-y-2.5 ${khitanTokens?.bodyShadow || ""}` : "space-y-3"} w-full`} 
                         style={props.style}
                         id={props.id}
                       onPointerDown={props.onPointerDown}
                       onDoubleClick={props.onDoubleClick}
                       >
                         {invitedGuestsList.map((name: string, idx: number) => (
-                          <p key={idx} className="text-sm font-bold leading-snug">
+                          <p key={idx} className={`text-sm ${isKhitan ? "font-semibold" : "font-bold"} leading-snug`}>
                             {name}
                           </p>
                         ))}
@@ -8598,7 +8804,7 @@ export default function ThemePreviewPage({
             {renderKhitanOrnaments("both")}
             {renderCustomOrnaments("closing")}
             <div 
-              className="absolute flex flex-col justify-center items-center text-center space-y-4"
+              className={`absolute flex flex-col justify-center items-center text-center ${isKhitan ? "z-[15] space-y-3.5" : "space-y-4"}`}
               style={{
                 left: `${layoutConfig.closing.left}%`,
                 right: `${layoutConfig.closing.right}%`,
@@ -8621,7 +8827,7 @@ export default function ThemePreviewPage({
                       {...(() => {
                         const p = getFixedElementProps("closing", "avatar", "avatar", "");
                         return {
-                          className: `relative shrink-0 rounded-[20px] overflow-hidden border-4 border-white shadow-md mx-auto ${p.className}`,
+                          className: `relative shrink-0 rounded-[20px] overflow-hidden ${isKhitan ? `border-[3px] ${themeStyle.avatarBorderClass} shadow-lg` : "border-4 border-white shadow-md"} mx-auto ${p.className}`,
                           style: { ...p.style, width: `${(layoutConfig.closing.avatarScale || 100) * 0.96}px`, aspectRatio: "3/4" },
                           onPointerDown: p.onPointerDown
                         };
@@ -8640,13 +8846,13 @@ export default function ThemePreviewPage({
                   if (isKhitan || isAqiqah || isWedding) {
                     const props = getTextProps("closing", "header", karlaFont, "#1e293b");
                     return (
-                      <div key="header" className="space-y-4 flex flex-col items-center">
+                      <div key="header" className="space-y-3.5 flex flex-col items-center">
                          {avatarEl}
                          
                          {/* Kotak Putih Berisi Teks */}
                          <div 
-                           className={`${props.className} bg-white/95 p-4 rounded-2xl shadow-md border border-white/30 text-center text-[12px] font-bold max-w-[280px] mx-auto leading-relaxed`} 
-                           style={props.style}
+                           className={`${props.className} ${khitanTokens ? `${khitanTokens.closingCardClass} px-5 py-4 text-xs font-semibold max-w-[300px]` : "bg-white/95 border-white/30 p-4 text-[12px] font-bold max-w-[280px]"} rounded-2xl shadow-md border text-center mx-auto leading-relaxed`} 
+                           style={khitanTokens ? { ...props.style, fontFamily: "var(--font-karla), sans-serif", color: undefined } : props.style}
                            id={props.id}
                       onPointerDown={props.onPointerDown}
                       onDoubleClick={props.onDoubleClick}
@@ -8678,11 +8884,11 @@ export default function ThemePreviewPage({
                 if (el.id === "body") {
                   if (layoutConfig.closing.hideBody) return null;
                   if (isKhitan || isAqiqah || isWedding) {
-                    const props = getTextProps("closing", "body", karlaFont, "#ffffff");
+                    const props = getTextProps("closing", "body", karlaFont, khitanTokens ? khitanTokens.secondaryText : "#ffffff");
                     return (
                       <div 
                         key="body"
-                        className={`${props.className} text-xs font-bold space-y-1 mt-4 text-center`}
+                        className={`${props.className} ${isKhitan ? `text-[11px] font-bold mt-1 ${khitanTokens?.bodyShadow || ""}` : "text-xs font-bold mt-4"} space-y-1 text-center`}
                         style={props.style}
                         id={props.id}
                       onPointerDown={props.onPointerDown}
@@ -8691,7 +8897,7 @@ export default function ThemePreviewPage({
                         {layoutConfig.closing.bodyText !== undefined ? (
                           <p className="whitespace-pre-line leading-relaxed" style={{ fontSize: '1em' }}>{layoutConfig.closing.bodyText}</p>
                         ) : (
-                          <p className="opacity-95 uppercase tracking-wider" style={{ fontSize: '0.92em' }}>Kami Yang Mengundang,</p>
+                          <p className="opacity-95 uppercase tracking-widest" style={{ fontSize: '0.92em' }}>Kami Yang Mengundang,</p>
                         )}
                       </div>
                     );
@@ -8714,17 +8920,17 @@ export default function ThemePreviewPage({
                 
                 if (el.id === "parents") {
                   if ((isKhitan || isAqiqah || isWedding) && layoutConfig.closing.hideBody !== true) {
-                    const props = getTextProps("closing", "parents", karlaFont, "#ffffff");
+                    const props = getTextProps("closing", "parents", karlaFont, khitanTokens ? khitanTokens.primaryText : "#ffffff");
                     return (
                       <div 
                         key="parents"
-                        className={`${props.className} text-xs font-bold text-center mt-1`}
+                        className={`${props.className} ${isKhitan ? `text-sm font-extrabold leading-snug ${khitanTokens?.bodyShadow || ""}` : "text-xs font-bold mt-1"} text-center`}
                         style={props.style}
                         id={props.id}
                       onPointerDown={props.onPointerDown}
                       onDoubleClick={props.onDoubleClick}
                       >
-                        <p className="font-black" style={{ fontSize: '1.16em' }}>{layoutConfig.closing.parentsText !== undefined ? layoutConfig.closing.parentsText : (parentsName.startsWith("Kel.") ? parentsName : `Kel. ${parentsName}.`)}</p>
+                        <p className="font-black" style={{ fontSize: isKhitan ? '1em' : '1.16em' }}>{layoutConfig.closing.parentsText !== undefined ? layoutConfig.closing.parentsText : (parentsName.startsWith("Kel.") ? parentsName : `Kel. ${parentsName}.`)}</p>
                       </div>
                     );
                   }
@@ -8734,11 +8940,11 @@ export default function ThemePreviewPage({
                 if (el.id === "bottom") {
                   if (layoutConfig.closing.hideBottom) return null;
                   if (isKhitan || isAqiqah || isWedding) {
-                    const props = getTextProps("closing", "bottom", atmaFont, "#ffffff");
+                    const props = getTextProps("closing", "bottom", atmaFont, khitanTokens ? themeStyle.accentColor : "#ffffff");
                     return (
                       <p 
                         key="bottom"
-                        className={`${props.className} text-base font-bold mt-3 text-center`} 
+                        className={`${props.className} ${isKhitan ? `text-base sm:text-lg font-bold mt-1 ${khitanTokens?.headingShadow || ""}` : "text-base font-bold mt-3"} text-center`} 
                         style={props.style}
                         id={props.id}
                       onPointerDown={props.onPointerDown}
