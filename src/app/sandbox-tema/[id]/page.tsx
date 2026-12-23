@@ -17,7 +17,7 @@ const SERVER_DEMO_WEDDING_IDS = new Set([
   "wedding-8",
 ]);
 
-const SERVER_DEMO_CLASSIC_IDS = new Set([
+const SERVER_DEMO_KHITAN_IDS = new Set([
   "khitan-1",
   "khitan-2",
   "khitan-3",
@@ -26,6 +26,9 @@ const SERVER_DEMO_CLASSIC_IDS = new Set([
   "khitan-6",
   "khitan-7",
   "khitan-8",
+]);
+
+const SERVER_DEMO_CLASSIC_IDS = new Set([
   "birthday-1",
   "birthday-2",
   "birthday-3",
@@ -57,6 +60,7 @@ export default async function ThemePreviewRouterPage({ params }: PageProps) {
   const themeId = (id || "").trim();
 
   const isDemoWedding = SERVER_DEMO_WEDDING_IDS.has(themeId);
+  const isDemoKhitan = SERVER_DEMO_KHITAN_IDS.has(themeId);
   const isDemoClassic = SERVER_DEMO_CLASSIC_IDS.has(themeId);
   const isCustomSlug =
     themeId.startsWith("wedding_") ||
@@ -69,7 +73,7 @@ export default async function ThemePreviewRouterPage({ params }: PageProps) {
   let initialBaseTemplateConfig: string | null = null;
   let initialNotFound = false;
 
-  if (!isDemoWedding && !isDemoClassic && isCustomSlug) {
+  if (!isDemoWedding && !isDemoKhitan && !isDemoClassic && isCustomSlug) {
     // Shared via React.cache with layout.tsx generateMetadata — zero extra DB query
     initialInvitation = await getPublicInvitationById(themeId);
     if (!initialInvitation) {
@@ -80,7 +84,12 @@ export default async function ThemePreviewRouterPage({ params }: PageProps) {
         initialInvitation.type === "Wedding" ||
         String(initialInvitation.theme || "").toLowerCase().includes("wedding");
 
-      if (!isWedding) {
+      const isKhitan =
+        themeId.startsWith("khitan_") ||
+        initialInvitation.type === "Khitan" ||
+        String(initialInvitation.theme || "").toLowerCase().includes("khitan");
+
+      if (!isWedding && !isKhitan) {
         const tplId = resolveClassicTemplateId(initialInvitation.theme, initialInvitation.type);
         const tplLayout = await getPublicTemplateLayoutById(tplId);
         if (tplLayout) {
