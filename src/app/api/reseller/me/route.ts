@@ -7,6 +7,7 @@ import {
   normalizeLandingPlan,
   normalizeLandingTheme,
   sanitizeLandingSlug,
+  sanitizeStorefrontConfig,
 } from "../../../../utils/storefront";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,7 @@ function formatResellerProfile(r: ResellerRecord) {
     landingInstagram: r.landing_instagram || "",
     sellPriceRegular: Number(r.sell_price_regular ?? 50000),
     sellPricePro: Number(r.sell_price_pro ?? 99000),
+    storefrontConfig: sanitizeStorefrontConfig(r.storefront_config),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
@@ -161,6 +163,9 @@ export async function PATCH(request: Request) {
         }
         updates.landing_slug = slugCheck.value;
       }
+      if (body.storefrontConfig !== undefined) {
+        updates.storefront_config = sanitizeStorefrontConfig(body.storefrontConfig);
+      }
     }
 
     if (Object.keys(updates).length === 0) {
@@ -168,12 +173,47 @@ export async function PATCH(request: Request) {
     }
 
     const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("resellers")
       .update(updates)
       .eq("id", auth.reseller.id)
       .select()
       .single();
+
+    // If storefront_config column hasn't been migrated yet, retry core fields cleanly
+    if (
+      error &&
+      String(error.message || "").toLowerCase().includes("storefront_config") &&
+      updates.storefront_config !== undefined
+    ) {
+      const { storefront_config: _dropped, ...fallbackUpdates } = updates;
+      if (Object.keys(fallbackUpdates).length > 0) {
+        const retry = await supabase
+          .from("resellers")
+          .update(fallbackUpdates)
+          .eq("id", auth.reseller.id)
+          .select()
+          .single();
+        data = retry.data;
+        error = retry.error;
+        if (!error && data) {
+          return NextResponse.json({
+            success: true,
+            warning:
+              "Pengaturan dasar tersimpan, namun kustom Paket/Testimoni/FAQ memerlukan migrasi SQL storefront_config di Supabase.",
+            reseller: formatResellerProfile(data as ResellerRecord),
+          });
+        }
+      } else {
+        return NextResponse.json(
+          {
+            error:
+              "Kolom storefront_config belum tersedia di database. Jalankan SQL migrasi 20261224_reseller_storefront_config.sql di Supabase terlebih dahulu.",
+          },
+          { status: 500 }
+        );
+      }
+    }
 
     if (error || !data) {
       const lower = String(error?.message || "").toLowerCase();

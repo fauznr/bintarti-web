@@ -30,6 +30,7 @@ export interface ResellerRecord {
   landing_instagram?: string | null;
   sell_price_regular?: number | null;
   sell_price_pro?: number | null;
+  storefront_config?: Record<string, any> | null;
   created_at: string;
   updated_at: string;
 }

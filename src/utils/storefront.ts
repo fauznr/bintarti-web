@@ -410,3 +410,205 @@ export function getLandingPlanBadge(plan?: LandingPlan | string | null): {
     className: "bg-slate-100 text-slate-600 border border-slate-200",
   };
 }
+
+// ══════════════════════════════════════════════════════════════════════
+// STOREFRONT CUSTOMIZATION CONFIG (Pricing, Promo Strike, Testimonials, FAQ)
+// ══════════════════════════════════════════════════════════════════════
+
+export interface StorefrontTestimonial {
+  id: string;
+  name: string;
+  event: string;
+  quote: string;
+  rating: number; // 1..5
+}
+
+export interface StorefrontFaqItem {
+  id: string;
+  q: string;
+  a: string;
+}
+
+export interface StorefrontPackageOverride {
+  regularName?: string;
+  regularStrikePrice?: number;
+  regularDesc?: string;
+  regularFeatures?: string[];
+  proName?: string;
+  proBadge?: string;
+  proStrikePrice?: number;
+  proDesc?: string;
+  proFeatures?: string[];
+}
+
+export interface StorefrontConfig {
+  pricing?: StorefrontPackageOverride;
+  showTestimonials?: boolean;
+  testimonialsTitle?: string;
+  testimonials?: StorefrontTestimonial[];
+  faqs?: StorefrontFaqItem[];
+}
+
+export const DEFAULT_STOREFRONT_REGULAR_FEATURES: string[] = [
+  "Bebas pilih semua tema di katalog",
+  "Nama tamu personal tak terbatas (Custom Nama Tamu)",
+  "Galeri foto, musik latar, hitung mundur & peta lokasi",
+  "Amplop digital (rekening bank / e-wallet) & alamat kado",
+  "Buku tamu ucapan & konfirmasi kehadiran (RSVP)",
+  "Panel kelola tamu & revisi data acara",
+];
+
+export const DEFAULT_STOREFRONT_PRO_FEATURES: string[] = [
+  "Semua fitur lengkap di Paket Reguler",
+  "QR Code unik otomatis di setiap undangan tamu",
+  "Aplikasi Scanner Penerima Tamu (cukup pakai HP panitia)",
+  "PIN akses panitia agar data kehadiran tetap aman",
+  "Laporan kehadiran tamu real-time di hari-H",
+  "Prioritas pengerjaan & bantuan teknis penuh",
+];
+
+export const DEFAULT_STOREFRONT_FAQS: StorefrontFaqItem[] = [
+  {
+    id: "faq-1",
+    q: "Berapa lama proses pembuatan undangan digital?",
+    a: "Setelah data acara dan foto kami terima lengkap via WhatsApp, undangan digital umumnya selesai dan siap dibagikan dalam hitungan jam (maksimal 1×24 jam).",
+  },
+  {
+    id: "faq-2",
+    q: "Apakah bisa mengirim nama tamu yang berbeda-beda?",
+    a: "Bisa. Anda akan mendapatkan panel khusus untuk membuat link undangan dengan nama masing-masing tamu secara tak terbatas dan langsung dibagikan lewat WhatsApp.",
+  },
+  {
+    id: "faq-3",
+    q: "Apakah masih bisa revisi setelah undangan jadi?",
+    a: "Bisa. Jika ada perubahan jam, lokasi, susunan acara, atau penggantian foto sebelum hari-H, Anda cukup menghubungi admin kami via WhatsApp.",
+  },
+  {
+    id: "faq-4",
+    q: "Apa perbedaan paket Reguler dan PRO?",
+    a: "Paket Reguler sudah lengkap untuk kebutuhan undangan digital (galeri, musik, peta, amplop digital, RSVP & ucapan). Paket PRO menambahkan fitur QR Code tamu, scanner penerima tamu, serta laporan kehadiran real-time di hari-H.",
+  },
+];
+
+export const SAMPLE_STOREFRONT_TESTIMONIALS: StorefrontTestimonial[] = [
+  {
+    id: "testi-1",
+    name: "Rizky & Aulia",
+    event: "Pernikahan • Paket PRO",
+    quote:
+      "Undangan digitalnya rapi banget dan cepat selesai! Fitur QR Check-in bikin meja penerima tamu jauh lebih tertib dan modern.",
+    rating: 5,
+  },
+  {
+    id: "testi-2",
+    name: "Bapak Adrian & Ibu Natasha",
+    event: "Walimatul Khitan",
+    quote:
+      "Adminnya ramah dan responsif banget waktu minta revisi jam acara. Keluarga besar puas dengan tampilan undangannya.",
+    rating: 5,
+  },
+  {
+    id: "testi-3",
+    name: "Ibu Sari Dewi",
+    event: "Ulang Tahun Anak",
+    quote:
+      "Tema ulang tahunnya lucu-lucu, tamu gampang konfirmasi kehadiran dan kirim ucapan. Recommended banget!",
+    rating: 5,
+  },
+];
+
+function parseOptionalPrice(val: unknown): number | undefined {
+  if (val === null || val === undefined || val === "") return undefined;
+  const n = Number(val);
+  if (!Number.isFinite(n) || n <= 0) return undefined;
+  return Math.round(n);
+}
+
+function sanitizeFeatureList(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const cleaned = raw
+    .map((x) => String(x ?? "").trim().slice(0, 140))
+    .filter(Boolean)
+    .slice(0, 10);
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
+export function sanitizeStorefrontConfig(raw: unknown): StorefrontConfig {
+  if (!raw) return {};
+  let obj: any = raw;
+  if (typeof raw === "string") {
+    try {
+      obj = JSON.parse(raw);
+    } catch {
+      return {};
+    }
+  }
+  if (!obj || typeof obj !== "object") return {};
+
+  const result: StorefrontConfig = {};
+
+  if (obj.pricing && typeof obj.pricing === "object") {
+    const p = obj.pricing;
+    const pricing: StorefrontPackageOverride = {};
+    const regularName = String(p.regularName ?? "").trim().slice(0, 60);
+    if (regularName) pricing.regularName = regularName;
+    const regularStrike = parseOptionalPrice(p.regularStrikePrice);
+    if (regularStrike) pricing.regularStrikePrice = regularStrike;
+    const regularDesc = String(p.regularDesc ?? "").trim().slice(0, 220);
+    if (regularDesc) pricing.regularDesc = regularDesc;
+    const regularFeatures = sanitizeFeatureList(p.regularFeatures);
+    if (regularFeatures) pricing.regularFeatures = regularFeatures;
+
+    const proName = String(p.proName ?? "").trim().slice(0, 60);
+    if (proName) pricing.proName = proName;
+    const proBadge = String(p.proBadge ?? "").trim().slice(0, 40);
+    if (proBadge) pricing.proBadge = proBadge;
+    const proStrike = parseOptionalPrice(p.proStrikePrice);
+    if (proStrike) pricing.proStrikePrice = proStrike;
+    const proDesc = String(p.proDesc ?? "").trim().slice(0, 220);
+    if (proDesc) pricing.proDesc = proDesc;
+    const proFeatures = sanitizeFeatureList(p.proFeatures);
+    if (proFeatures) pricing.proFeatures = proFeatures;
+
+    if (Object.keys(pricing).length > 0) {
+      result.pricing = pricing;
+    }
+  }
+
+  if (typeof obj.showTestimonials === "boolean") {
+    result.showTestimonials = obj.showTestimonials;
+  }
+
+  const testimonialsTitle = String(obj.testimonialsTitle ?? "").trim().slice(0, 80);
+  if (testimonialsTitle) {
+    result.testimonialsTitle = testimonialsTitle;
+  }
+
+  if (Array.isArray(obj.testimonials)) {
+    const items: StorefrontTestimonial[] = obj.testimonials
+      .map((item: any, idx: number) => ({
+        id: String(item?.id || `testi-${idx + 1}`).slice(0, 40),
+        name: String(item?.name ?? "").trim().slice(0, 80),
+        event: String(item?.event ?? "").trim().slice(0, 80),
+        quote: String(item?.quote ?? "").trim().slice(0, 320),
+        rating: Math.max(1, Math.min(5, Math.round(Number(item?.rating ?? 5) || 5))),
+      }))
+      .filter((t: StorefrontTestimonial) => t.name && t.quote)
+      .slice(0, 8);
+    result.testimonials = items;
+  }
+
+  if (Array.isArray(obj.faqs)) {
+    const faqs: StorefrontFaqItem[] = obj.faqs
+      .map((item: any, idx: number) => ({
+        id: String(item?.id || `faq-${idx + 1}`).slice(0, 40),
+        q: String(item?.q ?? "").trim().slice(0, 180),
+        a: String(item?.a ?? "").trim().slice(0, 500),
+      }))
+      .filter((f: StorefrontFaqItem) => f.q && f.a)
+      .slice(0, 10);
+    result.faqs = faqs;
+  }
+
+  return result;
+}

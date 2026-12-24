@@ -28,7 +28,9 @@ import {
   ExternalLink,
   Sparkles,
   Globe,
+  FileText,
 } from "lucide-react";
+import ResellerInvoiceModal from "../reseller/ResellerInvoiceModal";
 import {
   type AdminReseller,
   compressImage,
@@ -216,6 +218,12 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
   const [isLoadingRecap, setIsLoadingRecap] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [updatingBillingKey, setUpdatingBillingKey] = useState<string | null>(null);
+  const [invoiceResellerId, setInvoiceResellerId] = useState<string | null>(null);
+
+  const activeInvoiceGroup = useMemo(() => {
+    if (!invoiceResellerId || !recapData) return null;
+    return recapData.byReseller.find((g) => g.resellerId === invoiceResellerId) || null;
+  }, [invoiceResellerId, recapData]);
 
   const fetchResellers = useCallback(async () => {
     setIsLoadingAccounts(true);
@@ -1364,6 +1372,13 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                       </button>
 
                       <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setInvoiceResellerId(group.resellerId)}
+                          className="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <FileText className="w-3.5 h-3.5" /> Invoice PDF
+                        </button>
                         {group.whatsapp && (
                           <button
                             type="button"
@@ -2105,6 +2120,21 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ================================================================ */}
+      {/* MODAL: INVOICE BULANAN RESELLER (PDF & WHATSAPP)                 */}
+      {/* ================================================================ */}
+      {activeInvoiceGroup && recapData && (
+        <ResellerInvoiceModal
+          mode="admin"
+          month={recapData.month}
+          invoice={activeInvoiceGroup}
+          onClose={() => setInvoiceResellerId(null)}
+          onNotify={onNotify}
+          isMarkingPaid={updatingBillingKey === `bulk_${activeInvoiceGroup.resellerId}`}
+          onMarkAllPaid={() => handleBulkBilling(activeInvoiceGroup, "paid")}
+        />
       )}
     </div>
   );

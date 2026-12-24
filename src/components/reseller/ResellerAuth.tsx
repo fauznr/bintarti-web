@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AlertCircle, Loader2, Eye, EyeOff, Store, MessageCircle } from "lucide-react";
 import { supabase } from "../../utils/supabase";
+import type { StorefrontConfig } from "../../utils/storefront";
 import { getWhatsAppLink } from "../admin/types";
 
 export interface ResellerProfile {
@@ -29,6 +30,7 @@ export interface ResellerProfile {
   landingInstagram: string;
   sellPriceRegular: number;
   sellPricePro: number;
+  storefrontConfig?: StorefrontConfig;
   createdAt: string;
   updatedAt: string;
 }

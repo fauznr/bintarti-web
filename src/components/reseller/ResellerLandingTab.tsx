@@ -14,13 +14,26 @@ import {
   Save,
   Sparkles,
   AlertTriangle,
+  Star,
+  Plus,
+  Trash2,
+  HelpCircle,
+  ChevronDown,
+  ChevronUp,
+  RotateCcw,
 } from "lucide-react";
 import type { ResellerProfile } from "./ResellerAuth";
 import { formatRupiah, getAuthHeaders, getWhatsAppLink } from "../admin/types";
 import {
+  DEFAULT_STOREFRONT_FAQS,
+  DEFAULT_STOREFRONT_PRO_FEATURES,
+  DEFAULT_STOREFRONT_REGULAR_FEATURES,
   LANDING_PLANS,
   LANDING_THEMES,
+  SAMPLE_STOREFRONT_TESTIMONIALS,
   type LandingTheme,
+  type StorefrontFaqItem,
+  type StorefrontTestimonial,
   getLandingPlanBadge,
   isLandingExpired,
   isStorefrontLive,
@@ -37,6 +50,7 @@ export default function ResellerLandingTab({
   onUpdated,
   onNotify,
 }: ResellerLandingTabProps) {
+  const initCfg = reseller.storefrontConfig || {};
   const [form, setForm] = useState({
     landingSlug: reseller.landingSlug || "",
     landingTheme: (reseller.landingTheme || "minimalist") as LandingTheme,
@@ -45,11 +59,35 @@ export default function ResellerLandingTab({
     landingInstagram: reseller.landingInstagram || "",
     sellPriceRegular: String(reseller.sellPriceRegular ?? 50000),
     sellPricePro: String(reseller.sellPricePro ?? 99000),
+    regularName: initCfg.pricing?.regularName || "",
+    regularStrikePrice: initCfg.pricing?.regularStrikePrice
+      ? String(initCfg.pricing.regularStrikePrice)
+      : "",
+    regularDesc: initCfg.pricing?.regularDesc || "",
+    regularFeaturesText: (initCfg.pricing?.regularFeatures || []).join("\n"),
+    proName: initCfg.pricing?.proName || "",
+    proBadge: initCfg.pricing?.proBadge || "",
+    proStrikePrice: initCfg.pricing?.proStrikePrice ? String(initCfg.pricing.proStrikePrice) : "",
+    proDesc: initCfg.pricing?.proDesc || "",
+    proFeaturesText: (initCfg.pricing?.proFeatures || []).join("\n"),
+    showTestimonials: initCfg.showTestimonials !== false,
+    testimonialsTitle: initCfg.testimonialsTitle || "",
   });
+  const [testimonials, setTestimonials] = useState<StorefrontTestimonial[]>(
+    () => initCfg.testimonials || []
+  );
+  const [faqs, setFaqs] = useState<StorefrontFaqItem[]>(() =>
+    initCfg.faqs && initCfg.faqs.length > 0 ? initCfg.faqs : DEFAULT_STOREFRONT_FAQS
+  );
+  const [hasCustomFaqs, setHasCustomFaqs] = useState<boolean>(
+    () => Boolean(initCfg.faqs && initCfg.faqs.length > 0)
+  );
+  const [showAdvancedPricing, setShowAdvancedPricing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   useEffect(() => {
+    const cfg = reseller.storefrontConfig || {};
     setForm({
       landingSlug: reseller.landingSlug || "",
       landingTheme: (reseller.landingTheme || "minimalist") as LandingTheme,
@@ -58,7 +96,23 @@ export default function ResellerLandingTab({
       landingInstagram: reseller.landingInstagram || "",
       sellPriceRegular: String(reseller.sellPriceRegular ?? 50000),
       sellPricePro: String(reseller.sellPricePro ?? 99000),
+      regularName: cfg.pricing?.regularName || "",
+      regularStrikePrice: cfg.pricing?.regularStrikePrice
+        ? String(cfg.pricing.regularStrikePrice)
+        : "",
+      regularDesc: cfg.pricing?.regularDesc || "",
+      regularFeaturesText: (cfg.pricing?.regularFeatures || []).join("\n"),
+      proName: cfg.pricing?.proName || "",
+      proBadge: cfg.pricing?.proBadge || "",
+      proStrikePrice: cfg.pricing?.proStrikePrice ? String(cfg.pricing.proStrikePrice) : "",
+      proDesc: cfg.pricing?.proDesc || "",
+      proFeaturesText: (cfg.pricing?.proFeatures || []).join("\n"),
+      showTestimonials: cfg.showTestimonials !== false,
+      testimonialsTitle: cfg.testimonialsTitle || "",
     });
+    setTestimonials(cfg.testimonials || []);
+    setFaqs(cfg.faqs && cfg.faqs.length > 0 ? cfg.faqs : DEFAULT_STOREFRONT_FAQS);
+    setHasCustomFaqs(Boolean(cfg.faqs && cfg.faqs.length > 0));
   }, [reseller]);
 
   const expired = isLandingExpired(reseller.landingExpiresAt);
@@ -92,6 +146,52 @@ export default function ResellerLandingTab({
 
     setIsSaving(true);
     try {
+      const parseLines = (raw: string) =>
+        raw
+          .split("\n")
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+      const regularFeatures = parseLines(form.regularFeaturesText);
+      const proFeatures = parseLines(form.proFeaturesText);
+
+      const storefrontConfig = {
+        pricing: {
+          ...(form.regularName.trim() ? { regularName: form.regularName.trim() } : {}),
+          ...(Number(form.regularStrikePrice) > 0
+            ? { regularStrikePrice: Number(form.regularStrikePrice) }
+            : {}),
+          ...(form.regularDesc.trim() ? { regularDesc: form.regularDesc.trim() } : {}),
+          ...(regularFeatures.length > 0 ? { regularFeatures } : {}),
+          ...(form.proName.trim() ? { proName: form.proName.trim() } : {}),
+          ...(form.proBadge.trim() ? { proBadge: form.proBadge.trim() } : {}),
+          ...(Number(form.proStrikePrice) > 0
+            ? { proStrikePrice: Number(form.proStrikePrice) }
+            : {}),
+          ...(form.proDesc.trim() ? { proDesc: form.proDesc.trim() } : {}),
+          ...(proFeatures.length > 0 ? { proFeatures } : {}),
+        },
+        showTestimonials: form.showTestimonials,
+        ...(form.testimonialsTitle.trim()
+          ? { testimonialsTitle: form.testimonialsTitle.trim() }
+          : {}),
+        testimonials: testimonials
+          .map((t) => ({
+            ...t,
+            name: t.name.trim(),
+            event: t.event.trim(),
+            quote: t.quote.trim(),
+          }))
+          .filter((t) => t.name && t.quote),
+        ...(hasCustomFaqs
+          ? {
+              faqs: faqs
+                .map((f) => ({ ...f, q: f.q.trim(), a: f.a.trim() }))
+                .filter((f) => f.q && f.a),
+            }
+          : {}),
+      };
+
       const res = await fetch("/api/reseller/me", {
         method: "PATCH",
         headers: await getAuthHeaders(true),
@@ -103,6 +203,7 @@ export default function ResellerLandingTab({
           landingInstagram: form.landingInstagram.trim(),
           sellPriceRegular: Number(form.sellPriceRegular || 0),
           sellPricePro: Number(form.sellPricePro || 0),
+          storefrontConfig,
         }),
       });
       const data = await res.json();
@@ -111,7 +212,11 @@ export default function ResellerLandingTab({
         return;
       }
       onUpdated(data.reseller as ResellerProfile);
-      onNotify("Pengaturan Landing Page berhasil disimpan.", "success");
+      if (data.warning) {
+        onNotify(data.warning, "error");
+      } else {
+        onNotify("Pengaturan Landing Page berhasil disimpan.", "success");
+      }
     } catch {
       onNotify("Terjadi kesalahan koneksi saat menyimpan.", "error");
     } finally {
@@ -619,23 +724,46 @@ export default function ResellerLandingTab({
               </div>
 
               <div className="space-y-3.5">
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-extrabold text-slate-800">
-                      Harga Jual Paket Reguler (Rp)
+                      Paket Reguler (Rp)
                     </label>
                     <span className="text-[11px] text-slate-500">
                       Modal Anda: <strong>{formatRupiah(reseller.priceRegular)}</strong>
                     </span>
                   </div>
-                  <input
-                    type="number"
-                    min={0}
-                    step={1000}
-                    value={form.sellPriceRegular}
-                    onChange={(e) => setForm((p) => ({ ...p, sellPriceRegular: e.target.value }))}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900"
-                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-500 block mb-1">
+                        Harga Jual Aktif
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        step={1000}
+                        value={form.sellPriceRegular}
+                        onChange={(e) => setForm((p) => ({ ...p, sellPriceRegular: e.target.value }))}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-500 block mb-1">
+                        Harga Coret Promo (Opsional)
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        step={1000}
+                        value={form.regularStrikePrice}
+                        onChange={(e) =>
+                          setForm((p) => ({ ...p, regularStrikePrice: e.target.value }))
+                        }
+                        placeholder="Misal: 75000"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700"
+                      />
+                    </div>
+                  </div>
                   <p
                     className={`text-[11px] font-bold ${
                       marginRegular >= 0 ? "text-emerald-700" : "text-red-600"
@@ -645,23 +773,46 @@ export default function ResellerLandingTab({
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-extrabold text-slate-800">
-                      Harga Jual Paket PRO (Rp)
+                      Paket PRO (Rp)
                     </label>
                     <span className="text-[11px] text-slate-500">
                       Modal Anda: <strong>{formatRupiah(reseller.pricePro)}</strong>
                     </span>
                   </div>
-                  <input
-                    type="number"
-                    min={0}
-                    step={1000}
-                    value={form.sellPricePro}
-                    onChange={(e) => setForm((p) => ({ ...p, sellPricePro: e.target.value }))}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900"
-                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-500 block mb-1">
+                        Harga Jual Aktif
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        step={1000}
+                        value={form.sellPricePro}
+                        onChange={(e) => setForm((p) => ({ ...p, sellPricePro: e.target.value }))}
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-500 block mb-1">
+                        Harga Coret Promo (Opsional)
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        step={1000}
+                        value={form.proStrikePrice}
+                        onChange={(e) =>
+                          setForm((p) => ({ ...p, proStrikePrice: e.target.value }))
+                        }
+                        placeholder="Misal: 149000"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700"
+                      />
+                    </div>
+                  </div>
                   <p
                     className={`text-[11px] font-bold ${
                       marginPro >= 0 ? "text-emerald-700" : "text-red-600"
@@ -669,6 +820,97 @@ export default function ResellerLandingTab({
                   >
                     Estimasi keuntungan per order: {formatRupiah(marginPro)}
                   </p>
+                </div>
+
+                {/* Expandable Custom Package Labels & Features */}
+                <div className="rounded-2xl border border-slate-200/80 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setShowAdvancedPricing((v) => !v)}
+                    className="w-full px-4 py-3 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-bold text-slate-700 cursor-pointer"
+                  >
+                    <span>Kustom Nama, Deskripsi &amp; Daftar Fitur Paket (Opsional)</span>
+                    {showAdvancedPricing ? (
+                      <ChevronUp className="w-4 h-4 text-slate-400" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-slate-400" />
+                    )}
+                  </button>
+                  {showAdvancedPricing && (
+                    <div className="p-4 space-y-4 bg-white text-xs">
+                      <div className="space-y-2.5">
+                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                          Detail Paket Reguler
+                        </p>
+                        <input
+                          type="text"
+                          maxLength={60}
+                          value={form.regularName}
+                          onChange={(e) => setForm((p) => ({ ...p, regularName: e.target.value }))}
+                          placeholder="Nama Paket (default: Paket Reguler)"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                        />
+                        <input
+                          type="text"
+                          maxLength={220}
+                          value={form.regularDesc}
+                          onChange={(e) => setForm((p) => ({ ...p, regularDesc: e.target.value }))}
+                          placeholder="Deskripsi singkat paket (kosongkan untuk bawaan)"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                        />
+                        <textarea
+                          rows={4}
+                          value={form.regularFeaturesText}
+                          onChange={(e) =>
+                            setForm((p) => ({ ...p, regularFeaturesText: e.target.value }))
+                          }
+                          placeholder={`Daftar fitur (1 baris per poin). Kosongkan untuk memakai bawaan:\n${DEFAULT_STOREFRONT_REGULAR_FEATURES.slice(0, 3).join("\n")}`}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs resize-none leading-relaxed"
+                        />
+                      </div>
+
+                      <div className="space-y-2.5 pt-3 border-t border-slate-100">
+                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                          Detail Paket PRO
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            maxLength={60}
+                            value={form.proName}
+                            onChange={(e) => setForm((p) => ({ ...p, proName: e.target.value }))}
+                            placeholder="Nama Paket (default: Paket PRO)"
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                          />
+                          <input
+                            type="text"
+                            maxLength={40}
+                            value={form.proBadge}
+                            onChange={(e) => setForm((p) => ({ ...p, proBadge: e.target.value }))}
+                            placeholder="Label Badge (default: Paling Diminati)"
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                          />
+                        </div>
+                        <input
+                          type="text"
+                          maxLength={220}
+                          value={form.proDesc}
+                          onChange={(e) => setForm((p) => ({ ...p, proDesc: e.target.value }))}
+                          placeholder="Deskripsi singkat paket PRO (kosongkan untuk bawaan)"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                        />
+                        <textarea
+                          rows={4}
+                          value={form.proFeaturesText}
+                          onChange={(e) =>
+                            setForm((p) => ({ ...p, proFeaturesText: e.target.value }))
+                          }
+                          placeholder={`Daftar fitur PRO (1 baris per poin). Kosongkan untuk bawaan:\n${DEFAULT_STOREFRONT_PRO_FEATURES.slice(0, 3).join("\n")}`}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs resize-none leading-relaxed"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -696,16 +938,284 @@ export default function ResellerLandingTab({
                 </div>
               )}
             </div>
-
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              {isSaving ? "Menyimpan Perubahan..." : "Simpan Pengaturan Landing Page"}
-            </button>
           </div>
+        </div>
+
+        {/* Testimonials Editor */}
+        <div className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+                <Star className="w-4 h-4 text-amber-500 fill-amber-400" /> Testimoni Pelanggan
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Tampilkan ulasan asli pembeli Anda di Landing Page agar calon klien makin yakin
+                memesan.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setForm((p) => ({ ...p, showTestimonials: !p.showTestimonials }))}
+                className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border cursor-pointer ${
+                  form.showTestimonials
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                    : "bg-slate-100 border-slate-200 text-slate-600"
+                }`}
+              >
+                {form.showTestimonials ? "Tampil di Toko" : "Disembunyikan"}
+              </button>
+              {testimonials.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => setTestimonials(SAMPLE_STOREFRONT_TESTIMONIALS)}
+                  className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-bold cursor-pointer"
+                >
+                  Isi Contoh Testimoni
+                </button>
+              )}
+              {testimonials.length < 8 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTestimonials((prev) => [
+                      ...prev,
+                      {
+                        id: `testi-${Date.now()}`,
+                        name: "",
+                        event: "",
+                        quote: "",
+                        rating: 5,
+                      },
+                    ])
+                  }
+                  className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Tambah
+                </button>
+              )}
+            </div>
+          </div>
+
+          {testimonials.length > 0 && (
+            <div className="space-y-3">
+              <div>
+                <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  Judul Seksi Testimoni (Opsional)
+                </label>
+                <input
+                  type="text"
+                  maxLength={80}
+                  value={form.testimonialsTitle}
+                  onChange={(e) => setForm((p) => ({ ...p, testimonialsTitle: e.target.value }))}
+                  placeholder="Default: Apa Kata Pelanggan Kami?"
+                  className="w-full sm:max-w-md px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {testimonials.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((starVal) => (
+                          <button
+                            key={starVal}
+                            type="button"
+                            onClick={() =>
+                              setTestimonials((prev) =>
+                                prev.map((t, i) => (i === idx ? { ...t, rating: starVal } : t))
+                              )
+                            }
+                            className="p-0.5 cursor-pointer"
+                            title={`Rating ${starVal} bintang`}
+                          >
+                            <Star
+                              className={`w-3.5 h-3.5 ${
+                                starVal <= (item.rating || 5)
+                                  ? "text-amber-500 fill-amber-400"
+                                  : "text-slate-300"
+                              }`}
+                            />
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTestimonials((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                        title="Hapus testimoni"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={item.name}
+                        onChange={(e) =>
+                          setTestimonials((prev) =>
+                            prev.map((t, i) => (i === idx ? { ...t, name: e.target.value } : t))
+                          )
+                        }
+                        placeholder="Nama klien (mis. Rizky & Aulia)"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
+                      />
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={item.event}
+                        onChange={(e) =>
+                          setTestimonials((prev) =>
+                            prev.map((t, i) => (i === idx ? { ...t, event: e.target.value } : t))
+                          )
+                        }
+                        placeholder="Acara (mis. Pernikahan • PRO)"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
+                      />
+                    </div>
+                    <textarea
+                      rows={2}
+                      maxLength={320}
+                      value={item.quote}
+                      onChange={(e) =>
+                        setTestimonials((prev) =>
+                          prev.map((t, i) => (i === idx ? { ...t, quote: e.target.value } : t))
+                        )
+                      }
+                      placeholder="Tulis kutipan ulasan pelanggan..."
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs resize-none leading-relaxed"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* FAQ Editor */}
+        <div className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4 text-primary" /> FAQ (Pertanyaan Umum)
+                </h3>
+                <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-slate-100 text-slate-600">
+                  {hasCustomFaqs ? "Kustom" : "Bawaan"}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Sesuaikan jawaban seputar lama pengerjaan, revisi, atau cara bayar sesuai kebijakan
+                toko Anda.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              {hasCustomFaqs && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFaqs(DEFAULT_STOREFRONT_FAQS);
+                    setHasCustomFaqs(false);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" /> Reset Bawaan
+                </button>
+              )}
+              {faqs.length < 10 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHasCustomFaqs(true);
+                    setFaqs((prev) => [
+                      ...prev,
+                      { id: `faq-${Date.now()}`, q: "", a: "" },
+                    ]);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Tambah FAQ
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {faqs.map((item, idx) => (
+              <div
+                key={item.id}
+                className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-lg bg-slate-200 text-slate-700 text-[10px] font-black flex items-center justify-center shrink-0">
+                    {idx + 1}
+                  </span>
+                  <input
+                    type="text"
+                    maxLength={180}
+                    value={item.q}
+                    onChange={(e) => {
+                      setHasCustomFaqs(true);
+                      setFaqs((prev) =>
+                        prev.map((f, i) => (i === idx ? { ...f, q: e.target.value } : f))
+                      );
+                    }}
+                    placeholder="Tulis pertanyaan..."
+                    className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-900"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHasCustomFaqs(true);
+                      setFaqs((prev) => prev.filter((_, i) => i !== idx));
+                    }}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer shrink-0"
+                    title="Hapus FAQ"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  value={item.a}
+                  onChange={(e) => {
+                    setHasCustomFaqs(true);
+                    setFaqs((prev) =>
+                      prev.map((f, i) => (i === idx ? { ...f, a: e.target.value } : f))
+                    );
+                  }}
+                  placeholder="Tulis jawaban jelas & ramah..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs resize-none leading-relaxed"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Sticky-style Bottom Save Action Bar */}
+        <div className="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-xs text-slate-500">
+            Perubahan tema, harga paket, testimoni, dan FAQ akan langsung tampil di website katalog
+            Anda setelah disimpan.
+          </p>
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+          >
+            {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            {isSaving ? "Menyimpan Perubahan..." : "Simpan Pengaturan Landing Page"}
+          </button>
         </div>
       </form>
     </div>

@@ -27,6 +27,10 @@ const GuestbookManager = dynamic(
   () => import("../../components/admin/GuestbookManager"),
   { ssr: false }
 );
+const ResellerInvoiceModal = dynamic(
+  () => import("../../components/reseller/ResellerInvoiceModal"),
+  { ssr: false }
+);
 import {
   type AdminInvitation,
   type MusicCatalogItem,
@@ -83,6 +87,7 @@ import {
   Edit2,
   Bell,
   BellRing,
+  FileText,
 } from "lucide-react";
 
 type ResellerTab = "invitations" | "create" | "landing" | "guestbook" | "recap" | "brand";
@@ -282,6 +287,7 @@ export default function ResellerPortalPage() {
 
   // Modals & Download Cover
   const [selectedInvitation, setSelectedInvitation] = useState<AdminInvitation | null>(null);
+  const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const downloadCleanupRef = useRef<(() => void) | null>(null);
 
@@ -1944,13 +1950,24 @@ export default function ResellerPortalPage() {
                         <RefreshCw className={`w-4 h-4 ${isLoadingRecap ? "animate-spin" : ""}`} />
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleExportRecapCsv}
-                      className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Download className="w-4 h-4" /> Ekspor CSV
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {recapData && recapData.items.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowInvoiceModal(true)}
+                          className="px-4 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <FileText className="w-4 h-4" /> Lihat / Cetak Invoice
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleExportRecapCsv}
+                        className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Download className="w-4 h-4" /> Ekspor CSV
+                      </button>
+                    </div>
                   </div>
 
                   {recapData && (
@@ -2322,6 +2339,32 @@ export default function ResellerPortalPage() {
             );
             setSelectedInvitation(updated);
           }}
+        />
+      )}
+
+      {/* Monthly Invoice Modal (Reseller View) */}
+      {showInvoiceModal && recapData && reseller && (
+        <ResellerInvoiceModal
+          mode="reseller"
+          month={recapData.month}
+          invoice={{
+            resellerId: reseller.id,
+            brandName: reseller.brandName,
+            ownerName: reseller.ownerName,
+            email: reseller.email,
+            whatsapp: reseller.whatsapp,
+            totalOrders: recapData.summary.totalOrders,
+            regularCount: recapData.summary.regularCount,
+            proCount: recapData.summary.proCount,
+            totalAmount: recapData.summary.totalAmount,
+            paidAmount: recapData.summary.paidAmount,
+            unpaidAmount: recapData.summary.unpaidAmount,
+            paidCount: recapData.summary.paidCount,
+            unpaidCount: recapData.summary.unpaidCount,
+            invitations: recapData.items,
+          }}
+          onClose={() => setShowInvoiceModal(false)}
+          onNotify={showToast}
         />
       )}
     </>

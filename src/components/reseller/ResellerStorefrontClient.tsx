@@ -19,10 +19,17 @@ import {
   Smartphone,
   QrCode,
   HeartHandshake,
+  Star,
+  Quote,
 } from "lucide-react";
 import { templates, type Template } from "@/data/katalog";
 import type { ResellerStorefront } from "@/utils/branding";
-import type { LandingTheme } from "@/utils/storefront";
+import {
+  DEFAULT_STOREFRONT_FAQS,
+  DEFAULT_STOREFRONT_PRO_FEATURES,
+  DEFAULT_STOREFRONT_REGULAR_FEATURES,
+  type LandingTheme,
+} from "@/utils/storefront";
 import { formatRupiah, getWhatsAppLink } from "@/components/admin/types";
 
 interface ResellerStorefrontClientProps {
@@ -39,25 +46,6 @@ const CATEGORY_TABS: { id: CategoryFilter; label: string }[] = [
   { id: "Khitan", label: "Khitanan" },
   { id: "Birthday", label: "Ulang Tahun" },
   { id: "Aqiqah", label: "Aqiqah & Custom" },
-];
-
-const FAQS = [
-  {
-    q: "Berapa lama proses pembuatan undangan digital?",
-    a: "Setelah data acara dan foto kami terima lengkap via WhatsApp, undangan digital umumnya selesai dan siap dibagikan dalam hitungan jam (maksimal 1×24 jam).",
-  },
-  {
-    q: "Apakah bisa mengirim nama tamu yang berbeda-beda?",
-    a: "Bisa. Anda akan mendapatkan panel khusus untuk membuat link undangan dengan nama masing-masing tamu secara tak terbatas dan langsung dibagikan lewat WhatsApp.",
-  },
-  {
-    q: "Apakah masih bisa revisi setelah undangan jadi?",
-    a: "Bisa. Jika ada perubahan jam, lokasi, susunan acara, atau penggantian foto sebelum hari-H, Anda cukup menghubungi admin kami via WhatsApp.",
-  },
-  {
-    q: "Apa perbedaan paket Reguler dan PRO?",
-    a: "Paket Reguler sudah lengkap untuk kebutuhan undangan digital (galeri, musik, peta, amplop digital, RSVP & ucapan). Paket PRO menambahkan fitur QR Code tamu, scanner penerima tamu, serta laporan kehadiran real-time di hari-H.",
-  },
 ];
 
 function normalizeInstagramHref(raw: string): { label: string; href: string } | null {
@@ -236,6 +224,47 @@ export default function ResellerStorefrontClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
+  const cfg = storefront.storefrontConfig || {};
+  const pricingCfg = cfg.pricing || {};
+  const regularName = pricingCfg.regularName || "Paket Reguler";
+  const regularStrikePrice =
+    pricingCfg.regularStrikePrice && pricingCfg.regularStrikePrice > storefront.sellPriceRegular
+      ? pricingCfg.regularStrikePrice
+      : null;
+  const regularDiscountPct = regularStrikePrice
+    ? Math.round(((regularStrikePrice - storefront.sellPriceRegular) / regularStrikePrice) * 100)
+    : 0;
+  const regularDesc =
+    pricingCfg.regularDesc ||
+    "Cocok untuk kebutuhan undangan digital lengkap, rapi, dan siap dibagikan ke seluruh tamu.";
+  const regularFeatures =
+    pricingCfg.regularFeatures && pricingCfg.regularFeatures.length > 0
+      ? pricingCfg.regularFeatures
+      : DEFAULT_STOREFRONT_REGULAR_FEATURES;
+
+  const proName = pricingCfg.proName || "Paket PRO";
+  const proBadge = pricingCfg.proBadge || "Paling Diminati";
+  const proStrikePrice =
+    pricingCfg.proStrikePrice && pricingCfg.proStrikePrice > storefront.sellPricePro
+      ? pricingCfg.proStrikePrice
+      : null;
+  const proDiscountPct = proStrikePrice
+    ? Math.round(((proStrikePrice - storefront.sellPricePro) / proStrikePrice) * 100)
+    : 0;
+  const proDesc =
+    pricingCfg.proDesc ||
+    "Semua fitur Paket Reguler ditambah sistem buku tamu digital berbasis QR Code untuk kelancaran acara di lokasi.";
+  const proFeatures =
+    pricingCfg.proFeatures && pricingCfg.proFeatures.length > 0
+      ? pricingCfg.proFeatures
+      : DEFAULT_STOREFRONT_PRO_FEATURES;
+
+  const testimonials = cfg.testimonials || [];
+  const showTestimonials = cfg.showTestimonials !== false && testimonials.length > 0;
+  const testimonialsTitle = cfg.testimonialsTitle || "Apa Kata Pelanggan Kami?";
+
+  const faqs = cfg.faqs && cfg.faqs.length > 0 ? cfg.faqs : DEFAULT_STOREFRONT_FAQS;
+
   const instagram = normalizeInstagramHref(storefront.instagram);
 
   const defaultHeadline = isLuxury
@@ -343,6 +372,11 @@ export default function ResellerStorefrontClient({
             <a href="#cara-pesan" className={`${t.textMuted} hover:opacity-100 transition-opacity`}>
               Cara Pesan
             </a>
+            {showTestimonials && (
+              <a href="#testimoni" className={`${t.textMuted} hover:opacity-100 transition-opacity`}>
+                Testimoni
+              </a>
+            )}
             <a href="#faq" className={`${t.textMuted} hover:opacity-100 transition-opacity`}>
               FAQ
             </a>
@@ -386,6 +420,7 @@ export default function ResellerStorefrontClient({
               { href: "#katalog", label: "Katalog Tema" },
               { href: "#harga", label: "Daftar Harga" },
               { href: "#cara-pesan", label: "Cara Pesan" },
+              ...(showTestimonials ? [{ href: "#testimoni", label: "Testimoni" }] : []),
               { href: "#faq", label: "Pertanyaan Umum" },
               { href: "/cek-undangan", label: "Cek & Kelola Undangan" },
             ].map((item) => (
@@ -777,32 +812,36 @@ export default function ResellerStorefrontClient({
                 className={`p-6 sm:p-8 border flex flex-col justify-between gap-6 ${t.cardBg} ${t.cardBorder} ${t.cardRadius}`}
               >
                 <div>
-                  <span
-                    className={`inline-block px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${t.accentSoftBg}`}
-                  >
-                    Paket Reguler
-                  </span>
-                  <div className="mt-4 flex items-baseline gap-1.5">
-                    <span className={`text-3xl sm:text-4xl font-black ${t.textPrimary}`}>
-                      {formatRupiah(storefront.sellPriceRegular)}
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span
+                      className={`inline-block px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${t.accentSoftBg}`}
+                    >
+                      {regularName}
                     </span>
-                    <span className={`text-xs font-semibold ${t.textMuted}`}>/ acara</span>
+                    {regularDiscountPct > 0 && (
+                      <span className="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-extrabold uppercase">
+                        Hemat {regularDiscountPct}%
+                      </span>
+                    )}
                   </div>
-                  <p className={`text-xs mt-2 leading-relaxed ${t.textMuted}`}>
-                    Cocok untuk kebutuhan undangan digital lengkap, rapi, dan siap dibagikan ke
-                    seluruh tamu.
-                  </p>
+                  <div className="mt-4">
+                    {regularStrikePrice && (
+                      <p className={`text-sm font-bold line-through opacity-60 ${t.textMuted}`}>
+                        {formatRupiah(regularStrikePrice)}
+                      </p>
+                    )}
+                    <div className="flex items-baseline gap-1.5">
+                      <span className={`text-3xl sm:text-4xl font-black ${t.textPrimary}`}>
+                        {formatRupiah(storefront.sellPriceRegular)}
+                      </span>
+                      <span className={`text-xs font-semibold ${t.textMuted}`}>/ acara</span>
+                    </div>
+                  </div>
+                  <p className={`text-xs mt-2 leading-relaxed ${t.textMuted}`}>{regularDesc}</p>
 
                   <ul className="mt-6 space-y-3 text-xs">
-                    {[
-                      "Bebas pilih semua tema di katalog",
-                      "Nama tamu personal tak terbatas (Custom Nama Tamu)",
-                      "Galeri foto, musik latar, hitung mundur & peta lokasi",
-                      "Amplop digital (rekening bank / e-wallet) & alamat kado",
-                      "Buku tamu ucapan & konfirmasi kehadiran (RSVP)",
-                      "Panel kelola tamu & revisi data acara",
-                    ].map((feat) => (
-                      <li key={feat} className="flex items-start gap-2.5">
+                    {regularFeatures.map((feat, idx) => (
+                      <li key={`${idx}-${feat}`} className="flex items-start gap-2.5">
                         <Check className={`w-4 h-4 shrink-0 mt-0.5 ${t.accentText}`} />
                         <span className={t.textPrimary}>{feat}</span>
                       </li>
@@ -816,7 +855,7 @@ export default function ResellerStorefrontClient({
                     themeKey === "friendly" ? "rounded-full" : "rounded-xl"
                   } ${t.secondaryBtn}`}
                 >
-                  <FileText className="w-4 h-4" /> Pesan Paket Reguler
+                  <FileText className="w-4 h-4" /> Pesan {regularName}
                 </a>
               </div>
 
@@ -825,34 +864,36 @@ export default function ResellerStorefrontClient({
                 className={`p-6 sm:p-8 border flex flex-col justify-between gap-6 shadow-lg ${t.proCardBg} ${t.proCardText} ${t.cardRadius}`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span
                       className={`inline-block px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${t.proBadge}`}
                     >
-                      Paket PRO • Paling Diminati
+                      {proName} • {proBadge}
                     </span>
+                    {proDiscountPct > 0 && (
+                      <span className="px-2.5 py-1 rounded-full bg-amber-300/20 text-amber-200 border border-amber-300/40 text-[10px] font-extrabold uppercase">
+                        Hemat {proDiscountPct}%
+                      </span>
+                    )}
                   </div>
-                  <div className="mt-4 flex items-baseline gap-1.5">
-                    <span className="text-3xl sm:text-4xl font-black">
-                      {formatRupiah(storefront.sellPricePro)}
-                    </span>
-                    <span className="text-xs font-semibold opacity-70">/ acara</span>
+                  <div className="mt-4">
+                    {proStrikePrice && (
+                      <p className="text-sm font-bold line-through opacity-60">
+                        {formatRupiah(proStrikePrice)}
+                      </p>
+                    )}
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-3xl sm:text-4xl font-black">
+                        {formatRupiah(storefront.sellPricePro)}
+                      </span>
+                      <span className="text-xs font-semibold opacity-70">/ acara</span>
+                    </div>
                   </div>
-                  <p className="text-xs mt-2 leading-relaxed opacity-80">
-                    Semua fitur Paket Reguler ditambah sistem buku tamu digital berbasis QR Code
-                    untuk kelancaran acara di lokasi.
-                  </p>
+                  <p className="text-xs mt-2 leading-relaxed opacity-80">{proDesc}</p>
 
                   <ul className="mt-6 space-y-3 text-xs">
-                    {[
-                      "Semua fitur lengkap di Paket Reguler",
-                      "QR Code unik otomatis di setiap undangan tamu",
-                      "Aplikasi Scanner Penerima Tamu (cukup pakai HP panitia)",
-                      "PIN akses panitia agar data kehadiran tetap aman",
-                      "Laporan kehadiran tamu real-time di hari-H",
-                      "Prioritas pengerjaan & bantuan teknis penuh",
-                    ].map((feat) => (
-                      <li key={feat} className="flex items-start gap-2.5">
+                    {proFeatures.map((feat, idx) => (
+                      <li key={`${idx}-${feat}`} className="flex items-start gap-2.5">
                         <Check className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
                         <span className="opacity-95">{feat}</span>
                       </li>
@@ -872,7 +913,7 @@ export default function ResellerStorefrontClient({
                       : "bg-white hover:bg-slate-100 text-slate-950"
                   }`}
                 >
-                  <FileText className="w-4 h-4" /> Pesan Paket PRO
+                  <FileText className="w-4 h-4" /> Pesan {proName}
                 </a>
               </div>
             </div>
@@ -930,8 +971,82 @@ export default function ResellerStorefrontClient({
           </div>
         </section>
 
+        {/* TESTIMONIALS (WHEN ENABLED & POPULATED BY RESELLER) */}
+        {showTestimonials && (
+          <section id="testimoni" className="py-14 sm:py-20">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
+              <div className="text-center max-w-xl mx-auto">
+                <p
+                  className={`text-[11px] font-extrabold uppercase tracking-[0.18em] ${t.accentText}`}
+                >
+                  Ulasan Klien
+                </p>
+                <h2
+                  className={`mt-1.5 text-2xl sm:text-4xl font-bold ${t.displayFont} ${t.textPrimary}`}
+                >
+                  {testimonialsTitle}
+                </h2>
+              </div>
+
+              <div
+                className={`grid grid-cols-1 ${
+                  testimonials.length === 1
+                    ? "max-w-xl mx-auto"
+                    : testimonials.length === 2
+                    ? "md:grid-cols-2 max-w-4xl mx-auto"
+                    : "md:grid-cols-3"
+                } gap-5`}
+              >
+                {testimonials.map((item) => (
+                  <article
+                    key={item.id}
+                    className={`p-6 border flex flex-col justify-between gap-5 ${t.cardBg} ${t.cardBorder} ${t.cardRadius}`}
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-0.5">
+                          {Array.from({ length: 5 }).map((_, starIdx) => (
+                            <Star
+                              key={starIdx}
+                              className={`w-3.5 h-3.5 ${
+                                starIdx < (item.rating || 5)
+                                  ? "text-amber-500 fill-amber-400"
+                                  : "text-slate-300"
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        <Quote className={`w-4 h-4 opacity-30 ${t.accentText}`} />
+                      </div>
+                      <p className={`text-xs sm:text-[13px] leading-relaxed ${t.textPrimary}`}>
+                        &ldquo;{item.quote}&rdquo;
+                      </p>
+                    </div>
+
+                    <div className="pt-3 border-t border-current/10 flex items-center gap-3">
+                      <div
+                        className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-black shrink-0 ${t.accentSoftBg}`}
+                      >
+                        {(item.name || "K").charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <p className={`text-xs font-bold truncate ${t.textPrimary}`}>
+                          {item.name}
+                        </p>
+                        {item.event && (
+                          <p className={`text-[11px] truncate ${t.textMuted}`}>{item.event}</p>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* FAQ */}
-        <section id="faq" className="py-14 sm:py-20">
+        <section id="faq" className={`py-14 sm:py-20 ${showTestimonials ? t.sectionAltBg : ""}`}>
           <div className="max-w-3xl mx-auto px-4 sm:px-6 space-y-8">
             <div className="text-center">
               <p
@@ -947,11 +1062,11 @@ export default function ResellerStorefrontClient({
             </div>
 
             <div className="space-y-3">
-              {FAQS.map((item, idx) => {
+              {faqs.map((item, idx) => {
                 const isOpen = openFaqIndex === idx;
                 return (
                   <div
-                    key={item.q}
+                    key={item.id || `${idx}-${item.q}`}
                     className={`border overflow-hidden ${t.cardBg} ${t.cardBorder} ${t.cardRadius}`}
                   >
                     <button

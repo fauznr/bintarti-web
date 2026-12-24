@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "./supabaseAdmin";
 import {
   type LandingPlan,
   type LandingTheme,
+  type StorefrontConfig,
   PRIMARY_SITE_ORIGIN,
   RESERVED_LANDING_SLUGS,
   getResellerBaseOrigin,
@@ -10,6 +11,7 @@ import {
   isPrimaryHostname,
   normalizeLandingPlan,
   normalizeLandingTheme,
+  sanitizeStorefrontConfig,
 } from "./storefront";
 
 export interface TenantBranding {
@@ -40,6 +42,7 @@ export interface ResellerStorefront {
   subheadline: string;
   sellPriceRegular: number;
   sellPricePro: number;
+  storefrontConfig: StorefrontConfig;
   customDomain: string;
   customDomainVerified: boolean;
 }
@@ -203,8 +206,10 @@ export async function getBrandingForLandingSlug(
   }
 }
 
-const PUBLIC_STOREFRONT_COLUMNS =
+const PUBLIC_STOREFRONT_COLUMNS_BASE =
   "id, status, brand_name, owner_name, logo_url, footer_text, hide_brand_footer, whatsapp, landing_plan, landing_active, landing_expires_at, landing_slug, custom_domain, custom_domain_verified, landing_theme, landing_headline, landing_subheadline, landing_instagram, sell_price_regular, sell_price_pro";
+
+const PUBLIC_STOREFRONT_COLUMNS = `${PUBLIC_STOREFRONT_COLUMNS_BASE}, storefront_config`;
 
 function mapRowToStorefront(row: any): ResellerStorefront | null {
   if (!row || row.status !== "active") return null;
@@ -236,6 +241,7 @@ function mapRowToStorefront(row: any): ResellerStorefront | null {
     subheadline: String(row.landing_subheadline || "").trim(),
     sellPriceRegular: Math.max(0, Number(row.sell_price_regular ?? 50000)),
     sellPricePro: Math.max(0, Number(row.sell_price_pro ?? 99000)),
+    storefrontConfig: sanitizeStorefrontConfig(row.storefront_config),
     customDomain: String(row.custom_domain || "").trim().toLowerCase(),
     customDomainVerified: Boolean(row.custom_domain_verified),
   };
@@ -256,11 +262,21 @@ export const getStorefrontBySlug = cache(async function getStorefrontBySlug(
 
   try {
     const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("resellers")
       .select(PUBLIC_STOREFRONT_COLUMNS)
       .ilike("landing_slug", cleanSlug)
       .maybeSingle();
+
+    if (error && String(error.message || "").toLowerCase().includes("storefront_config")) {
+      const retry = await supabase
+        .from("resellers")
+        .select(PUBLIC_STOREFRONT_COLUMNS_BASE)
+        .ilike("landing_slug", cleanSlug)
+        .maybeSingle();
+      data = retry.data as any;
+      error = retry.error;
+    }
 
     if (error || !data) return null;
     return mapRowToStorefront(data);
@@ -283,12 +299,23 @@ export async function getStorefrontByCustomDomain(
 
   try {
     const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("resellers")
       .select(PUBLIC_STOREFRONT_COLUMNS)
       .ilike("custom_domain", cleanDomain)
       .eq("landing_plan", "landing_domain")
       .maybeSingle();
+
+    if (error && String(error.message || "").toLowerCase().includes("storefront_config")) {
+      const retry = await supabase
+        .from("resellers")
+        .select(PUBLIC_STOREFRONT_COLUMNS_BASE)
+        .ilike("custom_domain", cleanDomain)
+        .eq("landing_plan", "landing_domain")
+        .maybeSingle();
+      data = retry.data as any;
+      error = retry.error;
+    }
 
     if (error || !data) return null;
     return mapRowToStorefront(data);
