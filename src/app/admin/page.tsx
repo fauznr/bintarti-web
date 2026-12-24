@@ -878,7 +878,12 @@ export default function AdminDashboard() {
                 <MusicManager onNotify={showToast} onCatalogChanged={loadMusicCatalog} />
               )}
               {activeAdminTab === "guestbook" && <GuestbookManager onNotify={showToast} />}
-              {activeAdminTab === "analytics" && <AnalyticsDashboard onNotify={showToast} />}
+              {activeAdminTab === "analytics" && (
+                <AnalyticsDashboard
+                  onNotify={showToast}
+                  onNavigateTab={setActiveAdminTab}
+                />
+              )}
 
               {/* TAB: DASHBOARD */}
               {activeAdminTab === "dashboard" && (
