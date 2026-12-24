@@ -17,6 +17,11 @@ import {
   ArrowLeft,
   Maximize2,
   Sparkles,
+  AlertTriangle,
+  ShieldCheck,
+  CheckSquare,
+  Square,
+  FolderX,
 } from "lucide-react";
 import Image from "next/image";
 import { getAuthHeaders } from "./types";
@@ -38,6 +43,24 @@ interface MediaFolder {
   name: string;
   fileCount?: number;
   totalBytes?: number;
+}
+
+interface OrphanMediaItem {
+  folder: string;
+  fileCount: number;
+  totalBytes: number;
+  reason: string;
+  sampleUrls: string[];
+  lastModified: string | null;
+}
+
+interface OrphanScanResult {
+  scannedFolders: number;
+  protectedFolders: number;
+  orphanCount: number;
+  totalOrphanFiles: number;
+  totalOrphanBytes: number;
+  orphans: OrphanMediaItem[];
 }
 
 function formatBytes(bytes?: number | null): string {
@@ -95,6 +118,13 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
   } | null>(null);
   const [deletingPath, setDeletingPath] = useState<string | null>(null);
   const [invitations, setInvitations] = useState<InvitationLite[]>([]);
+
+  // Orphan Media Scanner & Bulk Cleaner state
+  const [orphanScan, setOrphanScan] = useState<OrphanScanResult | null>(null);
+  const [isScanningOrphans, setIsScanningOrphans] = useState(false);
+  const [showOrphanPanel, setShowOrphanPanel] = useState(false);
+  const [selectedOrphanFolders, setSelectedOrphanFolders] = useState<Set<string>>(new Set());
+  const [isCleaningOrphans, setIsCleaningOrphans] = useState(false);
 
   const [sourceTab, setSourceTab] = useState<SourceTab>("customer");
   const [categoryTab, setCategoryTab] = useState<MediaCategory>("all");
@@ -395,6 +425,150 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
     }
   }, []);
 
+  const handleScanOrphans = useCallback(
+    async (openPanel = true) => {
+      if (isScanningOrphans) return;
+      setIsScanningOrphans(true);
+      try {
+        const res = await fetch("/api/admin/media/orphans", {
+          headers: await getAuthHeaders(),
+          cache: "no-store",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          onNotify?.(data?.error || "Gagal memindai orphan media.", "error");
+          return;
+        }
+        const result: OrphanScanResult = {
+          scannedFolders: Number(data.scannedFolders || 0),
+          protectedFolders: Number(data.protectedFolders || 0),
+          orphanCount: Number(data.orphanCount || 0),
+          totalOrphanFiles: Number(data.totalOrphanFiles || 0),
+          totalOrphanBytes: Number(data.totalOrphanBytes || 0),
+          orphans: Array.isArray(data.orphans) ? data.orphans : [],
+        };
+        setOrphanScan(result);
+        setSelectedOrphanFolders(new Set(result.orphans.map((o) => o.folder)));
+        if (openPanel) {
+          setShowOrphanPanel(true);
+        }
+        if (openPanel) {
+          onNotify?.(
+            result.orphanCount > 0
+              ? `Ditemukan ${result.orphanCount} folder orphan (${result.totalOrphanFiles} file • ${formatBytes(result.totalOrphanBytes)}).`
+              : `Storage bersih! Seluruh ${result.scannedFolders} folder masih aktif terpakai.`,
+            "success"
+          );
+        }
+      } catch (err) {
+        console.error("Orphan scan error:", err);
+        onNotify?.("Terjadi kesalahan koneksi saat memindai orphan media.", "error");
+      } finally {
+        setIsScanningOrphans(false);
+      }
+    },
+    [isScanningOrphans, onNotify]
+  );
+
+  const handleToggleOrphanFolder = (folder: string) => {
+    setSelectedOrphanFolders((prev) => {
+      const next = new Set(prev);
+      if (next.has(folder)) next.delete(folder);
+      else next.add(folder);
+      return next;
+    });
+  };
+
+  const handleToggleAllOrphans = () => {
+    if (!orphanScan) return;
+    if (selectedOrphanFolders.size === orphanScan.orphans.length) {
+      setSelectedOrphanFolders(new Set());
+    } else {
+      setSelectedOrphanFolders(new Set(orphanScan.orphans.map((o) => o.folder)));
+    }
+  };
+
+  const selectedOrphanStats = useMemo(() => {
+    if (!orphanScan) return { count: 0, files: 0, bytes: 0 };
+    let count = 0;
+    let filesCount = 0;
+    let bytes = 0;
+    for (const o of orphanScan.orphans) {
+      if (selectedOrphanFolders.has(o.folder)) {
+        count += 1;
+        filesCount += o.fileCount;
+        bytes += o.totalBytes;
+      }
+    }
+    return { count, files: filesCount, bytes };
+  }, [orphanScan, selectedOrphanFolders]);
+
+  const orphanFolderSet = useMemo(() => {
+    return new Set((orphanScan?.orphans || []).map((o) => o.folder));
+  }, [orphanScan]);
+
+  const handleCleanSelectedOrphans = async () => {
+    if (isCleaningOrphans || selectedOrphanStats.count === 0) return;
+    const targets = Array.from(selectedOrphanFolders);
+    if (
+      !confirm(
+        `Hapus permanen ${selectedOrphanStats.count} folder orphan (${selectedOrphanStats.files} file • ${formatBytes(
+          selectedOrphanStats.bytes
+        )})?\n\nServer akan memverifikasi ulang database sebelum menghapus agar media undangan/reseller aktif 100% aman.`
+      )
+    ) {
+      return;
+    }
+
+    setIsCleaningOrphans(true);
+    try {
+      const res = await fetch("/api/admin/media/orphans", {
+        method: "DELETE",
+        headers: await getAuthHeaders(true),
+        body: JSON.stringify({ folders: targets }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        onNotify?.(data?.error || "Gagal membersihkan orphan media.", "error");
+        return;
+      }
+
+      const deletedFoldersCount = Number(data.deletedFolders || 0);
+      const deletedFilesCount = Number(data.deletedFiles || 0);
+      const freedBytes = Number(data.freedBytes || 0);
+
+      onNotify?.(
+        `Berhasil membersihkan ${deletedFoldersCount} folder orphan (${deletedFilesCount} file • hemat ${formatBytes(freedBytes)})!`,
+        "success"
+      );
+
+      // Refresh everything cleanly
+      await Promise.all([fetchFolders(), fetchWebpScan()]);
+      const rescan = await fetch("/api/admin/media/orphans", {
+        headers: await getAuthHeaders(),
+        cache: "no-store",
+      });
+      if (rescan.ok) {
+        const nextData = await rescan.json();
+        const nextScan: OrphanScanResult = {
+          scannedFolders: Number(nextData.scannedFolders || 0),
+          protectedFolders: Number(nextData.protectedFolders || 0),
+          orphanCount: Number(nextData.orphanCount || 0),
+          totalOrphanFiles: Number(nextData.totalOrphanFiles || 0),
+          totalOrphanBytes: Number(nextData.totalOrphanBytes || 0),
+          orphans: Array.isArray(nextData.orphans) ? nextData.orphans : [],
+        };
+        setOrphanScan(nextScan);
+        setSelectedOrphanFolders(new Set(nextScan.orphans.map((o) => o.folder)));
+      }
+    } catch (err) {
+      console.error("Bulk orphan cleanup error:", err);
+      onNotify?.("Terjadi kesalahan koneksi saat membersihkan orphan media.", "error");
+    } finally {
+      setIsCleaningOrphans(false);
+    }
+  };
+
   useEffect(() => {
     fetchWebpScan();
   }, [fetchWebpScan]);
@@ -558,6 +732,30 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
 
                 <button
                   type="button"
+                  disabled={isScanningOrphans}
+                  onClick={() => handleScanOrphans(true)}
+                  className="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 disabled:opacity-50 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                  title="Pindai folder/foto di Supabase Storage yang undangannya sudah dihapus"
+                >
+                  {isScanningOrphans ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <FolderX className="w-3.5 h-3.5" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {isScanningOrphans
+                      ? "Memindai..."
+                      : orphanScan && orphanScan.orphanCount > 0
+                      ? `Orphan (${orphanScan.orphanCount})`
+                      : "Pindai Orphan"}
+                  </span>
+                  <span className="sm:hidden">
+                    Orphan{orphanScan && orphanScan.orphanCount > 0 ? ` (${orphanScan.orphanCount})` : ""}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
                   disabled={isConvertingWebp}
                   onClick={handleConvertAllToWebp}
                   className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
@@ -690,6 +888,152 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                 </div>
               </div>
             )}
+
+            {/* Orphan Media Scanner & 1-Click Cleaner Panel */}
+            {showOrphanPanel && orphanScan && (
+              <div
+                className={`rounded-2xl border overflow-hidden ${
+                  orphanScan.orphanCount === 0
+                    ? "bg-emerald-50/80 border-emerald-200"
+                    : "bg-amber-50/70 border-amber-200"
+                }`}
+              >
+                <div className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    {orphanScan.orphanCount === 0 ? (
+                      <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-black text-slate-900">
+                        {orphanScan.orphanCount === 0
+                          ? "Storage Bersih — Tidak Ada Orphan Media"
+                          : `Ditemukan ${orphanScan.orphanCount} Folder Orphan (${orphanScan.totalOrphanFiles} file • ${formatBytes(orphanScan.totalOrphanBytes)})`}
+                      </p>
+                      <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                        {orphanScan.orphanCount === 0
+                          ? `Seluruh ${orphanScan.scannedFolders} folder di Supabase Storage terhubung dengan undangan, reseller, atau tema bawaan yang aktif.`
+                          : `${orphanScan.protectedFolders} folder aktif aman terlindungi. Folder di bawah sudah tidak memiliki undangan/reseller di database dan aman dibersihkan.`}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    {orphanScan.orphanCount > 0 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handleToggleAllOrphans}
+                          className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-amber-200 text-slate-700 text-[11px] font-bold cursor-pointer"
+                        >
+                          {selectedOrphanFolders.size === orphanScan.orphans.length
+                            ? "Batal Pilih"
+                            : "Pilih Semua"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isCleaningOrphans || selectedOrphanStats.count === 0}
+                          onClick={handleCleanSelectedOrphans}
+                          className="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white text-[11px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        >
+                          {isCleaningOrphans ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Trash2 className="w-3.5 h-3.5" />
+                          )}
+                          <span>
+                            {isCleaningOrphans
+                              ? "Membersihkan..."
+                              : `Bersihkan ${selectedOrphanStats.count} Folder (${formatBytes(selectedOrphanStats.bytes)})`}
+                          </span>
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowOrphanPanel(false)}
+                      className="p-1.5 rounded-lg bg-white/80 hover:bg-white text-slate-500 border border-slate-200/80 cursor-pointer"
+                      title="Tutup panel orphan"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {orphanScan.orphans.length > 0 && (
+                  <div className="border-t border-amber-200/80 bg-white/90 max-h-72 overflow-y-auto divide-y divide-slate-100">
+                    {orphanScan.orphans.map((item) => {
+                      const checked = selectedOrphanFolders.has(item.folder);
+                      return (
+                        <div
+                          key={item.folder}
+                          className="px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-amber-50/40"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleOrphanFolder(item.folder)}
+                              className="text-slate-700 hover:text-slate-900 shrink-0 cursor-pointer"
+                              aria-label={`Pilih folder ${item.folder}`}
+                            >
+                              {checked ? (
+                                <CheckSquare className="w-4 h-4 text-red-600" />
+                              ) : (
+                                <Square className="w-4 h-4 text-slate-400" />
+                              )}
+                            </button>
+
+                            {item.sampleUrls.length > 0 && (
+                              <div className="hidden sm:flex items-center -space-x-1.5 shrink-0">
+                                {item.sampleUrls.map((url, idx) => (
+                                  /* eslint-disable-next-line @next/next/no-img-element */
+                                  <img
+                                    key={idx}
+                                    src={url}
+                                    alt=""
+                                    className="w-7 h-7 rounded-lg object-cover border border-white shadow-2xs bg-slate-100"
+                                  />
+                                ))}
+                              </div>
+                            )}
+
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-mono text-xs font-bold text-slate-900 truncate max-w-[200px] sm:max-w-xs">
+                                  {item.folder}
+                                </span>
+                                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-extrabold shrink-0">
+                                  {item.reason}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-500">
+                                {item.fileCount} file • <strong>{formatBytes(item.totalBytes)}</strong>
+                                {item.lastModified
+                                  ? ` • Terakhir: ${new Date(item.lastModified).toLocaleDateString("id-ID", {
+                                      day: "numeric",
+                                      month: "short",
+                                      year: "numeric",
+                                    })}`
+                                  : ""}
+                              </p>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleSelectFolder(item.folder)}
+                            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold shrink-0 cursor-pointer"
+                          >
+                            Lihat
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Folder List */}
@@ -731,6 +1075,11 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                           <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0 hidden sm:inline-block">
                             {cat}
                           </span>
+                          {orphanFolderSet.has(folder.name) && (
+                            <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">
+                              Orphan
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                           <p className="text-[11px] text-slate-400 font-mono truncate max-w-[200px] sm:max-w-xs">
