@@ -38,7 +38,7 @@ const sandboxThemes: SandboxTheme[] = [
     bgColor: "bg-[#F4F1EC]",
     textColor: "text-[#47403D]",
     fontFamily: "font-serif",
-    previewImage: "/saferia_bride_portrait.jpg",
+    previewImage: "/templates/wedding-9/cover.webp",
     description: "Tema pernikahan sinematik bergaya Sunny Meadow dengan koreografi scroll-motion parallax 6 scene (zoom & pan mempelai, bunga krisan kuning bergoyang, kabut awan lembut, dresscode swatches), pill arch Our Love Story berbingkai wreath bunga kuning, galeri kolase Our Moments, kartu ATM silver Wedding Gift, dan foto oval penutup.",
     previewUrl: "/sandbox-tema/wedding-9"
   },

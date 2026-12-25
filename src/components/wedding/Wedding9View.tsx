@@ -91,12 +91,12 @@ const DEFAULT_STORY = [
 ];
 
 const DEFAULT_GALLERY = [
+  "/templates/wedding-9/stage-couple-wide.webp",
+  "/templates/wedding-9/cover.webp",
+  "/saferia_bride_portrait.jpg",
   "/saferia_nature_couple.jpg",
   "/saferia_groom_portrait.jpg",
-  "/saferia_bride_portrait.jpg",
   "/indo_prewed_couple_2_1785092595152.jpg",
-  "/indo_prewed_events_1_1785093412537.jpg",
-  "/indo_prewed_simple_1_1785092558852.jpg",
 ];
 
 function clamp(v: number, min: number, max: number): number {
@@ -650,19 +650,15 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
     const coverPhoto =
       w.photoHero?.trim() ||
       invitationData?.child_photo_url?.trim() ||
-      "/indo_prewed_simple_1_1785092558852.jpg";
+      "/templates/wedding-9/cover.webp";
     const stageCouplePhoto =
       w.photoCouple?.trim() ||
       w.photoHero?.trim() ||
-      "/saferia_nature_couple.jpg";
-    const groomPhoto =
-      w.photoGroom?.trim() || "/saferia_groom_portrait.jpg";
-    const bridePhoto =
-      w.photoBride?.trim() || "/saferia_bride_portrait.jpg";
+      "/templates/wedding-9/stage-couple-wide.webp";
     const storyPhoto =
       w.photoStory?.trim() || "/indo_prewed_peakoflove_1_1785094159557.jpg";
     const closingPhoto =
-      w.photoClosing?.trim() || "/indo_prewed_couple_2_1785092595152.jpg";
+      w.photoClosing?.trim() || "/templates/wedding-9/cover.webp";
 
     // Love story (strictly hide on custom invitation if customer left it empty!)
     let storyItems: Array<{ year?: string; title: string; text: string }> = [];
@@ -787,8 +783,6 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
       closingQuoteSource,
       coverPhoto,
       stageCouplePhoto,
-      groomPhoto,
-      bridePhoto,
       storyPhoto,
       closingPhoto,
       storyItems,
@@ -1019,68 +1013,69 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
   const dresscodeOpacity = sceneBell(p, 4, 0.62);
   const quote2Opacity = sceneBell(p, 5, 0.65);
 
-  // Camera zoom & pan choreography across scenes
-  let stageScale = 1.03;
+  // Camera zoom & horizontal pan choreography across the single wide 16:9 landscape couple photo
+  // Values: stagePanX/Y are % of the wide 16:9 image (positive panX moves image right -> camera pans LEFT onto Groom)
+  let stageScale = 1.0;
   let stagePanX = 0;
-  let stagePanY = 0;
+  let stagePanY = -2;
   let fgScale = 1.02;
   let fgShiftX = 0;
   let fgShiftY = 0;
 
   if (p <= 1) {
-    // Scene 0 -> 1: Zoom in & pan left onto Groom; foreground flowers rush outward
+    // Scene 0 (Matthew 19:6 wide couple) -> Scene 1 (Zoom in & camera pans LEFT onto Groom)
     const t = smoothstep(0, 1, p);
-    stageScale = lerp(1.03, 1.18, t);
-    stagePanX = lerp(0, -16, t);
-    stagePanY = lerp(0, -8, t);
-    fgScale = lerp(1.02, 1.62, t);
-    fgShiftX = lerp(0, -34, t);
-    fgShiftY = lerp(0, 26, t);
+    stageScale = lerp(1.0, 1.46, t);
+    stagePanX = lerp(0, 5.6, t);
+    stagePanY = lerp(-2, -10, t);
+    fgScale = lerp(1.02, 1.72, t);
+    fgShiftX = lerp(0, 48, t);
+    fgShiftY = lerp(0, 28, t);
   } else if (p <= 2) {
-    // Scene 1 -> 2: Smooth horizontal pan right from Groom to Bride
+    // Scene 1 (Groom) -> Scene 2 (Smooth horizontal camera pan RIGHT across same photo onto Bride)
     const t = smoothstep(1, 2, p);
-    stageScale = lerp(1.18, 1.2, t);
-    stagePanX = lerp(-16, 16, t);
-    stagePanY = lerp(-8, -6, t);
-    fgScale = lerp(1.62, 1.56, t);
-    fgShiftX = lerp(-34, 34, t);
-    fgShiftY = lerp(26, 22, t);
+    stageScale = lerp(1.46, 1.46, t);
+    stagePanX = lerp(5.6, -4.8, t);
+    stagePanY = lerp(-10, -10, t);
+    fgScale = lerp(1.72, 1.68, t);
+    fgShiftX = lerp(48, -48, t);
+    fgShiftY = lerp(28, 24, t);
   } else if (p <= 3) {
-    // Scene 2 -> 3: Pull back into misty white cloud Events stage
+    // Scene 2 (Bride) -> Scene 3 (Zoom out & pan into sunny meadow under white cloud Events overlay)
     const t = smoothstep(2, 3, p);
-    stageScale = lerp(1.2, 1.06, t);
-    stagePanX = lerp(16, -8, t);
-    stagePanY = lerp(-6, 0, t);
-    fgScale = lerp(1.56, 1.12, t);
-    fgShiftX = lerp(34, 0, t);
-    fgShiftY = lerp(22, 6, t);
+    stageScale = lerp(1.46, 1.08, t);
+    stagePanX = lerp(-4.8, 17, t);
+    stagePanY = lerp(-10, -2, t);
+    fgScale = lerp(1.68, 1.12, t);
+    fgShiftX = lerp(-48, 16, t);
+    fgShiftY = lerp(24, 6, t);
   } else if (p <= 4) {
-    // Scene 3 -> 4: Gentle drift across Dresscode cloud
+    // Scene 3 (Events) -> Scene 4 (Gentle horizontal meadow drift for Dresscode)
     const t = smoothstep(3, 4, p);
-    stageScale = lerp(1.06, 1.04, t);
-    stagePanX = lerp(-8, 4, t);
+    stageScale = lerp(1.08, 1.06, t);
+    stagePanX = lerp(17, -15, t);
+    stagePanY = lerp(-2, -2, t);
     fgScale = lerp(1.12, 1.06, t);
-    fgShiftX = lerp(0, -10, t);
+    fgShiftX = lerp(16, -16, t);
     fgShiftY = lerp(6, 4, t);
   } else if (p <= 5) {
-    // Scene 4 -> 5: Clear mist back to wide sunlit couple meadow
+    // Scene 4 (Dresscode) -> Scene 5 (Return to centered wide couple meadow + clear mist for Closing Quote)
     const t = smoothstep(4, 5, p);
-    stageScale = lerp(1.04, 1.03, t);
-    stagePanX = lerp(4, 0, t);
+    stageScale = lerp(1.06, 1.0, t);
+    stagePanX = lerp(-15, 0, t);
+    stagePanY = lerp(-2, -2, t);
     fgScale = lerp(1.06, 1.02, t);
-    fgShiftX = lerp(-10, 0, t);
+    fgShiftX = lerp(-16, 0, t);
     fgShiftY = lerp(4, 0, t);
   } else {
-    // Scene 5 -> 6: Settle smoothly as bright white-washed backdrop behind Section 7
+    // Scene 5 -> Scene 6 (Settle smoothly as bright white-washed backdrop behind Section 7 Editorial)
     const t = smoothstep(5, 6, p);
-    stageScale = lerp(1.03, 1.08, t);
-    fgScale = lerp(1.02, 1.22, t);
+    stageScale = lerp(1.0, 1.06, t);
+    stagePanX = 0;
+    stagePanY = -2;
+    fgScale = lerp(1.02, 1.24, t);
     fgShiftY = lerp(0, 32, t);
   }
-
-  // Crossfade opacities for the 3 scenic photo layers
-  const groomPhotoOpacity = smoothstep(0.25, 0.85, p) * (1 - smoothstep(1.25, 1.85, p));
-  const bridePhotoOpacity = smoothstep(1.25, 1.85, p) * (1 - smoothstep(2.25, 2.85, p));
 
   // Misty white cloud wash (strong on Events [3], Dresscode [4], and Editorial [6])
   const cloudEventsDress = smoothstep(2.35, 2.95, p) * (1 - smoothstep(4.2, 4.9, p));
@@ -1190,58 +1185,18 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
           id="stage"
           className="absolute inset-0 z-10 overflow-hidden pointer-events-none bg-[#DCEAF7]"
         >
-          {/* Base Scenic Meadow & Couple Layer */}
+          {/* Single Wide 16:9 Landscape Meadow & Couple Layer — True Horizontal Camera Zoom & Pan */}
           <div
-            className="absolute inset-[-10%] will-change-transform"
+            className="absolute left-1/2 top-1/2 h-[108%] aspect-[16/9] will-change-transform"
             style={{
-              transform: `translate3d(${stagePanX}px, ${stagePanY}px, 0) scale(${stageScale})`,
+              transform: `translate(-50%, -50%) scale(${stageScale}) translate3d(${stagePanX}%, ${stagePanY}%, 0)`,
             }}
           >
-            {/* Wide Sunny Couple Photo (Scene 0, 3, 4, 5, 6) */}
-            <Image
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
               src={parsed.stageCouplePhoto}
               alt={`${parsed.groomNick} & ${parsed.brideNick}`}
-              fill
-              priority
-              sizes="480px"
-              className="object-cover object-center"
-            />
-
-            {/* Groom Zoom/Pan Crossfade Layer (Scene 1) */}
-            <div
-              className="absolute inset-0 transition-opacity duration-200"
-              style={{ opacity: groomPhotoOpacity }}
-            >
-              <Image
-                src={parsed.groomPhoto}
-                alt={parsed.groomFull}
-                fill
-                sizes="480px"
-                className="object-cover object-top"
-              />
-            </div>
-
-            {/* Bride Zoom/Pan Crossfade Layer (Scene 2) */}
-            <div
-              className="absolute inset-0 transition-opacity duration-200"
-              style={{ opacity: bridePhotoOpacity }}
-            >
-              <Image
-                src={parsed.bridePhoto}
-                alt={parsed.brideFull}
-                fill
-                sizes="480px"
-                className="object-cover object-top"
-              />
-            </div>
-
-            {/* Subtle sunny golden glow wash */}
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  "linear-gradient(180deg, rgba(168,215,255,0.22) 0%, rgba(255,255,255,0) 36%, rgba(255,232,140,0.12) 100%)",
-              }}
+              className="w-full h-full object-cover object-center select-none"
             />
           </div>
 
