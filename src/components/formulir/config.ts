@@ -175,8 +175,8 @@ export const WEDDING_10_TEMPLATE: Template = {
   fontFamily: "font-serif",
   description:
     "Desain pernikahan sinematik Zen Royal dengan latar video full-screen looping halus, split-screen desktop mewah, parallax multi-layer, timeline rundown, galeri 2 baris + video YouTube, dan pilihan warna aksen.",
-  previewImage: "/templates/wedding-10/cover.webp",
-  demoUrl: "/sandbox-tema/wedding-10",
+  previewImage: "/wedding10-thumb.jpg",
+  demoUrl: "/wedding-10",
   isNew: true,
 };
 

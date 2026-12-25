@@ -14,6 +14,20 @@ export interface Template {
 
 export const templates: Template[] = [
   {
+    id: 110,
+    name: "Wedding 10",
+    category: "Wedding",
+    accentColor: "#B1C4CD",
+    bgColor: "bg-black",
+    textColor: "text-white",
+    fontFamily: "font-serif",
+    description:
+      "Desain pernikahan sinematik Zen Royal dengan latar video full-screen looping halus, efek parallax multi-layer, timeline rundown, galeri 2 baris + film YouTube, serta warna aksen mewah.",
+    previewImage: "/wedding10-thumb.jpg",
+    demoUrl: "/wedding-10",
+    isNew: true,
+  },
+  {
     id: 109,
     name: "Wedding 9",
     category: "Wedding",
@@ -25,7 +39,6 @@ export const templates: Template[] = [
       "Desain pernikahan Sunny Meadow Cinematic Scroll Motion dengan efek zoom & pan halus kiri–kanan, tipografi hitam elegan, serta tombol black glass modern.",
     previewImage: "/wedding9-thumb.jpg",
     demoUrl: "/wedding-9",
-    isNew: true,
   },
   {
     id: 101,

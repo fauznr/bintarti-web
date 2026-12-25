@@ -29,7 +29,7 @@ export default function ThemeShowcase({
       : birthdayThemes;
 
   const tabs: { id: ShowcaseCategory; label: string; count: number }[] = [
-    { id: "Wedding", label: "Pernikahan", count: 9 },
+    { id: "Wedding", label: "Pernikahan", count: 10 },
     { id: "Khitan", label: "Khitanan", count: 8 },
     { id: "Birthday", label: "Ulang Tahun", count: 8 },
   ];
@@ -69,7 +69,7 @@ export default function ThemeShowcase({
           href="/katalog"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 hover:text-primary transition-colors self-start sm:self-auto"
         >
-          Lihat Semua 25+ Tema <ArrowRight className="w-4 h-4" />
+          Lihat Semua 26+ Tema <ArrowRight className="w-4 h-4" />
         </Link>
       </div>
 

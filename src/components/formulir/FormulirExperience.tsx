@@ -885,7 +885,7 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
               </div>
               <div className="flex flex-wrap gap-2 shrink-0">
                 <Link
-                  href={isLockedWedding10 ? "/sandbox-tema/wedding-10" : "/sandbox-tema/wedding-9"}
+                  href={isLockedWedding10 ? "/wedding-10" : "/wedding-9"}
                   target="_blank"
                   className="px-4 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
                 >
