@@ -7,6 +7,7 @@ import {
   type FormulirData,
   type PhotoUploadsState,
   countUploadedPhotos,
+  getWeddingThemeConfig,
 } from "./config";
 
 interface Step4Props {
@@ -57,6 +58,7 @@ export default function Step4ProAndSubmit({
   const showPackageSelector = (isResellerMode || isStorefrontClientMode) && Boolean(onTogglePro) && Boolean(priceInfo);
   const showTurnstile = !isResellerMode && requireTurnstile;
   const isWedding = activeTab === "Wedding";
+  const weddingCfg = isWedding ? getWeddingThemeConfig(formData.theme) : null;
   const totalPhotos = countUploadedPhotos(activeTab, photos);
 
   const summaryName = isWedding
@@ -153,8 +155,8 @@ export default function Step4ProAndSubmit({
         </div>
       </div>
 
-      {/* Gift Address — Shown for Non-Wedding and Wedding 6 (which has a Gift Registry tab) */}
-      {(!isWedding || formData.theme === "Wedding 6") && (
+      {/* Gift Address — Shown for Non-Wedding and Wedding themes with Send Gift (Wedding 6 & Wedding 9) */}
+      {(!isWedding || weddingCfg?.hasGiftAddress) && (
         <div>
           <label
             htmlFor="giftAddress"
@@ -172,7 +174,9 @@ export default function Step4ProAndSubmit({
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
           />
           <p className="text-[11px] text-slate-500 mt-1">
-            Abaikan jika tidak ingin mencantumkan alamat pengiriman kado fisik.
+            {weddingCfg?.isWedding9
+              ? "Kosongkan jika tidak mencantumkan alamat kado fisik. Jika Rekening & Alamat Kado sama-sama kosong, seksi Wedding Gift tidak akan tampil di undangan."
+              : "Abaikan jika tidak ingin mencantumkan alamat pengiriman kado fisik."}
           </p>
         </div>
       )}

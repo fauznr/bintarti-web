@@ -72,7 +72,12 @@ export async function POST(request: Request) {
     // Generate a clean URL-friendly ID slug from full name with a cryptographically random suffix
     const generatedId = generateInvitationSlug(activeTab, computedFullName);
 
-    const musicText = formData.music === "Lainnya" ? formData.customMusic : formData.music;
+    const musicText =
+      formData.music === "none"
+        ? ""
+        : formData.music === "Lainnya"
+        ? formData.customMusic
+        : formData.music;
     const receptionistPin = crypto.randomInt(1000, 10000).toString();
 
     // Expiry date: automatically 3 months after the event date
@@ -200,23 +205,44 @@ export async function POST(request: Request) {
     // For Wedding type: pack extended data into `notes` as JSON
     let notesJson: string | null = null;
     if (activeTab === "Wedding") {
+      const hasResepsi = formData.hasResepsi !== false;
+      const enableDresscode = Boolean(formData.enableDresscode);
+      const validDresscodes =
+        enableDresscode && Array.isArray(formData.dresscodes)
+          ? formData.dresscodes
+              .map((d: any) => ({
+                name: String(d?.name || "").trim(),
+                hex: String(d?.hex || "").trim(),
+              }))
+              .filter((d: any) => d.name || d.hex)
+          : [];
+
       const weddingNotes = {
-        groomName:       formData.groomName       || "",
-        groomNickname:   formData.groomNickname   || "",
-        groomInstagram:  formData.groomInstagram  || "",
-        groomParents:    formData.groomParents    || "",
-        brideName:       formData.brideName       || "",
-        brideNickname:   formData.brideNickname   || "",
-        brideInstagram:  formData.brideInstagram  || "",
-        brideParents:    formData.brideParents    || "",
-        akadDate:        formData.akadDate         || formData.eventDate || "",
-        akadTime:        formData.akadTime         || formData.eventTime || "",
-        akadLocation:    formData.akadLocation     || formData.eventLocation || "",
-        akadGmaps:       formData.akadGmaps        || "",
-        resepsiDate:     formData.resepsiDate      || formData.eventDate || "",
-        resepsiTime:     formData.resepsiTime      || formData.eventTime || "",
-        resepsiLocation: formData.resepsiLocation  || formData.eventLocation || "",
-        resepsiGmaps:    formData.resepsiGmaps     || "",
+        groomName:          formData.groomName          || "",
+        groomNickname:      formData.groomNickname      || "",
+        groomInstagram:     formData.groomInstagram     || "",
+        groomParents:       formData.groomParents       || "",
+        brideName:          formData.brideName          || "",
+        brideNickname:      formData.brideNickname      || "",
+        brideInstagram:     formData.brideInstagram     || "",
+        brideParents:       formData.brideParents       || "",
+        akadTitle:          formData.akadTitle          || "",
+        akadDate:           formData.akadDate           || formData.eventDate || "",
+        akadTime:           formData.akadTime           || formData.eventTime || "",
+        akadLocation:       formData.akadLocation       || formData.eventLocation || "",
+        akadGmaps:          formData.akadGmaps          || "",
+        resepsiTitle:       hasResepsi ? (formData.resepsiTitle || "") : "",
+        resepsiDate:        hasResepsi ? (formData.resepsiDate || formData.eventDate || "") : "",
+        resepsiTime:        hasResepsi ? (formData.resepsiTime || formData.eventTime || "") : "",
+        resepsiLocation:    hasResepsi ? (formData.resepsiLocation || formData.eventLocation || "") : "",
+        resepsiGmaps:       hasResepsi ? (formData.resepsiGmaps || "") : "",
+        liveStreamingUrl:   String(formData.liveStreamingUrl || "").trim(),
+        quote:              String(formData.openingQuote || formData.quote || "").trim(),
+        quoteSource:        String(formData.openingQuoteSource || formData.quoteSource || "").trim(),
+        closingQuote:       String(formData.closingQuote || "").trim(),
+        closingQuoteSource: String(formData.closingQuoteSource || "").trim(),
+        dresscodes:         validDresscodes,
+        dresscodeNote:      enableDresscode ? String(formData.dresscodeNote || "").trim() : "",
         loveStory: Array.isArray(formData.loveStoryList)
           ? formData.loveStoryList.filter(
               (s: any) =>
@@ -227,6 +253,7 @@ export async function POST(request: Request) {
             )
           : [],
         bankAccounts:    formData.bankAccounts     || [],
+        giftAddress:     String(formData.giftAddress || "").trim(),
         youtubeVideo:    formData.youtubeVideo     || "",
         isPro:           false,
         groomPhotoUrl:   groomPhotoUrl,

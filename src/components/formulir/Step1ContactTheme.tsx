@@ -37,6 +37,7 @@ interface Step1Props {
   isResellerMode?: boolean;
   isStorefrontClientMode?: boolean;
   storefrontSlug?: string;
+  lockedTheme?: string;
 }
 
 export default function Step1ContactTheme({
@@ -51,6 +52,7 @@ export default function Step1ContactTheme({
   isResellerMode = false,
   isStorefrontClientMode = false,
   storefrontSlug,
+  lockedTheme,
 }: Step1Props) {
   const themeList = THEMES_BY_TAB[activeTab] || [];
   const selectedTemplate = themeList.find((t) => t.name === formData.theme) || themeList[0];
@@ -248,21 +250,30 @@ export default function Step1ContactTheme({
             htmlFor="theme"
             className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5"
           >
-            Pilih Tema Undangan *
+            {lockedTheme ? "Tema Undangan Terpilih" : "Pilih Tema Undangan *"}
           </label>
-          <select
-            id="theme"
-            name="theme"
-            value={formData.theme}
-            onChange={onInputChange}
-            className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer"
-          >
-            {themeList.map((tpl) => (
-              <option key={tpl.id} value={tpl.name}>
-                {tpl.name} {tpl.name === "Wedding 1" ? "(Terpopuler)" : ""}
-              </option>
-            ))}
-          </select>
+          {lockedTheme ? (
+            <div className="w-full px-4 py-3 rounded-xl border border-slate-900/20 bg-slate-900 text-white text-sm font-black flex items-center justify-between gap-2">
+              <span>{lockedTheme} — Sunny Meadow Scroll Motion</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/15 text-white">
+                Formulir Khusus
+              </span>
+            </div>
+          ) : (
+            <select
+              id="theme"
+              name="theme"
+              value={formData.theme}
+              onChange={onInputChange}
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer"
+            >
+              {themeList.map((tpl) => (
+                <option key={tpl.id} value={tpl.name}>
+                  {tpl.name} {tpl.name === "Wedding 1" ? "(Terpopuler)" : tpl.name === "Wedding 9" ? "(Baru • Scroll Motion)" : ""}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
         {/* Selected Theme Preview Card */}
@@ -394,6 +405,28 @@ export default function Step1ContactTheme({
               </label>
             );
           })}
+
+          {/* No Music Option (Optional) */}
+          <label
+            className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition-all sm:col-span-2 ${
+              formData.music === "none"
+                ? "border-slate-900 bg-slate-900/5 ring-1 ring-slate-900/10"
+                : "border-slate-200/80 bg-white hover:bg-slate-50"
+            }`}
+          >
+            <input
+              type="radio"
+              name="music"
+              value="none"
+              checked={formData.music === "none"}
+              onChange={onInputChange}
+              className="w-4 h-4 text-slate-900 focus:ring-slate-900/20 shrink-0"
+            />
+            <Music className="w-4 h-4 text-slate-400 shrink-0" />
+            <span className="text-xs font-bold text-slate-800">
+              Tanpa Musik Latar (Hening — tombol musik tidak ditampilkan)
+            </span>
+          </label>
 
           {/* Custom Music Option */}
           <label

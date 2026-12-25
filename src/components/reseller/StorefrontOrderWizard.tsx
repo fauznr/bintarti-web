@@ -241,7 +241,7 @@ export default function StorefrontOrderWizard({ storefront }: StorefrontOrderWiz
   useEffect(() => {
     if (!isLoaded || musicCatalog.length === 0) return;
     setFormData((prev) => {
-      if (prev.music === "Lainnya") return prev;
+      if (prev.music === "Lainnya" || prev.music === "none") return prev;
       const validForTab = musicCatalog.some(
         (m) =>
           m.url === prev.music &&
@@ -312,6 +312,18 @@ export default function StorefrontOrderWizard({ storefront }: StorefrontOrderWiz
       setErrors((prev) => {
         const next = { ...prev };
         delete next[name];
+        return next;
+      });
+    }
+  };
+
+  const handleUpdateFields = (patch: Partial<FormulirData>) => {
+    setFormData((prev) => ({ ...prev, ...patch }));
+    const keys = Object.keys(patch);
+    if (keys.some((k) => errors[k])) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        keys.forEach((k) => delete next[k]);
         return next;
       });
     }
@@ -398,7 +410,10 @@ export default function StorefrontOrderWizard({ storefront }: StorefrontOrderWiz
   const handleSinglePhotoUpload = async (key: SinglePhotoKey, file: File) => {
     setUploadingKey(key);
     try {
-      const base64 = await compressImageFile(file);
+      const base64 = await compressImageFile(
+        file,
+        key === "photoHero" ? { maxDimension: 1600, maxBytes: 420 * 1024 } : undefined
+      );
       if (!base64) throw new Error("Gagal memproses gambar.");
       setPhotos((prev) => ({ ...prev, [key]: base64 }));
     } catch (err) {
@@ -475,10 +490,13 @@ export default function StorefrontOrderWizard({ storefront }: StorefrontOrderWiz
           newErrors.akadDate = "Tanggal akad / pemberkatan wajib diisi";
         if (!formData.akadTime.trim()) newErrors.akadTime = "Waktu acara wajib diisi";
         if (!formData.akadLocation.trim()) newErrors.akadLocation = "Tempat acara wajib diisi";
-        if (!formData.resepsiDate.trim()) newErrors.resepsiDate = "Tanggal resepsi wajib diisi";
-        if (!formData.resepsiTime.trim()) newErrors.resepsiTime = "Waktu resepsi wajib diisi";
-        if (!formData.resepsiLocation.trim())
-          newErrors.resepsiLocation = "Tempat resepsi wajib diisi";
+        const requireResepsi = !(formData.theme === "Wedding 9" && formData.hasResepsi === false);
+        if (requireResepsi) {
+          if (!formData.resepsiDate.trim()) newErrors.resepsiDate = "Tanggal resepsi wajib diisi";
+          if (!formData.resepsiTime.trim()) newErrors.resepsiTime = "Waktu resepsi wajib diisi";
+          if (!formData.resepsiLocation.trim())
+            newErrors.resepsiLocation = "Tempat resepsi wajib diisi";
+        }
       } else {
         if (activeTab === "Birthday" && !formData.birthdayAge.trim()) {
           newErrors.birthdayAge = "Urutan ulang tahun ke- berapa wajib diisi";
@@ -896,6 +914,7 @@ export default function StorefrontOrderWizard({ storefront }: StorefrontOrderWiz
                     photos={photos}
                     uploadingKey={uploadingKey}
                     onInputChange={handleInputChange}
+                    onUpdateFields={handleUpdateFields}
                     onCopyAkadToResepsi={handleCopyAkadToResepsi}
                     onSinglePhotoUpload={handleSinglePhotoUpload}
                     onRemoveSinglePhoto={handleRemoveSinglePhoto}

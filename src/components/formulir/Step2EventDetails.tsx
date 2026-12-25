@@ -10,14 +10,87 @@ import {
   Copy,
   Loader2,
   X,
+  Video,
+  Quote,
+  Palette,
+  Plus,
+  Info,
 } from "lucide-react";
 import {
   type FormTab,
   type FormulirData,
   type PhotoUploadsState,
   type SinglePhotoKey,
+  type DresscodeItem,
   getWeddingThemeConfig,
 } from "./config";
+
+const OPENING_QUOTE_PRESETS = [
+  {
+    label: "QS. Ar-Rum: 21",
+    quote:
+      '"Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang."',
+    source: "QS. Ar-Rum: 21",
+  },
+  {
+    label: "Matius 19:6",
+    quote:
+      '"Demikianlah mereka bukan lagi dua, melainkan satu. Karena itu, apa yang telah dipersatukan Allah, tidak boleh diceraikan manusia."',
+    source: "Matius 19:6",
+  },
+  {
+    label: "Romantis Umum",
+    quote:
+      '"Dua jiwa dengan satu tujuan, melangkah bersama merajut cerita baru dalam cinta dan kebahagiaan selamanya."',
+    source: "Our Forever",
+  },
+];
+
+const CLOSING_QUOTE_PRESETS = [
+  {
+    label: "Dr. Seuss",
+    quote:
+      '"You know you\'re in love when you can\'t fall asleep because reality is finally better than your dreams."',
+    source: "Dr. Seuss",
+  },
+  {
+    label: "Doa Pengantin",
+    quote:
+      '"Semoga Allah memberkahi kalian berdua dalam suka maupun duka, dan mengumpulkan kalian berdua dalam kebaikan."',
+    source: "Doa Pernikahan",
+  },
+];
+
+const DRESSCODE_PRESETS: { label: string; items: DresscodeItem[] }[] = [
+  {
+    label: "Warm Earth & White",
+    items: [
+      { name: "Warm Taupe", hex: "#AD9078" },
+      { name: "Ivory White", hex: "#FFFFFF" },
+    ],
+  },
+  {
+    label: "Sage & Cream",
+    items: [
+      { name: "Sage Green", hex: "#8FA38A" },
+      { name: "Soft Cream", hex: "#F5EFE6" },
+    ],
+  },
+  {
+    label: "Monochrome",
+    items: [
+      { name: "Black", hex: "#171717" },
+      { name: "White", hex: "#FFFFFF" },
+    ],
+  },
+  {
+    label: "Dusty Rose & Ivory",
+    items: [
+      { name: "Dusty Rose", hex: "#C89D9C" },
+      { name: "Ivory", hex: "#FAF7F2" },
+    ],
+  },
+];
 
 interface Step2Props {
   activeTab: Exclude<FormTab, "Custom">;
@@ -28,6 +101,7 @@ interface Step2Props {
   onInputChange: (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => void;
+  onUpdateFields?: (patch: Partial<FormulirData>) => void;
   onCopyAkadToResepsi: () => void;
   onSinglePhotoUpload: (key: SinglePhotoKey, file: File) => void;
   onRemoveSinglePhoto: (key: SinglePhotoKey) => void;
@@ -40,12 +114,29 @@ export default function Step2EventDetails({
   photos,
   uploadingKey,
   onInputChange,
+  onUpdateFields,
   onCopyAkadToResepsi,
   onSinglePhotoUpload,
   onRemoveSinglePhoto,
 }: Step2Props) {
   const isWedding = activeTab === "Wedding";
   const weddingCfg = isWedding ? getWeddingThemeConfig(formData.theme) : null;
+  const isWedding9 = Boolean(weddingCfg?.isWedding9);
+  const hasResepsi = !isWedding9 || formData.hasResepsi !== false;
+
+  const patchFields = (patch: Partial<FormulirData>) => {
+    if (onUpdateFields) {
+      onUpdateFields(patch);
+      return;
+    }
+    Object.entries(patch).forEach(([k, v]) => {
+      if (typeof v === "string") {
+        onInputChange({
+          target: { name: k, value: v },
+        } as React.ChangeEvent<HTMLInputElement>);
+      }
+    });
+  };
 
   const inputClass = (hasError?: string) =>
     `w-full px-3.5 py-2.5 rounded-xl border text-sm bg-white focus:outline-none focus:ring-2 transition-all ${
@@ -82,6 +173,22 @@ export default function Step2EventDetails({
 
       {isWedding && weddingCfg ? (
         <div className="space-y-5">
+          {/* Wedding 9 Customer Quick Guide Banner */}
+          {isWedding9 && (
+            <div className="p-4 rounded-2xl bg-slate-900 text-white space-y-1.5">
+              <p className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
+                <Info className="w-4 h-4 text-amber-300 shrink-0" />
+                Panduan Pengisian Wedding 9 (Sunny Meadow)
+              </p>
+              <p className="text-[11.5px] text-slate-200 leading-relaxed">
+                Kolom bertanda <strong>(*)</strong> wajib diisi. Semua bagian{" "}
+                <strong>Opsional</strong> (Instagram, Link Maps, Resepsi, Live Streaming, Ayat
+                Pembuka, Dresscode, Kutipan Penutup) <strong>otomatis tidak akan muncul</strong>{" "}
+                di undangan apabila Anda biarkan kosong — jadi undangan tetap bersih & rapi.
+              </p>
+            </div>
+          )}
+
           {/* Groom & Bride 2-Column on Desktop */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Mempelai Pria */}
@@ -252,6 +359,38 @@ export default function Step2EventDetails({
               </h3>
             </div>
 
+            {isWedding9 && (
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  Judul Acara 1 (Opsional — Default: Akad Nikah)
+                </label>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {["Akad Nikah", "Pemberkatan", "Holy Matrimony"].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => patchFields({ akadTitle: preset })}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                        (formData.akadTitle || "Akad Nikah") === preset
+                          ? "bg-slate-900 text-white border-slate-900"
+                          : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="text"
+                  name="akadTitle"
+                  placeholder="Contoh: Akad Nikah / Pemberkatan"
+                  value={formData.akadTitle}
+                  onChange={onInputChange}
+                  className={inputClass()}
+                />
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
@@ -273,13 +412,24 @@ export default function Step2EventDetails({
                 <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Waktu / Jam {weddingCfg.ceremonyShort} *
                 </label>
-                <input
-                  type="time"
-                  name="akadTime"
-                  value={formData.akadTime}
-                  onChange={onInputChange}
-                  className={inputClass(errors.akadTime)}
-                />
+                {isWedding9 ? (
+                  <input
+                    type="text"
+                    name="akadTime"
+                    placeholder="Contoh: 09.00 - 11.00 WIB"
+                    value={formData.akadTime}
+                    onChange={onInputChange}
+                    className={inputClass(errors.akadTime)}
+                  />
+                ) : (
+                  <input
+                    type="time"
+                    name="akadTime"
+                    value={formData.akadTime}
+                    onChange={onInputChange}
+                    className={inputClass(errors.akadTime)}
+                  />
+                )}
                 {errors.akadTime && (
                   <p className="text-xs text-rose-600 font-semibold mt-1">{errors.akadTime}</p>
                 )}
@@ -293,11 +443,21 @@ export default function Step2EventDetails({
               <textarea
                 name="akadLocation"
                 rows={2}
-                placeholder="Contoh: Masjid Agung Jawa Barat, Jl. Asia Afrika No. 100, Bandung"
+                placeholder={
+                  isWedding9
+                    ? "Baris 1: Nama Gedung/Masjid/Gereja\nBaris 2: Alamat lengkap (Contoh: Plaza Rafaela Garden\nJl. Suryalaya Indah No. 28, Bandung)"
+                    : "Contoh: Masjid Agung Jawa Barat, Jl. Asia Afrika No. 100, Bandung"
+                }
                 value={formData.akadLocation}
                 onChange={onInputChange}
                 className={inputClass(errors.akadLocation)}
               />
+              {isWedding9 && (
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Tips: Tulis nama tempat di baris pertama dan alamat lengkap di baris kedua agar
+                  tampil rapi bertingkat di undangan.
+                </p>
+              )}
               {errors.akadLocation && (
                 <p className="text-xs text-rose-600 font-semibold mt-1">{errors.akadLocation}</p>
               )}
@@ -318,6 +478,11 @@ export default function Step2EventDetails({
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 />
               </div>
+              {isWedding9 && (
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Kosongkan jika tidak ingin menampilkan tombol Google Maps untuk acara ini.
+                </p>
+              )}
             </div>
           </div>
 
@@ -327,89 +492,423 @@ export default function Step2EventDetails({
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-slate-700" />
                 <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                  Acara 2: Resepsi Pernikahan
+                  Acara 2: Resepsi Pernikahan {isWedding9 ? "(Opsional)" : ""}
                 </h3>
               </div>
 
-              {(formData.akadDate || formData.akadLocation) && (
-                <button
-                  type="button"
-                  onClick={onCopyAkadToResepsi}
-                  className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
-                >
-                  <Copy className="w-3 h-3" /> Samakan Tgl & Lokasi
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Tanggal Resepsi *
-                </label>
-                <input
-                  type="date"
-                  name="resepsiDate"
-                  value={formData.resepsiDate}
-                  onChange={onInputChange}
-                  className={inputClass(errors.resepsiDate)}
-                />
-                {errors.resepsiDate && (
-                  <p className="text-xs text-rose-600 font-semibold mt-1">{errors.resepsiDate}</p>
+              <div className="flex items-center gap-2 flex-wrap">
+                {isWedding9 && (
+                  <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={hasResepsi}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        patchFields(
+                          checked
+                            ? { hasResepsi: true }
+                            : {
+                                hasResepsi: false,
+                                resepsiDate: "",
+                                resepsiTime: "",
+                                resepsiLocation: "",
+                                resepsiGmaps: "",
+                              }
+                        );
+                      }}
+                      className="w-3.5 h-3.5 rounded text-slate-900"
+                    />
+                    Tampilkan Resepsi
+                  </label>
                 )}
-              </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Waktu / Jam Resepsi *
-                </label>
-                <input
-                  type="time"
-                  name="resepsiTime"
-                  value={formData.resepsiTime}
-                  onChange={onInputChange}
-                  className={inputClass(errors.resepsiTime)}
-                />
-                {errors.resepsiTime && (
-                  <p className="text-xs text-rose-600 font-semibold mt-1">{errors.resepsiTime}</p>
+                {hasResepsi && (formData.akadDate || formData.akadLocation) && (
+                  <button
+                    type="button"
+                    onClick={onCopyAkadToResepsi}
+                    className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                  >
+                    <Copy className="w-3 h-3" /> Samakan Tgl & Lokasi
+                  </button>
                 )}
               </div>
             </div>
 
-            <div>
-              <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Tempat / Alamat Resepsi *
-              </label>
-              <textarea
-                name="resepsiLocation"
-                rows={2}
-                placeholder="Contoh: Grand Ballroom Hotel Savoy Homann, Jl. Asia Afrika No. 112, Bandung"
-                value={formData.resepsiLocation}
-                onChange={onInputChange}
-                className={inputClass(errors.resepsiLocation)}
-              />
-              {errors.resepsiLocation && (
-                <p className="text-xs text-rose-600 font-semibold mt-1">{errors.resepsiLocation}</p>
-              )}
-            </div>
+            {!hasResepsi ? (
+              <p className="text-xs text-slate-500">
+                Bagian <strong>Resepsi</strong> dinonaktifkan dan tidak akan tampil di undangan.
+              </p>
+            ) : (
+              <>
+                {isWedding9 && (
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Judul Acara 2 (Opsional — Default: Resepsi)
+                    </label>
+                    <input
+                      type="text"
+                      name="resepsiTitle"
+                      placeholder="Contoh: Resepsi / Wedding Reception"
+                      value={formData.resepsiTitle}
+                      onChange={onInputChange}
+                      className={inputClass()}
+                    />
+                  </div>
+                )}
 
-            <div>
-              <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Link Google Maps Resepsi (Opsional)
-              </label>
-              <div className="relative">
-                <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Tanggal Resepsi *
+                    </label>
+                    <input
+                      type="date"
+                      name="resepsiDate"
+                      value={formData.resepsiDate}
+                      onChange={onInputChange}
+                      className={inputClass(errors.resepsiDate)}
+                    />
+                    {errors.resepsiDate && (
+                      <p className="text-xs text-rose-600 font-semibold mt-1">
+                        {errors.resepsiDate}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      Waktu / Jam Resepsi *
+                    </label>
+                    {isWedding9 ? (
+                      <input
+                        type="text"
+                        name="resepsiTime"
+                        placeholder="Contoh: 11.00 - 14.00 WIB"
+                        value={formData.resepsiTime}
+                        onChange={onInputChange}
+                        className={inputClass(errors.resepsiTime)}
+                      />
+                    ) : (
+                      <input
+                        type="time"
+                        name="resepsiTime"
+                        value={formData.resepsiTime}
+                        onChange={onInputChange}
+                        className={inputClass(errors.resepsiTime)}
+                      />
+                    )}
+                    {errors.resepsiTime && (
+                      <p className="text-xs text-rose-600 font-semibold mt-1">
+                        {errors.resepsiTime}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Tempat / Alamat Resepsi *
+                  </label>
+                  <textarea
+                    name="resepsiLocation"
+                    rows={2}
+                    placeholder="Contoh: Grand Ballroom Hotel Savoy Homann, Jl. Asia Afrika No. 112, Bandung"
+                    value={formData.resepsiLocation}
+                    onChange={onInputChange}
+                    className={inputClass(errors.resepsiLocation)}
+                  />
+                  {errors.resepsiLocation && (
+                    <p className="text-xs text-rose-600 font-semibold mt-1">
+                      {errors.resepsiLocation}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Link Google Maps Resepsi (Opsional)
+                  </label>
+                  <div className="relative">
+                    <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="url"
+                      name="resepsiGmaps"
+                      placeholder="https://maps.app.goo.gl/..."
+                      value={formData.resepsiGmaps}
+                      onChange={onInputChange}
+                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* WEDDING 9 OPTIONAL SCENES: LIVE STREAMING, QUOTES, DRESSCODE */}
+          {isWedding9 && (
+            <div className="space-y-4">
+              {/* Live Streaming (Opsional) */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Video className="w-4 h-4 text-slate-700" />
+                    <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                      Live Streaming Acara (Opsional)
+                    </h3>
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
+                    Kosong = Tidak Tampil
+                  </span>
+                </div>
                 <input
                   type="url"
-                  name="resepsiGmaps"
-                  placeholder="https://maps.app.goo.gl/..."
-                  value={formData.resepsiGmaps}
+                  name="liveStreamingUrl"
+                  placeholder="Contoh: https://youtube.com/live/... atau https://instagram.com/..."
+                  value={formData.liveStreamingUrl}
                   onChange={onInputChange}
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  className={inputClass()}
+                />
+                <p className="text-[11px] text-slate-500">
+                  Jika kosong, teks & tombol Live Streaming tidak akan muncul di slide Jadwal Acara.
+                </p>
+              </div>
+
+              {/* Ayat / Kutipan Pembuka (Slide 1 - Opsional) */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <Quote className="w-4 h-4 text-slate-700" />
+                    <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                      Ayat / Kutipan Pembuka (Slide 1 — Opsional)
+                    </h3>
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
+                    Kosong = Tidak Tampil
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {OPENING_QUOTE_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() =>
+                        patchFields({
+                          openingQuote: preset.quote,
+                          openingQuoteSource: preset.source,
+                        })
+                      }
+                      className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-900 hover:text-white text-slate-700 text-[11px] font-bold transition-colors cursor-pointer"
+                    >
+                      Pakai {preset.label}
+                    </button>
+                  ))}
+                  {(formData.openingQuote || formData.openingQuoteSource) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        patchFields({ openingQuote: "", openingQuoteSource: "" })
+                      }
+                      className="px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-red-600 text-[11px] font-bold cursor-pointer"
+                    >
+                      Kosongkan
+                    </button>
+                  )}
+                </div>
+
+                <textarea
+                  name="openingQuote"
+                  rows={2}
+                  placeholder="Isi ayat suci atau kutipan pembuka (kosongkan jika tidak ingin menampilkan teks di slide pembuka)..."
+                  value={formData.openingQuote}
+                  onChange={onInputChange}
+                  className={inputClass()}
+                />
+                <input
+                  type="text"
+                  name="openingQuoteSource"
+                  placeholder="Sumber ayat / penulis (Contoh: QS. Ar-Rum: 21 atau Matius 19:6)"
+                  value={formData.openingQuoteSource}
+                  onChange={onInputChange}
+                  className={inputClass()}
+                />
+              </div>
+
+              {/* Dresscode (Slide Dresscode - Opsional) */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <Palette className="w-4 h-4 text-slate-700" />
+                    <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                      Panduan Busana / Dresscode (Opsional)
+                    </h3>
+                  </div>
+
+                  <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(formData.enableDresscode)}
+                      onChange={(e) => patchFields({ enableDresscode: e.target.checked })}
+                      className="w-3.5 h-3.5 rounded text-slate-900"
+                    />
+                    Tampilkan Slide Dresscode
+                  </label>
+                </div>
+
+                {!formData.enableDresscode ? (
+                  <p className="text-xs text-slate-500">
+                    Nonaktif — slide <strong>Dresscode</strong> otomatis dilewati dan tidak tampil
+                    di undangan.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap gap-1.5">
+                      {DRESSCODE_PRESETS.map((p) => (
+                        <button
+                          key={p.label}
+                          type="button"
+                          onClick={() => patchFields({ dresscodes: p.items })}
+                          className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-900 hover:text-white text-slate-700 text-[11px] font-bold transition-colors cursor-pointer"
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="space-y-2">
+                      {(formData.dresscodes || []).map((dc, idx) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            value={dc.hex || "#AD9078"}
+                            onChange={(e) => {
+                              const next = [...formData.dresscodes];
+                              next[idx] = { ...next[idx], hex: e.target.value };
+                              patchFields({ dresscodes: next });
+                            }}
+                            className="w-10 h-10 rounded-xl border border-slate-200 bg-white p-1 cursor-pointer shrink-0"
+                            aria-label={`Warna dresscode ${idx + 1}`}
+                          />
+                          <input
+                            type="text"
+                            placeholder="Nama warna (Contoh: Warm Taupe / Ivory White)"
+                            value={dc.name}
+                            onChange={(e) => {
+                              const next = [...formData.dresscodes];
+                              next[idx] = { ...next[idx], name: e.target.value };
+                              patchFields({ dresscodes: next });
+                            }}
+                            className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
+                          />
+                          {formData.dresscodes.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                patchFields({
+                                  dresscodes: formData.dresscodes.filter((_, i) => i !== idx),
+                                })
+                              }
+                              className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl cursor-pointer"
+                              aria-label="Hapus warna"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+
+                      {(formData.dresscodes || []).length < 4 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            patchFields({
+                              dresscodes: [
+                                ...(formData.dresscodes || []),
+                                { name: "Cream", hex: "#EFE7DC" },
+                              ],
+                            })
+                          }
+                          className="text-[11px] font-bold text-slate-700 hover:bg-slate-100 py-1.5 px-3 rounded-lg border border-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" /> Tambah Warna
+                        </button>
+                      )}
+                    </div>
+
+                    <input
+                      type="text"
+                      name="dresscodeNote"
+                      placeholder="Catatan dresscode (Opsional, contoh: Mohon mengenakan busana nuansa hangat/putih)"
+                      value={formData.dresscodeNote}
+                      onChange={onInputChange}
+                      className={inputClass()}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Kutipan Penutup (Slide Quote 2 - Opsional) */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <Quote className="w-4 h-4 text-slate-700" />
+                    <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                      Kutipan Penutup (Slide Quote — Opsional)
+                    </h3>
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
+                    Kosong = Slide Dilewati
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {CLOSING_QUOTE_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() =>
+                        patchFields({
+                          closingQuote: preset.quote,
+                          closingQuoteSource: preset.source,
+                        })
+                      }
+                      className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-900 hover:text-white text-slate-700 text-[11px] font-bold transition-colors cursor-pointer"
+                    >
+                      Pakai {preset.label}
+                    </button>
+                  ))}
+                  {(formData.closingQuote || formData.closingQuoteSource) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        patchFields({ closingQuote: "", closingQuoteSource: "" })
+                      }
+                      className="px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-red-600 text-[11px] font-bold cursor-pointer"
+                    >
+                      Kosongkan
+                    </button>
+                  )}
+                </div>
+
+                <textarea
+                  name="closingQuote"
+                  rows={2}
+                  placeholder="Kosongkan jika tidak ingin menampilkan slide kutipan kedua sebelum countdown..."
+                  value={formData.closingQuote}
+                  onChange={onInputChange}
+                  className={inputClass()}
+                />
+                <input
+                  type="text"
+                  name="closingQuoteSource"
+                  placeholder="Penulis / sumber kutipan (Opsional)"
+                  value={formData.closingQuoteSource}
+                  onChange={onInputChange}
+                  className={inputClass()}
                 />
               </div>
             </div>
-          </div>
+          )}
         </div>
       ) : (
         /* KHITAN / AQIQAH / BIRTHDAY */

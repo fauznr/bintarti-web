@@ -292,6 +292,7 @@ export default function InvitationDetailModal({
         const wd: Record<string, any> = {
           ...(payload.weddingData || {}),
           bankAccounts: syncedBankAccounts,
+          giftAddress: String(payload.giftAddress || "").trim(),
         };
         payload.weddingData = wd;
         finalNotes = JSON.stringify({
@@ -1183,8 +1184,8 @@ export default function InvitationDetailModal({
                     )}
                   </div>
 
-                  {/* Groom & Bride Photos */}
-                  {activeTheme !== "Wedding 7" && (
+                  {/* Groom & Bride Photos (hidden for Wedding 7 & Wedding 9) */}
+                  {activeTheme !== "Wedding 7" && activeTheme !== "Wedding 9" && (
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
                       <h5 className="font-bold text-slate-800 text-xs">
                         Foto Profil Kedua Mempelai (Opsional)
@@ -1313,10 +1314,142 @@ export default function InvitationDetailModal({
                     </div>
                   )}
 
-                  {/* Wedding 3 Closing Photo */}
-                  {activeTheme === "Wedding 3" && (
+                  {/* Wedding 9 Stage Landscape Photo (16:9) & Optional Content */}
+                  {activeTheme === "Wedding 9" && (
+                    <div className="bg-amber-50/70 p-4 rounded-2xl border border-amber-200 space-y-3">
+                      <div>
+                        <h5 className="font-bold text-amber-950 text-xs">
+                          Foto 2: Panggung Utama Scroll Motion (Landscape 16:9 — Wedding 9)
+                        </h5>
+                        <p className="text-[11px] text-amber-900/80 mt-0.5">
+                          Foto horizontal lebar dengan Pria di sisi kiri dan Wanita di sisi kanan
+                          untuk efek zoom & pan kiri–kanan.
+                        </p>
+                      </div>
+                      <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+                        <input
+                          type="text"
+                          value={modalDetails.weddingData?.heroPhotoUrl || ""}
+                          onChange={(e) => handleWeddingDataChange("heroPhotoUrl", e.target.value)}
+                          placeholder="https://... atau klik Unggah"
+                          className={`flex-1 ${inputClass}`}
+                        />
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handleWeddingPhotoUpload("heroPhotoUrl", e)}
+                            className="hidden"
+                            id="admin-wedding9-hero-upload"
+                            disabled={weddingPhotoUploadingKey === "heroPhotoUrl"}
+                          />
+                          <label
+                            htmlFor="admin-wedding9-hero-upload"
+                            className="px-3 py-2 bg-white hover:bg-amber-100 text-slate-800 rounded-xl text-xs font-bold cursor-pointer border border-amber-200 inline-flex items-center gap-1.5 shrink-0"
+                          >
+                            <Camera className="w-3.5 h-3.5" />
+                            {weddingPhotoUploadingKey === "heroPhotoUrl"
+                              ? "Mengompres..."
+                              : "Unggah"}
+                          </label>
+                          {modalDetails.weddingData?.heroPhotoUrl && (
+                            <div className="relative w-14 h-9 rounded-lg overflow-hidden border border-amber-200 shrink-0">
+                              <img
+                                src={modalDetails.weddingData.heroPhotoUrl}
+                                alt="Panggung 16:9"
+                                className="w-full h-full object-cover"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleWeddingDataChange("heroPhotoUrl", "")}
+                                className="absolute top-0.5 right-0.5 w-4 h-4 bg-red-600 text-white rounded-full flex items-center justify-center text-[10px] cursor-pointer"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-amber-200/70">
+                        <div className="sm:col-span-2">
+                          <label className={labelClass}>Link Live Streaming (Opsional)</label>
+                          <input
+                            type="text"
+                            value={modalDetails.weddingData?.liveStreamingUrl || ""}
+                            onChange={(e) =>
+                              handleWeddingDataChange("liveStreamingUrl", e.target.value)
+                            }
+                            placeholder="Kosongkan jika tidak tampil"
+                            className={inputClass}
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className={labelClass}>Ayat / Kutipan Pembuka (Opsional)</label>
+                          <textarea
+                            rows={2}
+                            value={modalDetails.weddingData?.quote || ""}
+                            onChange={(e) => handleWeddingDataChange("quote", e.target.value)}
+                            placeholder="Kosongkan jika tidak tampil"
+                            className={`${inputClass} resize-none`}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelClass}>Sumber Kutipan Pembuka</label>
+                          <input
+                            type="text"
+                            value={modalDetails.weddingData?.quoteSource || ""}
+                            onChange={(e) => handleWeddingDataChange("quoteSource", e.target.value)}
+                            placeholder="Contoh: QS. Ar-Rum: 21"
+                            className={inputClass}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelClass}>Catatan Dresscode (Opsional)</label>
+                          <input
+                            type="text"
+                            value={modalDetails.weddingData?.dresscodeNote || ""}
+                            onChange={(e) =>
+                              handleWeddingDataChange("dresscodeNote", e.target.value)
+                            }
+                            placeholder="Kosongkan jika tidak tampil"
+                            className={inputClass}
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className={labelClass}>Kutipan Penutup (Opsional)</label>
+                          <textarea
+                            rows={2}
+                            value={modalDetails.weddingData?.closingQuote || ""}
+                            onChange={(e) => handleWeddingDataChange("closingQuote", e.target.value)}
+                            placeholder="Kosongkan agar slide penutup otomatis dilewati"
+                            className={`${inputClass} resize-none`}
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className={labelClass}>Sumber Kutipan Penutup</label>
+                          <input
+                            type="text"
+                            value={modalDetails.weddingData?.closingQuoteSource || ""}
+                            onChange={(e) =>
+                              handleWeddingDataChange("closingQuoteSource", e.target.value)
+                            }
+                            placeholder="Opsional"
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Wedding 3 & Wedding 9 Closing Photo */}
+                  {(activeTheme === "Wedding 3" || activeTheme === "Wedding 9") && (
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
-                      <label className={labelClass}>Foto Halaman Penutup</label>
+                      <label className={labelClass}>
+                        {activeTheme === "Wedding 9"
+                          ? "Foto 4: Penutup Bingkai Oval (Portrait 3:4 — Opsional)"
+                          : "Foto Halaman Penutup"}
+                      </label>
                       <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
                         <input
                           type="text"
@@ -1621,9 +1754,9 @@ export default function InvitationDetailModal({
                   </div>
                 ))}
 
-                {!isWedding && (
+                {(!isWedding || activeTheme === "Wedding 6" || activeTheme === "Wedding 9") && (
                   <div>
-                    <label className={labelClass}>Alamat Pengiriman Kado Fisik</label>
+                    <label className={labelClass}>Alamat Pengiriman Kado Fisik (Opsional)</label>
                     <textarea
                       value={modalDetails.giftAddress || ""}
                       onChange={(e) => handleFieldChange("giftAddress", e.target.value)}

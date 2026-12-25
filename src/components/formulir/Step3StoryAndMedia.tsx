@@ -13,6 +13,9 @@ import {
   ChevronDown,
   ChevronUp,
   Image as ImageIcon,
+  Info,
+  Sparkles,
+  CheckCircle2,
 } from "lucide-react";
 import {
   type FormTab,
@@ -317,7 +320,52 @@ export default function Step3StoryAndMedia({
 
         {isWedding && themeCfg ? (
           <div className="space-y-4">
-            {/* Foto A: Cover */}
+            {/* Panduan Lengkap Upload Foto Khusus Wedding 9 */}
+            {themeCfg.isWedding9 && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-900 text-white space-y-3 border border-slate-800">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                    <h4 className="text-xs sm:text-sm font-black tracking-tight">
+                      Panduan Upload Foto Wedding 9 (Agar Hasil Maksimal & HD)
+                    </h4>
+                  </div>
+                </div>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-200 leading-relaxed">
+                  <li className="flex items-start gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Foto 1 (Cover)</strong>: Vertikal <strong>9:16</strong>, sisakan ruang
+                      di bagian bawah untuk teks nama & tombol.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Foto 2 (Panggung 16:9)</strong>: WAJIB foto{" "}
+                      <strong>melebar (Landscape)</strong> dengan <strong>Pria di kiri</strong> &{" "}
+                      <strong>Wanita di kanan</strong>.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Foto 3 & 4 (Story & Penutup)</strong>: Vertikal <strong>3:4</strong>.
+                      Jika kosong, otomatis pakai foto Cover/Panggung Anda.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Galeri & Love Story</strong>: Opsional. Jika dibiarkan kosong, bagian
+                      tersebut <strong>tidak akan muncul</strong> di undangan.
+                    </span>
+                  </li>
+                </ul>
+              </div>
+            )}
+
+            {/* Foto A / Foto 1: Cover */}
             <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-black text-slate-900">{themeCfg.coverLabel}</span>
@@ -326,6 +374,24 @@ export default function Step3StoryAndMedia({
                 </span>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">{themeCfg.coverDescription}</p>
+
+              {themeCfg.isWedding9 && (
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200/90 text-[11px] text-slate-600">
+                  <div className="w-10 h-16 rounded-lg border-2 border-slate-900 bg-gradient-to-b from-sky-100 via-amber-50 to-white flex flex-col justify-between p-1 shrink-0 text-center">
+                    <span className="text-[7px] font-extrabold text-slate-700 leading-tight mt-1">
+                      Foto
+                    </span>
+                    <span className="text-[6px] font-black bg-black text-white rounded px-0.5 py-0.5">
+                      OPEN
+                    </span>
+                  </div>
+                  <p className="leading-relaxed">
+                    <strong>Tips Framing Cover:</strong> Pilih foto berdua berdiri / setengah badan
+                    dengan posisi wajah di bagian atas–tengah agar tidak tertutup nama mempelai di
+                    bagian bawah.
+                  </p>
+                </div>
+              )}
 
               <div className="flex items-center gap-3.5 pt-1">
                 <input
@@ -349,7 +415,11 @@ export default function Step3StoryAndMedia({
                   ) : (
                     <Camera className="w-4 h-4" />
                   )}
-                  {uploadingKey === "photoCover" ? "Mengompres..." : "Pilih Foto A"}
+                  {uploadingKey === "photoCover"
+                    ? "Mengompres..."
+                    : themeCfg.isWedding9
+                    ? "Pilih Foto Cover (9:16)"
+                    : "Pilih Foto A"}
                 </label>
 
                 {photos.photoCover && (
@@ -373,13 +443,122 @@ export default function Step3StoryAndMedia({
               </div>
             </div>
 
-            {/* Foto Our Story (Wedding 2 & 3) */}
+            {/* Foto 2: Panggung Utama Scroll Motion (Landscape 16:9 - Khusus Wedding 9) */}
+            {themeCfg.hasStageLandscapePhoto && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/60 border-2 border-amber-300/90 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-black text-slate-900">
+                    Foto 2: Panggung Utama Scroll Motion (Kunci Efek Wedding 9)
+                  </span>
+                  <span className="text-[10px] font-extrabold text-amber-900 bg-amber-200/80 px-2 py-0.5 rounded-md">
+                    1 Foto • WAJIB Landscape 16:9 HD
+                  </span>
+                </div>
+                <p className="text-xs text-slate-700 leading-relaxed">
+                  Foto melebar ini dipakai untuk <strong>efek kamera zoom & geser kiri–kanan</strong>{" "}
+                  dari slide Pembuka → Profil Pria (kiri) → Profil Wanita (kanan) → Jadwal Acara.
+                  Gunakan foto asli beresolusi tinggi (bukan screenshot).
+                </p>
+
+                {/* Visual 16:9 Framing Diagram */}
+                <div className="rounded-xl bg-white border border-amber-200 p-3 space-y-2">
+                  <div className="aspect-[16/9] max-w-[300px] mx-auto rounded-lg border-2 border-dashed border-slate-800 bg-gradient-to-b from-sky-100 via-amber-50/70 to-emerald-100/70 relative overflow-hidden grid grid-cols-2">
+                    <div className="border-r border-dashed border-slate-400/70 flex flex-col items-center justify-center p-2 text-center">
+                      <span className="w-7 h-7 rounded-full bg-slate-900 text-white text-[10px] font-black flex items-center justify-center">
+                        P
+                      </span>
+                      <span className="text-[10px] font-black text-slate-900 mt-1">
+                        PRIA (Kiri)
+                      </span>
+                      <span className="text-[9px] text-slate-600">Zoom Slide 2</span>
+                    </div>
+                    <div className="flex flex-col items-center justify-center p-2 text-center">
+                      <span className="w-7 h-7 rounded-full bg-slate-900 text-white text-[10px] font-black flex items-center justify-center">
+                        W
+                      </span>
+                      <span className="text-[10px] font-black text-slate-900 mt-1">
+                        WANITA (Kanan)
+                      </span>
+                      <span className="text-[9px] text-slate-600">Geser Slide 3</span>
+                    </div>
+                    <span className="absolute top-1 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-white/90 text-[8.5px] font-bold text-slate-700 shadow-2xs">
+                      Ruang Atas (Ayat Pembuka)
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 text-center leading-relaxed">
+                    Pastikan <strong>mempelai pria berada di sisi kiri</strong> dan{" "}
+                    <strong>mempelai wanita di sisi kanan</strong> dalam 1 foto horizontal lebar.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3.5 pt-1">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    id="photo-hero-input"
+                    className="hidden"
+                    disabled={uploadingKey === "photoHero"}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) onSinglePhotoUpload("photoHero", f);
+                      e.target.value = "";
+                    }}
+                  />
+                  <label
+                    htmlFor="photo-hero-input"
+                    className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold cursor-pointer inline-flex items-center gap-2 transition-colors"
+                  >
+                    {uploadingKey === "photoHero" ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Camera className="w-4 h-4" />
+                    )}
+                    {uploadingKey === "photoHero"
+                      ? "Mengompres HD..."
+                      : "Pilih Foto Panggung (16:9)"}
+                  </label>
+
+                  {photos.photoHero && (
+                    <div className="relative w-28 aspect-[16/9] rounded-xl overflow-hidden border border-slate-300 shrink-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={photos.photoHero}
+                        alt="Preview Foto Panggung 16:9"
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onRemoveSinglePhoto("photoHero")}
+                        className="absolute top-1 right-1 w-5 h-5 bg-red-600 text-white rounded-full flex items-center justify-center cursor-pointer"
+                        aria-label="Hapus Foto Panggung"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Foto Our Story (Wedding 2, 3, 9) */}
             {themeCfg.hasPhotoStory && (
               <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
-                <span className="text-xs font-black text-slate-900 block">Foto Our Story</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-black text-slate-900 block">
+                    {themeCfg.isWedding9
+                      ? "Foto 3: Latar Our Love Story (Opsional)"
+                      : "Foto Our Story"}
+                  </span>
+                  {themeCfg.isWedding9 && (
+                    <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
+                      Portrait 3:4 • Bingkai Arch
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Foto pendamping khusus untuk bagian cerita cinta (Love Story) di tema{" "}
-                  {formData.theme}.
+                  {themeCfg.isWedding9
+                    ? "Tampil sebagai latar gelap di dalam bingkai lengkung bunga Our Love Story. Hanya muncul jika Anda mengisi minimal 1 momen cerita di atas (jika kosong, otomatis pakai foto Panggung/Cover Anda)."
+                    : `Foto pendamping khusus untuk bagian cerita cinta (Love Story) di tema ${formData.theme}.`}
                 </p>
 
                 <div className="flex items-center gap-3.5 pt-1">
@@ -429,7 +608,8 @@ export default function Step3StoryAndMedia({
               </div>
             )}
 
-            {/* Foto Profil Mempelai (Pria & Wanita) */}
+            {/* Foto Profil Mempelai (Pria & Wanita) — Disembunyikan pada Wedding 9 karena memakai zoom kiri-kanan Foto 2 */}
+            {!themeCfg.hideSeparateCoupleProfiles && (
             <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
               <span className="text-xs font-black text-slate-900 block">
                 Foto Profil Kedua Mempelai (Opsional)
@@ -535,6 +715,7 @@ export default function Step3StoryAndMedia({
                 </div>
               </div>
             </div>
+            )}
 
             {/* Wedding 6 Collapsible Section Backgrounds (10 Slots) */}
             {themeCfg.hasWedding6Backgrounds && (
@@ -635,14 +816,25 @@ export default function Step3StoryAndMedia({
               </div>
             )}
 
-            {/* Foto Halaman Penutup (Khusus Wedding 3) */}
+            {/* Foto Halaman Penutup (Wedding 3 & Wedding 9) */}
             {themeCfg.hasClosingPhoto && (
               <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
-                <span className="text-xs font-black text-slate-900 block">
-                  Foto Halaman Penutup (Khusus Wedding 3)
-                </span>
-                <p className="text-xs text-slate-600">
-                  Unggah 1 foto untuk latar belakang bagian penutup / ucapan terima kasih.
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-black text-slate-900 block">
+                    {themeCfg.isWedding9
+                      ? "Foto 4: Foto Penutup Bingkai Oval (Opsional)"
+                      : "Foto Halaman Penutup (Khusus Wedding 3)"}
+                  </span>
+                  {themeCfg.isWedding9 && (
+                    <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
+                      1 Foto • Portrait 3:4
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {themeCfg.isWedding9
+                    ? "Tampil di bingkai oval elegan pada akhir undangan bersama nama kaligrafi mempelai. Jika dikosongkan, otomatis memakai Foto Cover Anda."
+                    : "Unggah 1 foto untuk latar belakang bagian penutup / ucapan terima kasih."}
                 </p>
                 <div className="flex items-center gap-3.5">
                   <input
@@ -702,6 +894,31 @@ export default function Step3StoryAndMedia({
               <p className="text-xs text-slate-600 leading-relaxed">
                 {themeCfg.galleryDescription}
               </p>
+
+              {themeCfg.isWedding9 && (
+                <div className="p-3 rounded-xl bg-white border border-emerald-200/80 flex items-center gap-3">
+                  <div className="grid grid-cols-2 gap-1 w-16 shrink-0">
+                    <div className="col-span-2 h-5 rounded bg-slate-900 text-white text-[8px] font-bold flex items-center justify-center">
+                      1 (Lebar)
+                    </div>
+                    <div className="h-7 rounded bg-slate-200 text-slate-700 text-[8px] font-bold flex items-center justify-center">
+                      2
+                    </div>
+                    <div className="h-7 rounded bg-slate-200 text-slate-700 text-[8px] font-bold flex items-center justify-center">
+                      3
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-600 leading-relaxed flex items-start gap-1.5">
+                    <Info className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Tips Urutan Galeri:</strong> Urutan foto ke-1, 4, 7 cocok untuk foto
+                      melebar (landscape), sedangkan urutan ke-2, 3, 5, 6 cocok untuk foto berdiri
+                      (portrait). Jika tidak mengunggah foto galeri, seksi Our Moments otomatis
+                      disembunyikan.
+                    </span>
+                  </p>
+                </div>
+              )}
 
               <div className="space-y-3 pt-1">
                 <input

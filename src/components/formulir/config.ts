@@ -69,6 +69,14 @@ export interface FormulirData {
   resepsiTitle: string;
   resepsiLocation: string;
   resepsiGmaps: string;
+  hasResepsi: boolean;
+  liveStreamingUrl: string;
+  openingQuote: string;
+  openingQuoteSource: string;
+  closingQuote: string;
+  closingQuoteSource: string;
+  enableDresscode: boolean;
+  dresscodeNote: string;
   loveStory: string;
   dresscodes: DresscodeItem[];
   loveStoryList: LoveStoryItem[];
@@ -109,14 +117,18 @@ export interface PhotoUploadsState {
 export type SinglePhotoKey = Exclude<keyof PhotoUploadsState, "gallery">;
 
 export interface WeddingThemeConfig {
+  isWedding9?: boolean;
   ceremonyHeading: string;
   ceremonyShort: string;
   hasLoveStoryYear: boolean;
   coverLabel: string;
   coverDescription: string;
+  hasStageLandscapePhoto?: boolean;
+  hideSeparateCoupleProfiles?: boolean;
   hasPhotoStory: boolean;
   hasClosingPhoto: boolean;
   hasWedding6Backgrounds: boolean;
+  hasGiftAddress?: boolean;
   galleryLabel: string;
   galleryWaLabel: string;
   galleryButtonLabel: string;
@@ -131,10 +143,27 @@ export interface BgSlotConfig {
   portrait?: boolean;
 }
 
+export const WEDDING_9_TEMPLATE: Template = {
+  id: 109,
+  name: "Wedding 9",
+  category: "Wedding",
+  accentColor: "#111111",
+  bgColor: "bg-[#F4F1EC]",
+  textColor: "text-black",
+  fontFamily: "font-serif",
+  description:
+    "Desain pernikahan Sunny Meadow Cinematic Scroll Motion — kamera zoom & geser halus dari mempelai pria (kiri) ke wanita (kanan) di atas 1 foto landscape 16:9, dipadu tombol black glass & teks hitam elegan.",
+  previewImage: "/templates/wedding-9/cover.webp",
+  demoUrl: "/sandbox-tema/wedding-9",
+};
+
 export const THEMES_BY_TAB: Record<Exclude<FormTab, "Custom">, Template[]> = {
   Khitan: templates.filter((t) => t.category === "Khitan"),
   Aqiqah: templates.filter((t) => t.category === "Aqiqah"),
-  Wedding: templates.filter((t) => t.category === "Wedding"),
+  Wedding: [
+    ...templates.filter((t) => t.category === "Wedding"),
+    ...(templates.some((t) => t.name === "Wedding 9") ? [] : [WEDDING_9_TEMPLATE]),
+  ],
   Birthday: templates.filter((t) => t.category === "Birthday"),
 };
 
@@ -278,6 +307,7 @@ export function getWeddingThemeConfig(themeName: string): WeddingThemeConfig {
       hasPhotoStory: false,
       hasClosingPhoto: false,
       hasWedding6Backgrounds: true,
+      hasGiftAddress: true,
       galleryLabel: "Foto B: Galeri Foto",
       galleryWaLabel: "Foto B (Galeri Foto)",
       galleryButtonLabel: "Pilih Foto Galeri",
@@ -310,6 +340,34 @@ export function getWeddingThemeConfig(themeName: string): WeddingThemeConfig {
         "Foto A untuk Cover Sampul Depan",
         "Foto pertama galeri jadi highlight jika cover kosong",
         "Album galeri hingga 10 foto",
+      ],
+    };
+  }
+
+  if (t === "Wedding 9") {
+    return {
+      isWedding9: true,
+      ceremonyHeading: "Akad Nikah / Pemberkatan",
+      ceremonyShort: "Akad / Pemberkatan",
+      hasLoveStoryYear: true,
+      coverLabel: "Foto 1: Cover Sampul Depan (Portrait 9:16)",
+      coverDescription:
+        'Foto penuh layar pertama sebelum tamu klik "OPEN INVITATION". Gunakan foto vertikal (portrait) dengan ruang lega di bagian bawah untuk nama mempelai & tombol.',
+      hasStageLandscapePhoto: true,
+      hideSeparateCoupleProfiles: true,
+      hasPhotoStory: true,
+      hasClosingPhoto: true,
+      hasWedding6Backgrounds: false,
+      hasGiftAddress: true,
+      galleryLabel: "Foto 5: Galeri Our Moments (Opsional)",
+      galleryWaLabel: "Galeri Our Moments",
+      galleryButtonLabel: "Pilih Foto Our Moments",
+      galleryDescription:
+        "Pola galeri mozaik otomatis: Foto ke-1, 4, 7 tampil melebar (landscape), sedangkan Foto ke-2, 3, 5, 6 tampil tinggi (portrait). Kosongkan jika tidak ingin menampilkan galeri.",
+      featureSummary: [
+        "1 Foto Landscape 16:9 untuk efek Scroll Motion (Pria di kiri, Wanita di kanan)",
+        "Ayat Pembuka, Resepsi, Live Streaming, Dresscode, Love Story, Galeri & Kado semuanya opsional — kosong = tidak tampil",
+        "Panduan framing foto & pratinjau langsung di setiap langkah",
       ],
     };
   }
@@ -446,12 +504,18 @@ export function createInitialFormData(tab: FormTab, music = ""): FormulirData {
     resepsiTitle: "",
     resepsiLocation: "",
     resepsiGmaps: "",
+    hasResepsi: true,
+    liveStreamingUrl: "",
+    openingQuote: "",
+    openingQuoteSource: "",
+    closingQuote: "",
+    closingQuoteSource: "",
+    enableDresscode: false,
+    dresscodeNote: "",
     loveStory: "",
     dresscodes: [
-      { name: "Black", hex: "#171717" },
-      { name: "Charcoal", hex: "#737373" },
-      { name: "Silver", hex: "#D4D4D4" },
-      { name: "White", hex: "#FFFFFF" },
+      { name: "Warm Taupe", hex: "#AD9078" },
+      { name: "Ivory White", hex: "#FFFFFF" },
     ],
     loveStoryList: [],
 
@@ -509,7 +573,10 @@ export function resolvePlayableAudioUrl(rawUrl: string): string {
   return trimmed;
 }
 
-export function compressImageFile(file: File): Promise<string> {
+export function compressImageFile(
+  file: File,
+  options?: { maxDimension?: number; maxBytes?: number }
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -519,8 +586,9 @@ export function compressImageFile(file: File): Promise<string> {
         let width = img.width;
         let height = img.height;
 
-        const MAX_WIDTH = 1000;
-        const MAX_HEIGHT = 1000;
+        const MAX_WIDTH = options?.maxDimension ?? 1000;
+        const MAX_HEIGHT = options?.maxDimension ?? 1000;
+        const MAX_BYTES = options?.maxBytes ?? 200 * 1024;
         if (width > height) {
           if (width > MAX_WIDTH) {
             height *= MAX_WIDTH / width;
@@ -546,13 +614,13 @@ export function compressImageFile(file: File): Promise<string> {
 
         ctx.drawImage(img, 0, 0, width, height);
 
-        let quality = 0.82;
+        let quality = 0.86;
         const testWebp = canvas.toDataURL("image/webp", quality);
         const mime = testWebp.startsWith("data:image/webp") ? "image/webp" : "image/jpeg";
         let base64 = mime === "image/webp" ? testWebp : canvas.toDataURL(mime, quality);
 
-        while (base64.length * 0.75 > 200 * 1024 && quality > 0.35) {
-          quality -= 0.1;
+        while (base64.length * 0.75 > MAX_BYTES && quality > 0.42) {
+          quality -= 0.08;
           base64 = canvas.toDataURL(mime, quality);
         }
 
@@ -635,24 +703,46 @@ export function generateWhatsAppSummary(
     text += `• Mempelai Wanita: ${formData.brideName} (${formData.brideNickname})\n`;
     if (formData.brideInstagram) text += `  IG Wanita: ${formData.brideInstagram}\n`;
     text += `  Orang Tua Wanita: ${formData.brideParents}\n\n`;
-    text += `• Acara ${themeCfg.ceremonyHeading}:\n`;
+    text += `• Acara ${formData.akadTitle || themeCfg.ceremonyHeading}:\n`;
     text += `  Hari/Tgl: ${formData.akadDate}\n`;
     text += `  Jam: ${formData.akadTime}\n`;
     text += `  Tempat: ${formData.akadLocation}\n`;
     if (formData.akadGmaps) text += `  Maps: ${formData.akadGmaps}\n`;
-    text += `\n• Acara Resepsi:\n`;
-    text += `  Hari/Tgl: ${formData.resepsiDate}\n`;
-    text += `  Jam: ${formData.resepsiTime}\n`;
-    text += `  Tempat: ${formData.resepsiLocation}\n`;
-    if (formData.resepsiGmaps) text += `  Maps: ${formData.resepsiGmaps}\n`;
+    if (formData.hasResepsi !== false && (formData.resepsiDate || formData.resepsiTime || formData.resepsiLocation)) {
+      text += `\n• Acara ${formData.resepsiTitle || "Resepsi"}:\n`;
+      text += `  Hari/Tgl: ${formData.resepsiDate}\n`;
+      text += `  Jam: ${formData.resepsiTime}\n`;
+      text += `  Tempat: ${formData.resepsiLocation}\n`;
+      if (formData.resepsiGmaps) text += `  Maps: ${formData.resepsiGmaps}\n`;
+    }
+    if (formData.liveStreamingUrl) {
+      text += `• Live Streaming: ${formData.liveStreamingUrl}\n`;
+    }
+    if (themeCfg.isWedding9) {
+      if (formData.openingQuote) {
+        text += `• Kutipan Pembuka: ${formData.openingQuote}${formData.openingQuoteSource ? ` (${formData.openingQuoteSource})` : ""}\n`;
+      }
+      if (formData.enableDresscode && (formData.dresscodes.length > 0 || formData.dresscodeNote)) {
+        const colors = formData.dresscodes.map((d) => d.name).filter(Boolean).join(", ");
+        text += `• Dresscode: ${colors || "-"}${formData.dresscodeNote ? ` — ${formData.dresscodeNote}` : ""}\n`;
+      }
+      if (formData.closingQuote) {
+        text += `• Kutipan Penutup: ${formData.closingQuote}${formData.closingQuoteSource ? ` — ${formData.closingQuoteSource}` : ""}\n`;
+      }
+    }
     text += `\n`;
 
     text += `*BAGIAN 3: STATUS UNGGAH FOTO*\n`;
-    text += `• Foto A (Cover Sampul Depan): ${photos.photoCover ? "Terunggah" : "Menggunakan Template"}\n`;
+    text += `• ${themeCfg.coverLabel}: ${photos.photoCover ? "Terunggah" : "Menggunakan Template"}\n`;
+    if (themeCfg.hasStageLandscapePhoto) {
+      text += `• Foto Panggung Utama (Landscape 16:9): ${photos.photoHero ? "Terunggah" : "Menggunakan Template"}\n`;
+    }
     if (themeCfg.hasPhotoStory) {
       text += `• Foto Our Story: ${photos.photoStory ? "Terunggah" : "-"}\n`;
     }
-    text += `• Foto Profil Pria & Wanita: ${photos.photoGroom || photos.photoBride ? "Terunggah" : "-"}\n`;
+    if (!themeCfg.hideSeparateCoupleProfiles) {
+      text += `• Foto Profil Pria & Wanita: ${photos.photoGroom || photos.photoBride ? "Terunggah" : "-"}\n`;
+    }
     if (themeCfg.hasClosingPhoto) {
       text += `• Foto Halaman Penutup: ${photos.photoClosing ? "Terunggah" : "-"}\n`;
     }
@@ -711,7 +801,7 @@ export function generateWhatsAppSummary(
     }
   });
   text += `• No. Rekening Amplop Digital:\n${bankAccountText.trim() || "-"}\n`;
-  if (!isWedding && formData.giftAddress.trim()) {
+  if ((!isWedding || themeCfg.hasGiftAddress) && formData.giftAddress.trim()) {
     text += `• Alamat Penerima Kado: ${formData.giftAddress.trim()}\n`;
   }
   text += `\n===================================\n`;

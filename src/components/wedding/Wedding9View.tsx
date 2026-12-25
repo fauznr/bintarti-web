@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
   CalendarPlus,
@@ -9,7 +9,6 @@ import {
   ChevronRight,
   ChevronsUp,
   Copy,
-  ExternalLink,
   Gift,
   MailOpen,
   MapPin,
@@ -43,6 +42,33 @@ interface CommentItem {
   comment: string;
   rsvp_status: string;
   created_at?: string;
+}
+
+interface DresscodeSwatch {
+  name: string;
+  hex: string;
+}
+
+type StageSceneId =
+  | "opening"
+  | "groom"
+  | "bride"
+  | "events"
+  | "dresscode"
+  | "closingQuote";
+
+interface SceneKeyframe {
+  id: StageSceneId | "editorial";
+  label: string;
+  scale: number;
+  panX: number;
+  panY: number;
+  fgScale: number;
+  fgX: number;
+  fgY: number;
+  cloud: number;
+  topMist: number;
+  bottomGrad: number;
 }
 
 const DEMO_COMMENTS: CommentItem[] = [
@@ -99,6 +125,14 @@ const DEFAULT_GALLERY = [
   "/templates/wedding-9/closing.webp",
 ];
 
+const DEFAULT_DRESSCODE_SWATCHES: DresscodeSwatch[] = [
+  { name: "Warm Taupe", hex: "#AD9078" },
+  { name: "Ivory White", hex: "#FFFFFF" },
+];
+
+const BLACK_GLASS_BTN =
+  "bg-black/75 hover:bg-black/90 text-white border border-black/90 ring-1 ring-inset ring-white/35 backdrop-blur-md shadow-[0_8px_22px_rgba(0,0,0,0.22)] transition-all active:scale-[0.98] cursor-pointer";
+
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
@@ -112,7 +146,6 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** Bell curve opacity: peaks at 1 around `center`, fades cleanly between center±radius */
 function sceneBell(progress: number, center: number, fadeRadius = 0.62): number {
   const d = Math.abs(progress - center);
   if (d >= fadeRadius) return 0;
@@ -139,8 +172,97 @@ function formatRelativeTime(raw?: string): string {
   });
 }
 
+function splitVenueLines(location: string, explicitAddress?: string): { place: string; address: string } {
+  const cleanLoc = (location || "").trim();
+  const cleanAddr = (explicitAddress || "").trim();
+  if (cleanAddr) return { place: cleanLoc, address: cleanAddr };
+  if (!cleanLoc) return { place: "", address: "" };
+  const lines = cleanLoc
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length >= 2) {
+    return { place: lines[0], address: lines.slice(1).join(", ") };
+  }
+  const commaIdx = cleanLoc.indexOf(",");
+  if (commaIdx > 4 && commaIdx < 55) {
+    return {
+      place: cleanLoc.slice(0, commaIdx).trim(),
+      address: cleanLoc.slice(commaIdx + 1).trim(),
+    };
+  }
+  return { place: cleanLoc, address: "" };
+}
+
+function normalizeUrl(raw?: string): string {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+/** Isolated 1-second countdown component so ticks never re-render the stage or SVGs */
+const SunnyCountdown = React.memo(function SunnyCountdown({
+  rawDate,
+  timeStr,
+}: {
+  rawDate: string;
+  timeStr: string;
+}) {
+  const [timeLeft, setTimeLeft] = useState({
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
+  });
+
+  useEffect(() => {
+    const dt = parseLocalDate(rawDate);
+    let targetMs = dt ? dt.getTime() : Date.now() + 30 * 86400000;
+    if (dt && timeStr) {
+      const m = timeStr.match(/(\d{1,2})[:.](\d{2})/);
+      if (m) {
+        dt.setHours(parseInt(m[1], 10), parseInt(m[2], 10), 0, 0);
+        targetMs = dt.getTime();
+      }
+    }
+    const tick = () => {
+      const diff = Math.max(0, targetMs - Date.now());
+      setTimeLeft({
+        days: Math.floor(diff / 86400000),
+        hours: Math.floor((diff / 3600000) % 24),
+        minutes: Math.floor((diff / 60000) % 60),
+        seconds: Math.floor((diff / 1000) % 60),
+      });
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [rawDate, timeStr]);
+
+  return (
+    <div className="grid grid-cols-4 gap-2 max-w-[270px] mx-auto text-black">
+      {[
+        { val: timeLeft.days, label: "Days" },
+        { val: timeLeft.hours, label: "Hours" },
+        { val: timeLeft.minutes, label: "Minutes" },
+        { val: timeLeft.seconds, label: "Seconds" },
+      ].map((item) => (
+        <div key={item.label} className="flex flex-col items-center">
+          <span className="text-[28px] sm:text-[32px] font-bold leading-none tabular-nums text-black">
+            {String(item.val).padStart(2, "0")}
+          </span>
+          <span className="mt-1.5 text-[11.5px] font-normal text-black">
+            {item.label}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+});
+
 /** Reusable Sunny scroll-reveal matching .reanimate.fade / .up / .left / .right / .rotate */
-function SunnyReveal({
+const SunnyReveal = React.memo(function SunnyReveal({
   children,
   variant = "up",
   delay = 0,
@@ -168,7 +290,7 @@ function SunnyReveal({
           setInView(false);
         }
       },
-      { threshold: 0.12, rootMargin: "0px 0px -36px 0px" }
+      { threshold: 0.1, rootMargin: "0px 0px -24px 0px" }
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -176,17 +298,17 @@ function SunnyReveal({
 
   const hiddenTransform =
     variant === "fade"
-      ? "scale(0.84)"
+      ? "scale(0.88)"
       : variant === "rotate"
-      ? "scale(0.6) rotate(-18deg)"
+      ? "scale(0.68) rotate(-14deg)"
       : variant === "left"
-      ? "translateX(-72px)"
+      ? "translateX(-54px)"
       : variant === "right"
-      ? "translateX(72px)"
-      : "translateY(30px)";
+      ? "translateX(54px)"
+      : "translateY(26px)";
 
   const duration =
-    variant === "fade" ? "1.75s" : variant === "rotate" ? "1.7s" : "1.55s";
+    variant === "fade" ? "1.35s" : variant === "rotate" ? "1.3s" : "1.2s";
 
   return (
     <div
@@ -196,13 +318,13 @@ function SunnyReveal({
         opacity: inView ? 1 : 0,
         transform: inView ? "none" : hiddenTransform,
         transition: `opacity ${duration} cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms, transform ${duration} cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`,
-        willChange: "opacity, transform",
+        willChange: inView ? "auto" : "opacity, transform",
       }}
     >
       {children}
     </div>
   );
-}
+});
 
 function InstagramIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
   return (
@@ -223,8 +345,7 @@ function InstagramIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
   );
 }
 
-/** Painterly multi-petal yellow chrysanthemum blossom (reused across bouquets, wreaths & meadow) */
-function ChrysanthemumBloom({
+const ChrysanthemumBloom = React.memo(function ChrysanthemumBloom({
   cx,
   cy,
   r = 22,
@@ -239,9 +360,7 @@ function ChrysanthemumBloom({
   const innerPetals = 12;
   return (
     <g transform={`translate(${cx} ${cy}) rotate(${seed * 17})`}>
-      {/* Soft shadow halo */}
       <circle r={r * 0.96} fill="#9A7210" opacity="0.16" />
-      {/* Outer petals */}
       {Array.from({ length: outerPetals }).map((_, i) => {
         const angle = (i * 360) / outerPetals;
         return (
@@ -256,7 +375,6 @@ function ChrysanthemumBloom({
           />
         );
       })}
-      {/* Mid petals */}
       {Array.from({ length: innerPetals }).map((_, i) => {
         const angle = (i * 360) / innerPetals + 15;
         return (
@@ -271,15 +389,13 @@ function ChrysanthemumBloom({
           />
         );
       })}
-      {/* Warm golden core */}
       <circle r={r * 0.24} fill="#D49212" />
       <circle r={r * 0.14} fill="#F9DF6D" opacity="0.85" />
     </g>
   );
-}
+});
 
-/** Lush botanical yellow chrysanthemum bouquet (RSVP top-right & Wedding Gift left) */
-function SunnyFloralBouquet({
+const SunnyFloralBouquet = React.memo(function SunnyFloralBouquet({
   className = "",
   variant = "rsvp",
 }: {
@@ -294,7 +410,6 @@ function SunnyFloralBouquet({
       className={className}
       aria-hidden="true"
     >
-      {/* Slender green stems */}
       <g stroke="#5F7E3D" strokeLinecap="round">
         <path d="M132 346 C128 265 118 190 92 92" strokeWidth="4.2" />
         <path d="M134 346 C134 260 138 175 142 66" strokeWidth="4.6" />
@@ -302,8 +417,6 @@ function SunnyFloralBouquet({
         <path d="M130 344 C112 260 88 205 62 146" strokeWidth="3.5" />
         <path d="M138 344 C156 270 184 218 206 168" strokeWidth="3.4" />
       </g>
-
-      {/* Botanical foliage leaves */}
       <g fill="#6B8E42" opacity="0.92">
         <ellipse cx="98" cy="222" rx="22" ry="9" transform="rotate(-38 98 222)" />
         <ellipse cx="164" cy="228" rx="24" ry="9.5" transform="rotate(34 164 228)" />
@@ -314,32 +427,13 @@ function SunnyFloralBouquet({
         <ellipse cx="114" cy="264" rx="19" ry="7.5" transform="rotate(-28 114 264)" fill="#587734" />
         <ellipse cx="152" cy="268" rx="19" ry="7.5" transform="rotate(28 152 268)" fill="#587734" />
       </g>
-
-      {/* Tied ribbon for Gift bouquet */}
       {variant === "gift" && (
         <g>
-          <path
-            d="M114 288 C126 294 142 294 154 288"
-            stroke="#8B735B"
-            strokeWidth="7"
-            strokeLinecap="round"
-          />
-          <path
-            d="M128 292 C116 306 108 320 102 332"
-            stroke="#8B735B"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-          />
-          <path
-            d="M139 292 C148 308 156 322 162 334"
-            stroke="#8B735B"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-          />
+          <path d="M114 288 C126 294 142 294 154 288" stroke="#8B735B" strokeWidth="7" strokeLinecap="round" />
+          <path d="M128 292 C116 306 108 320 102 332" stroke="#8B735B" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M139 292 C148 308 156 322 162 334" stroke="#8B735B" strokeWidth="3.5" strokeLinecap="round" />
         </g>
       )}
-
-      {/* Layered yellow chrysanthemum blooms */}
       <ChrysanthemumBloom cx={66} cy={142} r={24} seed={1} />
       <ChrysanthemumBloom cx={200} cy={162} r={22} seed={2} />
       <ChrysanthemumBloom cx={98} cy={88} r={30} seed={3} />
@@ -350,10 +444,9 @@ function SunnyFloralBouquet({
       <ChrysanthemumBloom cx={170} cy={154} r={21} seed={8} />
     </svg>
   );
-}
+});
 
-/** Crescent yellow chrysanthemum wreath framing top & bottom of the Love Story arch */
-function SunnyFloralWreath({
+const SunnyFloralWreath = React.memo(function SunnyFloralWreath({
   className = "",
   flipped = false,
 }: {
@@ -369,7 +462,6 @@ function SunnyFloralWreath({
       style={{ transform: flipped ? "rotate(180deg)" : undefined }}
       aria-hidden="true"
     >
-      {/* Curved green vine + leaves */}
       <path
         d="M36 24 C66 112 134 136 210 136 C286 136 354 112 384 24"
         stroke="#5E7F3B"
@@ -388,8 +480,6 @@ function SunnyFloralWreath({
         <ellipse cx="136" cy="96" rx="18" ry="7" transform="rotate(-18 136 96)" fill="#7EA34E" />
         <ellipse cx="284" cy="96" rx="18" ry="7" transform="rotate(18 284 96)" fill="#7EA34E" />
       </g>
-
-      {/* Crescent blooms from left edge -> center -> right edge */}
       <ChrysanthemumBloom cx={42} cy={32} r={19} seed={1} />
       <ChrysanthemumBloom cx={68} cy={70} r={24} seed={2} />
       <ChrysanthemumBloom cx={108} cy={102} r={27} seed={3} />
@@ -401,41 +491,32 @@ function SunnyFloralWreath({
       <ChrysanthemumBloom cx={378} cy={32} r={19} seed={9} />
     </svg>
   );
-}
+});
 
-/** Foreground depth-of-field sunlit golden wildflower meadow strips (swaying + scroll parallax) */
-function SunnyForegroundFlowers({
+const SunnyForegroundFlowersSvg = React.memo(function SunnyForegroundFlowersSvg({
   layer,
-  style,
 }: {
   layer: "back" | "front";
-  style?: React.CSSProperties;
 }) {
   const isFront = layer === "front";
   return (
-    <div
-      className="pointer-events-none absolute inset-x-[-14%] bottom-[-18px] select-none"
-      style={{
-        ...style,
-        willChange: "transform, opacity",
-      }}
-      aria-hidden="true"
-    >
-      <div className={isFront ? "sunny-sway-right" : "sunny-sway-left"}>
-        <svg
-          viewBox="0 0 560 190"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="w-full h-auto block"
-          style={{
-            filter: isFront ? "blur(1.4px)" : "blur(0.4px)",
-          }}
+    <div className={isFront ? "sunny-sway-right" : "sunny-sway-left"}>
+      <svg
+        viewBox="0 0 560 190"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="w-full h-auto block"
+        style={{
+          filter: isFront ? "blur(1.2px)" : "blur(0.4px)",
+        }}
+      >
+        <g
+          stroke={isFront ? "#4E6E2E" : "#5F8339"}
+          strokeLinecap="round"
+          opacity={isFront ? 0.85 : 0.78}
         >
-          {/* Meadow grass blades & stems */}
-          <g stroke={isFront ? "#4E6E2E" : "#5F8339"} strokeLinecap="round" opacity={isFront ? 0.85 : 0.78}>
-            {[
-              26, 62, 102, 144, 190, 236, 282, 326, 370, 414, 460, 502, 536,
-            ].map((x, idx) => (
+          {[26, 62, 102, 144, 190, 236, 282, 326, 370, 414, 460, 502, 536].map(
+            (x, idx) => (
               <path
                 key={x}
                 d={`M${x} 195 Q${x + (idx % 2 === 0 ? -12 : 14)} 130 ${
@@ -443,49 +524,41 @@ function SunnyForegroundFlowers({
                 } ${isFront ? 70 + (idx % 4) * 16 : 92 + (idx % 3) * 18}`}
                 strokeWidth={isFront ? 5 : 3.5}
               />
-            ))}
-          </g>
-
-          {/* Soft golden sunlight bokeh behind blossoms */}
-          <g opacity={isFront ? 0.34 : 0.22}>
-            <circle cx="70" cy="128" r="34" fill="#FDE047" />
-            <circle cx="215" cy="142" r="42" fill="#FACC15" />
-            <circle cx="385" cy="134" r="38" fill="#FDE047" />
-            <circle cx="505" cy="122" r="36" fill="#FACC15" />
-          </g>
-
-          {/* Blooming meadow flowers */}
-          {isFront ? (
-            <>
-              <ChrysanthemumBloom cx={36} cy={88} r={28} seed={2} />
-              <ChrysanthemumBloom cx={106} cy={120} r={24} seed={5} />
-              <ChrysanthemumBloom cx={176} cy={138} r={22} seed={8} />
-              <ChrysanthemumBloom cx={278} cy={148} r={20} seed={3} />
-              <ChrysanthemumBloom cx={386} cy={136} r={23} seed={6} />
-              <ChrysanthemumBloom cx={462} cy={112} r={27} seed={9} />
-              <ChrysanthemumBloom cx={526} cy={86} r={30} seed={4} />
-            </>
-          ) : (
-            <>
-              <ChrysanthemumBloom cx={68} cy={104} r={20} seed={1} />
-              <ChrysanthemumBloom cx={140} cy={118} r={18} seed={4} />
-              <ChrysanthemumBloom cx={224} cy={128} r={19} seed={7} />
-              <ChrysanthemumBloom cx={312} cy={122} r={18} seed={2} />
-              <ChrysanthemumBloom cx={416} cy={114} r={20} seed={5} />
-              <ChrysanthemumBloom cx={496} cy={102} r={21} seed={8} />
-            </>
+            )
           )}
-        </svg>
-      </div>
+        </g>
+        <g opacity={isFront ? 0.34 : 0.22}>
+          <circle cx="70" cy="128" r="34" fill="#FDE047" />
+          <circle cx="215" cy="142" r="42" fill="#FACC15" />
+          <circle cx="385" cy="134" r="38" fill="#FDE047" />
+          <circle cx="505" cy="122" r="36" fill="#FACC15" />
+        </g>
+        {isFront ? (
+          <>
+            <ChrysanthemumBloom cx={36} cy={88} r={28} seed={2} />
+            <ChrysanthemumBloom cx={106} cy={120} r={24} seed={5} />
+            <ChrysanthemumBloom cx={176} cy={138} r={22} seed={8} />
+            <ChrysanthemumBloom cx={278} cy={148} r={20} seed={3} />
+            <ChrysanthemumBloom cx={386} cy={136} r={23} seed={6} />
+            <ChrysanthemumBloom cx={462} cy={112} r={27} seed={9} />
+            <ChrysanthemumBloom cx={526} cy={86} r={30} seed={4} />
+          </>
+        ) : (
+          <>
+            <ChrysanthemumBloom cx={68} cy={104} r={20} seed={1} />
+            <ChrysanthemumBloom cx={140} cy={118} r={18} seed={4} />
+            <ChrysanthemumBloom cx={224} cy={128} r={19} seed={7} />
+            <ChrysanthemumBloom cx={312} cy={122} r={18} seed={2} />
+            <ChrysanthemumBloom cx={416} cy={114} r={20} seed={5} />
+            <ChrysanthemumBloom cx={496} cy={102} r={21} seed={8} />
+          </>
+        )}
+      </svg>
     </div>
   );
-}
+});
 
-const BLACK_GLASS_BTN =
-  "bg-black/75 hover:bg-black/90 text-white border border-black/90 ring-1 ring-inset ring-white/35 backdrop-blur-md shadow-[0_8px_22px_rgba(0,0,0,0.22)] transition-all active:scale-[0.98] cursor-pointer";
-
-/** Silver-wave ATM style gift card matching Sunny's Wedding Gift drawer */
-function SunnyBankCard({
+const SunnyBankCard = React.memo(function SunnyBankCard({
   bankName,
   accountNumber,
   recipientName,
@@ -507,7 +580,6 @@ function SunnyBankCard({
         boxShadow: "0 0 12px rgba(0,0,0,0.22)",
       }}
     >
-      {/* Subtle silver wave sheen */}
       <div
         className="pointer-events-none absolute -right-12 -top-12 w-52 h-52 rounded-full opacity-45"
         style={{
@@ -525,7 +597,6 @@ function SunnyBankCard({
 
       <div className="relative z-10 space-y-5">
         <div className="flex items-center justify-between gap-3">
-          {/* Metallic ATM chip icon */}
           <div className="w-10 h-7 rounded-md border border-[#9E9788] bg-gradient-to-br from-[#EFECE4] via-[#CFC9BC] to-[#B7B0A0] grid grid-cols-3 gap-[1px] p-1 opacity-90">
             <span className="border border-[#8E8778]/50 rounded-[1px]" />
             <span className="border border-[#8E8778]/50 rounded-[1px]" />
@@ -538,11 +609,11 @@ function SunnyBankCard({
 
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[20px] font-semibold tracking-wider tabular-nums text-black truncate">
+            <p className="text-[18px] sm:text-[20px] font-semibold tracking-wider tabular-nums text-black truncate">
               {accountNumber}
             </p>
             {recipientName && (
-              <p className="text-[14px] font-medium text-black mt-0.5 truncate">
+              <p className="text-[13.5px] sm:text-[14px] font-medium text-black mt-0.5 truncate">
                 {recipientName}
               </p>
             )}
@@ -559,125 +630,206 @@ function SunnyBankCard({
       </div>
     </div>
   );
-}
+});
 
 export default function Wedding9View({ invitationData, guestName, themeId }: Props) {
   const isCustomInvitation = Boolean(invitationData?.id);
   const resolvedThemeId = themeId || invitationData?.id || "wedding-9";
 
-  // Parse wedding structured data from notes/weddingData
+  // Parse wedding structured data with 100% compatibility across official /formulir, reseller, admin & demo
   const parsed = useMemo(() => {
     const rawNotes = invitationData?.weddingData
       ? invitationData.weddingData
       : safeJsonParse(invitationData?.notes, null);
     const w = rawNotes && typeof rawNotes === "object" ? rawNotes : {};
 
+    // ─── Mempelai Pria ────────────────────────────────────────────────
     const groomFull =
-      w.groomFullName?.trim() ||
-      invitationData?.groom_name?.trim() ||
-      "Vincent Raphael";
+      String(w.groomName || w.groomFullName || invitationData?.groom_name || "").trim() ||
+      (isCustomInvitation ? "Mempelai Pria" : "Vincent Raphael");
     const groomNick =
-      w.groomNickName?.trim() ||
+      String(w.groomNickname || w.groomNickName || "").trim() ||
       groomFull.split(" ")[0] ||
       "Vincent";
     const groomParents =
-      w.groomParents?.trim() ||
-      "Bapak Hendra Raphael & Ibu Clara Wijaya";
-    const groomIg = (w.groomInstagram || w.groomIg || "vincent")
+      String(w.groomParents || "").trim() ||
+      (isCustomInvitation ? "" : "Bapak Hendra Raphael & Ibu Clara Wijaya");
+    const groomIg = String(
+      w.groomInstagram || w.groomIg || (isCustomInvitation ? "" : "vincent")
+    )
       .replace(/^@/, "")
       .trim();
 
+    // ─── Mempelai Wanita ──────────────────────────────────────────────
     const brideFull =
-      w.brideFullName?.trim() ||
-      invitationData?.bride_name?.trim() ||
-      "Natasha Aurelia";
+      String(w.brideName || w.brideFullName || invitationData?.bride_name || "").trim() ||
+      (isCustomInvitation ? "Mempelai Wanita" : "Natasha Aurelia");
     const brideNick =
-      w.brideNickName?.trim() ||
+      String(w.brideNickname || w.brideNickName || "").trim() ||
       brideFull.split(" ")[0] ||
       "Natasha";
     const brideParents =
-      w.brideParents?.trim() ||
-      "Bapak Daniel Aurelia & Ibu Veronica Tan";
-    const brideIg = (w.brideInstagram || w.brideIg || "natasha")
+      String(w.brideParents || "").trim() ||
+      (isCustomInvitation ? "" : "Bapak Daniel Aurelia & Ibu Veronica Tan");
+    const brideIg = String(
+      w.brideInstagram || w.brideIg || (isCustomInvitation ? "" : "natasha")
+    )
       .replace(/^@/, "")
       .trim();
 
-    const rawAkadDate =
-      w.akadDate || invitationData?.event_date || "2026-08-22";
-    const akadDateStr = safeFormatIndonesianDate(
-      rawAkadDate,
-      "Sabtu, 22 Agustus 2026"
-    );
+    // ─── Akad / Pemberkatan ───────────────────────────────────────────
+    const akadTitle = String(w.akadTitle || "").trim() || "Akad Nikah";
+    const rawAkadDate = String(
+      w.akadDate || invitationData?.event_date || (isCustomInvitation ? "" : "2026-08-22")
+    ).trim();
+    const akadDateStr = rawAkadDate
+      ? safeFormatIndonesianDate(rawAkadDate, rawAkadDate)
+      : isCustomInvitation
+      ? ""
+      : "Sabtu, 22 Agustus 2026";
     const akadTime =
-      w.akadTime?.trim() || invitationData?.event_time?.trim() || "13.00 - 14.00 WIB";
-    const akadPlace =
-      w.akadLocation?.trim() ||
-      invitationData?.event_location?.trim() ||
-      "Plaza Rafaela Garden";
-    const akadAddress =
-      w.akadAddress?.trim() ||
-      "Jl. Suryalaya Indah No. 28, Buah Batu, Bandung";
-    const akadMaps =
-      w.akadMaps?.trim() ||
-      invitationData?.maps_link?.trim() ||
-      `https://maps.google.com/?q=${encodeURIComponent(`${akadPlace} ${akadAddress}`)}`;
-
-    const rawResepsiDate = w.resepsiDate || rawAkadDate;
-    const resepsiDateStr = safeFormatIndonesianDate(
-      rawResepsiDate,
-      akadDateStr
+      String(w.akadTime || invitationData?.event_time || "").trim() ||
+      (isCustomInvitation ? "" : "13.00 - 14.00 WIB");
+    const akadLocSplit = splitVenueLines(
+      String(
+        w.akadLocation ||
+          invitationData?.event_location ||
+          (isCustomInvitation ? "" : "Plaza Rafaela Garden")
+      ),
+      String(w.akadAddress || (isCustomInvitation ? "" : "Jl. Suryalaya Indah No. 28, Buah Batu, Bandung"))
     );
-    const resepsiTime = w.resepsiTime?.trim() || "14.00 - 17.00 WIB";
-    const resepsiPlace = w.resepsiLocation?.trim() || akadPlace;
-    const resepsiAddress = w.resepsiAddress?.trim() || akadAddress;
-    const resepsiMaps =
-      w.resepsiMaps?.trim() ||
-      `https://maps.google.com/?q=${encodeURIComponent(`${resepsiPlace} ${resepsiAddress}`)}`;
+    const akadMapsRaw = String(
+      w.akadGmaps || w.akadMaps || invitationData?.maps_link || ""
+    ).trim();
+    const akadMaps = akadMapsRaw
+      ? normalizeUrl(akadMapsRaw)
+      : isCustomInvitation
+      ? ""
+      : `https://maps.google.com/?q=${encodeURIComponent(
+          `${akadLocSplit.place} ${akadLocSplit.address}`.trim()
+        )}`;
 
-    const liveStreamUrl =
-      w.liveStreamingUrl?.trim() ||
-      w.livestreamLink?.trim() ||
-      (isCustomInvitation ? "" : "https://youtube.com");
+    // ─── Resepsi (strictly optional if left empty on custom invitation) ─
+    const resepsiTitle = String(w.resepsiTitle || "").trim() || "Resepsi";
+    const rawResepsiDate = String(w.resepsiDate || "").trim();
+    const resepsiTime =
+      String(w.resepsiTime || "").trim() || (isCustomInvitation ? "" : "14.00 - 17.00 WIB");
+    const resepsiLocationRaw = String(w.resepsiLocation || "").trim();
+    const hasResepsi =
+      !isCustomInvitation ||
+      Boolean(rawResepsiDate || resepsiTime || resepsiLocationRaw);
 
+    const resepsiDateStr = rawResepsiDate
+      ? safeFormatIndonesianDate(rawResepsiDate, rawResepsiDate)
+      : isCustomInvitation
+      ? ""
+      : akadDateStr;
+    const resepsiLocSplit = splitVenueLines(
+      resepsiLocationRaw || (isCustomInvitation ? "" : akadLocSplit.place),
+      String(w.resepsiAddress || (isCustomInvitation ? "" : akadLocSplit.address))
+    );
+    const resepsiMapsRaw = String(w.resepsiGmaps || w.resepsiMaps || "").trim();
+    const resepsiMaps = resepsiMapsRaw
+      ? normalizeUrl(resepsiMapsRaw)
+      : isCustomInvitation
+      ? ""
+      : `https://maps.google.com/?q=${encodeURIComponent(
+          `${resepsiLocSplit.place} ${resepsiLocSplit.address}`.trim()
+        )}`;
+
+    // ─── Live Streaming (strictly optional) ───────────────────────────
+    const liveStreamRaw = String(
+      w.liveStreamingUrl || w.livestreamLink || (isCustomInvitation ? "" : "https://youtube.com")
+    ).trim();
+    const liveStreamUrl = liveStreamRaw ? normalizeUrl(liveStreamRaw) : "";
+
+    // ─── Opening Quote (strictly optional on custom invitation) ───────
     const quoteText =
-      w.quote?.trim() ||
-      '"So they are no longer two, but one flesh. Therefore what God has joined together, let no one separate."';
-    const quoteSource = w.quoteSource?.trim() || "Matthew 19:6";
+      String(w.quote || w.openingQuote || "").trim() ||
+      (isCustomInvitation
+        ? ""
+        : '"So they are no longer two, but one flesh. Therefore what God has joined together, let no one separate."');
+    const quoteSource =
+      String(w.quoteSource || w.openingQuoteSource || "").trim() ||
+      (isCustomInvitation ? "" : "Matthew 19:6");
 
+    // ─── Dresscode (strictly optional on custom invitation) ───────────
+    let dresscodes: DresscodeSwatch[] = [];
+    if (Array.isArray(w.dresscodes)) {
+      dresscodes = w.dresscodes
+        .map((d: any) => ({
+          name: String(d?.name || "").trim(),
+          hex: String(d?.hex || "").trim(),
+        }))
+        .filter((d: DresscodeSwatch) => /^#[0-9a-f]{3,8}$/i.test(d.hex) || d.name !== "");
+    } else if (!isCustomInvitation) {
+      dresscodes = DEFAULT_DRESSCODE_SWATCHES;
+    }
+    const dresscodeNote =
+      String(w.dresscodeNote || "").trim() ||
+      (!isCustomInvitation
+        ? "Merupakan kebahagiaan bagi kami apabila Anda berkenan mengenakan busana bernuansa hangat berikut:"
+        : dresscodes.length > 0
+        ? "Merupakan kebahagiaan bagi kami apabila Anda berkenan mengenakan busana sesuai palet warna berikut:"
+        : "");
+    const hasDresscode =
+      !isCustomInvitation || dresscodes.length > 0 || Boolean(String(w.dresscodeNote || "").trim());
+
+    // ─── Closing Quote (strictly optional on custom invitation) ───────
     const closingQuoteText =
-      w.closingQuote?.trim() ||
-      '"You know you\'re in love when you can\'t fall asleep because reality is finally better than your dreams."';
-    const closingQuoteSource = w.closingQuoteSource?.trim() || "Dr. Seuss";
+      String(w.closingQuote || "").trim() ||
+      (isCustomInvitation
+        ? ""
+        : '"You know you\'re in love when you can\'t fall asleep because reality is finally better than your dreams."');
+    const closingQuoteSource =
+      String(w.closingQuoteSource || "").trim() ||
+      (isCustomInvitation ? "" : "Dr. Seuss");
+    const hasClosingQuote = !isCustomInvitation || Boolean(closingQuoteText);
 
-    // Photos (supports customer uploads from Wedding formulir!)
+    // ─── Photos (supports both official formulir keys & admin detail modal keys) ─
+    const uploadedCover = String(
+      invitationData?.child_photo_url || w.photoCover || ""
+    ).trim();
+    const uploadedHero = String(
+      w.heroPhotoUrl || w.photoHero || w.photoCouple || ""
+    ).trim();
+    const uploadedStory = String(
+      w.storyPhotoUrl || w.photoStory || ""
+    ).trim();
+    const uploadedClosing = String(
+      w.closingPhotoUrl || w.photoClosing || ""
+    ).trim();
+
     const coverPhoto =
-      w.photoHero?.trim() ||
-      invitationData?.child_photo_url?.trim() ||
-      "/templates/wedding-9/cover.webp";
+      uploadedCover || uploadedHero || "/templates/wedding-9/cover.webp";
     const stageCouplePhoto =
-      w.photoCouple?.trim() ||
-      w.photoHero?.trim() ||
-      "/templates/wedding-9/stage-couple-wide.webp";
+      uploadedHero || uploadedCover || "/templates/wedding-9/stage-couple-wide.webp";
     const storyPhoto =
-      w.photoStory?.trim() || "/templates/wedding-9/story.webp";
+      uploadedStory ||
+      uploadedHero ||
+      uploadedCover ||
+      "/templates/wedding-9/story.webp";
     const closingPhoto =
-      w.photoClosing?.trim() || "/templates/wedding-9/closing.webp";
+      uploadedClosing ||
+      uploadedCover ||
+      uploadedHero ||
+      "/templates/wedding-9/closing.webp";
 
-    // Love story (strictly hide on custom invitation if customer left it empty!)
+    // ─── Love Story (strictly hidden on custom invitation if empty!) ──
     let storyItems: Array<{ year?: string; title: string; text: string }> = [];
     if (Array.isArray(w.loveStory)) {
       storyItems = w.loveStory
         .map((s: any) => ({
           year: String(s?.year || "").trim(),
           title: String(s?.title || "").trim(),
-          text: String(s?.story || s?.text || "").trim(),
+          text: String(s?.description || s?.story || s?.text || "").trim(),
         }))
         .filter((s: any) => s.title || s.text);
     } else if (!isCustomInvitation) {
       storyItems = DEFAULT_STORY;
     }
 
-    // Gallery
+    // ─── Gallery (strictly hidden on custom invitation if empty!) ─────
     let customGallery: string[] = [];
     if (Array.isArray(invitationData?.gallery_images)) {
       customGallery = invitationData.gallery_images.filter(
@@ -705,28 +857,35 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
         ? []
         : DEFAULT_GALLERY;
 
-    // Video
-    const ytId = parseYoutubeEmbedId(
-      w.videoUrl || invitationData?.video_link || (isCustomInvitation ? "" : "https://www.youtube.com/watch?v=ZbZSe6N_BXs")
-    );
+    // ─── Prewedding Video (strictly hidden on custom invitation if empty!) ─
+    const rawVideo = String(
+      w.youtubeVideo ||
+        w.videoUrl ||
+        invitationData?.video_link ||
+        (isCustomInvitation ? "" : "https://www.youtube.com/watch?v=ZbZSe6N_BXs")
+    ).trim();
+    const ytId = parseYoutubeEmbedId(rawVideo);
 
-    // Bank accounts & physical gift address
+    // ─── Wedding Gift: Bank Accounts + Physical Address (strictly optional) ─
     let bankAccounts: Array<{
       bankName: string;
       accountNumber: string;
       recipientName: string;
     }> = [];
-    if (invitationData?.bank_account) {
-      const parsedBank = safeJsonParse(invitationData.bank_account, null);
-      if (Array.isArray(parsedBank)) {
-        bankAccounts = filterValidBankAccounts(parsedBank).map((acc: any) => ({
-          bankName: String(acc.bankName || acc.bank || "Bank").trim(),
-          accountNumber: String(acc.accountNumber || acc.account || "").trim(),
-          recipientName: String(
-            acc.recipientName || acc.accountHolder || acc.accountName || acc.name || ""
-          ).trim(),
-        }));
-      }
+    const rawBankSource = invitationData?.bank_account
+      ? safeJsonParse(invitationData.bank_account, null)
+      : Array.isArray(w.bankAccounts)
+      ? w.bankAccounts
+      : null;
+
+    if (Array.isArray(rawBankSource)) {
+      bankAccounts = filterValidBankAccounts(rawBankSource).map((acc: any) => ({
+        bankName: String(acc.bankName || acc.bank || "Bank").trim(),
+        accountNumber: String(acc.accountNumber || acc.account || "").trim(),
+        recipientName: String(
+          acc.recipientName || acc.accountHolder || acc.accountName || acc.name || ""
+        ).trim(),
+      }));
     } else if (!isCustomInvitation) {
       bankAccounts = [
         { bankName: "BCA", accountNumber: "1234567890", recipientName: groomFull },
@@ -735,18 +894,24 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
     }
 
     const giftAddress =
-      invitationData?.gift_address?.trim() ||
-      w.giftAddress?.trim() ||
+      String(invitationData?.gift_address || w.giftAddress || "").trim() ||
       (isCustomInvitation ? "" : "Jl. Arcadia Raya No. 9, Bandung 40288");
 
     const showGift = bankAccounts.length > 0 || Boolean(giftAddress);
     const showCheckin = !isCustomInvitation || Boolean(invitationData?.is_pro);
 
-    const musicUrl = parseWeddingAudioUrl(
-      invitationData?.music ||
-        invitationData?.music_url ||
-        "https://drive.google.com/file/d/1EuOb9geiZmSm67HnGW-akSFCN3dBnl7I/view?usp=drive_link"
-    );
+    // ─── Music (respects empty / disabled music on custom invitations) ─
+    const rawMusic = String(
+      invitationData?.music ??
+        invitationData?.music_url ??
+        (isCustomInvitation
+          ? ""
+          : "https://drive.google.com/file/d/1EuOb9geiZmSm67HnGW-akSFCN3dBnl7I/view?usp=drive_link")
+    ).trim();
+    const musicUrl =
+      rawMusic && rawMusic.toLowerCase() !== "none"
+        ? parseWeddingAudioUrl(rawMusic)
+        : "";
 
     const decodedGuest = safeDecodeWeddingGuest(guestName || "Guest");
     const baseOrigin =
@@ -768,20 +933,27 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
       brideNick,
       brideParents,
       brideIg,
-      rawAkadDate,
+      akadTitle,
+      rawAkadDate: rawAkadDate || rawResepsiDate || "2026-08-22",
       akadDateStr,
       akadTime,
-      akadPlace,
-      akadAddress,
+      akadPlace: akadLocSplit.place,
+      akadAddress: akadLocSplit.address,
       akadMaps,
+      hasResepsi,
+      resepsiTitle,
       resepsiDateStr,
       resepsiTime,
-      resepsiPlace,
-      resepsiAddress,
+      resepsiPlace: resepsiLocSplit.place,
+      resepsiAddress: resepsiLocSplit.address,
       resepsiMaps,
       liveStreamUrl,
       quoteText,
       quoteSource,
+      hasDresscode,
+      dresscodes,
+      dresscodeNote,
+      hasClosingQuote,
       closingQuoteText,
       closingQuoteSource,
       coverPhoto,
@@ -801,11 +973,129 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
     };
   }, [invitationData, guestName, isCustomInvitation, resolvedThemeId]);
 
-  // ─── UI & Scroll Choreography State ─────────────────────────────────────────
+  // ─── Dynamic Scene Keyframes (skips empty optional scenes cleanly!) ─────────
+  const keyframes = useMemo<SceneKeyframe[]>(() => {
+    const frames: SceneKeyframe[] = [
+      {
+        id: "opening",
+        label: "Opening",
+        scale: 1.0,
+        panX: 0,
+        panY: -2,
+        fgScale: 1.02,
+        fgX: 0,
+        fgY: 0,
+        cloud: 0,
+        topMist: parsed.quoteText ? 0.92 : 0,
+        bottomGrad: 0,
+      },
+      {
+        id: "groom",
+        label: parsed.groomNick,
+        scale: 1.44,
+        panX: 5.7,
+        panY: -9.5,
+        fgScale: 1.78,
+        fgX: 54,
+        fgY: 30,
+        cloud: 0,
+        topMist: 0,
+        bottomGrad: 0.88,
+      },
+      {
+        id: "bride",
+        label: parsed.brideNick,
+        scale: 1.44,
+        panX: -4.9,
+        panY: -9.5,
+        fgScale: 1.74,
+        fgX: -54,
+        fgY: 26,
+        cloud: 0,
+        topMist: 0,
+        bottomGrad: 0.88,
+      },
+      {
+        id: "events",
+        label: "Acara",
+        scale: 1.06,
+        panX: 16,
+        panY: -2,
+        fgScale: 1.12,
+        fgX: 18,
+        fgY: 6,
+        cloud: 0.78,
+        topMist: 0,
+        bottomGrad: 0,
+      },
+    ];
+
+    if (parsed.hasDresscode) {
+      frames.push({
+        id: "dresscode",
+        label: "Dresscode",
+        scale: 1.06,
+        panX: -14,
+        panY: -2,
+        fgScale: 1.06,
+        fgX: -16,
+        fgY: 4,
+        cloud: 0.78,
+        topMist: 0,
+        bottomGrad: 0,
+      });
+    }
+
+    if (parsed.hasClosingQuote) {
+      frames.push({
+        id: "closingQuote",
+        label: "Quote",
+        scale: 1.0,
+        panX: 0,
+        panY: -2,
+        fgScale: 1.02,
+        fgX: 0,
+        fgY: 0,
+        cloud: 0,
+        topMist: 0.92,
+        bottomGrad: 0,
+      });
+    }
+
+    frames.push({
+      id: "editorial",
+      label: "Detail & RSVP",
+      scale: 1.06,
+      panX: 0,
+      panY: -2,
+      fgScale: 1.24,
+      fgX: 0,
+      fgY: 32,
+      cloud: 0.84,
+      topMist: 0,
+      bottomGrad: 0,
+    });
+
+    return frames;
+  }, [
+    parsed.quoteText,
+    parsed.groomNick,
+    parsed.brideNick,
+    parsed.hasDresscode,
+    parsed.hasClosingQuote,
+  ]);
+
+  const stageScenes = useMemo(
+    () => keyframes.slice(0, keyframes.length - 1) as Array<SceneKeyframe & { id: StageSceneId }>,
+    [keyframes]
+  );
+  const maxProgress = keyframes.length - 1;
+
+  // ─── Lightweight UI State (NEVER updated on every animation frame!) ────────
   const [showPreloader, setShowPreloader] = useState(true);
   const [isOpened, setIsOpened] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0); // 0..6 across scenes 1..7
+  const [activeSceneIdx, setActiveSceneIdx] = useState(0);
   const [showGiftCards, setShowGiftCards] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
@@ -826,14 +1116,26 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [rsvpFeedback, setRsvpFeedback] = useState<string | null>(null);
 
+  // Direct DOM refs for 60-120fps zero-re-render camera & overlay choreography
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const stageImgWrapRef = useRef<HTMLDivElement | null>(null);
+  const cloudWashRef = useRef<HTMLDivElement | null>(null);
+  const topMistRef = useRef<HTMLDivElement | null>(null);
+  const fgBackRef = useRef<HTMLDivElement | null>(null);
+  const fgFrontRef = useRef<HTMLDivElement | null>(null);
+  const bottomGradRef = useRef<HTMLDivElement | null>(null);
+  const swipePromptRef = useRef<HTMLDivElement | null>(null);
+  const overlayRootRef = useRef<HTMLDivElement | null>(null);
+  const sceneOverlayRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
   const targetProgressRef = useRef(0);
   const smoothProgressRef = useRef(0);
+  const lastActiveDotRef = useRef(0);
 
   // Brief preloader pulse
   useEffect(() => {
-    const t = setTimeout(() => setShowPreloader(false), 900);
+    const t = setTimeout(() => setShowPreloader(false), 750);
     return () => clearTimeout(t);
   }, []);
 
@@ -852,43 +1154,108 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
     };
   }, [isCustomInvitation, resolvedThemeId]);
 
-  // Countdown timer
-  const [timeLeft, setTimeLeft] = useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
+  // Direct DOM paint function driven solely by progress `p` in [0, maxProgress]
+  const applyProgressToDom = useCallback(
+    (p: number) => {
+      const clampedP = clamp(p, 0, maxProgress);
+      const i0 = Math.min(maxProgress - 1, Math.floor(clampedP));
+      const i1 = Math.min(maxProgress, i0 + 1);
+      const localT = smoothstep(0, 1, clampedP - i0);
+      const k0 = keyframes[i0];
+      const k1 = keyframes[i1];
 
-  useEffect(() => {
-    const dt = parseLocalDate(parsed.rawAkadDate);
-    let targetMs = dt ? dt.getTime() : Date.now() + 30 * 86400000;
-    if (dt && parsed.akadTime) {
-      const m = parsed.akadTime.match(/(\d{1,2})[:.](\d{2})/);
-      if (m) {
-        dt.setHours(parseInt(m[1], 10), parseInt(m[2], 10), 0, 0);
-        targetMs = dt.getTime();
+      const scale = lerp(k0.scale, k1.scale, localT);
+      const panX = lerp(k0.panX, k1.panX, localT);
+      const panY = lerp(k0.panY, k1.panY, localT);
+      const fgScale = lerp(k0.fgScale, k1.fgScale, localT);
+      const fgX = lerp(k0.fgX, k1.fgX, localT);
+      const fgY = lerp(k0.fgY, k1.fgY, localT);
+      const cloud = lerp(k0.cloud, k1.cloud, localT);
+      const topMist = lerp(k0.topMist, k1.topMist, localT);
+      const bottomGrad = lerp(k0.bottomGrad, k1.bottomGrad, localT);
+
+      if (stageImgWrapRef.current) {
+        stageImgWrapRef.current.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(
+          4
+        )}) translate3d(${panX.toFixed(3)}%, ${panY.toFixed(3)}%, 0)`;
       }
-    }
-    const tick = () => {
-      const diff = Math.max(0, targetMs - Date.now());
-      setTimeLeft({
-        days: Math.floor(diff / 86400000),
-        hours: Math.floor((diff / 3600000) % 24),
-        minutes: Math.floor((diff / 60000) % 60),
-        seconds: Math.floor((diff / 1000) % 60),
-      });
-    };
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, [parsed.rawAkadDate, parsed.akadTime]);
+      if (cloudWashRef.current) {
+        cloudWashRef.current.style.opacity = cloud.toFixed(3);
+      }
+      if (topMistRef.current) {
+        topMistRef.current.style.opacity = topMist.toFixed(3);
+      }
+      if (bottomGradRef.current) {
+        bottomGradRef.current.style.opacity = bottomGrad.toFixed(3);
+      }
 
-  // Cinematic damped 60-120fps scroll progress tracker (slow, dramatic camera glide)
+      const editorialProgress = smoothstep(maxProgress - 0.75, maxProgress - 0.05, clampedP);
+      if (fgBackRef.current) {
+        fgBackRef.current.style.opacity = (1 - editorialProgress * 0.65).toFixed(3);
+        fgBackRef.current.style.transform = `translate3d(${(fgX * 0.55).toFixed(2)}px, ${(
+          fgY * 0.55
+        ).toFixed(2)}px, 0) scale(${lerp(1, fgScale, 0.55).toFixed(4)})`;
+      }
+      if (fgFrontRef.current) {
+        fgFrontRef.current.style.opacity = (1 - editorialProgress * 0.78).toFixed(3);
+        fgFrontRef.current.style.transform = `translate3d(${fgX.toFixed(2)}px, ${fgY.toFixed(
+          2
+        )}px, 0) scale(${fgScale.toFixed(4)})`;
+      }
+
+      // Hide entire stage text overlay layer once inside Section 7 editorial stack
+      if (overlayRootRef.current) {
+        const showOverlay = clampedP < maxProgress - 0.45;
+        overlayRootRef.current.style.visibility = showOverlay ? "visible" : "hidden";
+      }
+
+      // Update each scene overlay opacity, vertical drift, and interactive link hit-testing
+      for (let idx = 0; idx < stageScenes.length; idx++) {
+        const scene = stageScenes[idx];
+        const el = sceneOverlayRefs.current[scene.id];
+        if (!el) continue;
+
+        const radius = scene.id === "opening" || scene.id === "closingQuote" ? 0.65 : 0.62;
+        const opacity = sceneBell(clampedP, idx, radius);
+        el.style.opacity = opacity.toFixed(3);
+        el.style.visibility = opacity > 0.01 ? "visible" : "hidden";
+
+        const driftY =
+          scene.id === "opening" ? (clampedP - idx) * -26 : (idx - clampedP) * 28;
+        el.style.transform = `translate3d(0, ${driftY.toFixed(2)}px, 0)`;
+
+        // Toggle interactive links inside this scene only when clearly visible
+        const interactive = opacity > 0.48;
+        el.dataset.active = interactive ? "1" : "0";
+      }
+
+      // Swipe-up prompt fades out before entering Section 7
+      if (swipePromptRef.current) {
+        const promptOp = 1 - smoothstep(maxProgress - 0.85, maxProgress - 0.3, clampedP);
+        swipePromptRef.current.style.opacity = promptOp.toFixed(3);
+        swipePromptRef.current.style.visibility = promptOp > 0.02 ? "visible" : "hidden";
+      }
+
+      // Only trigger React state update when integer active scene dot actually changes
+      const rounded = Math.round(clampedP);
+      if (rounded !== lastActiveDotRef.current) {
+        lastActiveDotRef.current = rounded;
+        setActiveSceneIdx(rounded);
+      }
+    },
+    [keyframes, stageScenes, maxProgress]
+  );
+
+  // Cinematic damped 60-120fps scroll engine (zero React re-renders during scroll)
   useEffect(() => {
     if (!isOpened) return;
     const scroller = scrollContainerRef.current;
     if (!scroller) return;
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const dampingSpeed = prefersReducedMotion ? 16 : 2.5;
 
     let rafId = 0;
     let isLooping = false;
@@ -896,7 +1263,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
 
     const readTarget = () => {
       const vh = scroller.clientHeight || window.innerHeight || 800;
-      targetProgressRef.current = clamp(scroller.scrollTop / vh, 0, 6);
+      targetProgressRef.current = clamp(scroller.scrollTop / vh, 0, maxProgress);
     };
 
     const tick = (now: number) => {
@@ -909,16 +1276,15 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
 
       if (Math.abs(diff) < 0.0006) {
         smoothProgressRef.current = target;
-        setScrollProgress(target);
+        applyProgressToDom(target);
         isLooping = false;
         return;
       }
 
-      // Exponential damping (speed = 2.5 -> lush ~1.6s dramatic camera settle, frame-rate independent)
-      const factor = 1 - Math.exp(-2.5 * dt);
+      const factor = 1 - Math.exp(-dampingSpeed * dt);
       const next = current + diff * factor;
       smoothProgressRef.current = next;
-      setScrollProgress(next);
+      applyProgressToDom(next);
       rafId = requestAnimationFrame(tick);
     };
 
@@ -933,16 +1299,68 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
 
     readTarget();
     smoothProgressRef.current = targetProgressRef.current;
-    setScrollProgress(targetProgressRef.current);
+    applyProgressToDom(targetProgressRef.current);
 
     scroller.addEventListener("scroll", startLoop, { passive: true });
     window.addEventListener("resize", startLoop, { passive: true });
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => startLoop())
+        : null;
+    ro?.observe(scroller);
+
     return () => {
       cancelAnimationFrame(rafId);
       scroller.removeEventListener("scroll", startLoop);
       window.removeEventListener("resize", startLoop);
+      ro?.disconnect();
     };
-  }, [isOpened]);
+  }, [isOpened, maxProgress, applyProgressToDom]);
+
+  const jumpToScene = useCallback((idx: number) => {
+    const scroller = scrollContainerRef.current;
+    if (!scroller) return;
+    const vh = scroller.clientHeight || window.innerHeight || 800;
+    scroller.scrollTo({ top: idx * vh, behavior: "smooth" });
+  }, []);
+
+  // Keyboard shortcuts for Lightbox, QR modal, and desktop scene stepping
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (lightboxIdx !== null) {
+        if (e.key === "Escape") setLightboxIdx(null);
+        else if (e.key === "ArrowLeft" && parsed.gallery.length > 1) {
+          setLightboxIdx((prev) =>
+            prev === null ? null : (prev - 1 + parsed.gallery.length) % parsed.gallery.length
+          );
+        } else if (e.key === "ArrowRight" && parsed.gallery.length > 1) {
+          setLightboxIdx((prev) =>
+            prev === null ? null : (prev + 1) % parsed.gallery.length
+          );
+        }
+        return;
+      }
+
+      if (showQrModal && e.key === "Escape") {
+        setShowQrModal(false);
+        return;
+      }
+
+      if (!isOpened) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+      if (e.key === "ArrowDown" && lastActiveDotRef.current < maxProgress) {
+        e.preventDefault();
+        jumpToScene(lastActiveDotRef.current + 1);
+      } else if (e.key === "ArrowUp" && lastActiveDotRef.current > 0 && lastActiveDotRef.current < maxProgress) {
+        e.preventDefault();
+        jumpToScene(lastActiveDotRef.current - 1);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxIdx, showQrModal, isOpened, parsed.gallery.length, maxProgress, jumpToScene]);
 
   const handleOpenInvitation = () => {
     setIsOpened(true);
@@ -967,19 +1385,12 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
     }
   };
 
-  const jumpToScene = (idx: number) => {
-    const scroller = scrollContainerRef.current;
-    if (!scroller) return;
-    const vh = scroller.clientHeight || window.innerHeight || 800;
-    scroller.scrollTo({ top: idx * vh, behavior: "smooth" });
-  };
-
-  const handleCopy = (key: string, text: string) => {
+  const handleCopy = useCallback((key: string, text: string) => {
     if (!text) return;
     navigator.clipboard?.writeText(text).catch(() => {});
     setCopiedKey(key);
     setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 2200);
-  };
+  }, []);
 
   const handleSubmitRsvp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1016,9 +1427,9 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
             ...prev,
           ]);
           setRsvpMessage("");
-          setRsvpFeedback("Thank you! Your RSVP & wishes have been recorded.");
+          setRsvpFeedback("Terima kasih! Konfirmasi & ucapan Anda telah tersimpan.");
         } else {
-          setRsvpFeedback("Failed to submit wishes. Please try again.");
+          setRsvpFeedback("Gagal mengirim ucapan. Silakan coba lagi.");
         }
       } else {
         setComments((prev) => [
@@ -1032,101 +1443,14 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
           ...prev,
         ]);
         setRsvpMessage("");
-        setRsvpFeedback("Thank you for your warm wishes!");
+        setRsvpFeedback("Terima kasih atas doa & ucapannya!");
       }
     } catch {
-      setRsvpFeedback("Connection error. Please try again.");
+      setRsvpFeedback("Koneksi terganggu. Silakan coba lagi.");
     } finally {
       setIsSubmitting(false);
     }
   };
-
-  // ─── Compute Continuous Scroll-Motion Interpolation Values (p in 0..6) ──────
-  const p = scrollProgress;
-
-  // Scene opacities (0=Verse, 1=Groom, 2=Bride, 3=Events, 4=Dresscode, 5=Closing Quote, 6=Editorial)
-  const verseOpacity = sceneBell(p, 0, 0.65);
-  const groomOpacity = sceneBell(p, 1, 0.62);
-  const brideOpacity = sceneBell(p, 2, 0.62);
-  const eventsOpacity = sceneBell(p, 3, 0.62);
-  const dresscodeOpacity = sceneBell(p, 4, 0.62);
-  const quote2Opacity = sceneBell(p, 5, 0.65);
-
-  // Camera zoom & horizontal pan choreography across the single wide 16:9 landscape couple photo
-  // Values: stagePanX/Y are % of the wide 16:9 image (positive panX moves image right -> camera pans LEFT onto Groom)
-  let stageScale = 1.0;
-  let stagePanX = 0;
-  let stagePanY = -2;
-  let fgScale = 1.02;
-  let fgShiftX = 0;
-  let fgShiftY = 0;
-
-  if (p <= 1) {
-    // Scene 0 (Matthew 19:6 wide couple) -> Scene 1 (Dramatic slow zoom in & pan LEFT onto Groom)
-    const t = smoothstep(0, 1, p);
-    stageScale = lerp(1.0, 1.44, t);
-    stagePanX = lerp(0, 5.7, t);
-    stagePanY = lerp(-2, -9.5, t);
-    fgScale = lerp(1.02, 1.78, t);
-    fgShiftX = lerp(0, 54, t);
-    fgShiftY = lerp(0, 30, t);
-  } else if (p <= 2) {
-    // Scene 1 (Groom) -> Scene 2 (Slow cinematic horizontal camera pan RIGHT across same photo onto Bride)
-    const t = smoothstep(1, 2, p);
-    stageScale = lerp(1.44, 1.44, t);
-    stagePanX = lerp(5.7, -4.9, t);
-    stagePanY = lerp(-9.5, -9.5, t);
-    fgScale = lerp(1.78, 1.74, t);
-    fgShiftX = lerp(54, -54, t);
-    fgShiftY = lerp(30, 26, t);
-  } else if (p <= 3) {
-    // Scene 2 (Bride) -> Scene 3 (Slow pull back & pan into sunny meadow under white cloud Events overlay)
-    const t = smoothstep(2, 3, p);
-    stageScale = lerp(1.44, 1.06, t);
-    stagePanX = lerp(-4.9, 17, t);
-    stagePanY = lerp(-9.5, -2, t);
-    fgScale = lerp(1.74, 1.12, t);
-    fgShiftX = lerp(-54, 18, t);
-    fgShiftY = lerp(26, 6, t);
-  } else if (p <= 4) {
-    // Scene 3 (Events) -> Scene 4 (Gentle horizontal meadow drift for Dresscode)
-    const t = smoothstep(3, 4, p);
-    stageScale = lerp(1.08, 1.06, t);
-    stagePanX = lerp(17, -15, t);
-    stagePanY = lerp(-2, -2, t);
-    fgScale = lerp(1.12, 1.06, t);
-    fgShiftX = lerp(16, -16, t);
-    fgShiftY = lerp(6, 4, t);
-  } else if (p <= 5) {
-    // Scene 4 (Dresscode) -> Scene 5 (Return to centered wide couple meadow + clear mist for Closing Quote)
-    const t = smoothstep(4, 5, p);
-    stageScale = lerp(1.06, 1.0, t);
-    stagePanX = lerp(-15, 0, t);
-    stagePanY = lerp(-2, -2, t);
-    fgScale = lerp(1.06, 1.02, t);
-    fgShiftX = lerp(-16, 0, t);
-    fgShiftY = lerp(4, 0, t);
-  } else {
-    // Scene 5 -> Scene 6 (Settle smoothly as bright white-washed backdrop behind Section 7 Editorial)
-    const t = smoothstep(5, 6, p);
-    stageScale = lerp(1.0, 1.06, t);
-    stagePanX = 0;
-    stagePanY = -2;
-    fgScale = lerp(1.02, 1.24, t);
-    fgShiftY = lerp(0, 32, t);
-  }
-
-  // Misty white cloud wash (strong on Events [3], Dresscode [4], and Editorial [6])
-  const cloudEventsDress = smoothstep(2.35, 2.95, p) * (1 - smoothstep(4.2, 4.9, p));
-  const cloudEditorial = smoothstep(5.3, 5.95, p);
-  const cloudWashOpacity = Math.max(cloudEventsDress * 0.78, cloudEditorial * 0.82);
-
-  // Bottom white gradient behind Groom/Bride names
-  const bottomGradientOpacity = Math.max(groomOpacity, brideOpacity) * 0.88;
-
-  // Hide swipe-up prompt once inside Section 7
-  const swipePromptOpacity = 1 - smoothstep(5.2, 5.7, p);
-  const activeSceneIdx = Math.round(clamp(p, 0, 6));
 
   return (
     <div
@@ -1148,6 +1472,12 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
         }
         .sunny-body {
           font-family: 'Cabin', system-ui, sans-serif;
+        }
+        .sunny-scene-layer[data-active="1"] .sunny-interactive {
+          pointer-events: auto;
+        }
+        .sunny-scene-layer[data-active="0"] .sunny-interactive {
+          pointer-events: none;
         }
         @keyframes sunnySwayLeft {
           0%, 100% { transform: translateX(0px) rotate(0deg); }
@@ -1191,12 +1521,23 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
         .sunny-preloader-pulse {
           animation: sunnyPulse 1.8s ease-in-out infinite;
         }
+        @media (prefers-reduced-motion: reduce) {
+          .sunny-sway-left,
+          .sunny-sway-right,
+          .sunny-ken-burns,
+          .sunny-swipe-bounce,
+          .sunny-vinyl-spin {
+            animation: none !important;
+          }
+        }
         .sunny-scroll-hidden::-webkit-scrollbar {
           display: none;
         }
         .sunny-scroll-hidden {
           -ms-overflow-style: none;
           scrollbar-width: none;
+          overscroll-behavior-y: contain;
+          -webkit-overflow-scrolling: touch;
         }
       `}</style>
 
@@ -1224,66 +1565,68 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
           id="stage"
           className="absolute inset-0 z-10 overflow-hidden pointer-events-none bg-[#DCEAF7]"
         >
-          {/* Single Wide 16:9 Landscape Meadow & Couple Layer — True Horizontal Camera Zoom & Pan */}
+          {/* Single Wide 16:9 Landscape Meadow & Couple Layer — Direct-DOM GPU Camera Zoom & Pan */}
           <div
-            className="absolute left-1/2 top-1/2 h-full aspect-[16/9] will-change-transform"
+            ref={stageImgWrapRef}
+            className="absolute left-1/2 top-1/2 min-w-full h-full aspect-[16/9] will-change-transform"
             style={{
-              transform: `translate(-50%, -50%) scale(${stageScale}) translate3d(${stagePanX}%, ${stagePanY}%, 0)`,
+              transform: "translate(-50%, -50%) scale(1) translate3d(0%, -2%, 0)",
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={parsed.stageCouplePhoto}
               alt={`${parsed.groomNick} & ${parsed.brideNick}`}
+              decoding="async"
+              fetchPriority="high"
               className="w-full h-full object-cover object-center select-none"
             />
           </div>
 
           {/* Misty White Cloud Wash (Events, Dresscode, Editorial backdrop) */}
           <div
-            className="absolute inset-0"
+            ref={cloudWashRef}
+            className="absolute inset-0 will-change-[opacity]"
             style={{
-              opacity: cloudWashOpacity,
+              opacity: 0,
               background:
                 "linear-gradient(180deg, rgba(255,255,255,0.88) 0%, rgba(255,255,255,0.84) 48%, rgba(255,255,255,0.92) 100%)",
             }}
           />
 
-          {/* Soft Top Cloud Mist for Quotes (Scene 0 & Scene 5) */}
+          {/* Soft Top Cloud Mist for Quotes */}
           <div
-            className="absolute inset-x-0 top-0 h-[46%]"
+            ref={topMistRef}
+            className="absolute inset-x-0 top-0 h-[46%] will-change-[opacity]"
             style={{
-              opacity: Math.max(verseOpacity, quote2Opacity) * 0.92,
+              opacity: parsed.quoteText ? 0.92 : 0,
               background:
                 "linear-gradient(180deg, rgba(255,255,255,0.86) 0%, rgba(255,255,255,0.62) 45%, rgba(255,255,255,0) 100%)",
             }}
           />
 
           {/* Foreground Depth-of-Field Swaying Golden Wildflowers (Back & Front Planes) */}
-          <SunnyForegroundFlowers
-            layer="back"
-            style={{
-              opacity: 1 - cloudEditorial * 0.65,
-              transform: `translate3d(${fgShiftX * 0.55}px, ${fgShiftY * 0.55}px, 0) scale(${lerp(
-                1,
-                fgScale,
-                0.55
-              )})`,
-            }}
-          />
-          <SunnyForegroundFlowers
-            layer="front"
-            style={{
-              opacity: 1 - cloudEditorial * 0.78,
-              transform: `translate3d(${fgShiftX}px, ${fgShiftY}px, 0) scale(${fgScale})`,
-            }}
-          />
+          <div
+            ref={fgBackRef}
+            className="pointer-events-none absolute inset-x-[-14%] bottom-[-18px] select-none will-change-transform"
+            aria-hidden="true"
+          >
+            <SunnyForegroundFlowersSvg layer="back" />
+          </div>
+          <div
+            ref={fgFrontRef}
+            className="pointer-events-none absolute inset-x-[-14%] bottom-[-18px] select-none will-change-transform"
+            aria-hidden="true"
+          >
+            <SunnyForegroundFlowersSvg layer="front" />
+          </div>
 
           {/* Bottom White Mist Gradient behind Groom & Bride Typography */}
           <div
-            className="absolute inset-x-0 bottom-0 h-[56%]"
+            ref={bottomGradRef}
+            className="absolute inset-x-0 bottom-0 h-[56%] will-change-[opacity]"
             style={{
-              opacity: bottomGradientOpacity,
+              opacity: 0,
               background:
                 "linear-gradient(359deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.72) 52%, rgba(255,255,255,0) 92%)",
             }}
@@ -1291,49 +1634,67 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
         </div>
 
         {/* ─── LAYER 1B: INTERACTIVE STAGE TEXT OVERLAYS (z-30, CLICK-THROUGH EXCEPT BUTTONS) */}
-        {isOpened && p < 5.45 && (
-          <div className="absolute inset-0 z-30 pointer-events-none overflow-hidden">
-            {/* ─── SCENE 0 OVERLAY: OPENING VERSE ────────────────────── */}
+        {isOpened && (
+          <div
+            ref={overlayRootRef}
+            className="absolute inset-0 z-30 pointer-events-none overflow-hidden"
+          >
+            {/* SCENE: OPENING VERSE (optional text; wide couple still frames cleanly if blank) */}
             <div
-              className="absolute inset-x-0 top-0 pt-14 px-8 text-center text-black"
-              style={{
-                opacity: verseOpacity,
-                transform: `translate3d(0, ${(p - 0) * -28}px, 0)`,
+              ref={(el) => {
+                sceneOverlayRefs.current.opening = el;
               }}
+              data-active="1"
+              className="sunny-scene-layer absolute inset-x-0 top-0 pt-12 sm:pt-14 px-7 sm:px-8 text-center text-black will-change-transform"
             >
-              <p className="text-[13.5px] leading-[1.65] text-black font-normal max-w-[310px] mx-auto">
-                {parsed.quoteText}
-              </p>
-              <p className="mt-2.5 text-[13px] font-bold tracking-wide text-black">
-                {parsed.quoteSource}
-              </p>
+              {parsed.quoteText && (
+                <>
+                  <p className="text-[13px] sm:text-[13.5px] leading-[1.65] text-black font-normal max-w-[310px] mx-auto">
+                    {parsed.quoteText}
+                  </p>
+                  {parsed.quoteSource && (
+                    <p className="mt-2.5 text-[12.5px] sm:text-[13px] font-bold tracking-wide text-black">
+                      {parsed.quoteSource}
+                    </p>
+                  )}
+                </>
+              )}
             </div>
 
-            {/* ─── SCENE 1 OVERLAY: GROOM PROFILE ────────────────────── */}
+            {/* SCENE: GROOM PROFILE */}
             <div
-              className="absolute inset-x-0 bottom-14 px-7 text-center text-black"
-              style={{
-                opacity: groomOpacity,
-                transform: `translate3d(0, ${(1 - p) * 32}px, 0)`,
+              ref={(el) => {
+                sceneOverlayRefs.current.groom = el;
               }}
+              data-active="0"
+              style={{ opacity: 0, visibility: "hidden" }}
+              className="sunny-scene-layer absolute inset-x-0 bottom-14 px-6 sm:px-7 text-center text-black will-change-transform"
             >
-              <h2 className="sunny-script text-[64px] leading-[0.88] text-black drop-shadow-[0_2px_10px_rgba(255,255,255,0.85)]">
+              <h2 className="sunny-script text-[clamp(48px,14vw,64px)] leading-[0.88] text-black drop-shadow-[0_2px_10px_rgba(255,255,255,0.85)]">
                 {parsed.groomNick}
               </h2>
-              <p className="mt-2 text-[16px] font-bold text-black">{parsed.groomFull}</p>
-              <p className="mt-1.5 text-[13px] leading-[1.45] text-black">
-                Putra dari
-                <br />
-                {parsed.groomParents}
+              <p className="mt-2 text-[15px] sm:text-[16px] font-bold text-black break-words">
+                {parsed.groomFull}
               </p>
+              {parsed.groomParents && (
+                <p className="mt-1.5 text-[12.5px] sm:text-[13px] leading-[1.45] text-black max-w-[310px] mx-auto">
+                  {parsed.groomParents.toLowerCase().startsWith("putra") ? (
+                    parsed.groomParents
+                  ) : (
+                    <>
+                      Putra dari
+                      <br />
+                      {parsed.groomParents}
+                    </>
+                  )}
+                </p>
+              )}
               {parsed.groomIg && (
                 <a
                   href={`https://instagram.com/${encodeURIComponent(parsed.groomIg)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`mt-3.5 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-[10px] text-[12px] font-semibold ${BLACK_GLASS_BTN} ${
-                    groomOpacity > 0.5 ? "pointer-events-auto" : "pointer-events-none"
-                  }`}
+                  className={`sunny-interactive mt-3.5 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-[10px] text-[12px] font-semibold ${BLACK_GLASS_BTN}`}
                 >
                   <InstagramIcon className="w-3.5 h-3.5" />
                   {parsed.groomIg}
@@ -1341,31 +1702,40 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               )}
             </div>
 
-            {/* ─── SCENE 2 OVERLAY: BRIDE PROFILE ────────────────────── */}
+            {/* SCENE: BRIDE PROFILE */}
             <div
-              className="absolute inset-x-0 bottom-14 px-7 text-center text-black"
-              style={{
-                opacity: brideOpacity,
-                transform: `translate3d(0, ${(2 - p) * 32}px, 0)`,
+              ref={(el) => {
+                sceneOverlayRefs.current.bride = el;
               }}
+              data-active="0"
+              style={{ opacity: 0, visibility: "hidden" }}
+              className="sunny-scene-layer absolute inset-x-0 bottom-14 px-6 sm:px-7 text-center text-black will-change-transform"
             >
-              <h2 className="sunny-script text-[64px] leading-[0.88] text-black drop-shadow-[0_2px_10px_rgba(255,255,255,0.85)]">
+              <h2 className="sunny-script text-[clamp(48px,14vw,64px)] leading-[0.88] text-black drop-shadow-[0_2px_10px_rgba(255,255,255,0.85)]">
                 {parsed.brideNick}
               </h2>
-              <p className="mt-2 text-[16px] font-bold text-black">{parsed.brideFull}</p>
-              <p className="mt-1.5 text-[13px] leading-[1.45] text-black">
-                Putri dari
-                <br />
-                {parsed.brideParents}
+              <p className="mt-2 text-[15px] sm:text-[16px] font-bold text-black break-words">
+                {parsed.brideFull}
               </p>
+              {parsed.brideParents && (
+                <p className="mt-1.5 text-[12.5px] sm:text-[13px] leading-[1.45] text-black max-w-[310px] mx-auto">
+                  {parsed.brideParents.toLowerCase().startsWith("putri") ? (
+                    parsed.brideParents
+                  ) : (
+                    <>
+                      Putri dari
+                      <br />
+                      {parsed.brideParents}
+                    </>
+                  )}
+                </p>
+              )}
               {parsed.brideIg && (
                 <a
                   href={`https://instagram.com/${encodeURIComponent(parsed.brideIg)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`mt-3.5 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-[10px] text-[12px] font-semibold ${BLACK_GLASS_BTN} ${
-                    brideOpacity > 0.5 ? "pointer-events-auto" : "pointer-events-none"
-                  }`}
+                  className={`sunny-interactive mt-3.5 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-[10px] text-[12px] font-semibold ${BLACK_GLASS_BTN}`}
                 >
                   <InstagramIcon className="w-3.5 h-3.5" />
                   {parsed.brideIg}
@@ -1373,68 +1743,95 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               )}
             </div>
 
-            {/* ─── SCENE 3 OVERLAY: EVENTS & LIVE STREAMING ──────────── */}
+            {/* SCENE: EVENTS & OPTIONAL LIVE STREAMING */}
             <div
-              className="absolute inset-0 flex flex-col justify-center px-7 gap-7 text-black"
-              style={{
-                opacity: eventsOpacity,
-                transform: `translate3d(0, ${(3 - p) * 30}px, 0)`,
+              ref={(el) => {
+                sceneOverlayRefs.current.events = el;
               }}
+              data-active="0"
+              style={{ opacity: 0, visibility: "hidden" }}
+              className="sunny-scene-layer absolute inset-0 flex flex-col justify-center px-6 sm:px-7 gap-5 sm:gap-7 text-black will-change-transform"
             >
-              {/* Holy Matrimony / Akad (Left-aligned) */}
-              <div className="text-left pr-8">
-                <h2 className="sunny-script text-[44px] leading-[0.95] text-black">
-                  Akad Nikah
+              {/* Akad / Pemberkatan */}
+              <div className={parsed.hasResepsi ? "text-left pr-6" : "text-center px-2"}>
+                <h2 className="sunny-script text-[clamp(36px,10.5vw,44px)] leading-[0.95] text-black">
+                  {parsed.akadTitle}
                 </h2>
-                <p className="mt-1.5 text-[13px] font-bold text-black">
-                  {parsed.akadDateStr}
-                </p>
-                <p className="text-[12.5px] text-black">{parsed.akadTime}</p>
-                <p className="mt-1.5 text-[13px] font-bold text-black">{parsed.akadPlace}</p>
-                <p className="text-[12px] leading-[1.45] text-black">{parsed.akadAddress}</p>
-                <a
-                  href={parsed.akadMaps}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`mt-2.5 inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-[11.5px] font-bold ${BLACK_GLASS_BTN} ${
-                    eventsOpacity > 0.5 ? "pointer-events-auto" : "pointer-events-none"
-                  }`}
-                >
-                  <MapPin className="w-3.5 h-3.5" />
-                  Google Maps
-                </a>
+                {parsed.akadDateStr && (
+                  <p className="mt-1.5 text-[12.5px] sm:text-[13px] font-bold text-black">
+                    {parsed.akadDateStr}
+                  </p>
+                )}
+                {parsed.akadTime && (
+                  <p className="text-[12px] sm:text-[12.5px] text-black">{parsed.akadTime}</p>
+                )}
+                {parsed.akadPlace && (
+                  <p className="mt-1.5 text-[12.5px] sm:text-[13px] font-bold text-black">
+                    {parsed.akadPlace}
+                  </p>
+                )}
+                {parsed.akadAddress && (
+                  <p className="text-[11.5px] sm:text-[12px] leading-[1.45] text-black">
+                    {parsed.akadAddress}
+                  </p>
+                )}
+                {parsed.akadMaps && (
+                  <a
+                    href={parsed.akadMaps}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`sunny-interactive mt-2.5 inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-[11.5px] font-bold ${BLACK_GLASS_BTN}`}
+                  >
+                    <MapPin className="w-3.5 h-3.5" />
+                    Google Maps
+                  </a>
+                )}
               </div>
 
-              {/* Reception / Resepsi (Right-aligned) */}
-              <div className="text-right pl-8">
-                <h2 className="sunny-script text-[44px] leading-[0.95] text-black">
-                  Resepsi
-                </h2>
-                <p className="mt-1.5 text-[13px] font-bold text-black">
-                  {parsed.resepsiDateStr}
-                </p>
-                <p className="text-[12.5px] text-black">{parsed.resepsiTime}</p>
-                <p className="mt-1.5 text-[13px] font-bold text-black">{parsed.resepsiPlace}</p>
-                <p className="text-[12px] leading-[1.45] text-black">
-                  {parsed.resepsiAddress}
-                </p>
-                <a
-                  href={parsed.resepsiMaps}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`mt-2.5 inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-[11.5px] font-bold ${BLACK_GLASS_BTN} ${
-                    eventsOpacity > 0.5 ? "pointer-events-auto" : "pointer-events-none"
-                  }`}
-                >
-                  <MapPin className="w-3.5 h-3.5" />
-                  Google Maps
-                </a>
-              </div>
+              {/* Resepsi (Only shown if filled) */}
+              {parsed.hasResepsi && (
+                <div className="text-right pl-6">
+                  <h2 className="sunny-script text-[clamp(36px,10.5vw,44px)] leading-[0.95] text-black">
+                    {parsed.resepsiTitle}
+                  </h2>
+                  {parsed.resepsiDateStr && (
+                    <p className="mt-1.5 text-[12.5px] sm:text-[13px] font-bold text-black">
+                      {parsed.resepsiDateStr}
+                    </p>
+                  )}
+                  {parsed.resepsiTime && (
+                    <p className="text-[12px] sm:text-[12.5px] text-black">
+                      {parsed.resepsiTime}
+                    </p>
+                  )}
+                  {parsed.resepsiPlace && (
+                    <p className="mt-1.5 text-[12.5px] sm:text-[13px] font-bold text-black">
+                      {parsed.resepsiPlace}
+                    </p>
+                  )}
+                  {parsed.resepsiAddress && (
+                    <p className="text-[11.5px] sm:text-[12px] leading-[1.45] text-black">
+                      {parsed.resepsiAddress}
+                    </p>
+                  )}
+                  {parsed.resepsiMaps && (
+                    <a
+                      href={parsed.resepsiMaps}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`sunny-interactive mt-2.5 inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-[11.5px] font-bold ${BLACK_GLASS_BTN}`}
+                    >
+                      <MapPin className="w-3.5 h-3.5" />
+                      Google Maps
+                    </a>
+                  )}
+                </div>
+              )}
 
-              {/* Live Streaming (Centered) */}
+              {/* Live Streaming (Only shown if filled) */}
               {parsed.liveStreamUrl && (
                 <div className="text-center pt-1">
-                  <p className="text-[12px] leading-[1.5] text-black max-w-[270px] mx-auto">
+                  <p className="text-[11.5px] sm:text-[12px] leading-[1.5] text-black max-w-[270px] mx-auto">
                     Bagi tamu yang berhalangan hadir langsung, dapat menyaksikan siaran acara
                     melalui tautan berikut.
                   </p>
@@ -1442,9 +1839,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                     href={parsed.liveStreamUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`mt-2.5 inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-[10px] text-[11.5px] font-bold ${BLACK_GLASS_BTN} ${
-                      eventsOpacity > 0.5 ? "pointer-events-auto" : "pointer-events-none"
-                    }`}
+                    className={`sunny-interactive mt-2.5 inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-[10px] text-[11.5px] font-bold ${BLACK_GLASS_BTN}`}
                   >
                     <Video className="w-3.5 h-3.5" />
                     Live Streaming
@@ -1453,68 +1848,85 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               )}
             </div>
 
-            {/* ─── SCENE 4 OVERLAY: DRESSCODE SWATCHES ───────────────── */}
-            <div
-              className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center text-black"
-              style={{
-                opacity: dresscodeOpacity,
-                transform: `translate3d(0, ${(4 - p) * 30}px, 0)`,
-              }}
-            >
-              <h2 className="sunny-script text-[54px] leading-[0.95] text-black">Dresscode</h2>
-              <p className="mt-3 text-[13.5px] leading-[1.6] text-black max-w-[260px]">
-                Merupakan kebahagiaan bagi kami apabila Anda berkenan mengenakan busana bernuansa
-                hangat berikut:
-              </p>
-              <div className="mt-6 flex items-center justify-center">
-                <span
-                  className="w-[52px] h-[52px] rounded-full bg-[#AD9078] -mx-1.5"
-                  style={{ boxShadow: "0 0 20px -5px rgba(0,0,0,0.48)" }}
-                  title="Warm Taupe"
-                />
-                <span
-                  className="w-[52px] h-[52px] rounded-full bg-[#FFFFFF] -mx-1.5"
-                  style={{ boxShadow: "0 0 20px -5px rgba(0,0,0,0.42)" }}
-                  title="Pure Ivory White"
-                />
-              </div>
-              <p className="mt-3 text-[11.5px] font-semibold tracking-wider uppercase text-black">
-                Warm Earth Tone &amp; White
-              </p>
-            </div>
-
-            {/* ─── SCENE 5 OVERLAY: ROMANTIC QUOTE ───────────────────── */}
-            <div
-              className="absolute inset-x-0 top-0 pt-14 px-8 text-center text-black"
-              style={{
-                opacity: quote2Opacity,
-                transform: `translate3d(0, ${(5 - p) * 28}px, 0)`,
-              }}
-            >
-              <p className="text-[13.5px] leading-[1.65] text-black max-w-[300px] mx-auto">
-                {parsed.closingQuoteText}
-              </p>
-              <p className="mt-2.5 text-[13px] font-bold tracking-wide text-black">
-                — {parsed.closingQuoteSource}
-              </p>
-            </div>
-
-            {/* Swipe-Up Indicator (Visible across scenes 0..5) */}
-            {swipePromptOpacity > 0.02 && (
+            {/* SCENE: DRESSCODE (Only mounted when Dresscode is enabled/filled) */}
+            {parsed.hasDresscode && (
               <div
-                className="absolute inset-x-0 bottom-4 flex flex-col items-center justify-center gap-0.5 pointer-events-none"
-                style={{ opacity: swipePromptOpacity }}
+                ref={(el) => {
+                  sceneOverlayRefs.current.dresscode = el;
+                }}
+                data-active="0"
+                style={{ opacity: 0, visibility: "hidden" }}
+                className="sunny-scene-layer absolute inset-0 flex flex-col items-center justify-center px-7 sm:px-8 text-center text-black will-change-transform"
               >
-                <ChevronsUp className="w-4 h-4 text-black sunny-swipe-bounce" />
-                <span className="text-[10.5px] font-semibold tracking-wide text-black">
-                  Swipe up
-                </span>
+                <h2 className="sunny-script text-[clamp(44px,12vw,54px)] leading-[0.95] text-black">
+                  Dresscode
+                </h2>
+                {parsed.dresscodeNote && (
+                  <p className="mt-3 text-[13px] sm:text-[13.5px] leading-[1.6] text-black max-w-[270px]">
+                    {parsed.dresscodeNote}
+                  </p>
+                )}
+                {parsed.dresscodes.length > 0 && (
+                  <>
+                    <div className="mt-6 flex items-center justify-center flex-wrap">
+                      {parsed.dresscodes.map((swatch, idx) => (
+                        <span
+                          key={`${swatch.hex}-${idx}`}
+                          className="w-[50px] h-[50px] sm:w-[52px] sm:h-[52px] rounded-full -mx-1.5 border border-black/15"
+                          style={{
+                            backgroundColor: swatch.hex || "#FFFFFF",
+                            boxShadow: "0 0 20px -5px rgba(0,0,0,0.45)",
+                          }}
+                          title={swatch.name || swatch.hex}
+                        />
+                      ))}
+                    </div>
+                    <p className="mt-3 text-[11.5px] font-semibold tracking-wider uppercase text-black">
+                      {parsed.dresscodes
+                        .map((d) => d.name)
+                        .filter(Boolean)
+                        .join(" & ")}
+                    </p>
+                  </>
+                )}
               </div>
             )}
+
+            {/* SCENE: CLOSING QUOTE (Only mounted when Closing Quote is filled) */}
+            {parsed.hasClosingQuote && (
+              <div
+                ref={(el) => {
+                  sceneOverlayRefs.current.closingQuote = el;
+                }}
+                data-active="0"
+                style={{ opacity: 0, visibility: "hidden" }}
+                className="sunny-scene-layer absolute inset-x-0 top-0 pt-12 sm:pt-14 px-7 sm:px-8 text-center text-black will-change-transform"
+              >
+                <p className="text-[13px] sm:text-[13.5px] leading-[1.65] text-black max-w-[300px] mx-auto">
+                  {parsed.closingQuoteText}
+                </p>
+                {parsed.closingQuoteSource && (
+                  <p className="mt-2.5 text-[12.5px] sm:text-[13px] font-bold tracking-wide text-black">
+                    — {parsed.closingQuoteSource}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Swipe-Up Indicator */}
+            <div
+              ref={swipePromptRef}
+              className="absolute inset-x-0 bottom-4 flex flex-col items-center justify-center gap-0.5 pointer-events-none"
+            >
+              <ChevronsUp className="w-4 h-4 text-black sunny-swipe-bounce" />
+              <span className="text-[10.5px] font-semibold tracking-wide text-black">
+                Swipe up
+              </span>
+            </div>
           </div>
         )}
 
-        {/* ─── LAYER 2: SCROLL-SNAP TRACK + SECTION 7 EDITORIAL STACK ─── */}
+        {/* ─── LAYER 2: SCROLL-SNAP TRACK + EDITORIAL STACK ─── */}
         <div
           ref={scrollContainerRef}
           className={`relative z-20 w-full h-[100dvh] sunny-scroll-hidden ${
@@ -1524,52 +1936,38 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
           }`}
           style={{ scrollBehavior: "smooth" }}
         >
-          {/* 6 Scroll-Snap Scene Triggers driving #stage choreography */}
-          {[0, 1, 2, 3, 4, 5].map((sceneIdx) => (
+          {/* Dynamic Scroll-Snap Scene Triggers driving #stage choreography */}
+          {stageScenes.map((scene) => (
             <div
-              key={sceneIdx}
-              id={`sunny-scene-${sceneIdx}`}
+              key={scene.id}
+              id={`sunny-scene-${scene.id}`}
               className="w-full h-[100dvh] snap-start snap-always pointer-events-none"
               aria-hidden="true"
             />
           ))}
 
           {/* ════════════════════════════════════════════════════════════
-              SECTION 7: EDITORIAL CONTENT STACK (COUNTDOWN -> FOOTER)
+              EDITORIAL CONTENT STACK (COUNTDOWN -> FOOTER)
               ════════════════════════════════════════════════════════════ */}
           <div
             id="sunny-editorial"
-            className="relative w-full min-h-[100dvh] snap-start select-text"
+            className="relative w-full min-h-[100dvh] snap-start select-text pb-6"
           >
-            {/* 7a. COUNTDOWN & SAVE THE DATE */}
+            {/* COUNTDOWN & SAVE THE DATE */}
             <section className="pt-14 pb-12 px-6 text-center text-black">
               <SunnyReveal variant="fade">
-                <div className="grid grid-cols-4 gap-2 max-w-[260px] mx-auto text-black">
-                  {[
-                    { val: timeLeft.days, label: "Days" },
-                    { val: timeLeft.hours, label: "Hours" },
-                    { val: timeLeft.minutes, label: "Minutes" },
-                    { val: timeLeft.seconds, label: "Seconds" },
-                  ].map((item) => (
-                    <div key={item.label} className="flex flex-col items-center">
-                      <span className="text-[30px] sm:text-[32px] font-bold leading-none tabular-nums text-black">
-                        {String(item.val).padStart(2, "0")}
-                      </span>
-                      <span className="mt-1.5 text-[12px] font-normal text-black">
-                        {item.label}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                <SunnyCountdown rawDate={parsed.rawAkadDate} timeStr={parsed.akadTime} />
               </SunnyReveal>
 
-              <SunnyReveal variant="up" delay={120}>
+              <SunnyReveal variant="up" delay={100}>
                 <button
                   type="button"
                   onClick={() =>
                     downloadWeddingIcs({
                       title: `The Wedding of ${parsed.groomNick} & ${parsed.brideNick}`,
-                      location: `${parsed.akadPlace}, ${parsed.akadAddress}`,
+                      location: [parsed.akadPlace, parsed.akadAddress]
+                        .filter(Boolean)
+                        .join(", "),
                       dateStr: parsed.rawAkadDate,
                       timeStr: parsed.akadTime,
                       filename: `wedding-${parsed.groomNick}-${parsed.brideNick}`,
@@ -1583,12 +1981,11 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               </SunnyReveal>
             </section>
 
-            {/* 7b. RSVP & WISHES */}
+            {/* RSVP & WISHES */}
             <section className="relative pt-14 pb-12 px-5 overflow-hidden text-black">
-              {/* Tilted Yellow Chrysanthemum Bouquet at Top-Right */}
               <SunnyReveal
                 variant="right"
-                className="pointer-events-none absolute -right-12 -top-4 w-[210px] opacity-95"
+                className="pointer-events-none absolute -right-12 -top-4 w-[190px] sm:w-[210px] opacity-95"
               >
                 <SunnyFloralBouquet
                   variant="rsvp"
@@ -1597,36 +1994,34 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               </SunnyReveal>
 
               <div className="relative z-10">
-                {/* Staggered Stacked Title: Rsvp / & / Wishes */}
                 <SunnyReveal variant="left" className="text-left pl-2">
                   <div className="relative inline-block">
-                    <h2 className="sunny-script text-[62px] leading-[0.82] text-black">
+                    <h2 className="sunny-script text-[56px] sm:text-[62px] leading-[0.82] text-black">
                       Rsvp
                     </h2>
-                    <span className="sunny-script absolute left-8 top-10 text-[44px] text-black/45 pointer-events-none">
+                    <span className="sunny-script absolute left-8 top-9 sm:top-10 text-[40px] sm:text-[44px] text-black/45 pointer-events-none">
                       &amp;
                     </span>
-                    <h2 className="sunny-script text-[62px] leading-[0.82] text-black pl-14 -mt-3">
+                    <h2 className="sunny-script text-[56px] sm:text-[62px] leading-[0.82] text-black pl-12 sm:pl-14 -mt-3">
                       Wishes
                     </h2>
                   </div>
                 </SunnyReveal>
 
-                <SunnyReveal variant="up" delay={80}>
-                  <p className="mt-5 text-[13.5px] leading-[1.55] text-black max-w-[290px]">
+                <SunnyReveal variant="up" delay={70}>
+                  <p className="mt-5 text-[13px] sm:text-[13.5px] leading-[1.55] text-black max-w-[290px]">
                     Berikan konfirmasi kehadiran serta doa terbaik Anda untuk langkah baru kami!
                   </p>
                 </SunnyReveal>
 
-                {/* Crisp White Form */}
-                <SunnyReveal variant="up" delay={140}>
+                <SunnyReveal variant="up" delay={120}>
                   <form onSubmit={handleSubmitRsvp} className="mt-5 space-y-3">
                     <input
                       type="text"
                       required
                       value={rsvpName}
                       onChange={(e) => setRsvpName(e.target.value)}
-                      placeholder="Name"
+                      placeholder="Nama Anda"
                       className="w-full px-3.5 py-2.5 rounded-[8px] bg-white border border-black/35 text-[13px] text-black placeholder:text-black/45 focus:outline-none focus:border-black"
                     />
 
@@ -1635,7 +2030,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                       required
                       value={rsvpMessage}
                       onChange={(e) => setRsvpMessage(e.target.value)}
-                      placeholder="Leave a Message"
+                      placeholder="Tulis ucapan & doa terbaik..."
                       className="w-full px-3.5 py-2.5 rounded-[8px] bg-white border border-black/35 text-[13px] text-black placeholder:text-black/45 resize-none focus:outline-none focus:border-black"
                     />
 
@@ -1681,8 +2076,8 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                   </form>
                 </SunnyReveal>
 
-                {/* Wishes Box (.rsvp-data-container: crisp white, black border & dividers) */}
-                <SunnyReveal variant="up" delay={180}>
+                {/* Wishes Box */}
+                <SunnyReveal variant="up" delay={160}>
                   <div className="mt-6 rounded-[4px] bg-white border-[0.5px] border-black p-4 max-h-[290px] overflow-y-auto divide-y divide-black/25">
                     {comments.length === 0 ? (
                       <p className="text-center text-[12px] text-black/70 py-6">
@@ -1694,7 +2089,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                           <div className="flex items-center justify-between gap-2">
                             <p className="text-[13px] font-bold text-black">{c.name}</p>
                             {c.rsvp_status && (
-                              <span className="text-[10px] font-semibold text-black/75">
+                              <span className="text-[10px] font-semibold text-black/75 shrink-0">
                                 {c.rsvp_status}
                               </span>
                             )}
@@ -1713,11 +2108,10 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               </div>
             </section>
 
-            {/* 7c. OUR LOVE STORY (PILL ARCH + MIRRORED YELLOW CHRYSANTHEMUM WREATHS) */}
+            {/* OUR LOVE STORY (Only rendered when filled) */}
             {parsed.storyItems.length > 0 && (
-              <section className="relative py-24 px-6">
+              <section className="relative py-24 px-5 sm:px-6">
                 <div className="relative mx-auto max-w-[360px]">
-                  {/* Top Floral Wreath (Mirrored) */}
                   <SunnyReveal
                     variant="fade"
                     className="pointer-events-none absolute -top-14 inset-x-[-14px] z-20"
@@ -1725,8 +2119,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                     <SunnyFloralWreath flipped className="w-full h-auto drop-shadow-sm" />
                   </SunnyReveal>
 
-                  {/* Pill Arch Story Photo Container */}
-                  <div className="relative overflow-hidden rounded-[220px] px-7 pt-28 pb-32 text-center shadow-lg">
+                  <div className="relative overflow-hidden rounded-[220px] px-6 sm:px-7 pt-28 pb-32 text-center shadow-lg">
                     <Image
                       src={parsed.storyPhoto}
                       alt="Our Love Story"
@@ -1734,25 +2127,34 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                       unoptimized
                       className="object-cover object-center"
                     />
-                    <div className="absolute inset-0 bg-black/42" />
+                    <div className="absolute inset-0 bg-black/45" />
 
                     <div className="relative z-10 space-y-6 text-white">
                       <SunnyReveal variant="fade">
-                        <h2 className="sunny-script text-[48px] leading-[0.92] text-white drop-shadow-sm">
+                        <h2 className="sunny-script text-[44px] sm:text-[48px] leading-[0.92] text-white drop-shadow-sm">
                           Our Love Story
                         </h2>
                       </SunnyReveal>
 
                       <div className="space-y-6">
                         {parsed.storyItems.map((chapter, idx) => (
-                          <SunnyReveal key={idx} variant="up" delay={idx * 90}>
+                          <SunnyReveal key={idx} variant="up" delay={idx * 80}>
                             <div className="space-y-1.5">
-                              <h3 className="sunny-serif text-[21px] font-bold tracking-wide text-white">
-                                {chapter.title}
-                              </h3>
-                              <p className="text-[13px] leading-[1.68] text-white/95 font-normal">
-                                {chapter.text}
-                              </p>
+                              {chapter.year && (
+                                <p className="text-[11px] font-bold tracking-[0.2em] uppercase text-white/85">
+                                  {chapter.year}
+                                </p>
+                              )}
+                              {chapter.title && (
+                                <h3 className="sunny-serif text-[20px] sm:text-[21px] font-bold tracking-wide text-white">
+                                  {chapter.title}
+                                </h3>
+                              )}
+                              {chapter.text && (
+                                <p className="text-[12.5px] sm:text-[13px] leading-[1.68] text-white/95 font-normal">
+                                  {chapter.text}
+                                </p>
+                              )}
                             </div>
                           </SunnyReveal>
                         ))}
@@ -1760,7 +2162,6 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                     </div>
                   </div>
 
-                  {/* Bottom Floral Wreath */}
                   <SunnyReveal
                     variant="fade"
                     className="pointer-events-none absolute -bottom-14 inset-x-[-14px] z-20"
@@ -1771,18 +2172,17 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               </section>
             )}
 
-            {/* 7d. GALLERY — OUR MOMENTS (SHARP ASYMMETRIC MOSAIC) */}
+            {/* GALLERY — OUR MOMENTS (Only rendered when filled) */}
             {parsed.gallery.length > 0 && (
               <section className="pt-8 pb-6 px-4 text-center">
                 <SunnyReveal variant="fade">
-                  <h2 className="sunny-script relative z-10 text-[54px] leading-[0.82] text-black -mb-3">
+                  <h2 className="sunny-script relative z-10 text-[48px] sm:text-[54px] leading-[0.82] text-black -mb-3">
                     Our Moments
                   </h2>
                 </SunnyReveal>
 
                 <div className="grid grid-cols-2 gap-[2px]">
                   {parsed.gallery.map((imgUrl, idx) => {
-                    // Alternating Sunny mosaic pattern: every 3rd tile (0, 3, 6...) spans full width landscape
                     const isFullWide =
                       idx % 3 === 0 ||
                       (idx === parsed.gallery.length - 1 && idx % 3 === 1);
@@ -1811,7 +2211,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               </section>
             )}
 
-            {/* 7e. PREWEDDING VIDEO */}
+            {/* PREWEDDING VIDEO (Only rendered when filled) */}
             {parsed.ytId && (
               <section className="py-5 px-4">
                 <SunnyReveal variant="up">
@@ -1819,6 +2219,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                     <iframe
                       src={`https://www.youtube.com/embed/${parsed.ytId}?rel=0&modestbranding=1`}
                       title="Prewedding Video"
+                      loading="lazy"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowFullScreen
                       className="w-full h-full"
@@ -1829,7 +2230,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               </section>
             )}
 
-            {/* 7f. WEDDING GIFT (2-COL FLORAL HEADER + EXPANDABLE SILVER-WAVE CARDS) */}
+            {/* WEDDING GIFT (Only rendered when bank accounts or address filled) */}
             {parsed.showGift && (
               <section className="pt-12 pb-14 px-5">
                 <div className="grid grid-cols-12 items-center gap-2">
@@ -1837,18 +2238,21 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                     <SunnyFloralBouquet variant="gift" className="w-full max-w-[160px] h-auto" />
                   </SunnyReveal>
 
-                  <SunnyReveal variant="right" className="col-span-7 text-left space-y-2.5 text-black">
-                    <h2 className="sunny-script text-[46px] leading-[0.88] text-black">
+                  <SunnyReveal
+                    variant="right"
+                    className="col-span-7 text-left space-y-2.5 text-black"
+                  >
+                    <h2 className="sunny-script text-[42px] sm:text-[46px] leading-[0.88] text-black">
                       Wedding Gift
                     </h2>
-                    <p className="text-[12.5px] leading-[1.55] text-black">
+                    <p className="text-[12px] sm:text-[12.5px] leading-[1.55] text-black">
                       Doa restu Anda merupakan karunia terindah bagi kami. Namun apabila berkenan
                       memberikan tanda kasih, dapat disalurkan di bawah ini.
                     </p>
                     <button
                       type="button"
                       onClick={() => setShowGiftCards((v) => !v)}
-                      className={`mt-1 inline-flex items-center gap-2 px-6 py-2.5 rounded-[20px] text-[11.5px] font-bold tracking-wider uppercase ${BLACK_GLASS_BTN}`}
+                      className={`mt-1 inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 rounded-[20px] text-[11.5px] font-bold tracking-wider uppercase ${BLACK_GLASS_BTN}`}
                     >
                       <Gift className="w-3.5 h-3.5" />
                       {showGiftCards ? "HIDE GIFT" : "SEND GIFT"}
@@ -1856,11 +2260,10 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                   </SunnyReveal>
                 </div>
 
-                {/* Expandable Silver-Wave Gift Cards */}
                 {showGiftCards && (
                   <div className="mt-7 space-y-4">
                     {parsed.bankAccounts.map((acc, idx) => (
-                      <SunnyReveal key={`bank-${idx}`} variant="up" delay={idx * 80}>
+                      <SunnyReveal key={`bank-${idx}`} variant="up" delay={idx * 70}>
                         <SunnyBankCard
                           bankName={acc.bankName}
                           accountNumber={acc.accountNumber}
@@ -1872,7 +2275,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                     ))}
 
                     {parsed.giftAddress && (
-                      <SunnyReveal variant="up" delay={160}>
+                      <SunnyReveal variant="up" delay={140}>
                         <div
                           className="rounded-[28px] p-6 text-center text-black space-y-2"
                           style={{
@@ -1911,7 +2314,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               </section>
             )}
 
-            {/* 7g. QR CHECK-IN PASS (PRO / DEMO) */}
+            {/* QR CHECK-IN PASS (PRO / DEMO) */}
             {parsed.showCheckin && (
               <section className="pb-10 px-6 text-center text-black">
                 <SunnyReveal variant="up">
@@ -1940,9 +2343,9 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               </section>
             )}
 
-            {/* 7h. CLOSING OVAL PORTRAIT + ROTATED CALLIGRAPHY + FOOTER */}
+            {/* CLOSING OVAL PORTRAIT + ROTATED CALLIGRAPHY + FOOTER */}
             <section className="pt-4 pb-16 px-7 text-center space-y-12 text-black">
-              <div className="relative mx-auto w-[258px] aspect-[3/4]">
+              <div className="relative mx-auto w-[236px] sm:w-[258px] aspect-[3/4]">
                 <SunnyReveal variant="fade" className="w-full h-full">
                   <div className="relative w-full h-full rounded-[150px] overflow-hidden border-[5px] border-double border-white shadow-md">
                     <Image
@@ -1962,13 +2365,12 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                   </div>
                 </SunnyReveal>
 
-                {/* Overlapping Diagonal Rotated Calligraphy Names */}
                 <SunnyReveal
                   variant="fade"
-                  delay={140}
-                  className="pointer-events-none absolute -right-5 -bottom-9 z-10 text-right"
+                  delay={120}
+                  className="pointer-events-none absolute -right-4 sm:-right-5 -bottom-9 z-10 text-right"
                 >
-                  <p className="sunny-script text-[46px] leading-[0.86] text-black -rotate-[22deg] drop-shadow-[0_2px_8px_rgba(255,255,255,0.9)]">
+                  <p className="sunny-script text-[40px] sm:text-[46px] leading-[0.86] text-black -rotate-[22deg] drop-shadow-[0_2px_8px_rgba(255,255,255,0.9)]">
                     {parsed.groomNick} &amp;
                     <br />
                     {parsed.brideNick}
@@ -1976,8 +2378,8 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                 </SunnyReveal>
               </div>
 
-              <SunnyReveal variant="up" delay={100}>
-                <p className="text-[13.5px] leading-[1.68] text-black max-w-[310px] mx-auto pt-4">
+              <SunnyReveal variant="up" delay={90}>
+                <p className="text-[13px] sm:text-[13.5px] leading-[1.68] text-black max-w-[310px] mx-auto pt-4">
                   Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i
                   berkenan hadir serta memberikan doa restu untuk hari bahagia kami.
                 </p>
@@ -2004,7 +2406,6 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               : "opacity-100 scale-100 pointer-events-auto"
           }`}
         >
-          {/* Full-Bleed Prewedding Cover Photo */}
           <div className="absolute inset-0 sunny-ken-burns">
             <Image
               src={parsed.coverPhoto}
@@ -2016,10 +2417,13 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
             />
           </div>
 
-          {/* Subtle Foreground Wildflowers Peeking at Bottom of Cover */}
-          <SunnyForegroundFlowers layer="back" style={{ opacity: 0.45 }} />
+          <div
+            className="pointer-events-none absolute inset-x-[-14%] bottom-[-18px] select-none opacity-45"
+            aria-hidden="true"
+          >
+            <SunnyForegroundFlowersSvg layer="back" />
+          </div>
 
-          {/* Sunny Soft Misty White Bottom Fade (#coverOverlay) */}
           <div
             className="absolute inset-x-0 bottom-0 h-[56%] pointer-events-none"
             style={{
@@ -2028,19 +2432,20 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
             }}
           />
 
-          {/* Bottom-Aligned Cover Typography & Open Button */}
-          <div className="relative z-10 h-full flex flex-col justify-end items-center text-center px-6 pb-12 text-black">
+          <div className="relative z-10 h-full flex flex-col justify-end items-center text-center px-6 pb-11 sm:pb-12 text-black">
             <p className="text-[12px] font-medium tracking-[0.14em] uppercase text-black">
               The Wedding of
             </p>
-            <h1 className="sunny-script mt-1 text-[54px] sm:text-[58px] leading-[0.96] text-black">
+            <h1 className="sunny-script mt-1 text-[clamp(44px,13.5vw,58px)] leading-[0.96] text-black">
               {parsed.groomNick} &amp; {parsed.brideNick}
             </h1>
-            <p className="mt-2 text-[12px] font-medium tracking-wide text-black">
-              {parsed.akadDateStr}
-            </p>
+            {parsed.akadDateStr && (
+              <p className="mt-2 text-[12px] font-medium tracking-wide text-black">
+                {parsed.akadDateStr}
+              </p>
+            )}
 
-            <div className="mt-7 space-y-1">
+            <div className="mt-6 sm:mt-7 space-y-1">
               <p className="text-[11.5px] font-normal text-black">Dear,</p>
               <p className="text-[14.5px] font-semibold text-black">{parsed.decodedGuest}</p>
             </div>
@@ -2071,30 +2476,29 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               fill="none"
             >
               <circle cx="20" cy="20" r="18" stroke="currentColor" strokeWidth="2" />
-              <circle cx="20" cy="20" r="12" stroke="currentColor" strokeWidth="1" strokeDasharray="4 3" />
+              <circle
+                cx="20"
+                cy="20"
+                r="12"
+                stroke="currentColor"
+                strokeWidth="1"
+                strokeDasharray="4 3"
+              />
               <circle cx="20" cy="20" r="4.5" fill="currentColor" />
             </svg>
           </button>
         )}
 
-        {/* ─── FLOATING QUICK SCENE DOTS (RIGHT EDGE, SCENES 0..6) ────── */}
+        {/* ─── FLOATING QUICK SCENE DOTS (RIGHT EDGE, DYNAMIC) ────────── */}
         {isOpened && (
           <div className="fixed sm:absolute right-2.5 top-1/2 -translate-y-1/2 z-30 flex flex-col gap-2">
-            {[
-              "Opening",
-              parsed.groomNick,
-              parsed.brideNick,
-              "Acara",
-              "Dresscode",
-              "Quote",
-              "Detail & RSVP",
-            ].map((label, idx) => (
+            {keyframes.map((kf, idx) => (
               <button
-                key={label}
+                key={kf.id}
                 type="button"
                 onClick={() => jumpToScene(idx)}
-                title={label}
-                aria-label={`Lompat ke ${label}`}
+                title={kf.label}
+                aria-label={`Lompat ke ${kf.label}`}
                 className={`rounded-full transition-all cursor-pointer ${
                   activeSceneIdx === idx
                     ? "w-2 h-5 bg-black shadow-xs"
@@ -2216,7 +2620,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                 className="w-full h-full object-contain"
               />
             </div>
-            <p className="text-xs font-extrabold uppercase tracking-wider">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-black">
               {parsed.decodedGuest}
             </p>
           </div>

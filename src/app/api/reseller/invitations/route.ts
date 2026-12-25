@@ -156,7 +156,9 @@ export async function POST(request: Request) {
       : Number(auth.reseller.price_regular ?? 25000);
 
     const musicText =
-      formData.music === "Lainnya"
+      formData.music === "none"
+        ? ""
+        : formData.music === "Lainnya"
         ? String(formData.customMusic || "").trim()
         : String(formData.music || "").trim();
 
@@ -247,6 +249,18 @@ export async function POST(request: Request) {
           String(b?.recipientName || "").trim() !== ""
       );
 
+      const hasResepsi = formData.hasResepsi !== false;
+      const enableDresscode = Boolean(formData.enableDresscode);
+      const validDresscodes =
+        enableDresscode && Array.isArray(formData.dresscodes)
+          ? formData.dresscodes
+              .map((d: any) => ({
+                name: String(d?.name || "").trim(),
+                hex: String(d?.hex || "").trim(),
+              }))
+              .filter((d: any) => d.name || d.hex)
+          : [];
+
       notesJson = JSON.stringify({
         groomName: String(formData.groomName || "").trim(),
         groomNickname: String(formData.groomNickname || "").trim(),
@@ -256,14 +270,23 @@ export async function POST(request: Request) {
         brideNickname: String(formData.brideNickname || "").trim(),
         brideInstagram: String(formData.brideInstagram || "").trim(),
         brideParents: String(formData.brideParents || "").trim(),
+        akadTitle: String(formData.akadTitle || "").trim(),
         akadDate: String(formData.akadDate || formData.eventDate || "").trim(),
         akadTime: String(formData.akadTime || formData.eventTime || "").trim(),
         akadLocation: String(formData.akadLocation || formData.eventLocation || "").trim(),
         akadGmaps: String(formData.akadGmaps || formData.mapsLink || "").trim(),
-        resepsiDate: String(formData.resepsiDate || formData.eventDate || "").trim(),
-        resepsiTime: String(formData.resepsiTime || formData.eventTime || "").trim(),
-        resepsiLocation: String(formData.resepsiLocation || formData.eventLocation || "").trim(),
-        resepsiGmaps: String(formData.resepsiGmaps || "").trim(),
+        resepsiTitle: hasResepsi ? String(formData.resepsiTitle || "").trim() : "",
+        resepsiDate: hasResepsi ? String(formData.resepsiDate || formData.eventDate || "").trim() : "",
+        resepsiTime: hasResepsi ? String(formData.resepsiTime || formData.eventTime || "").trim() : "",
+        resepsiLocation: hasResepsi ? String(formData.resepsiLocation || formData.eventLocation || "").trim() : "",
+        resepsiGmaps: hasResepsi ? String(formData.resepsiGmaps || "").trim() : "",
+        liveStreamingUrl: String(formData.liveStreamingUrl || "").trim(),
+        quote: String(formData.openingQuote || formData.quote || "").trim(),
+        quoteSource: String(formData.openingQuoteSource || formData.quoteSource || "").trim(),
+        closingQuote: String(formData.closingQuote || "").trim(),
+        closingQuoteSource: String(formData.closingQuoteSource || "").trim(),
+        dresscodes: validDresscodes,
+        dresscodeNote: enableDresscode ? String(formData.dresscodeNote || "").trim() : "",
         loveStory: Array.isArray(formData.loveStoryList)
           ? formData.loveStoryList.filter(
               (s: any) =>
@@ -274,6 +297,7 @@ export async function POST(request: Request) {
             )
           : [],
         bankAccounts: bankAccountsList,
+        giftAddress: String(formData.giftAddress || "").trim(),
         youtubeVideo: String(formData.youtubeVideo || formData.videoLink || "").trim(),
         isPro: proFlag,
         groomPhotoUrl,
