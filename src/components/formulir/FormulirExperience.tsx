@@ -53,9 +53,15 @@ interface FormulirExperienceProps {
 
 export default function FormulirExperience({ lockedTheme }: FormulirExperienceProps) {
   const isLockedWedding9 = lockedTheme === "Wedding 9";
-  const draftPrefix = isLockedWedding9 ? "bintarti_form_w9" : "bintarti_form";
+  const isLockedWedding10 = lockedTheme === "Wedding 10";
+  const isLockedSpecialWedding = isLockedWedding9 || isLockedWedding10;
+  const draftPrefix = isLockedWedding10
+    ? "bintarti_form_w10"
+    : isLockedWedding9
+    ? "bintarti_form_w9"
+    : "bintarti_form";
 
-  const [activeTab, setActiveTab] = useState<FormTab>(isLockedWedding9 ? "Wedding" : "Khitan");
+  const [activeTab, setActiveTab] = useState<FormTab>(isLockedSpecialWedding ? "Wedding" : "Khitan");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -68,7 +74,20 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
   const [emailConfirm, setEmailConfirm] = useState("");
 
   const [formData, setFormData] = useState<FormulirData>(() => {
-    const init = createInitialFormData(isLockedWedding9 ? "Wedding" : "Khitan");
+    const init = createInitialFormData(isLockedSpecialWedding ? "Wedding" : "Khitan");
+    if (isLockedWedding10) {
+      return {
+        ...init,
+        theme: "Wedding 10",
+        scheduleList: [],
+        dresscodes: [
+          { name: "Warm Ivory", hex: "#F2ECE4" },
+          { name: "Champagne Sand", hex: "#CBB292" },
+          { name: "Olive Mist", hex: "#8F9A89" },
+          { name: "Deep Charcoal", hex: "#363636" },
+        ],
+      };
+    }
     return lockedTheme ? { ...init, theme: lockedTheme } : init;
   });
   const [photos, setPhotos] = useState<PhotoUploadsState>(() => createInitialPhotos());
@@ -311,11 +330,28 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
     setErrors({});
   };
 
+  const buildFreshFormData = (tab: FormTab, musicUrl = "") => {
+    const fresh = createInitialFormData(tab, musicUrl);
+    if (isLockedWedding10) {
+      return {
+        ...fresh,
+        theme: "Wedding 10",
+        scheduleList: [],
+        dresscodes: [
+          { name: "Warm Ivory", hex: "#F2ECE4" },
+          { name: "Champagne Sand", hex: "#CBB292" },
+          { name: "Olive Mist", hex: "#8F9A89" },
+          { name: "Deep Charcoal", hex: "#363636" },
+        ],
+      };
+    }
+    return lockedTheme ? { ...fresh, theme: lockedTheme } : fresh;
+  };
+
   const handleResetDraft = () => {
     if (!confirm("Hapus semua isian draf saat ini dan mulai dari awal?")) return;
     clearDraftStorage();
-    const fresh = createInitialFormData(activeTab, getDefaultMusicUrl(activeTab, musicCatalog));
-    setFormData(lockedTheme ? { ...fresh, theme: lockedTheme } : fresh);
+    setFormData(buildFreshFormData(activeTab, getDefaultMusicUrl(activeTab, musicCatalog)));
     setPhotos(createInitialPhotos());
     setErrors({});
     setCurrentStep(1);
@@ -515,7 +551,10 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
         if (!formData.akadTime.trim()) newErrors.akadTime = "Waktu acara wajib diisi";
         if (!formData.akadLocation.trim()) newErrors.akadLocation = "Tempat acara wajib diisi";
 
-        const requireResepsi = !(formData.theme === "Wedding 9" && formData.hasResepsi === false);
+        const requireResepsi = !(
+          (formData.theme === "Wedding 9" || formData.theme === "Wedding 10") &&
+          formData.hasResepsi === false
+        );
         if (requireResepsi) {
           if (!formData.resepsiDate.trim()) newErrors.resepsiDate = "Tanggal resepsi wajib diisi";
           if (!formData.resepsiTime.trim()) newErrors.resepsiTime = "Waktu resepsi wajib diisi";
@@ -826,29 +865,31 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
 
       {/* Main Content */}
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        {isLockedWedding9 ? (
+        {isLockedSpecialWedding ? (
           <div className="mb-6 sm:mb-8 rounded-3xl bg-slate-900 text-white p-6 sm:p-8 shadow-sm border border-slate-800">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-amber-300 text-[11px] font-extrabold uppercase tracking-wider">
-                  <Sparkles className="w-3.5 h-3.5" /> Formulir Khusus Wedding 9
+                  <Sparkles className="w-3.5 h-3.5" /> Formulir Khusus {lockedTheme}
                 </span>
                 <h1 className="text-xl sm:text-2xl font-black tracking-tight">
-                  Wedding 9 — Sunny Meadow Scroll Motion
+                  {isLockedWedding10
+                    ? "Wedding 10 — Zen Royal Video Parallax"
+                    : "Wedding 9 — Sunny Meadow Scroll Motion"}
                 </h1>
                 <p className="text-slate-300 text-xs sm:text-sm max-w-xl leading-relaxed">
-                  Formulir ini sudah disesuaikan 100% dengan isi dan efek undangan Wedding 9.
-                  Semua kolom bertanda <strong>Opsional</strong> yang dibiarkan kosong{" "}
-                  <strong>tidak akan ditampilkan</strong> di undangan Anda.
+                  Formulir ini sudah disesuaikan 100% dengan isi dan efek undangan{" "}
+                  <strong>{lockedTheme}</strong>. Semua kolom bertanda <strong>Opsional</strong>{" "}
+                  yang dibiarkan kosong <strong>tidak akan ditampilkan</strong> di undangan Anda.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2 shrink-0">
                 <Link
-                  href="/sandbox-tema/wedding-9"
+                  href={isLockedWedding10 ? "/sandbox-tema/wedding-10" : "/sandbox-tema/wedding-9"}
                   target="_blank"
                   className="px-4 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
                 >
-                  Lihat Demo Wedding 9 <ExternalLink className="w-3.5 h-3.5" />
+                  Lihat Demo {lockedTheme} <ExternalLink className="w-3.5 h-3.5" />
                 </Link>
               </div>
             </div>
@@ -980,11 +1021,9 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                   type="button"
                   onClick={() => {
                     clearDraftStorage();
-                    const fresh = createInitialFormData(
-                      activeTab,
-                      getDefaultMusicUrl(activeTab, musicCatalog)
+                    setFormData(
+                      buildFreshFormData(activeTab, getDefaultMusicUrl(activeTab, musicCatalog))
                     );
-                    setFormData(lockedTheme ? { ...fresh, theme: lockedTheme } : fresh);
                     setPhotos(createInitialPhotos());
                     setCurrentStep(1);
                     setSubmitStatus("idle");
@@ -1089,6 +1128,7 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                     musicCatalog={musicCatalog}
                     hasSavedDraft={hasSavedDraft}
                     onInputChange={handleInputChange}
+                    onUpdateFields={handleUpdateFields}
                     onResetDraft={handleResetDraft}
                     onNotify={showToast}
                     lockedTheme={lockedTheme}
@@ -1105,6 +1145,9 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                     onInputChange={handleInputChange}
                     onUpdateFields={handleUpdateFields}
                     onCopyAkadToResepsi={handleCopyAkadToResepsi}
+                    onScheduleChange={handleScheduleChange}
+                    onAddSchedule={handleAddSchedule}
+                    onRemoveSchedule={handleRemoveSchedule}
                     onSinglePhotoUpload={handleSinglePhotoUpload}
                     onRemoveSinglePhoto={handleRemoveSinglePhoto}
                   />
@@ -1117,6 +1160,7 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                     photos={photos}
                     uploadingKey={uploadingKey}
                     onInputChange={handleInputChange}
+                    onUpdateFields={handleUpdateFields}
                     onLoveStoryChange={handleLoveStoryChange}
                     onAddLoveStory={handleAddLoveStory}
                     onRemoveLoveStory={handleRemoveLoveStory}

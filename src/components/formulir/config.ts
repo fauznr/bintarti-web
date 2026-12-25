@@ -77,6 +77,8 @@ export interface FormulirData {
   closingQuoteSource: string;
   enableDresscode: boolean;
   dresscodeNote: string;
+  accentColor: string;
+  bgVideoUrl: string;
   loveStory: string;
   dresscodes: DresscodeItem[];
   loveStoryList: LoveStoryItem[];
@@ -118,9 +120,14 @@ export type SinglePhotoKey = Exclude<keyof PhotoUploadsState, "gallery">;
 
 export interface WeddingThemeConfig {
   isWedding9?: boolean;
+  isWedding10?: boolean;
   ceremonyHeading: string;
   ceremonyShort: string;
   hasLoveStoryYear: boolean;
+  hasRundown?: boolean;
+  hasAccentColor?: boolean;
+  hasBgVideo?: boolean;
+  hasDresscodeBg?: boolean;
   coverLabel: string;
   coverDescription: string;
   hasStageLandscapePhoto?: boolean;
@@ -158,12 +165,28 @@ export const WEDDING_9_TEMPLATE: Template = {
   isNew: true,
 };
 
+export const WEDDING_10_TEMPLATE: Template = {
+  id: 110,
+  name: "Wedding 10",
+  category: "Wedding",
+  accentColor: "#B1C4CD",
+  bgColor: "bg-black",
+  textColor: "text-white",
+  fontFamily: "font-serif",
+  description:
+    "Desain pernikahan sinematik Zen Royal dengan latar video full-screen looping halus, split-screen desktop mewah, parallax multi-layer, timeline rundown, galeri 2 baris + video YouTube, dan pilihan warna aksen.",
+  previewImage: "/templates/wedding-10/cover.webp",
+  demoUrl: "/sandbox-tema/wedding-10",
+  isNew: true,
+};
+
 export const THEMES_BY_TAB: Record<Exclude<FormTab, "Custom">, Template[]> = {
   Khitan: templates.filter((t) => t.category === "Khitan"),
   Aqiqah: templates.filter((t) => t.category === "Aqiqah"),
   Wedding: [
     ...templates.filter((t) => t.category === "Wedding"),
     ...(templates.some((t) => t.name === "Wedding 9") ? [] : [WEDDING_9_TEMPLATE]),
+    ...(templates.some((t) => t.name === "Wedding 10") ? [] : [WEDDING_10_TEMPLATE]),
   ],
   Birthday: templates.filter((t) => t.category === "Birthday"),
 };
@@ -373,6 +396,38 @@ export function getWeddingThemeConfig(themeName: string): WeddingThemeConfig {
     };
   }
 
+  if (t === "Wedding 10") {
+    return {
+      isWedding10: true,
+      ceremonyHeading: "Akad Nikah / Pemberkatan",
+      ceremonyShort: "Akad / Pemberkatan",
+      hasLoveStoryYear: true,
+      hasRundown: true,
+      hasAccentColor: true,
+      hasBgVideo: true,
+      hasDresscodeBg: true,
+      coverLabel: "Foto 1: Cover Sampul Depan & Panel Desktop (Portrait 9:16)",
+      coverDescription:
+        'Foto penuh layar sebelum tamu klik "Open Invitation" sekaligus tampil elegan di panel kiri layar desktop. Gunakan foto vertikal (portrait) yang tajam.',
+      hasStageLandscapePhoto: false,
+      hideSeparateCoupleProfiles: false,
+      hasPhotoStory: false,
+      hasClosingPhoto: true,
+      hasWedding6Backgrounds: false,
+      hasGiftAddress: true,
+      galleryLabel: "Foto 5: Galeri 2 Baris & Foto Love Story (Opsional)",
+      galleryWaLabel: "Galeri Foto Wedding 10",
+      galleryButtonLabel: "Pilih Foto Galeri (Maks. 10)",
+      galleryDescription:
+        "Foto tampil sebagai galeri 2 baris yang bisa digeser horizontal & diperbesar. Foto urutan 1–4 otomatis menghiasi kartu foto miring Love Story jika Love Story diisi. Kosongkan jika tidak ingin menampilkan galeri.",
+      featureSummary: [
+        "Latar video sinematik full-screen (bawaan tema, link MP4/Drive sendiri, atau foto statis)",
+        "Pilihan warna aksen mewah (Zen Slate, Champagne Gold, Mist Sage, Dusty Rose, Pearl Silver, atau custom)",
+        "Resepsi, Rundown, Live Streaming, Ayat Pembuka, Dresscode, Love Story, Galeri, Video YouTube & Kado semuanya opsional — kosong = tidak tampil",
+      ],
+    };
+  }
+
   // Fallback for any future wedding theme
   return {
     ceremonyHeading: "Akad Nikah / Pemberkatan",
@@ -513,6 +568,8 @@ export function createInitialFormData(tab: FormTab, music = ""): FormulirData {
     closingQuoteSource: "",
     enableDresscode: false,
     dresscodeNote: "",
+    accentColor: "#B1C4CD",
+    bgVideoUrl: "",
     loveStory: "",
     dresscodes: [
       { name: "Warm Taupe", hex: "#AD9078" },
@@ -719,7 +776,24 @@ export function generateWhatsAppSummary(
     if (formData.liveStreamingUrl) {
       text += `• Live Streaming: ${formData.liveStreamingUrl}\n`;
     }
-    if (themeCfg.isWedding9) {
+    if (themeCfg.isWedding9 || themeCfg.isWedding10) {
+      if (themeCfg.isWedding10) {
+        text += `• Warna Aksen Tema: ${formData.accentColor || "#B1C4CD"}\n`;
+        text += `• Video Background: ${
+          formData.bgVideoUrl === "none"
+            ? "Tanpa Video (Foto Statis)"
+            : formData.bgVideoUrl
+            ? formData.bgVideoUrl
+            : "Video Sinematik Bawaan Tema"
+        }\n`;
+        const rundownStr = formData.scheduleList
+          .filter((s) => s.time?.trim() || s.description?.trim())
+          .map((s) => `  ${s.time ? `[${s.time}] ` : ""}${s.description || ""}`)
+          .join("\n");
+        if (rundownStr) {
+          text += `• Rundown Acara:\n${rundownStr}\n`;
+        }
+      }
       if (formData.openingQuote) {
         text += `• Kutipan Pembuka: ${formData.openingQuote}${formData.openingQuoteSource ? ` (${formData.openingQuoteSource})` : ""}\n`;
       }
@@ -728,7 +802,7 @@ export function generateWhatsAppSummary(
         text += `• Dresscode: ${colors || "-"}${formData.dresscodeNote ? ` — ${formData.dresscodeNote}` : ""}\n`;
       }
       if (formData.closingQuote) {
-        text += `• Kutipan Penutup: ${formData.closingQuote}${formData.closingQuoteSource ? ` — ${formData.closingQuoteSource}` : ""}\n`;
+        text += `• ${themeCfg.isWedding10 ? "Kutipan Galeri" : "Kutipan Penutup"}: ${formData.closingQuote}${formData.closingQuoteSource ? ` — ${formData.closingQuoteSource}` : ""}\n`;
       }
     }
     text += `\n`;
@@ -743,6 +817,9 @@ export function generateWhatsAppSummary(
     }
     if (!themeCfg.hideSeparateCoupleProfiles) {
       text += `• Foto Profil Pria & Wanita: ${photos.photoGroom || photos.photoBride ? "Terunggah" : "-"}\n`;
+    }
+    if (themeCfg.hasDresscodeBg) {
+      text += `• Foto Latar Dresscode: ${photos.dresscodeBg ? "Terunggah" : "-"}\n`;
     }
     if (themeCfg.hasClosingPhoto) {
       text += `• Foto Halaman Penutup: ${photos.photoClosing ? "Terunggah" : "-"}\n`;

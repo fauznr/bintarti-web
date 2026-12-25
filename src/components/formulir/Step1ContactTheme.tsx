@@ -13,6 +13,7 @@ import {
   Trash2,
   Check,
   Info,
+  Palette,
 } from "lucide-react";
 import {
   type FormTab,
@@ -23,6 +24,14 @@ import {
   resolvePlayableAudioUrl,
 } from "./config";
 
+const ZEN_ACCENT_PRESETS = [
+  { name: "Zen Slate", hex: "#B1C4CD" },
+  { name: "Champagne Gold", hex: "#D6C29F" },
+  { name: "Mist Sage", hex: "#B8C9BA" },
+  { name: "Dusty Rose", hex: "#D7B8B8" },
+  { name: "Pearl Silver", hex: "#E2E8F0" },
+];
+
 interface Step1Props {
   activeTab: Exclude<FormTab, "Custom">;
   formData: FormulirData;
@@ -32,6 +41,7 @@ interface Step1Props {
   onInputChange: (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => void;
+  onUpdateFields?: (patch: Partial<FormulirData>) => void;
   onResetDraft: () => void;
   onNotify: (msg: string, type?: "success" | "error") => void;
   isResellerMode?: boolean;
@@ -47,6 +57,7 @@ export default function Step1ContactTheme({
   musicCatalog,
   hasSavedDraft,
   onInputChange,
+  onUpdateFields,
   onResetDraft,
   onNotify,
   isResellerMode = false,
@@ -254,8 +265,12 @@ export default function Step1ContactTheme({
           </label>
           {lockedTheme ? (
             <div className="w-full px-4 py-3 rounded-xl border border-slate-900/20 bg-slate-900 text-white text-sm font-black flex items-center justify-between gap-2">
-              <span>{lockedTheme} — Sunny Meadow Scroll Motion</span>
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/15 text-white">
+              <span>
+                {lockedTheme === "Wedding 10"
+                  ? "Wedding 10 — Zen Royal Video Parallax"
+                  : `${lockedTheme} — Sunny Meadow Scroll Motion`}
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/15 text-white shrink-0">
                 Formulir Khusus
               </span>
             </div>
@@ -269,7 +284,14 @@ export default function Step1ContactTheme({
             >
               {themeList.map((tpl) => (
                 <option key={tpl.id} value={tpl.name}>
-                  {tpl.name} {tpl.name === "Wedding 1" ? "(Terpopuler)" : tpl.name === "Wedding 9" ? "(Baru • Scroll Motion)" : ""}
+                  {tpl.name}{" "}
+                  {tpl.name === "Wedding 1"
+                    ? "(Terpopuler)"
+                    : tpl.name === "Wedding 9"
+                    ? "(Baru • Scroll Motion)"
+                    : tpl.name === "Wedding 10"
+                    ? "(Baru • Video Parallax)"
+                    : ""}
                 </option>
               ))}
             </select>
@@ -336,6 +358,70 @@ export default function Step1ContactTheme({
                   </ul>
                 </div>
               )}
+            </div>
+          </div>
+        )}
+
+        {/* Warna Aksen Tema (Khusus Wedding 10) */}
+        {weddingCfg?.hasAccentColor && (
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <Palette className="w-4 h-4 text-slate-700" />
+                <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                  Warna Aksen Tema (Opsional — Wedding 10)
+                </span>
+              </div>
+              <span className="text-[11px] font-mono font-bold text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-md uppercase">
+                {formData.accentColor || "#B1C4CD"}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              Warna aksen dipakai pada judul elegan, garis bingkai tombol, dan tombol utama di atas
+              latar gelap video. Pilih preset atau warna kustom sesuai nuansa acara Anda.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {ZEN_ACCENT_PRESETS.map((preset) => {
+                const active =
+                  (formData.accentColor || "#B1C4CD").toLowerCase() === preset.hex.toLowerCase();
+                return (
+                  <button
+                    key={preset.hex}
+                    type="button"
+                    onClick={() => {
+                      if (onUpdateFields) {
+                        onUpdateFields({ accentColor: preset.hex });
+                      } else {
+                        onInputChange({
+                          target: { name: "accentColor", value: preset.hex },
+                        } as React.ChangeEvent<HTMLInputElement>);
+                      }
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
+                      active
+                        ? "border-slate-900 bg-slate-900 text-white"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    <span
+                      className="w-4 h-4 rounded-full border border-black/15 shrink-0"
+                      style={{ backgroundColor: preset.hex }}
+                    />
+                    {preset.name}
+                  </button>
+                );
+              })}
+              <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-slate-200 bg-white text-[11px] font-bold text-slate-700 cursor-pointer hover:bg-slate-100">
+                <input
+                  type="color"
+                  name="accentColor"
+                  value={formData.accentColor || "#B1C4CD"}
+                  onChange={onInputChange}
+                  className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0"
+                  aria-label="Pilih warna aksen kustom"
+                />
+                Custom
+              </label>
             </div>
           </div>
         )}

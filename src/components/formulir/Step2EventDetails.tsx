@@ -15,6 +15,7 @@ import {
   Palette,
   Plus,
   Info,
+  Clock,
 } from "lucide-react";
 import {
   type FormTab,
@@ -63,6 +64,15 @@ const CLOSING_QUOTE_PRESETS = [
 
 const DRESSCODE_PRESETS: { label: string; items: DresscodeItem[] }[] = [
   {
+    label: "Zen Royal Earth",
+    items: [
+      { name: "Warm Ivory", hex: "#F2ECE4" },
+      { name: "Champagne Sand", hex: "#CBB292" },
+      { name: "Olive Mist", hex: "#8F9A89" },
+      { name: "Deep Charcoal", hex: "#363636" },
+    ],
+  },
+  {
     label: "Warm Earth & White",
     items: [
       { name: "Warm Taupe", hex: "#AD9078" },
@@ -92,6 +102,14 @@ const DRESSCODE_PRESETS: { label: string; items: DresscodeItem[] }[] = [
   },
 ];
 
+const DEFAULT_W10_RUNDOWN = [
+  { time: "08:00", description: "Prosesi Akad Nikah" },
+  { time: "09:30", description: "Sesi Foto Keluarga" },
+  { time: "17:00", description: "Penyambutan Tamu & Sunset Welcome" },
+  { time: "18:00", description: "Kirab Pengantin & Makan Malam" },
+  { time: "21:00", description: "Penutupan Acara" },
+];
+
 interface Step2Props {
   activeTab: Exclude<FormTab, "Custom">;
   formData: FormulirData;
@@ -103,6 +121,9 @@ interface Step2Props {
   ) => void;
   onUpdateFields?: (patch: Partial<FormulirData>) => void;
   onCopyAkadToResepsi: () => void;
+  onScheduleChange?: (index: number, field: "time" | "description", value: string) => void;
+  onAddSchedule?: () => void;
+  onRemoveSchedule?: (index: number) => void;
   onSinglePhotoUpload: (key: SinglePhotoKey, file: File) => void;
   onRemoveSinglePhoto: (key: SinglePhotoKey) => void;
 }
@@ -116,13 +137,18 @@ export default function Step2EventDetails({
   onInputChange,
   onUpdateFields,
   onCopyAkadToResepsi,
+  onScheduleChange,
+  onAddSchedule,
+  onRemoveSchedule,
   onSinglePhotoUpload,
   onRemoveSinglePhoto,
 }: Step2Props) {
   const isWedding = activeTab === "Wedding";
   const weddingCfg = isWedding ? getWeddingThemeConfig(formData.theme) : null;
   const isWedding9 = Boolean(weddingCfg?.isWedding9);
-  const hasResepsi = !isWedding9 || formData.hasResepsi !== false;
+  const isWedding10 = Boolean(weddingCfg?.isWedding10);
+  const isEnhancedWedding = isWedding9 || isWedding10;
+  const hasResepsi = !isEnhancedWedding || formData.hasResepsi !== false;
 
   const patchFields = (patch: Partial<FormulirData>) => {
     if (onUpdateFields) {
@@ -173,18 +199,21 @@ export default function Step2EventDetails({
 
       {isWedding && weddingCfg ? (
         <div className="space-y-5">
-          {/* Wedding 9 Customer Quick Guide Banner */}
-          {isWedding9 && (
+          {/* Wedding 9 / Wedding 10 Customer Quick Guide Banner */}
+          {isEnhancedWedding && (
             <div className="p-4 rounded-2xl bg-slate-900 text-white space-y-1.5">
               <p className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
                 <Info className="w-4 h-4 text-amber-300 shrink-0" />
-                Panduan Pengisian Wedding 9 (Sunny Meadow)
+                Panduan Pengisian{" "}
+                {isWedding10 ? "Wedding 10 (Zen Royal Video Parallax)" : "Wedding 9 (Sunny Meadow)"}
               </p>
               <p className="text-[11.5px] text-slate-200 leading-relaxed">
                 Kolom bertanda <strong>(*)</strong> wajib diisi. Semua bagian{" "}
-                <strong>Opsional</strong> (Instagram, Link Maps, Resepsi, Live Streaming, Ayat
-                Pembuka, Dresscode, Kutipan Penutup) <strong>otomatis tidak akan muncul</strong>{" "}
-                di undangan apabila Anda biarkan kosong — jadi undangan tetap bersih & rapi.
+                <strong>Opsional</strong> (Instagram, Link Maps, Resepsi
+                {isWedding10 ? ", Rundown Acara" : ""}, Live Streaming, Ayat Pembuka, Dresscode,{" "}
+                {isWedding10 ? "Kutipan Galeri" : "Kutipan Penutup"})
+                <strong> otomatis tidak akan muncul</strong> di undangan apabila Anda biarkan kosong
+                — jadi tampilan undangan tetap bersih &amp; elegan.
               </p>
             </div>
           )}
@@ -359,7 +388,7 @@ export default function Step2EventDetails({
               </h3>
             </div>
 
-            {isWedding9 && (
+            {isEnhancedWedding && (
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Judul Acara 1 (Opsional — Default: Akad Nikah)
@@ -412,11 +441,11 @@ export default function Step2EventDetails({
                 <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Waktu / Jam {weddingCfg.ceremonyShort} *
                 </label>
-                {isWedding9 ? (
+                {isEnhancedWedding ? (
                   <input
                     type="text"
                     name="akadTime"
-                    placeholder="Contoh: 09.00 - 11.00 WIB"
+                    placeholder="Contoh: 08.00 - 10.00 WIB"
                     value={formData.akadTime}
                     onChange={onInputChange}
                     className={inputClass(errors.akadTime)}
@@ -444,15 +473,15 @@ export default function Step2EventDetails({
                 name="akadLocation"
                 rows={2}
                 placeholder={
-                  isWedding9
-                    ? "Baris 1: Nama Gedung/Masjid/Gereja\nBaris 2: Alamat lengkap (Contoh: Plaza Rafaela Garden\nJl. Suryalaya Indah No. 28, Bandung)"
+                  isEnhancedWedding
+                    ? "Baris 1: Nama Gedung/Masjid/Gereja\nBaris 2: Alamat lengkap (Contoh: Glass House Pavilion\nJl. Raya Uluwatu No. 88, Bali)"
                     : "Contoh: Masjid Agung Jawa Barat, Jl. Asia Afrika No. 100, Bandung"
                 }
                 value={formData.akadLocation}
                 onChange={onInputChange}
                 className={inputClass(errors.akadLocation)}
               />
-              {isWedding9 && (
+              {isEnhancedWedding && (
                 <p className="text-[11px] text-slate-500 mt-1">
                   Tips: Tulis nama tempat di baris pertama dan alamat lengkap di baris kedua agar
                   tampil rapi bertingkat di undangan.
@@ -478,7 +507,7 @@ export default function Step2EventDetails({
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 />
               </div>
-              {isWedding9 && (
+              {isEnhancedWedding && (
                 <p className="text-[11px] text-slate-500 mt-1">
                   Kosongkan jika tidak ingin menampilkan tombol Google Maps untuk acara ini.
                 </p>
@@ -492,12 +521,12 @@ export default function Step2EventDetails({
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-slate-700" />
                 <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                  Acara 2: Resepsi Pernikahan {isWedding9 ? "(Opsional)" : ""}
+                  Acara 2: Resepsi Pernikahan {isEnhancedWedding ? "(Opsional)" : ""}
                 </h3>
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
-                {isWedding9 && (
+                {isEnhancedWedding && (
                   <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg cursor-pointer">
                     <input
                       type="checkbox"
@@ -540,10 +569,10 @@ export default function Step2EventDetails({
               </p>
             ) : (
               <>
-                {isWedding9 && (
+                {isEnhancedWedding && (
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                      Judul Acara 2 (Opsional — Default: Resepsi)
+                      Judul Acara 2 (Opsional — Default: Resepsi Pernikahan)
                     </label>
                     <input
                       type="text"
@@ -579,11 +608,11 @@ export default function Step2EventDetails({
                     <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                       Waktu / Jam Resepsi *
                     </label>
-                    {isWedding9 ? (
+                    {isEnhancedWedding ? (
                       <input
                         type="text"
                         name="resepsiTime"
-                        placeholder="Contoh: 11.00 - 14.00 WIB"
+                        placeholder="Contoh: 17.00 - 21.00 WIB"
                         value={formData.resepsiTime}
                         onChange={onInputChange}
                         className={inputClass(errors.resepsiTime)}
@@ -644,8 +673,121 @@ export default function Step2EventDetails({
             )}
           </div>
 
-          {/* WEDDING 9 OPTIONAL SCENES: LIVE STREAMING, QUOTES, DRESSCODE */}
-          {isWedding9 && (
+          {/* WEDDING 10 RUNDOWN TIMELINE (OPSIONAL) */}
+          {weddingCfg.hasRundown && (
+            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/60">
+                <div className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-slate-700" />
+                  <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                    Rundown / Susunan Acara (Opsional)
+                  </h3>
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
+                    Kosong = Tidak Tampil
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => patchFields({ scheduleList: DEFAULT_W10_RUNDOWN })}
+                    className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-900 hover:text-white text-slate-700 text-[11px] font-bold transition-colors cursor-pointer"
+                  >
+                    Isi Contoh Rundown
+                  </button>
+                  {formData.scheduleList.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => patchFields({ scheduleList: [] })}
+                      className="px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-red-600 text-[11px] font-bold cursor-pointer"
+                    >
+                      Kosongkan
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {formData.scheduleList.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  Belum ada agenda rundown. Bagian <strong>Rundown Timeline</strong> tidak akan
+                  tampil di undangan.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {formData.scheduleList.map((item, idx) => (
+                    <div key={idx} className="flex gap-2 items-center">
+                      <input
+                        type="text"
+                        placeholder="08:00"
+                        value={item.time}
+                        onChange={(e) => {
+                          if (onScheduleChange) {
+                            onScheduleChange(idx, "time", e.target.value);
+                          } else {
+                            const next = [...formData.scheduleList];
+                            next[idx] = { ...next[idx], time: e.target.value };
+                            patchFields({ scheduleList: next });
+                          }
+                        }}
+                        className="w-24 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 shrink-0"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Nama agenda (Contoh: Prosesi Akad Nikah)"
+                        value={item.description}
+                        onChange={(e) => {
+                          if (onScheduleChange) {
+                            onScheduleChange(idx, "description", e.target.value);
+                          } else {
+                            const next = [...formData.scheduleList];
+                            next[idx] = { ...next[idx], description: e.target.value };
+                            patchFields({ scheduleList: next });
+                          }
+                        }}
+                        className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (onRemoveSchedule) {
+                            onRemoveSchedule(idx);
+                          } else {
+                            patchFields({
+                              scheduleList: formData.scheduleList.filter((_, i) => i !== idx),
+                            });
+                          }
+                        }}
+                        className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl cursor-pointer shrink-0"
+                        aria-label="Hapus agenda rundown"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {formData.scheduleList.length < 15 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onAddSchedule) {
+                      onAddSchedule();
+                    } else {
+                      patchFields({
+                        scheduleList: [...formData.scheduleList, { time: "", description: "" }],
+                      });
+                    }
+                  }}
+                  className="text-[11px] font-bold text-slate-700 hover:bg-slate-100 py-1.5 px-3 rounded-lg border border-slate-200 inline-flex items-center gap-1 cursor-pointer bg-white"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Tambah Agenda Rundown
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* WEDDING 9 & WEDDING 10 OPTIONAL SCENES: LIVE STREAMING, QUOTES, DRESSCODE */}
+          {isEnhancedWedding && (
             <div className="space-y-4">
               {/* Live Streaming (Opsional) */}
               <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-2.5">
@@ -853,11 +995,13 @@ export default function Step2EventDetails({
                   <div className="flex items-center gap-2">
                     <Quote className="w-4 h-4 text-slate-700" />
                     <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                      Kutipan Penutup (Slide Quote — Opsional)
+                      {isWedding10
+                        ? "Kutipan Romantis di Bawah Galeri (Opsional)"
+                        : "Kutipan Penutup (Slide Quote — Opsional)"}
                     </h3>
                   </div>
                   <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
-                    Kosong = Slide Dilewati
+                    {isWedding10 ? "Kosong = Tidak Tampil" : "Kosong = Slide Dilewati"}
                   </span>
                 </div>
 

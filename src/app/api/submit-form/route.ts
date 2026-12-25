@@ -217,6 +217,18 @@ export async function POST(request: Request) {
               .filter((d: any) => d.name || d.hex)
           : [];
 
+      const rawBgVid = String(formData.bgVideoUrl || "").trim();
+      const cleanBgVideoUrl =
+        rawBgVid && rawBgVid !== "https://" && rawBgVid !== "http://" ? rawBgVid : "";
+      const rundownList = Array.isArray(formData.scheduleList)
+        ? formData.scheduleList
+            .map((s: any) => ({
+              time: String(s?.time || "").trim(),
+              title: String(s?.description || s?.title || "").trim(),
+            }))
+            .filter((s: any) => s.time || s.title)
+        : [];
+
       const weddingNotes = {
         groomName:          formData.groomName          || "",
         groomNickname:      formData.groomNickname      || "",
@@ -236,6 +248,9 @@ export async function POST(request: Request) {
         resepsiTime:        hasResepsi ? (formData.resepsiTime || formData.eventTime || "") : "",
         resepsiLocation:    hasResepsi ? (formData.resepsiLocation || formData.eventLocation || "") : "",
         resepsiGmaps:       hasResepsi ? (formData.resepsiGmaps || "") : "",
+        rundown:            rundownList,
+        accentColor:        String(formData.accentColor || "").trim(),
+        bgVideoUrl:         cleanBgVideoUrl,
         liveStreamingUrl:   String(formData.liveStreamingUrl || "").trim(),
         quote:              String(formData.openingQuote || formData.quote || "").trim(),
         quoteSource:        String(formData.openingQuoteSource || formData.quoteSource || "").trim(),

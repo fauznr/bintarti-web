@@ -490,7 +490,10 @@ export default function StorefrontOrderWizard({ storefront }: StorefrontOrderWiz
           newErrors.akadDate = "Tanggal akad / pemberkatan wajib diisi";
         if (!formData.akadTime.trim()) newErrors.akadTime = "Waktu acara wajib diisi";
         if (!formData.akadLocation.trim()) newErrors.akadLocation = "Tempat acara wajib diisi";
-        const requireResepsi = !(formData.theme === "Wedding 9" && formData.hasResepsi === false);
+        const requireResepsi = !(
+          (formData.theme === "Wedding 9" || formData.theme === "Wedding 10") &&
+          formData.hasResepsi === false
+        );
         if (requireResepsi) {
           if (!formData.resepsiDate.trim()) newErrors.resepsiDate = "Tanggal resepsi wajib diisi";
           if (!formData.resepsiTime.trim()) newErrors.resepsiTime = "Waktu resepsi wajib diisi";
@@ -899,6 +902,7 @@ export default function StorefrontOrderWizard({ storefront }: StorefrontOrderWiz
                     musicCatalog={musicCatalog}
                     hasSavedDraft={hasSavedDraft}
                     onInputChange={handleInputChange}
+                    onUpdateFields={handleUpdateFields}
                     onResetDraft={handleResetDraft}
                     onNotify={showToast}
                     isStorefrontClientMode={true}
@@ -916,6 +920,9 @@ export default function StorefrontOrderWizard({ storefront }: StorefrontOrderWiz
                     onInputChange={handleInputChange}
                     onUpdateFields={handleUpdateFields}
                     onCopyAkadToResepsi={handleCopyAkadToResepsi}
+                    onScheduleChange={handleScheduleChange}
+                    onAddSchedule={handleAddSchedule}
+                    onRemoveSchedule={handleRemoveSchedule}
                     onSinglePhotoUpload={handleSinglePhotoUpload}
                     onRemoveSinglePhoto={handleRemoveSinglePhoto}
                   />
@@ -928,6 +935,7 @@ export default function StorefrontOrderWizard({ storefront }: StorefrontOrderWiz
                     photos={photos}
                     uploadingKey={uploadingKey}
                     onInputChange={handleInputChange}
+                    onUpdateFields={handleUpdateFields}
                     onLoveStoryChange={handleLoveStoryChange}
                     onAddLoveStory={handleAddLoveStory}
                     onRemoveLoveStory={handleRemoveLoveStory}

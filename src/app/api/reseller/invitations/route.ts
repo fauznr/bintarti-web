@@ -261,6 +261,18 @@ export async function POST(request: Request) {
               .filter((d: any) => d.name || d.hex)
           : [];
 
+      const rawBgVid = String(formData.bgVideoUrl || "").trim();
+      const cleanBgVideoUrl =
+        rawBgVid && rawBgVid !== "https://" && rawBgVid !== "http://" ? rawBgVid : "";
+      const rundownList = Array.isArray(formData.scheduleList)
+        ? formData.scheduleList
+            .map((s: any) => ({
+              time: String(s?.time || "").trim(),
+              title: String(s?.description || s?.title || "").trim(),
+            }))
+            .filter((s: any) => s.time || s.title)
+        : [];
+
       notesJson = JSON.stringify({
         groomName: String(formData.groomName || "").trim(),
         groomNickname: String(formData.groomNickname || "").trim(),
@@ -280,6 +292,9 @@ export async function POST(request: Request) {
         resepsiTime: hasResepsi ? String(formData.resepsiTime || formData.eventTime || "").trim() : "",
         resepsiLocation: hasResepsi ? String(formData.resepsiLocation || formData.eventLocation || "").trim() : "",
         resepsiGmaps: hasResepsi ? String(formData.resepsiGmaps || "").trim() : "",
+        rundown: rundownList,
+        accentColor: String(formData.accentColor || "").trim(),
+        bgVideoUrl: cleanBgVideoUrl,
         liveStreamingUrl: String(formData.liveStreamingUrl || "").trim(),
         quote: String(formData.openingQuote || formData.quote || "").trim(),
         quoteSource: String(formData.openingQuoteSource || formData.quoteSource || "").trim(),

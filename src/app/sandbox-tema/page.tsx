@@ -38,7 +38,7 @@ const sandboxThemes: SandboxTheme[] = [
     bgColor: "bg-black",
     textColor: "text-white",
     fontFamily: "font-serif",
-    previewImage: "/templates/wedding-10/cover.webp?v=2",
+    previewImage: "/templates/wedding-10/cover.webp",
     description: "Tema pernikahan sinematik bergaya Zen Royal dengan panggung video background full-screen yang looping mulus, split-screen desktop mewah, efek scroll & parallax multi-layer (foto Love Story miring, seksi Dresscode & Closing full-bleed grayscale parallax), menu drawer glassmorphism, rundown timeline, galeri 2 baris + film prewedding, RSVP stepper, kartu amplop frosted glass morphing, dan pemilih warna aksen live.",
     previewUrl: "/sandbox-tema/wedding-10"
   },

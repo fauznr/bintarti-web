@@ -214,6 +214,23 @@ function normalizeUrl(raw?: string): string {
   return `https://${trimmed}`;
 }
 
+function normalizeVideoUrl(raw?: string): string {
+  const trimmed = (raw || "").trim();
+  if (!trimmed || trimmed === "https://" || trimmed === "http://") return "";
+  if (trimmed.toLowerCase() === "none") return "none";
+  if (trimmed.includes("drive.google.com")) {
+    const match = trimmed.match(/[-\w]{25,}/);
+    if (match) return `https://drive.google.com/uc?export=download&id=${match[0]}`;
+  }
+  if (trimmed.startsWith("/") || /^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function sanitizeHexColor(raw?: string): string {
+  const val = (raw || "").trim();
+  return /^#[0-9a-f]{3,8}$/i.test(val) ? val : "";
+}
+
 function splitVenueLines(
   location: string,
   explicitAddress?: string
@@ -323,7 +340,7 @@ const ZenCountdown = React.memo(function ZenCountdown({
   );
 });
 
-/** Zen Royal scroll-reveal (.reanimate fade / up / left / right / scale) */
+/** Zen Royal scroll-reveal (.reanimate fade / up / left / right / scale) — triggers once for jitter-free mobile Safari scrolling */
 const ZenReveal = React.memo(function ZenReveal({
   children,
   variant = "up",
@@ -348,11 +365,10 @@ const ZenReveal = React.memo(function ZenReveal({
       ([entry]) => {
         if (entry.isIntersecting) {
           setInView(true);
-        } else if (entry.boundingClientRect.top > 0) {
-          setInView(false);
+          obs.unobserve(el);
         }
       },
-      { threshold: 0.12, rootMargin: "0px 0px -28px 0px" }
+      { threshold: 0.08, rootMargin: "0px 0px -16px 0px" }
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -362,14 +378,14 @@ const ZenReveal = React.memo(function ZenReveal({
     variant === "fade"
       ? "none"
       : variant === "scale"
-      ? "scale(0.9)"
+      ? "scale(0.92)"
       : variant === "left"
-      ? "translate3d(-68px, 0, 0)"
+      ? "translate3d(-44px, 0, 0)"
       : variant === "right"
-      ? "translate3d(68px, 0, 0)"
-      : "translate3d(0, 32px, 0)";
+      ? "translate3d(44px, 0, 0)"
+      : "translate3d(0, 26px, 0)";
 
-  const duration = variant === "fade" ? "1.6s" : "1.35s";
+  const duration = variant === "fade" ? "1.15s" : "0.95s";
 
   return (
     <div
@@ -489,7 +505,7 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
 
     // Rundown (strictly optional on custom invitation)
     let rundownItems: RundownItem[] = [];
-    if (Array.isArray(w.rundown)) {
+    if (Array.isArray(w.rundown) && w.rundown.length > 0) {
       rundownItems = w.rundown
         .map((r: any) => ({
           time: String(r?.time || "").trim(),
@@ -511,7 +527,7 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
       rundownItems = DEFAULT_RUNDOWN;
     }
 
-    // Opening verse
+    // Opening verse (strictly optional on custom invitation)
     const quoteText =
       String(w.quote || w.openingQuote || "").trim() ||
       (isCustomInvitation
@@ -521,13 +537,26 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
       String(w.quoteSource || w.openingQuoteSource || "").trim() ||
       (isCustomInvitation ? "" : "QS. Ar-Rum : 21");
 
-    // Live streaming
+    // Gallery cursive quote (strictly optional on custom invitation)
+    const galleryQuote =
+      String(w.closingQuote || "").trim() ||
+      (isCustomInvitation
+        ? ""
+        : "Dalam setiap detik yang berlalu, memilihmu adalah keputusan terindah dalam hidupku.");
+    const galleryQuoteSource =
+      String(w.closingQuoteSource || "").trim() ||
+      (isCustomInvitation ? "" : `${groomNick} & ${brideNick}`);
+
+    // Custom accent color (optional)
+    const initialAccent = sanitizeHexColor(w.accentColor) || DEFAULT_ACCENT;
+
+    // Live streaming (strictly optional on custom invitation)
     const liveStreamRaw = String(
       w.liveStreamingUrl || w.livestreamLink || (isCustomInvitation ? "" : "https://youtube.com")
     ).trim();
     const liveStreamUrl = liveStreamRaw ? normalizeUrl(liveStreamRaw) : "";
 
-    // Dresscode
+    // Dresscode (strictly optional on custom invitation)
     let dresscodes: DresscodeSwatch[] = [];
     if (Array.isArray(w.dresscodes)) {
       dresscodes = w.dresscodes
@@ -543,24 +572,11 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
       String(w.dresscodeNote || "").trim() ||
       (!isCustomInvitation
         ? "Dengan penuh hormat, kami mengundang tamu berkenan mengenakan busana bernuansa warna bumi & netral berikut."
-        : dresscodes.length > 0
-        ? "Merupakan kebahagiaan bagi kami apabila Anda berkenan mengenakan busana bernuansa palet berikut."
         : "");
     const hasDresscode =
-      !isCustomInvitation || dresscodes.length > 0 || Boolean(String(w.dresscodeNote || "").trim());
+      !isCustomInvitation || dresscodes.length > 0 || Boolean(dresscodeNote);
 
-    // Background video + Photos
-    const bgVideoUrl = String(w.bgVideoUrl || DEFAULT_VIDEO_SRC).trim();
-    const uploadedCover = String(invitationData?.child_photo_url || w.photoCover || "").trim();
-    const uploadedHero = String(w.heroPhotoUrl || w.photoHero || "").trim();
-    const coverPhoto = uploadedCover || uploadedHero || DEFAULT_COVER_SRC;
-    const posterPhoto = uploadedHero || uploadedCover || DEFAULT_POSTER_SRC;
-    const groomPhoto = String(w.groomPhotoUrl || w.photoGroom || "").trim() || uploadedCover || DEFAULT_GROOM_SRC;
-    const bridePhoto = String(w.bridePhotoUrl || w.photoBride || "").trim() || uploadedCover || DEFAULT_BRIDE_SRC;
-    const dresscodeBg = String(w.dresscodeBgUrl || "").trim() || uploadedHero || uploadedCover || DEFAULT_DRESSCODE_BG;
-    const closingBg = String(w.closingPhotoUrl || w.photoClosing || "").trim() || uploadedCover || DEFAULT_CLOSING_BG;
-
-    // Gallery
+    // Gallery (strictly optional on custom invitation)
     let customGallery: string[] = [];
     if (Array.isArray(invitationData?.gallery_images)) {
       customGallery = invitationData.gallery_images.filter(
@@ -582,32 +598,40 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
     const gallery =
       customGallery.length > 0 ? customGallery : isCustomInvitation ? [] : DEFAULT_GALLERY;
 
-    // Love Story
+    // Background video + Photos (strict: never leak demo strangers into custom groom/bride portraits)
+    const rawBgVideo = normalizeVideoUrl(String(w.bgVideoUrl || "").trim());
+    const bgVideoUrl = rawBgVideo === "none" ? "" : rawBgVideo || DEFAULT_VIDEO_SRC;
+    const uploadedCover = String(invitationData?.child_photo_url || w.photoCover || "").trim();
+    const uploadedHero = String(w.heroPhotoUrl || w.photoHero || "").trim();
+    const coverPhoto = uploadedCover || uploadedHero || customGallery[0] || DEFAULT_COVER_SRC;
+    const posterPhoto = uploadedHero || uploadedCover || customGallery[0] || DEFAULT_POSTER_SRC;
+    const groomPhoto = String(w.groomPhotoUrl || w.photoGroom || "").trim() || (isCustomInvitation ? "" : DEFAULT_GROOM_SRC);
+    const bridePhoto = String(w.bridePhotoUrl || w.photoBride || "").trim() || (isCustomInvitation ? "" : DEFAULT_BRIDE_SRC);
+    const dresscodeBg = String(w.dresscodeBgUrl || "").trim() || uploadedHero || uploadedCover || customGallery[0] || DEFAULT_DRESSCODE_BG;
+    const closingBg = String(w.closingPhotoUrl || w.photoClosing || "").trim() || uploadedCover || customGallery[0] || DEFAULT_CLOSING_BG;
+
+    // Love Story (strictly optional on custom invitation; deduplicated photo assignment)
+    const storyPhotoSingle = String(w.storyPhotoUrl || "").trim();
     let storyItems: Array<{ year?: string; title: string; text: string; photo?: string }> = [];
     if (Array.isArray(w.loveStory)) {
+      const availableStoryPhotos = Array.from(
+        new Set([storyPhotoSingle, ...customGallery].filter(Boolean))
+      );
       storyItems = w.loveStory
         .map((s: any, idx: number) => ({
           year: String(s?.year || "").trim(),
           title: String(s?.title || "").trim(),
           text: String(s?.description || s?.story || s?.text || "").trim(),
-          photo:
-            String(s?.photo || "").trim() ||
-            gallery[idx] ||
-            (idx === 0 ? String(w.storyPhotoUrl || "").trim() : "") ||
-            "",
+          photo: String(s?.photo || "").trim() || availableStoryPhotos[idx] || "",
         }))
         .filter((s: any) => s.title || s.text);
     } else if (!isCustomInvitation) {
       storyItems = DEFAULT_STORY;
     }
 
-    const storyPhotos =
-      !isCustomInvitation
-        ? DEFAULT_STORY_PHOTOS
-        : [
-            String(w.storyPhotoUrl || "").trim(),
-            ...gallery.slice(0, 4),
-          ].filter(Boolean).slice(0, 4);
+    const storyPhotos = !isCustomInvitation
+      ? DEFAULT_STORY_PHOTOS
+      : Array.from(new Set([storyPhotoSingle, ...customGallery].filter(Boolean))).slice(0, 4);
 
     // Prewedding Video (YouTube)
     const rawVideo = String(
@@ -683,7 +707,7 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
       brideParents,
       brideIg,
       akadTitle,
-      rawAkadDate: rawAkadDate || rawResepsiDate || "2026-10-18",
+      rawAkadDate: rawAkadDate || rawResepsiDate || (isCustomInvitation ? "" : "2026-10-18"),
       akadDateStr,
       akadTime,
       akadPlace: akadLocSplit.place,
@@ -699,6 +723,9 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
       rundownItems,
       quoteText,
       quoteSource,
+      galleryQuote,
+      galleryQuoteSource,
+      initialAccent,
       liveStreamUrl,
       hasDresscode,
       dresscodes,
@@ -735,9 +762,14 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
   const [showVideoModal, setShowVideoModal] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
 
-  // Live accent color picker (Zen Royal signature on demo)
-  const [accentColor, setAccentColor] = useState(DEFAULT_ACCENT);
+  // Live accent color picker (respects customer's saved accent color from formulir)
+  const [accentColor, setAccentColor] = useState(parsed.initialAccent);
   const [accentPickerOpen, setAccentPickerOpen] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+
+  useEffect(() => {
+    setAccentColor(parsed.initialAccent);
+  }, [parsed.initialAccent]);
 
   // RSVP & Wishes pagination
   const [comments, setComments] = useState<CommentItem[]>(() =>
@@ -766,19 +798,32 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
   const closingBgRef = useRef<HTMLDivElement | null>(null);
   const storyPhotoRefs = useRef<Array<HTMLDivElement | null>>([]);
 
-  // Brief staged preloader
+  // Brief snappy preloader (dismissible on tap)
   useEffect(() => {
-    const t = setTimeout(() => setShowPreloader(false), 1200);
+    const t = setTimeout(() => setShowPreloader(false), 650);
     return () => clearTimeout(t);
   }, []);
 
-  // Ensure background video attempts silent playback on mount & open
+  // Smart video playback lifecycle: play when opened, pause when hidden or YouTube modal open
   useEffect(() => {
     const vid = videoRef.current;
-    if (!vid) return;
+    if (!vid || !parsed.bgVideoUrl || videoFailed) return;
     vid.muted = true;
-    vid.play().catch(() => {});
-  }, [isOpened]);
+
+    const syncPlayback = () => {
+      if (document.hidden || showVideoModal || !isOpened) {
+        vid.pause();
+      } else {
+        vid.play().catch(() => {});
+      }
+    };
+
+    syncPlayback();
+    document.addEventListener("visibilitychange", syncPlayback);
+    return () => {
+      document.removeEventListener("visibilitychange", syncPlayback);
+    };
+  }, [isOpened, showVideoModal, parsed.bgVideoUrl, videoFailed]);
 
   // Load real comments for custom invitations
   useEffect(() => {
@@ -933,8 +978,11 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
     const scroller = scrollRef.current;
     const target = document.getElementById(sectionId);
     if (scroller && target) {
-      const top = target.offsetTop;
-      scroller.scrollTo({ top, behavior: "smooth" });
+      const top =
+        target.getBoundingClientRect().top -
+        scroller.getBoundingClientRect().top +
+        scroller.scrollTop;
+      scroller.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
     }
   }, []);
 
@@ -1113,10 +1161,11 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
 
       {parsed.musicUrl && <audio ref={audioRef} src={parsed.musicUrl} loop preload="none" />}
 
-      {/* ─── PRELOADER OVERLAY (ZEN ROYAL MONOGRAM) ──────────────────── */}
+      {/* ─── PRELOADER OVERLAY (ZEN ROYAL MONOGRAM — TAP TO SKIP) ────── */}
       <div
-        className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/92 backdrop-blur-md transition-opacity duration-700 ${
-          showPreloader ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        onClick={() => setShowPreloader(false)}
+        className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/92 backdrop-blur-md transition-opacity duration-500 ${
+          showPreloader ? "opacity-100 pointer-events-auto cursor-pointer" : "opacity-0 pointer-events-none"
         }`}
       >
         <p className="zen-serif text-[12px] font-bold tracking-[0.28em] uppercase text-white/75 mb-4">
@@ -1169,24 +1218,36 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
           MAIN MOBILE / RIGHT COLUMN STAGE (460px MAX ON DESKTOP)
           ════════════════════════════════════════════════════════════════ */}
       <div className="relative w-full lg:w-[460px] xl:w-[490px] mx-auto lg:mx-0 h-[100dvh] bg-black overflow-hidden shadow-[0_0_90px_rgba(0,0,0,0.85)] shrink-0">
-        {/* ─── LAYER 1: FIXED FULL-BLEED BACKGROUND VIDEO STAGE ───────── */}
+        {/* ─── LAYER 1: FIXED FULL-BLEED BACKGROUND VIDEO / PHOTO STAGE ─ */}
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none bg-black">
           <div
             ref={videoStageRef}
-            className="w-full h-full will-change-transform"
+            className="relative w-full h-full will-change-transform"
             style={{ transform: "scale(1.03)" }}
           >
-            <video
-              ref={videoRef}
-              src={parsed.bgVideoUrl}
-              poster={parsed.posterPhoto}
-              autoPlay
-              loop
-              muted
-              playsInline
-              preload="auto"
-              className="w-full h-full object-cover object-center"
-            />
+            {parsed.bgVideoUrl && !videoFailed ? (
+              <video
+                ref={videoRef}
+                src={parsed.bgVideoUrl}
+                poster={parsed.posterPhoto}
+                autoPlay
+                loop
+                muted
+                playsInline
+                disablePictureInPicture
+                preload={isOpened ? "auto" : "metadata"}
+                onError={() => setVideoFailed(true)}
+                className="w-full h-full object-cover object-center"
+              />
+            ) : (
+              <Image
+                src={parsed.posterPhoto}
+                alt={`${parsed.groomNick} & ${parsed.brideNick}`}
+                fill
+                unoptimized
+                className="object-cover object-center"
+              />
+            )}
           </div>
           {/* Signature Zen Royal 0.62 dark film veil for ultra-legible typography */}
           <div className="absolute inset-0 bg-black/62" />
@@ -1202,7 +1263,7 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
         {/* ─── LAYER 2: CONTINUOUS SCROLL CONTENT COLUMN ──────────────── */}
         <div
           ref={scrollRef}
-          className={`relative z-10 w-full h-[100dvh] zen-scroll-hidden ${
+          className={`relative z-10 w-full h-[100dvh] zen-scroll-hidden touch-pan-y ${
             isOpened ? "overflow-y-auto" : "overflow-hidden"
           }`}
         >
@@ -1274,28 +1335,36 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
           {/* 3. THE GROOM (#zen-couple — Left-Aligned Editorial Showcase) */}
           <section
             id="zen-couple"
-            className="min-h-[92dvh] flex flex-col justify-center items-start px-7 py-16 text-left"
+            className={`${
+              parsed.groomPhoto ? "min-h-[88dvh]" : "py-20"
+            } flex flex-col justify-center items-start px-7 py-16 text-left`}
           >
-            <ZenReveal variant="left">
-              <div className="relative w-[240px] sm:w-[268px] aspect-square rounded-[24px] overflow-hidden border border-white/20 shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
-                <Image
-                  src={parsed.groomPhoto}
-                  alt={parsed.groomFull}
-                  fill
-                  unoptimized
-                  className="object-cover object-center"
-                />
-              </div>
-            </ZenReveal>
+            {parsed.groomPhoto && (
+              <ZenReveal variant="left">
+                <div className="relative w-[228px] sm:w-[264px] aspect-square rounded-[24px] overflow-hidden border border-white/20 shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
+                  <Image
+                    src={parsed.groomPhoto}
+                    alt={parsed.groomFull}
+                    fill
+                    unoptimized
+                    className="object-cover object-center"
+                  />
+                </div>
+              </ZenReveal>
+            )}
 
-            <ZenReveal variant="up" delay={140} className="mt-7 space-y-2 max-w-[340px]">
+            <ZenReveal
+              variant="up"
+              delay={120}
+              className={`${parsed.groomPhoto ? "mt-7" : ""} space-y-2 max-w-[340px] w-full`}
+            >
               <p className="text-[11px] font-medium tracking-[0.22em] uppercase zen-accent-text opacity-80">
                 The Groom
               </p>
-              <h2 className="zen-display text-[clamp(54px,15vw,74px)] leading-[0.9] text-white">
+              <h2 className="zen-display text-[clamp(48px,14vw,74px)] leading-[0.9] text-white break-words">
                 {parsed.groomNick}
               </h2>
-              <p className="zen-serif text-[20px] sm:text-[22px] text-white/95 leading-snug pt-1">
+              <p className="zen-serif text-[20px] sm:text-[22px] text-white/95 leading-snug pt-1 break-words">
                 {parsed.groomFull}
               </p>
               {parsed.groomParents && (
@@ -1322,27 +1391,37 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
           </section>
 
           {/* 4. THE BRIDE (Mirrored Right-Aligned Editorial Showcase) */}
-          <section className="min-h-[92dvh] flex flex-col justify-center items-end px-7 py-16 text-right">
-            <ZenReveal variant="right">
-              <div className="relative w-[240px] sm:w-[268px] aspect-square rounded-[24px] overflow-hidden border border-white/20 shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
-                <Image
-                  src={parsed.bridePhoto}
-                  alt={parsed.brideFull}
-                  fill
-                  unoptimized
-                  className="object-cover object-center"
-                />
-              </div>
-            </ZenReveal>
+          <section
+            className={`${
+              parsed.bridePhoto ? "min-h-[88dvh]" : "py-20"
+            } flex flex-col justify-center items-end px-7 py-16 text-right`}
+          >
+            {parsed.bridePhoto && (
+              <ZenReveal variant="right">
+                <div className="relative w-[228px] sm:w-[264px] aspect-square rounded-[24px] overflow-hidden border border-white/20 shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
+                  <Image
+                    src={parsed.bridePhoto}
+                    alt={parsed.brideFull}
+                    fill
+                    unoptimized
+                    className="object-cover object-center"
+                  />
+                </div>
+              </ZenReveal>
+            )}
 
-            <ZenReveal variant="up" delay={140} className="mt-7 space-y-2 max-w-[340px]">
+            <ZenReveal
+              variant="up"
+              delay={120}
+              className={`${parsed.bridePhoto ? "mt-7" : ""} space-y-2 max-w-[340px] w-full`}
+            >
               <p className="text-[11px] font-medium tracking-[0.22em] uppercase zen-accent-text opacity-80">
                 The Bride
               </p>
-              <h2 className="zen-display text-[clamp(54px,15vw,74px)] leading-[0.9] text-white">
+              <h2 className="zen-display text-[clamp(48px,14vw,74px)] leading-[0.9] text-white break-words">
                 {parsed.brideNick}
               </h2>
-              <p className="zen-serif text-[20px] sm:text-[22px] text-white/95 leading-snug pt-1">
+              <p className="zen-serif text-[20px] sm:text-[22px] text-white/95 leading-snug pt-1 break-words">
                 {parsed.brideFull}
               </p>
               {parsed.brideParents && (
@@ -1441,40 +1520,42 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
             </section>
           )}
 
-          {/* 6. SAVE THE DATE & COUNTDOWN */}
-          <section className="py-16 px-6 text-center space-y-6">
-            <ZenReveal variant="fade">
-              <p className="text-[11px] font-medium tracking-[0.26em] uppercase text-white/75">
-                Save The Date
-              </p>
-              <h2 className="zen-display text-[36px] sm:text-[40px] leading-[1.15] zen-accent-text mt-2 max-w-[310px] mx-auto">
-                Menghitung Hari Bahagia
-              </h2>
-            </ZenReveal>
+          {/* 6. SAVE THE DATE & COUNTDOWN (Only rendered when event date exists) */}
+          {parsed.rawAkadDate && (
+            <section className="py-16 px-6 text-center space-y-6">
+              <ZenReveal variant="fade">
+                <p className="text-[11px] font-medium tracking-[0.26em] uppercase text-white/75">
+                  Save The Date
+                </p>
+                <h2 className="zen-display text-[36px] sm:text-[40px] leading-[1.15] zen-accent-text mt-2 max-w-[310px] mx-auto">
+                  Menghitung Hari Bahagia
+                </h2>
+              </ZenReveal>
 
-            <ZenReveal variant="up" delay={120}>
-              <ZenCountdown rawDate={parsed.rawAkadDate} timeStr={parsed.akadTime} />
-            </ZenReveal>
+              <ZenReveal variant="up" delay={120}>
+                <ZenCountdown rawDate={parsed.rawAkadDate} timeStr={parsed.akadTime} />
+              </ZenReveal>
 
-            <ZenReveal variant="up" delay={200}>
-              <button
-                type="button"
-                onClick={() =>
-                  downloadWeddingIcs({
-                    title: `The Wedding of ${parsed.groomNick} & ${parsed.brideNick}`,
-                    location: [parsed.akadPlace, parsed.akadAddress].filter(Boolean).join(", "),
-                    dateStr: parsed.rawAkadDate,
-                    timeStr: parsed.akadTime,
-                    filename: `wedding-${parsed.groomNick}-${parsed.brideNick}`,
-                  })
-                }
-                className="mt-2 inline-flex items-center gap-2 px-7 py-2.5 rounded-full border zen-accent-border zen-accent-text hover:bg-white/10 text-[12px] font-semibold tracking-[0.16em] uppercase transition-colors cursor-pointer"
-              >
-                <CalendarPlus className="w-3.5 h-3.5" />
-                Save The Date
-              </button>
-            </ZenReveal>
-          </section>
+              <ZenReveal variant="up" delay={200}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadWeddingIcs({
+                      title: `The Wedding of ${parsed.groomNick} & ${parsed.brideNick}`,
+                      location: [parsed.akadPlace, parsed.akadAddress].filter(Boolean).join(", "),
+                      dateStr: parsed.rawAkadDate,
+                      timeStr: parsed.akadTime,
+                      filename: `wedding-${parsed.groomNick}-${parsed.brideNick}`,
+                    })
+                  }
+                  className="mt-2 inline-flex items-center gap-2 px-7 py-2.5 rounded-full border zen-accent-border zen-accent-text hover:bg-white/10 text-[12px] font-semibold tracking-[0.16em] uppercase transition-colors cursor-pointer"
+                >
+                  <CalendarPlus className="w-3.5 h-3.5" />
+                  Save The Date
+                </button>
+              </ZenReveal>
+            </section>
+          )}
 
           {/* 7. EVENTS & RUNDOWN (#zen-events) */}
           <section id="zen-events" className="py-16 px-7 space-y-14">
@@ -1719,7 +1800,7 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
 
               {/* Row 1 Horizontal Strip */}
               {galleryRow1.length > 0 && (
-                <div className="flex gap-2.5 overflow-x-auto px-7 pb-1 zen-scroll-hidden">
+                <div className="flex gap-2.5 overflow-x-auto px-7 pb-1 zen-scroll-hidden snap-x snap-mandatory scroll-smooth">
                   {galleryRow1.map((url, idx) => {
                     const globalIdx = idx * 2;
                     return (
@@ -1727,7 +1808,7 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
                         key={`r1-${idx}`}
                         type="button"
                         onClick={() => setLightboxIdx(globalIdx)}
-                        className="relative h-[182px] w-[142px] sm:w-[156px] rounded-xl overflow-hidden shrink-0 border border-white/15 bg-white/5 cursor-zoom-in group"
+                        className="relative h-[182px] w-[142px] sm:w-[156px] rounded-xl overflow-hidden shrink-0 snap-start border border-white/15 bg-white/5 cursor-zoom-in group"
                       >
                         <Image
                           src={url}
@@ -1744,12 +1825,12 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
 
               {/* Row 2 Horizontal Strip (Leads with Playable YouTube Video Thumbnail if available) */}
               {(parsed.ytId || galleryRow2.length > 0) && (
-                <div className="flex gap-2.5 overflow-x-auto px-7 pb-1 zen-scroll-hidden">
+                <div className="flex gap-2.5 overflow-x-auto px-7 pb-1 zen-scroll-hidden snap-x snap-mandatory scroll-smooth">
                   {parsed.ytId && (
                     <button
                       type="button"
                       onClick={() => setShowVideoModal(true)}
-                      className="relative h-[182px] w-[290px] rounded-xl overflow-hidden shrink-0 border border-white/20 bg-black cursor-pointer group"
+                      className="relative h-[182px] w-[275px] sm:w-[290px] rounded-xl overflow-hidden shrink-0 snap-start border border-white/20 bg-black cursor-pointer group"
                     >
                       <Image
                         src={parsed.posterPhoto}
@@ -1776,7 +1857,7 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
                         key={`r2-${idx}`}
                         type="button"
                         onClick={() => setLightboxIdx(globalIdx)}
-                        className="relative h-[182px] w-[142px] sm:w-[156px] rounded-xl overflow-hidden shrink-0 border border-white/15 bg-white/5 cursor-zoom-in group"
+                        className="relative h-[182px] w-[142px] sm:w-[156px] rounded-xl overflow-hidden shrink-0 snap-start border border-white/15 bg-white/5 cursor-zoom-in group"
                       >
                         <Image
                           src={url}
@@ -1791,15 +1872,19 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
                 </div>
               )}
 
-              {/* Signature Corinthia Cursive Quote */}
-              <ZenReveal variant="fade" className="px-7 pt-3 text-center">
-                <p className="zen-script text-[30px] sm:text-[34px] leading-[1.15] text-white/90">
-                  &ldquo;Dalam setiap detik yang berlalu, memilihmu adalah keputusan terindah dalam hidupku.&rdquo;
-                </p>
-                <p className="text-[11px] tracking-[0.18em] uppercase zen-accent-text mt-1">
-                  — {parsed.groomNick} &amp; {parsed.brideNick}
-                </p>
-              </ZenReveal>
+              {/* Signature Corinthia Cursive Quote (Strictly optional on custom invitations) */}
+              {parsed.galleryQuote && (
+                <ZenReveal variant="fade" className="px-7 pt-3 text-center">
+                  <p className="zen-script text-[30px] sm:text-[34px] leading-[1.15] text-white/90">
+                    &ldquo;{parsed.galleryQuote.replace(/^["“]|["”]$/g, "")}&rdquo;
+                  </p>
+                  {parsed.galleryQuoteSource && (
+                    <p className="text-[11px] tracking-[0.18em] uppercase zen-accent-text mt-1">
+                      — {parsed.galleryQuoteSource}
+                    </p>
+                  )}
+                </ZenReveal>
+              )}
             </section>
           )}
 
@@ -2297,7 +2382,7 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
             onClick={toggleAudio}
             aria-label={isPlaying ? "Pause Music" : "Play Music"}
             title={isPlaying ? "Jeda Musik" : "Putar Musik"}
-            className="fixed lg:absolute bottom-5 left-4 z-50 w-10 h-10 rounded-full bg-black/50 hover:bg-black/75 backdrop-blur-md border border-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="fixed lg:absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-4 z-50 w-10 h-10 rounded-full bg-black/50 hover:bg-black/75 backdrop-blur-md border border-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
           >
             {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
           </button>
@@ -2305,7 +2390,7 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
 
         {/* ─── FLOATING BOTTOM-RIGHT CONTROLS (ACCENT PICKER IN DEMO + QR) ─ */}
         {isOpened && (
-          <div className="fixed lg:absolute bottom-5 right-4 z-50 flex flex-col items-end gap-2.5">
+          <div className="fixed lg:absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 z-50 flex flex-col items-end gap-2.5">
             {!isCustomInvitation && accentPickerOpen && (
               <div className="w-[224px] rounded-2xl bg-white text-slate-900 p-3.5 shadow-2xl border border-slate-200 space-y-3">
                 <div className="flex items-center justify-between">
