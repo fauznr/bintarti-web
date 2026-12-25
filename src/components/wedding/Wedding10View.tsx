@@ -61,40 +61,40 @@ interface RundownItem {
 }
 
 const DEFAULT_ACCENT = "#B1C4CD";
-const DEFAULT_VIDEO_SRC = "/templates/wedding-10/bg-video.mp4";
-const DEFAULT_POSTER_SRC = "/templates/wedding-10/poster.webp";
-const DEFAULT_COVER_SRC = "/templates/wedding-10/cover.webp";
-const DEFAULT_GROOM_SRC = "/templates/wedding-10/groom.webp";
-const DEFAULT_BRIDE_SRC = "/templates/wedding-10/bride.webp";
-const DEFAULT_DRESSCODE_BG = "/templates/wedding-10/dresscode-bg.webp";
-const DEFAULT_CLOSING_BG = "/templates/wedding-10/closing-bg.webp";
+const DEFAULT_VIDEO_SRC = "/templates/wedding-10/bg-video.mp4?v=2";
+const DEFAULT_POSTER_SRC = "/templates/wedding-10/poster.webp?v=2";
+const DEFAULT_COVER_SRC = "/templates/wedding-10/cover.webp?v=2";
+const DEFAULT_GROOM_SRC = "/templates/wedding-10/groom.webp?v=2";
+const DEFAULT_BRIDE_SRC = "/templates/wedding-10/bride.webp?v=2";
+const DEFAULT_DRESSCODE_BG = "/templates/wedding-10/dresscode-bg.webp?v=2";
+const DEFAULT_CLOSING_BG = "/templates/wedding-10/closing-bg.webp?v=2";
 
 const DEFAULT_STORY = [
   {
     year: "2020",
     title: "Pertemuan di Kota Hujan",
     text: "Kami pertama kali bertemu di sebuah kedai kopi kecil di Bogor. Percakapan sederhana sore itu tanpa disangka menjadi awal dari perjalanan panjang yang penuh tawa.",
-    photo: "/templates/wedding-10/story-1.webp",
+    photo: "/templates/wedding-10/story-1.webp?v=2",
   },
   {
     year: "2022",
     title: "Tumbuh Bersama",
     text: "Melewati berbagai musim, jarak, dan kesibukan masing-masing mengajarkan kami bahwa rumah bukan sekadar tempat, melainkan rasa tenang saat saling menggenggam.",
-    photo: "/templates/wedding-10/story-2.webp",
+    photo: "/templates/wedding-10/story-2.webp?v=2",
   },
   {
     year: "2025",
     title: "Janji di Tepi Laut",
     text: "Di hadapan keluarga tercinta dan debur ombak senja, kami memantapkan hati untuk melangkah menuju ikatan suci pernikahan.",
-    photo: "/templates/wedding-10/story-3.webp",
+    photo: "/templates/wedding-10/story-3.webp?v=2",
   },
 ];
 
 const DEFAULT_STORY_PHOTOS = [
-  "/templates/wedding-10/story-1.webp",
-  "/templates/wedding-10/story-2.webp",
-  "/templates/wedding-10/story-3.webp",
-  "/templates/wedding-10/story-4.webp",
+  "/templates/wedding-10/story-1.webp?v=2",
+  "/templates/wedding-10/story-2.webp?v=2",
+  "/templates/wedding-10/story-3.webp?v=2",
+  "/templates/wedding-10/story-4.webp?v=2",
 ];
 
 const DEFAULT_RUNDOWN: RundownItem[] = [
@@ -120,14 +120,14 @@ const DEFAULT_RUNDOWN: RundownItem[] = [
 ];
 
 const DEFAULT_GALLERY = [
-  "/templates/wedding-10/story-1.webp",
-  "/templates/wedding-10/story-2.webp",
-  "/templates/wedding-10/story-3.webp",
-  "/templates/wedding-10/story-4.webp",
-  "/templates/wedding-10/cover.webp",
-  "/templates/wedding-10/groom.webp",
-  "/templates/wedding-10/bride.webp",
-  "/templates/wedding-10/closing-bg.webp",
+  "/templates/wedding-10/story-1.webp?v=2",
+  "/templates/wedding-10/story-2.webp?v=2",
+  "/templates/wedding-10/story-3.webp?v=2",
+  "/templates/wedding-10/story-4.webp?v=2",
+  "/templates/wedding-10/cover.webp?v=2",
+  "/templates/wedding-10/groom.webp?v=2",
+  "/templates/wedding-10/bride.webp?v=2",
+  "/templates/wedding-10/closing-bg.webp?v=2",
 ];
 
 const DEFAULT_DRESSCODES: DresscodeSwatch[] = [
