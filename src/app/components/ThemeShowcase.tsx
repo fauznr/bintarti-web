@@ -29,7 +29,7 @@ export default function ThemeShowcase({
       : birthdayThemes;
 
   const tabs: { id: ShowcaseCategory; label: string; count: number }[] = [
-    { id: "Wedding", label: "Pernikahan", count: 8 },
+    { id: "Wedding", label: "Pernikahan", count: 9 },
     { id: "Khitan", label: "Khitanan", count: 8 },
     { id: "Birthday", label: "Ulang Tahun", count: 8 },
   ];
@@ -104,11 +104,23 @@ export default function ThemeShowcase({
                 <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-white/95 text-slate-800 text-[10px] font-bold uppercase tracking-wider border border-slate-200/70">
                   {tpl.category}
                 </span>
+                {tpl.isNew && (
+                  <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-slate-900 text-white text-[10px] font-extrabold uppercase tracking-wider shadow-xs">
+                    Baru
+                  </span>
+                )}
               </Link>
 
               <div className="p-4 flex-1 flex flex-col justify-between gap-4">
                 <div>
-                  <h3 className="font-sans text-base font-bold text-slate-900">{tpl.name}</h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-sans text-base font-bold text-slate-900">{tpl.name}</h3>
+                    {tpl.isNew && (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider">
+                        Baru
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-slate-600 leading-relaxed mt-1 line-clamp-2">
                     {tpl.description}
                   </p>

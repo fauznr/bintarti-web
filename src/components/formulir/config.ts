@@ -153,8 +153,9 @@ export const WEDDING_9_TEMPLATE: Template = {
   fontFamily: "font-serif",
   description:
     "Desain pernikahan Sunny Meadow Cinematic Scroll Motion — kamera zoom & geser halus dari mempelai pria (kiri) ke wanita (kanan) di atas 1 foto landscape 16:9, dipadu tombol black glass & teks hitam elegan.",
-  previewImage: "/templates/wedding-9/cover.webp",
-  demoUrl: "/sandbox-tema/wedding-9",
+  previewImage: "/wedding9-thumb.jpg",
+  demoUrl: "/wedding-9",
+  isNew: true,
 };
 
 export const THEMES_BY_TAB: Record<Exclude<FormTab, "Custom">, Template[]> = {

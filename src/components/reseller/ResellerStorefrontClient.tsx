@@ -280,9 +280,9 @@ export default function ResellerStorefrontClient({
 
   const showcaseTemplates = useMemo(() => {
     const picks = [
+      templates.find((x) => x.name === "Wedding 9"),
       templates.find((x) => x.name === "Wedding 1"),
       templates.find((x) => x.name === "Wedding 2"),
-      templates.find((x) => x.name === "Wedding 7"),
       templates.find((x) => x.name === "Khitan 1"),
     ].filter(Boolean) as Template[];
     return picks;
@@ -732,11 +732,23 @@ export default function ResellerStorefrontClient({
                         <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-white/95 text-slate-800 shadow-xs">
                           {tpl.category}
                         </span>
+                        {tpl.isNew && (
+                          <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-slate-900 text-white shadow-xs">
+                            Baru
+                          </span>
+                        )}
                       </div>
 
                       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
                         <div>
-                          <h3 className={`text-base font-bold ${t.textPrimary}`}>{tpl.name}</h3>
+                          <div className="flex items-center gap-2">
+                            <h3 className={`text-base font-bold ${t.textPrimary}`}>{tpl.name}</h3>
+                            {tpl.isNew && (
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider">
+                                Baru
+                              </span>
+                            )}
+                          </div>
                           <p className={`text-xs mt-1.5 leading-relaxed line-clamp-2 ${t.textMuted}`}>
                             {tpl.description}
                           </p>

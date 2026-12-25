@@ -9,9 +9,24 @@ export interface Template {
   description: string;
   previewImage?: string;
   demoUrl?: string;
+  isNew?: boolean;
 }
 
 export const templates: Template[] = [
+  {
+    id: 109,
+    name: "Wedding 9",
+    category: "Wedding",
+    accentColor: "#111111",
+    bgColor: "bg-[#F4F1EC]",
+    textColor: "text-black",
+    fontFamily: "font-serif",
+    description:
+      "Desain pernikahan Sunny Meadow Cinematic Scroll Motion dengan efek zoom & pan halus kiri–kanan, tipografi hitam elegan, serta tombol black glass modern.",
+    previewImage: "/wedding9-thumb.jpg",
+    demoUrl: "/wedding-9",
+    isNew: true,
+  },
   {
     id: 101,
     name: "Wedding 1",

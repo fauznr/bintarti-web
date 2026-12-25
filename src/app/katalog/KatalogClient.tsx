@@ -211,7 +211,10 @@ export default function KatalogClient({ templates }: KatalogClientProps) {
           {filteredTemplates.map((tpl, idx) => {
             const isCustom = tpl.name.includes("Custom") || tpl.category === "Custom";
             const demoHref = tpl.demoUrl || `/demo?theme=${tpl.id}`;
-            const orderHref = `/formulir?theme=${encodeURIComponent(tpl.name)}`;
+            const orderHref =
+              tpl.name === "Wedding 9"
+                ? "/formulir/wedding-9"
+                : `/formulir?theme=${encodeURIComponent(tpl.name)}`;
             const waCustomHref = `https://wa.me/6285158573677?text=${encodeURIComponent(
               `Halo Admin Bintarti, saya ingin konsultasi desain ${tpl.name}`
             )}`;
@@ -281,15 +284,27 @@ export default function KatalogClient({ templates }: KatalogClientProps) {
                     <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-white/95 text-slate-800 text-[10px] font-bold uppercase tracking-wider border border-slate-200/70">
                       {tpl.category}
                     </span>
+                    {tpl.isNew && (
+                      <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-extrabold uppercase tracking-wider shadow-xs">
+                        Baru
+                      </span>
+                    )}
                   </Link>
                 )}
 
                 {/* Card Body */}
                 <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-3">
                   <div>
-                    <h2 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
-                      {tpl.name}
-                    </h2>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <h2 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
+                        {tpl.name}
+                      </h2>
+                      {tpl.isNew && (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider">
+                          Baru
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed mt-1 line-clamp-2">
                       {tpl.description}
                     </p>
