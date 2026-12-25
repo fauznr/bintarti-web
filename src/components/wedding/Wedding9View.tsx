@@ -186,7 +186,7 @@ function SunnyReveal({
       : "translateY(30px)";
 
   const duration =
-    variant === "fade" ? "1.35s" : variant === "rotate" ? "1.3s" : "1.15s";
+    variant === "fade" ? "1.75s" : variant === "rotate" ? "1.7s" : "1.55s";
 
   return (
     <div
@@ -825,6 +825,8 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const targetProgressRef = useRef(0);
+  const smoothProgressRef = useRef(0);
 
   // Brief preloader pulse
   useEffect(() => {
@@ -879,29 +881,63 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
     return () => clearInterval(id);
   }, [parsed.rawAkadDate, parsed.akadTime]);
 
-  // Continuous 60fps scroll progress tracker driving the #stage parallax choreography
+  // Cinematic damped 60-120fps scroll progress tracker (slow, dramatic camera glide)
   useEffect(() => {
     if (!isOpened) return;
     const scroller = scrollContainerRef.current;
     if (!scroller) return;
 
     let rafId = 0;
-    const handleScroll = () => {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        const vh = scroller.clientHeight || window.innerHeight || 800;
-        const p = clamp(scroller.scrollTop / vh, 0, 6);
-        setScrollProgress(p);
-      });
+    let isLooping = false;
+    let lastTime = performance.now();
+
+    const readTarget = () => {
+      const vh = scroller.clientHeight || window.innerHeight || 800;
+      targetProgressRef.current = clamp(scroller.scrollTop / vh, 0, 6);
     };
 
-    handleScroll();
-    scroller.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", handleScroll, { passive: true });
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      const target = targetProgressRef.current;
+      const current = smoothProgressRef.current;
+      const diff = target - current;
+
+      if (Math.abs(diff) < 0.0006) {
+        smoothProgressRef.current = target;
+        setScrollProgress(target);
+        isLooping = false;
+        return;
+      }
+
+      // Exponential damping (speed = 2.5 -> lush ~1.6s dramatic camera settle, frame-rate independent)
+      const factor = 1 - Math.exp(-2.5 * dt);
+      const next = current + diff * factor;
+      smoothProgressRef.current = next;
+      setScrollProgress(next);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      readTarget();
+      if (!isLooping) {
+        isLooping = true;
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    readTarget();
+    smoothProgressRef.current = targetProgressRef.current;
+    setScrollProgress(targetProgressRef.current);
+
+    scroller.addEventListener("scroll", startLoop, { passive: true });
+    window.addEventListener("resize", startLoop, { passive: true });
     return () => {
       cancelAnimationFrame(rafId);
-      scroller.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", handleScroll);
+      scroller.removeEventListener("scroll", startLoop);
+      window.removeEventListener("resize", startLoop);
     };
   }, [isOpened]);
 
@@ -1023,32 +1059,32 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
   let fgShiftY = 0;
 
   if (p <= 1) {
-    // Scene 0 (Matthew 19:6 wide couple) -> Scene 1 (Zoom in & camera pans LEFT onto Groom)
+    // Scene 0 (Matthew 19:6 wide couple) -> Scene 1 (Dramatic slow zoom in & pan LEFT onto Groom)
     const t = smoothstep(0, 1, p);
-    stageScale = lerp(1.0, 1.46, t);
-    stagePanX = lerp(0, 5.6, t);
-    stagePanY = lerp(-2, -10, t);
-    fgScale = lerp(1.02, 1.72, t);
-    fgShiftX = lerp(0, 48, t);
-    fgShiftY = lerp(0, 28, t);
+    stageScale = lerp(1.0, 1.54, t);
+    stagePanX = lerp(0, 5.7, t);
+    stagePanY = lerp(-2, -10.5, t);
+    fgScale = lerp(1.02, 1.82, t);
+    fgShiftX = lerp(0, 56, t);
+    fgShiftY = lerp(0, 32, t);
   } else if (p <= 2) {
-    // Scene 1 (Groom) -> Scene 2 (Smooth horizontal camera pan RIGHT across same photo onto Bride)
+    // Scene 1 (Groom) -> Scene 2 (Slow cinematic horizontal camera pan RIGHT across same photo onto Bride)
     const t = smoothstep(1, 2, p);
-    stageScale = lerp(1.46, 1.46, t);
-    stagePanX = lerp(5.6, -4.8, t);
-    stagePanY = lerp(-10, -10, t);
-    fgScale = lerp(1.72, 1.68, t);
-    fgShiftX = lerp(48, -48, t);
-    fgShiftY = lerp(28, 24, t);
+    stageScale = lerp(1.54, 1.54, t);
+    stagePanX = lerp(5.7, -4.9, t);
+    stagePanY = lerp(-10.5, -10.5, t);
+    fgScale = lerp(1.82, 1.78, t);
+    fgShiftX = lerp(56, -56, t);
+    fgShiftY = lerp(32, 28, t);
   } else if (p <= 3) {
-    // Scene 2 (Bride) -> Scene 3 (Zoom out & pan into sunny meadow under white cloud Events overlay)
+    // Scene 2 (Bride) -> Scene 3 (Slow pull back & pan into sunny meadow under white cloud Events overlay)
     const t = smoothstep(2, 3, p);
-    stageScale = lerp(1.46, 1.08, t);
-    stagePanX = lerp(-4.8, 17, t);
-    stagePanY = lerp(-10, -2, t);
-    fgScale = lerp(1.68, 1.12, t);
-    fgShiftX = lerp(-48, 16, t);
-    fgShiftY = lerp(24, 6, t);
+    stageScale = lerp(1.54, 1.08, t);
+    stagePanX = lerp(-4.9, 17, t);
+    stagePanY = lerp(-10.5, -2, t);
+    fgScale = lerp(1.78, 1.12, t);
+    fgShiftX = lerp(-56, 18, t);
+    fgShiftY = lerp(28, 6, t);
   } else if (p <= 4) {
     // Scene 3 (Events) -> Scene 4 (Gentle horizontal meadow drift for Dresscode)
     const t = smoothstep(3, 4, p);
@@ -1959,9 +1995,9 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
             ════════════════════════════════════════════════════════════════ */}
         <section
           id="cover-section"
-          className={`absolute inset-0 z-40 overflow-hidden transition-all duration-700 ease-out ${
+          className={`absolute inset-0 z-40 overflow-hidden transition-all duration-[1100ms] ease-out ${
             isOpened
-              ? "opacity-0 scale-[1.05] pointer-events-none"
+              ? "opacity-0 scale-[1.07] pointer-events-none"
               : "opacity-100 scale-100 pointer-events-auto"
           }`}
         >
