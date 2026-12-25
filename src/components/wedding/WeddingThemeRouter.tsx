@@ -21,6 +21,7 @@ const Wedding5View = dynamic(() => import("./Wedding5View"), { loading: LoadingS
 const Wedding6View = dynamic(() => import("./Wedding6View"), { loading: LoadingSpinner });
 const Wedding7View = dynamic(() => import("./Wedding7View"), { loading: LoadingSpinner });
 const Wedding8View = dynamic(() => import("./Wedding8View"), { loading: LoadingSpinner });
+const Wedding9View = dynamic(() => import("./Wedding9View"), { loading: LoadingSpinner });
 
 export type WeddingThemeKey =
   | "wedding-1"
@@ -30,7 +31,8 @@ export type WeddingThemeKey =
   | "wedding-5"
   | "wedding-6"
   | "wedding-7"
-  | "wedding-8";
+  | "wedding-8"
+  | "wedding-9";
 
 interface WeddingThemeRouterProps {
   activeTheme: WeddingThemeKey;
@@ -143,6 +145,8 @@ export default function WeddingThemeRouter({
   };
 
   switch (activeTheme) {
+    case "wedding-9":
+      return <Wedding9View invitationData={mergedData} guestName={guestName} themeId={themeId} />;
     case "wedding-8":
       return <Wedding8View invitationData={mergedData} guestName={guestName} themeId={themeId} />;
     case "wedding-7":
