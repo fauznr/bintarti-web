@@ -481,6 +481,9 @@ function SunnyForegroundFlowers({
   );
 }
 
+const BLACK_GLASS_BTN =
+  "bg-black/75 hover:bg-black/90 text-white border border-black/90 ring-1 ring-inset ring-white/35 backdrop-blur-md shadow-[0_8px_22px_rgba(0,0,0,0.22)] transition-all active:scale-[0.98] cursor-pointer";
+
 /** Silver-wave ATM style gift card matching Sunny's Wedding Gift drawer */
 function SunnyBankCard({
   bankName,
@@ -497,7 +500,7 @@ function SunnyBankCard({
 }) {
   return (
     <div
-      className="relative overflow-hidden rounded-[28px] p-6 text-left text-[#323232]"
+      className="relative overflow-hidden rounded-[28px] p-6 text-left text-black"
       style={{
         background:
           "linear-gradient(135deg, #ECEAE4 0%, #D9D6CE 38%, #F4F2ED 68%, #C8C4BA 100%)",
@@ -528,18 +531,18 @@ function SunnyBankCard({
             <span className="border border-[#8E8778]/50 rounded-[1px]" />
             <span className="border border-[#8E8778]/50 rounded-[1px]" />
           </div>
-          <span className="text-sm font-extrabold tracking-wider uppercase text-[#47403D]">
+          <span className="text-sm font-extrabold tracking-wider uppercase text-black">
             {bankName}
           </span>
         </div>
 
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[20px] font-semibold tracking-wider tabular-nums text-[#323232] truncate">
+            <p className="text-[20px] font-semibold tracking-wider tabular-nums text-black truncate">
               {accountNumber}
             </p>
             {recipientName && (
-              <p className="text-[14px] font-medium text-[#323232]/85 mt-0.5 truncate">
+              <p className="text-[14px] font-medium text-black mt-0.5 truncate">
                 {recipientName}
               </p>
             )}
@@ -547,7 +550,7 @@ function SunnyBankCard({
           <button
             type="button"
             onClick={onCopy}
-            className="px-3.5 py-1.5 rounded-[6px] bg-[#B1B1B1]/85 hover:bg-[#9E9E9E] text-[#323232] text-[12px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+            className={`px-3.5 py-1.5 rounded-[8px] text-[12px] font-semibold inline-flex items-center gap-1.5 shrink-0 ${BLACK_GLASS_BTN}`}
           >
             {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             {copied ? "Copied" : "Copy"}
@@ -1292,33 +1295,33 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
           <div className="absolute inset-0 z-30 pointer-events-none overflow-hidden">
             {/* ─── SCENE 0 OVERLAY: OPENING VERSE ────────────────────── */}
             <div
-              className="absolute inset-x-0 top-0 pt-14 px-8 text-center"
+              className="absolute inset-x-0 top-0 pt-14 px-8 text-center text-black"
               style={{
                 opacity: verseOpacity,
                 transform: `translate3d(0, ${(p - 0) * -28}px, 0)`,
               }}
             >
-              <p className="text-[13.5px] leading-[1.65] text-[#47403D] font-normal max-w-[310px] mx-auto">
+              <p className="text-[13.5px] leading-[1.65] text-black font-normal max-w-[310px] mx-auto">
                 {parsed.quoteText}
               </p>
-              <p className="mt-2.5 text-[13px] font-bold tracking-wide text-[#47403D]">
+              <p className="mt-2.5 text-[13px] font-bold tracking-wide text-black">
                 {parsed.quoteSource}
               </p>
             </div>
 
             {/* ─── SCENE 1 OVERLAY: GROOM PROFILE ────────────────────── */}
             <div
-              className="absolute inset-x-0 bottom-14 px-7 text-center"
+              className="absolute inset-x-0 bottom-14 px-7 text-center text-black"
               style={{
                 opacity: groomOpacity,
                 transform: `translate3d(0, ${(1 - p) * 32}px, 0)`,
               }}
             >
-              <h2 className="sunny-script text-[64px] leading-[0.88] text-[#47403D] drop-shadow-[0_2px_10px_rgba(255,255,255,0.85)]">
+              <h2 className="sunny-script text-[64px] leading-[0.88] text-black drop-shadow-[0_2px_10px_rgba(255,255,255,0.85)]">
                 {parsed.groomNick}
               </h2>
-              <p className="mt-2 text-[16px] font-bold text-[#47403D]">{parsed.groomFull}</p>
-              <p className="mt-1.5 text-[13px] leading-[1.45] text-[#47403D]/90">
+              <p className="mt-2 text-[16px] font-bold text-black">{parsed.groomFull}</p>
+              <p className="mt-1.5 text-[13px] leading-[1.45] text-black">
                 Putra dari
                 <br />
                 {parsed.groomParents}
@@ -1328,7 +1331,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                   href={`https://instagram.com/${encodeURIComponent(parsed.groomIg)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`mt-3.5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[8px] border border-[#47403D] bg-white/60 hover:bg-white/90 backdrop-blur-xs text-[12px] font-semibold text-[#47403D] transition-colors ${
+                  className={`mt-3.5 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-[10px] text-[12px] font-semibold ${BLACK_GLASS_BTN} ${
                     groomOpacity > 0.5 ? "pointer-events-auto" : "pointer-events-none"
                   }`}
                 >
@@ -1340,17 +1343,17 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
 
             {/* ─── SCENE 2 OVERLAY: BRIDE PROFILE ────────────────────── */}
             <div
-              className="absolute inset-x-0 bottom-14 px-7 text-center"
+              className="absolute inset-x-0 bottom-14 px-7 text-center text-black"
               style={{
                 opacity: brideOpacity,
                 transform: `translate3d(0, ${(2 - p) * 32}px, 0)`,
               }}
             >
-              <h2 className="sunny-script text-[64px] leading-[0.88] text-[#47403D] drop-shadow-[0_2px_10px_rgba(255,255,255,0.85)]">
+              <h2 className="sunny-script text-[64px] leading-[0.88] text-black drop-shadow-[0_2px_10px_rgba(255,255,255,0.85)]">
                 {parsed.brideNick}
               </h2>
-              <p className="mt-2 text-[16px] font-bold text-[#47403D]">{parsed.brideFull}</p>
-              <p className="mt-1.5 text-[13px] leading-[1.45] text-[#47403D]/90">
+              <p className="mt-2 text-[16px] font-bold text-black">{parsed.brideFull}</p>
+              <p className="mt-1.5 text-[13px] leading-[1.45] text-black">
                 Putri dari
                 <br />
                 {parsed.brideParents}
@@ -1360,7 +1363,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                   href={`https://instagram.com/${encodeURIComponent(parsed.brideIg)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`mt-3.5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[8px] border border-[#47403D] bg-white/60 hover:bg-white/90 backdrop-blur-xs text-[12px] font-semibold text-[#47403D] transition-colors ${
+                  className={`mt-3.5 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-[10px] text-[12px] font-semibold ${BLACK_GLASS_BTN} ${
                     brideOpacity > 0.5 ? "pointer-events-auto" : "pointer-events-none"
                   }`}
                 >
@@ -1372,7 +1375,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
 
             {/* ─── SCENE 3 OVERLAY: EVENTS & LIVE STREAMING ──────────── */}
             <div
-              className="absolute inset-0 flex flex-col justify-center px-7 gap-7"
+              className="absolute inset-0 flex flex-col justify-center px-7 gap-7 text-black"
               style={{
                 opacity: eventsOpacity,
                 transform: `translate3d(0, ${(3 - p) * 30}px, 0)`,
@@ -1380,20 +1383,20 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
             >
               {/* Holy Matrimony / Akad (Left-aligned) */}
               <div className="text-left pr-8">
-                <h2 className="sunny-script text-[44px] leading-[0.95] text-[#735D53]">
+                <h2 className="sunny-script text-[44px] leading-[0.95] text-black">
                   Akad Nikah
                 </h2>
-                <p className="mt-1.5 text-[13px] font-bold text-[#47403D]">
+                <p className="mt-1.5 text-[13px] font-bold text-black">
                   {parsed.akadDateStr}
                 </p>
-                <p className="text-[12.5px] text-[#47403D]/85">{parsed.akadTime}</p>
-                <p className="mt-1.5 text-[13px] font-bold text-[#47403D]">{parsed.akadPlace}</p>
-                <p className="text-[12px] leading-[1.45] text-[#47403D]/80">{parsed.akadAddress}</p>
+                <p className="text-[12.5px] text-black">{parsed.akadTime}</p>
+                <p className="mt-1.5 text-[13px] font-bold text-black">{parsed.akadPlace}</p>
+                <p className="text-[12px] leading-[1.45] text-black">{parsed.akadAddress}</p>
                 <a
                   href={parsed.akadMaps}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-[#735D53] hover:bg-[#5E4B42] text-white text-[11.5px] font-bold transition-colors shadow-xs ${
+                  className={`mt-2.5 inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-[11.5px] font-bold ${BLACK_GLASS_BTN} ${
                     eventsOpacity > 0.5 ? "pointer-events-auto" : "pointer-events-none"
                   }`}
                 >
@@ -1404,22 +1407,22 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
 
               {/* Reception / Resepsi (Right-aligned) */}
               <div className="text-right pl-8">
-                <h2 className="sunny-script text-[44px] leading-[0.95] text-[#735D53]">
+                <h2 className="sunny-script text-[44px] leading-[0.95] text-black">
                   Resepsi
                 </h2>
-                <p className="mt-1.5 text-[13px] font-bold text-[#47403D]">
+                <p className="mt-1.5 text-[13px] font-bold text-black">
                   {parsed.resepsiDateStr}
                 </p>
-                <p className="text-[12.5px] text-[#47403D]/85">{parsed.resepsiTime}</p>
-                <p className="mt-1.5 text-[13px] font-bold text-[#47403D]">{parsed.resepsiPlace}</p>
-                <p className="text-[12px] leading-[1.45] text-[#47403D]/80">
+                <p className="text-[12.5px] text-black">{parsed.resepsiTime}</p>
+                <p className="mt-1.5 text-[13px] font-bold text-black">{parsed.resepsiPlace}</p>
+                <p className="text-[12px] leading-[1.45] text-black">
                   {parsed.resepsiAddress}
                 </p>
                 <a
                   href={parsed.resepsiMaps}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] bg-[#735D53] hover:bg-[#5E4B42] text-white text-[11.5px] font-bold transition-colors shadow-xs ${
+                  className={`mt-2.5 inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-[11.5px] font-bold ${BLACK_GLASS_BTN} ${
                     eventsOpacity > 0.5 ? "pointer-events-auto" : "pointer-events-none"
                   }`}
                 >
@@ -1431,7 +1434,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               {/* Live Streaming (Centered) */}
               {parsed.liveStreamUrl && (
                 <div className="text-center pt-1">
-                  <p className="text-[12px] leading-[1.5] text-[#47403D]/85 max-w-[270px] mx-auto">
+                  <p className="text-[12px] leading-[1.5] text-black max-w-[270px] mx-auto">
                     Bagi tamu yang berhalangan hadir langsung, dapat menyaksikan siaran acara
                     melalui tautan berikut.
                   </p>
@@ -1439,7 +1442,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                     href={parsed.liveStreamUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`mt-2.5 inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-[6px] bg-[#735D53] hover:bg-[#5E4B42] text-white text-[11.5px] font-bold transition-colors shadow-xs ${
+                    className={`mt-2.5 inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-[10px] text-[11.5px] font-bold ${BLACK_GLASS_BTN} ${
                       eventsOpacity > 0.5 ? "pointer-events-auto" : "pointer-events-none"
                     }`}
                   >
@@ -1452,14 +1455,14 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
 
             {/* ─── SCENE 4 OVERLAY: DRESSCODE SWATCHES ───────────────── */}
             <div
-              className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center"
+              className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center text-black"
               style={{
                 opacity: dresscodeOpacity,
                 transform: `translate3d(0, ${(4 - p) * 30}px, 0)`,
               }}
             >
-              <h2 className="sunny-script text-[54px] leading-[0.95] text-[#735D53]">Dresscode</h2>
-              <p className="mt-3 text-[13.5px] leading-[1.6] text-[#47403D] max-w-[260px]">
+              <h2 className="sunny-script text-[54px] leading-[0.95] text-black">Dresscode</h2>
+              <p className="mt-3 text-[13.5px] leading-[1.6] text-black max-w-[260px]">
                 Merupakan kebahagiaan bagi kami apabila Anda berkenan mengenakan busana bernuansa
                 hangat berikut:
               </p>
@@ -1475,23 +1478,23 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                   title="Pure Ivory White"
                 />
               </div>
-              <p className="mt-3 text-[11.5px] font-semibold tracking-wider uppercase text-[#735D53]">
+              <p className="mt-3 text-[11.5px] font-semibold tracking-wider uppercase text-black">
                 Warm Earth Tone &amp; White
               </p>
             </div>
 
             {/* ─── SCENE 5 OVERLAY: ROMANTIC QUOTE ───────────────────── */}
             <div
-              className="absolute inset-x-0 top-0 pt-14 px-8 text-center"
+              className="absolute inset-x-0 top-0 pt-14 px-8 text-center text-black"
               style={{
                 opacity: quote2Opacity,
                 transform: `translate3d(0, ${(5 - p) * 28}px, 0)`,
               }}
             >
-              <p className="text-[13.5px] leading-[1.65] text-[#47403D] max-w-[300px] mx-auto">
+              <p className="text-[13.5px] leading-[1.65] text-black max-w-[300px] mx-auto">
                 {parsed.closingQuoteText}
               </p>
-              <p className="mt-2.5 text-[13px] font-bold tracking-wide text-[#47403D]">
+              <p className="mt-2.5 text-[13px] font-bold tracking-wide text-black">
                 — {parsed.closingQuoteSource}
               </p>
             </div>
@@ -1502,8 +1505,8 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                 className="absolute inset-x-0 bottom-4 flex flex-col items-center justify-center gap-0.5 pointer-events-none"
                 style={{ opacity: swipePromptOpacity }}
               >
-                <ChevronsUp className="w-4 h-4 text-[#47403D] sunny-swipe-bounce" />
-                <span className="text-[10.5px] font-semibold tracking-wide text-[#47403D]">
+                <ChevronsUp className="w-4 h-4 text-black sunny-swipe-bounce" />
+                <span className="text-[10.5px] font-semibold tracking-wide text-black">
                   Swipe up
                 </span>
               </div>
@@ -1539,9 +1542,9 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
             className="relative w-full min-h-[100dvh] snap-start select-text"
           >
             {/* 7a. COUNTDOWN & SAVE THE DATE */}
-            <section className="pt-14 pb-12 px-6 text-center">
+            <section className="pt-14 pb-12 px-6 text-center text-black">
               <SunnyReveal variant="fade">
-                <div className="grid grid-cols-4 gap-2 max-w-[260px] mx-auto text-[#47403D]">
+                <div className="grid grid-cols-4 gap-2 max-w-[260px] mx-auto text-black">
                   {[
                     { val: timeLeft.days, label: "Days" },
                     { val: timeLeft.hours, label: "Hours" },
@@ -1549,10 +1552,10 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                     { val: timeLeft.seconds, label: "Seconds" },
                   ].map((item) => (
                     <div key={item.label} className="flex flex-col items-center">
-                      <span className="text-[30px] sm:text-[32px] font-bold leading-none tabular-nums">
+                      <span className="text-[30px] sm:text-[32px] font-bold leading-none tabular-nums text-black">
                         {String(item.val).padStart(2, "0")}
                       </span>
-                      <span className="mt-1.5 text-[12px] font-normal text-[#47403D]/85">
+                      <span className="mt-1.5 text-[12px] font-normal text-black">
                         {item.label}
                       </span>
                     </div>
@@ -1572,7 +1575,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                       filename: `wedding-${parsed.groomNick}-${parsed.brideNick}`,
                     })
                   }
-                  className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-[20px] bg-[#735D53] hover:bg-[#5F4C43] text-white text-[12px] font-bold tracking-wider uppercase transition-all active:scale-[0.98] cursor-pointer shadow-xs"
+                  className={`mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-[20px] text-[12px] font-bold tracking-wider uppercase ${BLACK_GLASS_BTN}`}
                 >
                   <CalendarPlus className="w-3.5 h-3.5" />
                   SAVE THE DATE
@@ -1581,7 +1584,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
             </section>
 
             {/* 7b. RSVP & WISHES */}
-            <section className="relative pt-14 pb-12 px-5 overflow-hidden">
+            <section className="relative pt-14 pb-12 px-5 overflow-hidden text-black">
               {/* Tilted Yellow Chrysanthemum Bouquet at Top-Right */}
               <SunnyReveal
                 variant="right"
@@ -1597,20 +1600,20 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                 {/* Staggered Stacked Title: Rsvp / & / Wishes */}
                 <SunnyReveal variant="left" className="text-left pl-2">
                   <div className="relative inline-block">
-                    <h2 className="sunny-script text-[62px] leading-[0.82] text-[#47403D]">
+                    <h2 className="sunny-script text-[62px] leading-[0.82] text-black">
                       Rsvp
                     </h2>
-                    <span className="sunny-script absolute left-8 top-10 text-[44px] text-[#66513E]/45 pointer-events-none">
+                    <span className="sunny-script absolute left-8 top-10 text-[44px] text-black/45 pointer-events-none">
                       &amp;
                     </span>
-                    <h2 className="sunny-script text-[62px] leading-[0.82] text-[#47403D] pl-14 -mt-3">
+                    <h2 className="sunny-script text-[62px] leading-[0.82] text-black pl-14 -mt-3">
                       Wishes
                     </h2>
                   </div>
                 </SunnyReveal>
 
                 <SunnyReveal variant="up" delay={80}>
-                  <p className="mt-5 text-[13.5px] leading-[1.55] text-[#594737] max-w-[290px]">
+                  <p className="mt-5 text-[13.5px] leading-[1.55] text-black max-w-[290px]">
                     Berikan konfirmasi kehadiran serta doa terbaik Anda untuk langkah baru kami!
                   </p>
                 </SunnyReveal>
@@ -1624,7 +1627,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                       value={rsvpName}
                       onChange={(e) => setRsvpName(e.target.value)}
                       placeholder="Name"
-                      className="w-full px-3.5 py-2.5 rounded-[8px] bg-white border border-[#A3A4B0] text-[13px] text-[#323232] placeholder:text-slate-400 focus:outline-none focus:border-[#735D53]"
+                      className="w-full px-3.5 py-2.5 rounded-[8px] bg-white border border-black/35 text-[13px] text-black placeholder:text-black/45 focus:outline-none focus:border-black"
                     />
 
                     <textarea
@@ -1633,14 +1636,14 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                       value={rsvpMessage}
                       onChange={(e) => setRsvpMessage(e.target.value)}
                       placeholder="Leave a Message"
-                      className="w-full px-3.5 py-2.5 rounded-[8px] bg-white border border-[#A3A4B0] text-[13px] text-[#323232] placeholder:text-slate-400 resize-none focus:outline-none focus:border-[#735D53]"
+                      className="w-full px-3.5 py-2.5 rounded-[8px] bg-white border border-black/35 text-[13px] text-black placeholder:text-black/45 resize-none focus:outline-none focus:border-black"
                     />
 
                     <div className="grid grid-cols-2 gap-2.5">
                       <select
                         value={rsvpAttendance}
                         onChange={(e) => setRsvpAttendance(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-[8px] bg-white border border-[#A3A4B0] text-[13px] text-[#323232] focus:outline-none focus:border-[#735D53] cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[8px] bg-white border border-black/35 text-[13px] text-black focus:outline-none focus:border-black cursor-pointer"
                       >
                         <option value="Hadir">Hadir</option>
                         <option value="Tidak Hadir">Tidak Hadir</option>
@@ -1651,7 +1654,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                         value={rsvpPax}
                         disabled={rsvpAttendance !== "Hadir"}
                         onChange={(e) => setRsvpPax(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-[8px] bg-white border border-[#A3A4B0] text-[13px] text-[#323232] disabled:opacity-50 focus:outline-none focus:border-[#735D53] cursor-pointer"
+                        className="w-full px-3 py-2.5 rounded-[8px] bg-white border border-black/35 text-[13px] text-black disabled:opacity-50 focus:outline-none focus:border-black cursor-pointer"
                       >
                         <option value="1">1 Orang</option>
                         <option value="2">2 Orang</option>
@@ -1661,7 +1664,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                     </div>
 
                     {rsvpFeedback && (
-                      <p className="text-[12px] font-semibold text-[#735D53] text-center">
+                      <p className="text-[12px] font-semibold text-black text-center">
                         {rsvpFeedback}
                       </p>
                     )}
@@ -1670,7 +1673,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                       <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="px-10 py-2.5 rounded-full bg-[#735D53] hover:bg-[#5E4B42] disabled:opacity-60 text-white text-[12px] font-bold tracking-wider uppercase cursor-pointer transition-all active:scale-[0.98]"
+                        className={`px-10 py-2.5 rounded-full disabled:opacity-60 text-[12px] font-bold tracking-wider uppercase ${BLACK_GLASS_BTN}`}
                       >
                         {isSubmitting ? "SENDING..." : "SUBMIT"}
                       </button>
@@ -1678,28 +1681,28 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                   </form>
                 </SunnyReveal>
 
-                {/* Wishes Box (.rsvp-data-container: crisp white, 0.5px black border, #735D53 dividers) */}
+                {/* Wishes Box (.rsvp-data-container: crisp white, black border & dividers) */}
                 <SunnyReveal variant="up" delay={180}>
-                  <div className="mt-6 rounded-[4px] bg-white border-[0.5px] border-black/80 p-4 max-h-[290px] overflow-y-auto divide-y divide-[#735D53]">
+                  <div className="mt-6 rounded-[4px] bg-white border-[0.5px] border-black p-4 max-h-[290px] overflow-y-auto divide-y divide-black/25">
                     {comments.length === 0 ? (
-                      <p className="text-center text-[12px] text-[#735D53]/70 py-6">
+                      <p className="text-center text-[12px] text-black/70 py-6">
                         Belum ada ucapan. Jadilah yang pertama mengirimkan doa!
                       </p>
                     ) : (
                       comments.map((c) => (
                         <div key={c.id} className="py-3 first:pt-0 last:pb-0 text-left">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-[13px] font-bold text-[#735D53]">{c.name}</p>
+                            <p className="text-[13px] font-bold text-black">{c.name}</p>
                             {c.rsvp_status && (
-                              <span className="text-[10px] font-semibold text-[#735D53]/75">
+                              <span className="text-[10px] font-semibold text-black/75">
                                 {c.rsvp_status}
                               </span>
                             )}
                           </div>
-                          <p className="mt-1 text-[12.5px] leading-[1.55] text-[#47403D] break-words">
+                          <p className="mt-1 text-[12.5px] leading-[1.55] text-black break-words">
                             {c.comment}
                           </p>
-                          <p className="mt-1 text-[10.5px] italic text-[#735D53]/70">
+                          <p className="mt-1 text-[10.5px] italic text-black/65">
                             {formatRelativeTime(c.created_at)}
                           </p>
                         </div>
@@ -1772,7 +1775,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
             {parsed.gallery.length > 0 && (
               <section className="pt-8 pb-6 px-4 text-center">
                 <SunnyReveal variant="fade">
-                  <h2 className="sunny-script relative z-10 text-[54px] leading-[0.82] text-[#222222] -mb-3">
+                  <h2 className="sunny-script relative z-10 text-[54px] leading-[0.82] text-black -mb-3">
                     Our Moments
                   </h2>
                 </SunnyReveal>
@@ -1834,18 +1837,18 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                     <SunnyFloralBouquet variant="gift" className="w-full max-w-[160px] h-auto" />
                   </SunnyReveal>
 
-                  <SunnyReveal variant="right" className="col-span-7 text-left space-y-2.5">
-                    <h2 className="sunny-script text-[46px] leading-[0.88] text-[#47403D]">
+                  <SunnyReveal variant="right" className="col-span-7 text-left space-y-2.5 text-black">
+                    <h2 className="sunny-script text-[46px] leading-[0.88] text-black">
                       Wedding Gift
                     </h2>
-                    <p className="text-[12.5px] leading-[1.55] text-[#47403D]/90">
+                    <p className="text-[12.5px] leading-[1.55] text-black">
                       Doa restu Anda merupakan karunia terindah bagi kami. Namun apabila berkenan
                       memberikan tanda kasih, dapat disalurkan di bawah ini.
                     </p>
                     <button
                       type="button"
                       onClick={() => setShowGiftCards((v) => !v)}
-                      className="mt-1 inline-flex items-center gap-2 px-6 py-2.5 rounded-[20px] bg-[#735D53] hover:bg-[#5F4C43] text-[#E2DED7] text-[11.5px] font-bold tracking-wider uppercase cursor-pointer transition-all active:scale-[0.98]"
+                      className={`mt-1 inline-flex items-center gap-2 px-6 py-2.5 rounded-[20px] text-[11.5px] font-bold tracking-wider uppercase ${BLACK_GLASS_BTN}`}
                     >
                       <Gift className="w-3.5 h-3.5" />
                       {showGiftCards ? "HIDE GIFT" : "SEND GIFT"}
@@ -1871,27 +1874,27 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                     {parsed.giftAddress && (
                       <SunnyReveal variant="up" delay={160}>
                         <div
-                          className="rounded-[28px] p-6 text-center text-[#323232] space-y-2"
+                          className="rounded-[28px] p-6 text-center text-black space-y-2"
                           style={{
                             background:
                               "linear-gradient(135deg, #ECEAE4 0%, #DCD8CF 45%, #F4F2ED 100%)",
                             boxShadow: "0 0 12px rgba(0,0,0,0.22)",
                           }}
                         >
-                          <div className="w-10 h-10 rounded-full bg-white/80 text-[#735D53] flex items-center justify-center mx-auto shadow-xs">
+                          <div className="w-10 h-10 rounded-full bg-white/80 text-black flex items-center justify-center mx-auto shadow-xs">
                             <Gift className="w-5 h-5" />
                           </div>
-                          <h3 className="text-[18px] font-semibold text-[#323232]">Send Gift</h3>
-                          <p className="text-[13.5px] font-medium text-[#323232]/85">
+                          <h3 className="text-[18px] font-semibold text-black">Send Gift</h3>
+                          <p className="text-[13.5px] font-medium text-black">
                             {parsed.groomNick} &amp; {parsed.brideNick}
                           </p>
-                          <p className="text-[13px] leading-relaxed text-[#323232]/80 max-w-[260px] mx-auto">
+                          <p className="text-[13px] leading-relaxed text-black max-w-[260px] mx-auto">
                             {parsed.giftAddress}
                           </p>
                           <button
                             type="button"
                             onClick={() => handleCopy("gift-addr", parsed.giftAddress)}
-                            className="mt-2 px-4 py-1.5 rounded-[6px] bg-[#B1B1B1]/85 hover:bg-[#9E9E9E] text-[#323232] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                            className={`mt-2 px-4 py-1.5 rounded-[8px] text-[12px] font-semibold inline-flex items-center gap-1.5 ${BLACK_GLASS_BTN}`}
                           >
                             {copiedKey === "gift-addr" ? (
                               <Check className="w-3.5 h-3.5" />
@@ -1910,16 +1913,16 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
 
             {/* 7g. QR CHECK-IN PASS (PRO / DEMO) */}
             {parsed.showCheckin && (
-              <section className="pb-10 px-6 text-center">
+              <section className="pb-10 px-6 text-center text-black">
                 <SunnyReveal variant="up">
-                  <div className="mx-auto max-w-[260px] rounded-[24px] bg-white/85 backdrop-blur-sm border border-[#735D53]/25 p-5 shadow-xs space-y-3">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#735D53]">
+                  <div className="mx-auto max-w-[260px] rounded-[24px] bg-white/85 backdrop-blur-sm border border-black/20 p-5 shadow-xs space-y-3">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-black">
                       Guest Check-In Pass
                     </p>
                     <button
                       type="button"
                       onClick={() => setShowQrModal(true)}
-                      className="mx-auto block w-36 h-36 rounded-xl bg-white p-2 border border-slate-200 cursor-zoom-in"
+                      className="mx-auto block w-36 h-36 rounded-xl bg-white p-2 border border-black/15 cursor-zoom-in"
                       title="Perbesar QR Code"
                     >
                       <Image
@@ -1931,14 +1934,14 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                         className="w-full h-full object-contain"
                       />
                     </button>
-                    <p className="text-[13px] font-bold text-[#47403D]">{parsed.decodedGuest}</p>
+                    <p className="text-[13px] font-bold text-black">{parsed.decodedGuest}</p>
                   </div>
                 </SunnyReveal>
               </section>
             )}
 
             {/* 7h. CLOSING OVAL PORTRAIT + ROTATED CALLIGRAPHY + FOOTER */}
-            <section className="pt-4 pb-16 px-7 text-center space-y-12">
+            <section className="pt-4 pb-16 px-7 text-center space-y-12 text-black">
               <div className="relative mx-auto w-[258px] aspect-[3/4]">
                 <SunnyReveal variant="fade" className="w-full h-full">
                   <div className="relative w-full h-full rounded-[150px] overflow-hidden border-[5px] border-double border-white shadow-md">
@@ -1965,7 +1968,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                   delay={140}
                   className="pointer-events-none absolute -right-5 -bottom-9 z-10 text-right"
                 >
-                  <p className="sunny-script text-[46px] leading-[0.86] text-[#47403D] -rotate-[22deg] drop-shadow-[0_2px_8px_rgba(255,255,255,0.9)]">
+                  <p className="sunny-script text-[46px] leading-[0.86] text-black -rotate-[22deg] drop-shadow-[0_2px_8px_rgba(255,255,255,0.9)]">
                     {parsed.groomNick} &amp;
                     <br />
                     {parsed.brideNick}
@@ -1974,7 +1977,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               </div>
 
               <SunnyReveal variant="up" delay={100}>
-                <p className="text-[13.5px] leading-[1.68] text-[#47403D] max-w-[310px] mx-auto pt-4">
+                <p className="text-[13.5px] leading-[1.68] text-black max-w-[310px] mx-auto pt-4">
                   Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i
                   berkenan hadir serta memberikan doa restu untuk hari bahagia kami.
                 </p>
@@ -2026,26 +2029,26 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
           />
 
           {/* Bottom-Aligned Cover Typography & Open Button */}
-          <div className="relative z-10 h-full flex flex-col justify-end items-center text-center px-6 pb-12 text-[#47403D]">
-            <p className="text-[12px] font-medium tracking-[0.14em] uppercase">
+          <div className="relative z-10 h-full flex flex-col justify-end items-center text-center px-6 pb-12 text-black">
+            <p className="text-[12px] font-medium tracking-[0.14em] uppercase text-black">
               The Wedding of
             </p>
-            <h1 className="sunny-script mt-1 text-[54px] sm:text-[58px] leading-[0.96] text-[#47403D]">
+            <h1 className="sunny-script mt-1 text-[54px] sm:text-[58px] leading-[0.96] text-black">
               {parsed.groomNick} &amp; {parsed.brideNick}
             </h1>
-            <p className="mt-2 text-[12px] font-medium tracking-wide text-[#47403D]/90">
+            <p className="mt-2 text-[12px] font-medium tracking-wide text-black">
               {parsed.akadDateStr}
             </p>
 
             <div className="mt-7 space-y-1">
-              <p className="text-[11.5px] font-normal text-[#47403D]/80">Dear,</p>
-              <p className="text-[14.5px] font-semibold text-[#47403D]">{parsed.decodedGuest}</p>
+              <p className="text-[11.5px] font-normal text-black">Dear,</p>
+              <p className="text-[14.5px] font-semibold text-black">{parsed.decodedGuest}</p>
             </div>
 
             <button
               type="button"
               onClick={handleOpenInvitation}
-              className="mt-4 inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-[8px] bg-[#735D53] hover:bg-[#5E4B42] text-white text-[12px] font-bold tracking-[0.12em] uppercase shadow-md transition-all active:scale-[0.97] cursor-pointer"
+              className={`mt-4 inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-[10px] text-[12px] font-bold tracking-[0.12em] uppercase ${BLACK_GLASS_BTN}`}
             >
               <MailOpen className="w-3.5 h-3.5" />
               OPEN INVITATION
@@ -2060,7 +2063,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
             onClick={toggleAudio}
             aria-label={isPlaying ? "Pause Music" : "Play Music"}
             title={isPlaying ? "Jeda Musik" : "Putar Musik"}
-            className="fixed sm:absolute bottom-5 left-4 z-50 w-[44px] h-[44px] rounded-full bg-[#47403D]/90 hover:bg-[#47403D] text-white shadow-lg flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+            className={`fixed sm:absolute bottom-5 left-4 z-50 w-[44px] h-[44px] rounded-full flex items-center justify-center ${BLACK_GLASS_BTN}`}
           >
             <svg
               viewBox="0 0 40 40"
@@ -2094,8 +2097,8 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                 aria-label={`Lompat ke ${label}`}
                 className={`rounded-full transition-all cursor-pointer ${
                   activeSceneIdx === idx
-                    ? "w-2 h-5 bg-[#735D53] shadow-xs"
-                    : "w-1.5 h-1.5 bg-[#47403D]/35 hover:bg-[#735D53]/70"
+                    ? "w-2 h-5 bg-black shadow-xs"
+                    : "w-1.5 h-1.5 bg-black/35 hover:bg-black/70"
                 }`}
               />
             ))}
@@ -2109,7 +2112,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
             onClick={() => setShowQrModal(true)}
             aria-label="Barcode Kehadiran"
             title="Barcode Kehadiran"
-            className="fixed sm:absolute bottom-5 right-4 z-50 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-[#47403D] border border-[#735D53]/30 shadow-md flex items-center justify-center cursor-pointer"
+            className={`fixed sm:absolute bottom-5 right-4 z-50 w-10 h-10 rounded-full flex items-center justify-center ${BLACK_GLASS_BTN}`}
           >
             <QrCode className="w-4 h-4" />
           </button>
@@ -2186,20 +2189,20 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
           onClick={() => setShowQrModal(false)}
         >
           <div
-            className="bg-white text-[#47403D] rounded-3xl p-6 max-w-xs w-full text-center relative shadow-2xl space-y-4"
+            className="bg-white text-black rounded-3xl p-6 max-w-xs w-full text-center relative shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setShowQrModal(false)}
               aria-label="Tutup"
-              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
+              className={`absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center ${BLACK_GLASS_BTN}`}
             >
               <X className="w-4 h-4" />
             </button>
             <div>
-              <h3 className="text-base font-extrabold">Barcode Kehadiran</h3>
-              <p className="mt-1 text-xs text-slate-500">
+              <h3 className="text-base font-extrabold text-black">Barcode Kehadiran</h3>
+              <p className="mt-1 text-xs text-black">
                 Tunjukkan QR ini kepada penerima tamu saat tiba di lokasi acara.
               </p>
             </div>
