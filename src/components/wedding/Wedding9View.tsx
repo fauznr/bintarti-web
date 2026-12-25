@@ -500,14 +500,17 @@ const SunnyForegroundFlowersSvg = React.memo(function SunnyForegroundFlowersSvg(
 }) {
   const isFront = layer === "front";
   return (
-    <div className={isFront ? "sunny-sway-right" : "sunny-sway-left"}>
+    <div
+      className={isFront ? "sunny-sway-right" : "sunny-sway-left"}
+      style={{ WebkitBackfaceVisibility: "hidden", backfaceVisibility: "hidden" }}
+    >
       <svg
-        viewBox="0 0 560 190"
+        viewBox="0 -24 560 214"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className="w-full h-auto block"
         style={{
-          filter: isFront ? "blur(1.2px)" : "blur(0.4px)",
+          opacity: isFront ? 0.94 : 0.82,
         }}
       >
         <g
@@ -1989,7 +1992,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               >
                 <SunnyFloralBouquet
                   variant="rsvp"
-                  className="w-full h-auto -rotate-[24deg] drop-shadow-xs"
+                  className="w-full h-auto -rotate-[24deg]"
                 />
               </SunnyReveal>
 
@@ -2116,7 +2119,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                     variant="fade"
                     className="pointer-events-none absolute -top-14 inset-x-[-14px] z-20"
                   >
-                    <SunnyFloralWreath flipped className="w-full h-auto drop-shadow-sm" />
+                    <SunnyFloralWreath flipped className="w-full h-auto" />
                   </SunnyReveal>
 
                   <div className="relative overflow-hidden rounded-[220px] px-6 sm:px-7 pt-28 pb-32 text-center shadow-lg">
@@ -2166,7 +2169,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                     variant="fade"
                     className="pointer-events-none absolute -bottom-14 inset-x-[-14px] z-20"
                   >
-                    <SunnyFloralWreath className="w-full h-auto drop-shadow-sm" />
+                    <SunnyFloralWreath className="w-full h-auto" />
                   </SunnyReveal>
                 </div>
               </section>
