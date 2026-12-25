@@ -37,6 +37,7 @@ export type WeddingThemeKey =
 interface WeddingThemeRouterProps {
   activeTheme: WeddingThemeKey;
   invitationData?: any;
+  initialDemoMusic?: string | null;
   guestName: string;
   themeId: string;
 }
@@ -44,6 +45,7 @@ interface WeddingThemeRouterProps {
 export default function WeddingThemeRouter({
   activeTheme,
   invitationData,
+  initialDemoMusic = null,
   guestName,
   themeId,
 }: WeddingThemeRouterProps) {
@@ -127,14 +129,29 @@ export default function WeddingThemeRouter({
   }, [searchParams, themeId]);
 
   const defaultWeddingMusic =
-    activeTheme === "wedding-5"
+    activeTheme === "wedding-9"
+      ? "https://drive.google.com/file/d/1EuOb9geiZmSm67HnGW-akSFCN3dBnl7I/view?usp=drive_link"
+      : activeTheme === "wedding-5"
       ? "https://drive.google.com/file/d/17m_VVU8mZ63uw_CIYgrL0ZgwP2WNVa2a/view?usp=drive_link"
       : activeTheme === "wedding-4" || activeTheme === "wedding-8"
       ? "https://drive.google.com/file/d/1r7lOmps_NI1clBhXjKKyN4pliWRg9mLy/view?usp=drive_link"
       : "https://drive.google.com/file/d/1J1jrhW12n1f0dhqWpYaJD9rLu6fqOa8s/view?usp=drive_link";
 
+  const isCustomInvitation = Boolean(invitationData?.id);
   const rawMusic = invitationData?.music || invitationData?.music_url || "";
-  const playableMusic = parseWeddingAudioUrl(rawMusic) ? rawMusic : defaultWeddingMusic;
+  const demoFallback =
+    initialDemoMusic && parseWeddingAudioUrl(initialDemoMusic)
+      ? initialDemoMusic
+      : defaultWeddingMusic;
+
+  // Respect explicit silence on custom Wedding 9 invitations; otherwise apply admin demo override or theme default
+  const playableMusic = isCustomInvitation
+    ? parseWeddingAudioUrl(rawMusic)
+      ? rawMusic
+      : activeTheme === "wedding-9"
+      ? ""
+      : defaultWeddingMusic
+    : demoFallback;
 
   const mergedData = {
     ...(invitationData || {}),

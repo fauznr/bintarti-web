@@ -75,12 +75,14 @@ function resolveGuestFromWindow(searchParams: URLSearchParams, fallback: string)
 interface ThemePreviewClientProps {
   initialInvitation?: PublicInvitationPayload | null;
   initialBaseTemplateConfig?: string | null;
+  initialDemoMusic?: string | null;
   initialNotFound?: boolean;
 }
 
 export default function ThemePreviewClient({
   initialInvitation = null,
   initialBaseTemplateConfig = null,
+  initialDemoMusic = null,
   initialNotFound = false,
 }: ThemePreviewClientProps) {
   const params = useParams();
@@ -161,11 +163,12 @@ export default function ThemePreviewClient({
     };
   }, [themeId, needsRouterFetch, hasServerData, initialNotFound]);
 
-  // 1. Demo Wedding 1-8
+  // 1. Demo Wedding 1-9
   if (isDemoWedding) {
     return (
       <WeddingThemeRouter
         activeTheme={themeId as WeddingThemeKey}
+        initialDemoMusic={initialDemoMusic}
         guestName={guestName}
         themeId={themeId}
       />
@@ -178,6 +181,7 @@ export default function ThemePreviewClient({
       <KhitanThemeRouter
         activeTheme={themeId as KhitanThemeKey}
         initialBaseTemplateConfig={initialBaseTemplateConfig}
+        initialDemoMusic={initialDemoMusic}
         guestName={guestName}
         themeId={themeId}
       />
@@ -190,6 +194,7 @@ export default function ThemePreviewClient({
       <BirthdayThemeRouter
         activeTheme={themeId as BirthdayThemeKey}
         initialBaseTemplateConfig={initialBaseTemplateConfig}
+        initialDemoMusic={initialDemoMusic}
         guestName={guestName}
         themeId={themeId}
       />

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import {
   getPublicInvitationById,
+  getPublicTemplateDefaultsById,
   getPublicTemplateLayoutById,
 } from "@/utils/publicInvitation";
 import ThemePreviewClient from "./ThemePreviewClient";
@@ -72,6 +73,7 @@ export default async function ThemePreviewRouterPage({ params }: PageProps) {
 
   let initialInvitation = null;
   let initialBaseTemplateConfig: string | null = null;
+  let initialDemoMusic: string | null = null;
   let initialNotFound = false;
 
   if (!isDemoWedding && !isDemoKhitan && !isDemoBirthday && isCustomSlug) {
@@ -94,11 +96,16 @@ export default async function ThemePreviewRouterPage({ params }: PageProps) {
         }
       }
     }
-  } else if (isDemoKhitan || isDemoBirthday) {
-    const tplLayout = await getPublicTemplateLayoutById(themeId);
-    if (tplLayout) {
+  } else if (isDemoWedding || isDemoKhitan || isDemoBirthday) {
+    const tplDefaults = await getPublicTemplateDefaultsById(themeId);
+    if (tplDefaults.music) {
+      initialDemoMusic = tplDefaults.music;
+    }
+    if ((isDemoKhitan || isDemoBirthday) && tplDefaults.layoutConfig) {
       initialBaseTemplateConfig =
-        typeof tplLayout === "string" ? tplLayout : JSON.stringify(tplLayout);
+        typeof tplDefaults.layoutConfig === "string"
+          ? tplDefaults.layoutConfig
+          : JSON.stringify(tplDefaults.layoutConfig);
     }
   }
 
@@ -114,6 +121,7 @@ export default async function ThemePreviewRouterPage({ params }: PageProps) {
       <ThemePreviewClient
         initialInvitation={initialInvitation}
         initialBaseTemplateConfig={initialBaseTemplateConfig}
+        initialDemoMusic={initialDemoMusic}
         initialNotFound={initialNotFound}
       />
     </Suspense>

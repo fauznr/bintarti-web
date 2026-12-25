@@ -12,6 +12,7 @@ interface BirthdayThemeRouterProps {
   activeTheme: BirthdayThemeKey;
   invitationData?: any;
   initialBaseTemplateConfig?: string | null;
+  initialDemoMusic?: string | null;
   guestName: string;
   themeId: string;
 }
@@ -20,6 +21,7 @@ export default function BirthdayThemeRouter({
   activeTheme,
   invitationData,
   initialBaseTemplateConfig = null,
+  initialDemoMusic = null,
   guestName,
   themeId,
 }: BirthdayThemeRouterProps) {
@@ -111,9 +113,11 @@ export default function BirthdayThemeRouter({
 
   const themeSpec = BIRTHDAY_THEMES[activeTheme] || BIRTHDAY_THEMES["birthday-1"];
   const rawMusic = invitationData?.music || invitationData?.music_url || "";
-  const playableMusic = parseWeddingAudioUrl(rawMusic)
-    ? rawMusic
-    : themeSpec.defaultMusic;
+  const demoFallback =
+    initialDemoMusic && parseWeddingAudioUrl(initialDemoMusic)
+      ? initialDemoMusic
+      : themeSpec.defaultMusic;
+  const playableMusic = parseWeddingAudioUrl(rawMusic) ? rawMusic : demoFallback;
 
   const isCustomInvitation = Boolean(
     invitationData &&

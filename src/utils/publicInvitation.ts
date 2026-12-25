@@ -103,25 +103,56 @@ export const getPublicInvitationById = cache(async function getPublicInvitationB
   }
 });
 
-export const getPublicTemplateLayoutById = cache(async function getPublicTemplateLayoutById(
+export interface PublicTemplateDefaults {
+  music: string | null;
+  layoutConfig: any | null;
+}
+
+export const getPublicTemplateDefaultsById = cache(async function getPublicTemplateDefaultsById(
   rawId?: string | null
-): Promise<any | null> {
+): Promise<PublicTemplateDefaults> {
   const id = String(rawId || "").trim();
   if (!id || !/^[a-zA-Z0-9_-]{1,120}$/.test(id)) {
-    return null;
+    return { music: null, layoutConfig: null };
   }
 
   try {
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("invitations")
-      .select("id, layout_config")
+      .select("id, music, layout_config")
       .eq("id", id)
       .maybeSingle();
 
-    if (error || !data) return null;
-    return data.layout_config || null;
+    if (error || !data) return { music: null, layoutConfig: null };
+
+    const colMusic = typeof data.music === "string" && data.music.trim() ? data.music.trim() : null;
+    let layoutMusic: string | null = null;
+    if (data.layout_config) {
+      try {
+        const parsed =
+          typeof data.layout_config === "string"
+            ? JSON.parse(data.layout_config)
+            : data.layout_config;
+        const m = parsed?.global?.musicUrl;
+        if (typeof m === "string" && m.trim()) layoutMusic = m.trim();
+      } catch {
+        // ignore
+      }
+    }
+
+    return {
+      music: colMusic || layoutMusic,
+      layoutConfig: data.layout_config || null,
+    };
   } catch {
-    return null;
+    return { music: null, layoutConfig: null };
   }
+});
+
+export const getPublicTemplateLayoutById = cache(async function getPublicTemplateLayoutById(
+  rawId?: string | null
+): Promise<any | null> {
+  const defaults = await getPublicTemplateDefaultsById(rawId);
+  return defaults.layoutConfig;
 });

@@ -12,6 +12,7 @@ interface KhitanThemeRouterProps {
   activeTheme: KhitanThemeKey;
   invitationData?: any;
   initialBaseTemplateConfig?: string | null;
+  initialDemoMusic?: string | null;
   guestName: string;
   themeId: string;
 }
@@ -20,6 +21,7 @@ export default function KhitanThemeRouter({
   activeTheme,
   invitationData,
   initialBaseTemplateConfig = null,
+  initialDemoMusic = null,
   guestName,
   themeId,
 }: KhitanThemeRouterProps) {
@@ -111,7 +113,11 @@ export default function KhitanThemeRouter({
 
   const themeSpec = KHITAN_THEMES[activeTheme] || KHITAN_THEMES["khitan-1"];
   const rawMusic = invitationData?.music || invitationData?.music_url || "";
-  const playableMusic = parseWeddingAudioUrl(rawMusic) ? rawMusic : themeSpec.defaultMusic;
+  const demoFallback =
+    initialDemoMusic && parseWeddingAudioUrl(initialDemoMusic)
+      ? initialDemoMusic
+      : themeSpec.defaultMusic;
+  const playableMusic = parseWeddingAudioUrl(rawMusic) ? rawMusic : demoFallback;
 
   const isCustomInvitation = Boolean(
     invitationData &&
