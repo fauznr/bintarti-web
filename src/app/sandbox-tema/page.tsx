@@ -31,6 +31,18 @@ interface SandboxTheme {
 
 const sandboxThemes: SandboxTheme[] = [
   {
+    id: "wedding-10",
+    title: "Bintarti Wedding 10 (Zen Royal Video Parallax)",
+    type: "Wedding",
+    accentColor: "#B1C4CD",
+    bgColor: "bg-black",
+    textColor: "text-white",
+    fontFamily: "font-serif",
+    previewImage: "/templates/wedding-10/cover.webp",
+    description: "Tema pernikahan sinematik bergaya Zen Royal dengan panggung video background full-screen yang looping mulus, split-screen desktop mewah, efek scroll & parallax multi-layer (foto Love Story miring, seksi Dresscode & Closing full-bleed grayscale parallax), menu drawer glassmorphism, rundown timeline, galeri 2 baris + film prewedding, RSVP stepper, kartu amplop frosted glass morphing, dan pemilih warna aksen live.",
+    previewUrl: "/sandbox-tema/wedding-10"
+  },
+  {
     id: "wedding-9",
     title: "Bintarti Wedding 9 (Sunny Meadow Scroll Motion)",
     type: "Wedding",

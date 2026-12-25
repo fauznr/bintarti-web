@@ -22,6 +22,7 @@ const Wedding6View = dynamic(() => import("./Wedding6View"), { loading: LoadingS
 const Wedding7View = dynamic(() => import("./Wedding7View"), { loading: LoadingSpinner });
 const Wedding8View = dynamic(() => import("./Wedding8View"), { loading: LoadingSpinner });
 const Wedding9View = dynamic(() => import("./Wedding9View"), { loading: LoadingSpinner });
+const Wedding10View = dynamic(() => import("./Wedding10View"), { loading: LoadingSpinner });
 
 export type WeddingThemeKey =
   | "wedding-1"
@@ -32,7 +33,8 @@ export type WeddingThemeKey =
   | "wedding-6"
   | "wedding-7"
   | "wedding-8"
-  | "wedding-9";
+  | "wedding-9"
+  | "wedding-10";
 
 interface WeddingThemeRouterProps {
   activeTheme: WeddingThemeKey;
@@ -144,11 +146,11 @@ export default function WeddingThemeRouter({
       ? initialDemoMusic
       : defaultWeddingMusic;
 
-  // Respect explicit silence on custom Wedding 9 invitations; otherwise apply admin demo override or theme default
+  // Respect explicit silence on custom Wedding 9/10 invitations; otherwise apply admin demo override or theme default
   const playableMusic = isCustomInvitation
     ? parseWeddingAudioUrl(rawMusic)
       ? rawMusic
-      : activeTheme === "wedding-9"
+      : activeTheme === "wedding-9" || activeTheme === "wedding-10"
       ? ""
       : defaultWeddingMusic
     : demoFallback;
@@ -162,6 +164,8 @@ export default function WeddingThemeRouter({
   };
 
   switch (activeTheme) {
+    case "wedding-10":
+      return <Wedding10View invitationData={mergedData} guestName={guestName} themeId={themeId} />;
     case "wedding-9":
       return <Wedding9View invitationData={mergedData} guestName={guestName} themeId={themeId} />;
     case "wedding-8":

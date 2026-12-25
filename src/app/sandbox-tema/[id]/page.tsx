@@ -17,6 +17,7 @@ const SERVER_DEMO_WEDDING_IDS = new Set([
   "wedding-7",
   "wedding-8",
   "wedding-9",
+  "wedding-10",
 ]);
 
 const SERVER_DEMO_KHITAN_IDS = new Set([

@@ -21,6 +21,7 @@ export const DEMO_WEDDING_IDS = new Set<WeddingThemeKey>([
   "wedding-7",
   "wedding-8",
   "wedding-9",
+  "wedding-10",
 ]);
 
 export const DEMO_KHITAN_IDS = new Set<KhitanThemeKey>([
