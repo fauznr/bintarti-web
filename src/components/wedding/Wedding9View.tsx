@@ -1095,7 +1095,6 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
   const maxProgress = keyframes.length - 1;
 
   // ─── Lightweight UI State (NEVER updated on every animation frame!) ────────
-  const [showPreloader, setShowPreloader] = useState(true);
   const [isOpened, setIsOpened] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeSceneIdx, setActiveSceneIdx] = useState(0);
@@ -1135,12 +1134,6 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
   const targetProgressRef = useRef(0);
   const smoothProgressRef = useRef(0);
   const lastActiveDotRef = useRef(0);
-
-  // Brief preloader pulse
-  useEffect(() => {
-    const t = setTimeout(() => setShowPreloader(false), 750);
-    return () => clearTimeout(t);
-  }, []);
 
   // Load real comments for custom invitations
   useEffect(() => {
@@ -1547,17 +1540,6 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
       {parsed.musicUrl && (
         <audio ref={audioRef} src={parsed.musicUrl} loop preload="none" />
       )}
-
-      {/* Preloader Overlay */}
-      <div
-        className={`fixed inset-0 z-[90] flex flex-col items-center justify-center bg-black/70 backdrop-blur-[5px] transition-opacity duration-500 ${
-          showPreloader ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-        }`}
-      >
-        <span className="sunny-script sunny-preloader-pulse text-6xl text-white tracking-tight">
-          {parsed.groomNick.charAt(0)}&amp;{parsed.brideNick.charAt(0)}
-        </span>
-      </div>
 
       {/* ════════════════════════════════════════════════════════════════
           CENTERED MOBILE STAGE CONTAINER (440px MAX ON DESKTOP)

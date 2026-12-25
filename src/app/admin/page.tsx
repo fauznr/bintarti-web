@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { supabase } from "../../utils/supabase";
 import AdminAuth from "../../components/admin/AdminAuth";
 import AdminSidebar from "../../components/admin/AdminSidebar";
+import BrandedLoader from "../../components/BrandedLoader";
 
 const MediaManager = dynamic(() => import("../../components/admin/MediaManager"), { ssr: false });
 const MusicManager = dynamic(() => import("../../components/admin/MusicManager"), { ssr: false });
@@ -671,9 +672,12 @@ export default function AdminDashboard() {
 
   if (isLoadingAuth) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
+      <BrandedLoader
+        logoUrl="/logo.png"
+        brandName="Bintarti"
+        isWhiteLabel={false}
+        label="Memuat Panel Admin"
+      />
     );
   }
 

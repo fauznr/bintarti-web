@@ -752,7 +752,6 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
   }, [invitationData, guestName, isCustomInvitation, resolvedThemeId]);
 
   // ─── UI State ──────────────────────────────────────────────────────────────
-  const [showPreloader, setShowPreloader] = useState(true);
   const [isOpened, setIsOpened] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -797,12 +796,6 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
   const dresscodeBgRef = useRef<HTMLDivElement | null>(null);
   const closingBgRef = useRef<HTMLDivElement | null>(null);
   const storyPhotoRefs = useRef<Array<HTMLDivElement | null>>([]);
-
-  // Brief snappy preloader (dismissible on tap)
-  useEffect(() => {
-    const t = setTimeout(() => setShowPreloader(false), 650);
-    return () => clearTimeout(t);
-  }, []);
 
   // Smart video playback lifecycle: play when opened, pause when hidden or YouTube modal open
   useEffect(() => {
@@ -1160,23 +1153,6 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
       `}</style>
 
       {parsed.musicUrl && <audio ref={audioRef} src={parsed.musicUrl} loop preload="none" />}
-
-      {/* ─── PRELOADER OVERLAY (ZEN ROYAL MONOGRAM — TAP TO SKIP) ────── */}
-      <div
-        onClick={() => setShowPreloader(false)}
-        className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/92 backdrop-blur-md transition-opacity duration-500 ${
-          showPreloader ? "opacity-100 pointer-events-auto cursor-pointer" : "opacity-0 pointer-events-none"
-        }`}
-      >
-        <p className="zen-serif text-[12px] font-bold tracking-[0.28em] uppercase text-white/75 mb-4">
-          THE WEDDING OF
-        </p>
-        <div className="zen-serif zen-preloader-pulse text-[78px] sm:text-[92px] leading-none text-white tracking-tight flex items-center gap-3">
-          <span>{parsed.groomNick.charAt(0)}</span>
-          <span className="text-[48px] font-light opacity-50">&amp;</span>
-          <span>{parsed.brideNick.charAt(0)}</span>
-        </div>
-      </div>
 
       {/* ════════════════════════════════════════════════════════════════
           DESKTOP LEFT FIXED SHOWCASE PANEL (EXACT ZEN ROYAL SPLIT-SCREEN)

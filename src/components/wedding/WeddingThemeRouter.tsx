@@ -5,24 +5,21 @@ import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { parseWeddingAudioUrl } from "./weddingHelpers";
 import type { TenantBranding } from "@/utils/branding";
+import BrandedLoader from "@/components/BrandedLoader";
 
-const LoadingSpinner = () => (
-  <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center font-sans">
-    <div className="w-10 h-10 border-4 border-slate-900 border-t-transparent rounded-full animate-spin" />
-    <p className="text-xs text-slate-500 mt-4 tracking-wide">Memuat undangan...</p>
-  </div>
-);
+const LightLoading = () => <BrandedLoader variant="light" delayed />;
+const DarkLoading = () => <BrandedLoader variant="dark" delayed />;
 
-const Wedding1View = dynamic(() => import("./Wedding1View"), { loading: LoadingSpinner });
-const Wedding2View = dynamic(() => import("./Wedding2View"), { loading: LoadingSpinner });
-const Wedding3View = dynamic(() => import("./Wedding3View"), { loading: LoadingSpinner });
-const Wedding4View = dynamic(() => import("./Wedding4View"), { loading: LoadingSpinner });
-const Wedding5View = dynamic(() => import("./Wedding5View"), { loading: LoadingSpinner });
-const Wedding6View = dynamic(() => import("./Wedding6View"), { loading: LoadingSpinner });
-const Wedding7View = dynamic(() => import("./Wedding7View"), { loading: LoadingSpinner });
-const Wedding8View = dynamic(() => import("./Wedding8View"), { loading: LoadingSpinner });
-const Wedding9View = dynamic(() => import("./Wedding9View"), { loading: LoadingSpinner });
-const Wedding10View = dynamic(() => import("./Wedding10View"), { loading: LoadingSpinner });
+const Wedding1View = dynamic(() => import("./Wedding1View"), { loading: DarkLoading });
+const Wedding2View = dynamic(() => import("./Wedding2View"), { loading: LightLoading });
+const Wedding3View = dynamic(() => import("./Wedding3View"), { loading: LightLoading });
+const Wedding4View = dynamic(() => import("./Wedding4View"), { loading: LightLoading });
+const Wedding5View = dynamic(() => import("./Wedding5View"), { loading: LightLoading });
+const Wedding6View = dynamic(() => import("./Wedding6View"), { loading: LightLoading });
+const Wedding7View = dynamic(() => import("./Wedding7View"), { loading: LightLoading });
+const Wedding8View = dynamic(() => import("./Wedding8View"), { loading: LightLoading });
+const Wedding9View = dynamic(() => import("./Wedding9View"), { loading: LightLoading });
+const Wedding10View = dynamic(() => import("./Wedding10View"), { loading: DarkLoading });
 
 export type WeddingThemeKey =
   | "wedding-1"

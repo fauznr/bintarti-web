@@ -4,6 +4,7 @@ import { useState, Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
+import BrandedLoader from "@/components/BrandedLoader";
 import { 
   Palette, 
   Sparkles, 
@@ -640,14 +641,7 @@ function SandboxCatalogContent() {
 
 export default function SandboxCatalog() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="text-center space-y-2">
-          <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="text-xs font-bold text-slate-500">Memuat Sandbox...</p>
-        </div>
-      </div>
-    }>
+    <Suspense fallback={<BrandedLoader delayed />}>
       <SandboxCatalogContent />
     </Suspense>
   );

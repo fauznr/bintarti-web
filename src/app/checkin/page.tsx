@@ -7,6 +7,7 @@ import Link from "next/link";
 import { CheckCircle2, AlertCircle, Loader2, Home, Lock, ShieldCheck, Store } from "lucide-react";
 import type { TenantBranding } from "@/utils/branding";
 import { isPrimaryHostname } from "@/utils/storefront";
+import BrandedLoader from "@/components/BrandedLoader";
 
 function CheckinContent({
   onBrandingResolved,
@@ -179,13 +180,7 @@ function CheckinContent({
   return (
     <div className="w-full max-w-md bg-white rounded-3xl border border-slate-100 p-8 md:p-12 text-center shadow-2xl shadow-slate-200/50 flex flex-col items-center justify-center fade-in">
       {status === "loading" && (
-        <div className="space-y-4">
-          <Loader2 className="w-12 h-12 animate-spin text-emerald-500 mx-auto" />
-          <h3 className="text-lg font-bold text-slate-800">Memuat Data Tamu</h3>
-          <p className="text-slate-500 text-xs">
-            Mencari data nama tamu di database...
-          </p>
-        </div>
+        <BrandedLoader fullScreen={false} label="Memuat data tamu" className="py-6" />
       )}
 
       {status === "pin_required" && guest && (
@@ -363,9 +358,8 @@ export default function CheckinPage() {
       </div>
 
       <Suspense fallback={
-        <div className="w-full max-w-md bg-white rounded-3xl border border-slate-100 p-12 text-center shadow-xl shadow-slate-200/50 flex flex-col items-center justify-center gap-4">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <p className="text-sm text-slate-500 font-semibold">Memuat halaman check-in...</p>
+        <div className="w-full max-w-md bg-white rounded-3xl border border-slate-100 p-8 text-center shadow-xl shadow-slate-200/50">
+          <BrandedLoader fullScreen={false} delayed className="py-6" />
         </div>
       }>
         <CheckinContent onBrandingResolved={setBranding} />

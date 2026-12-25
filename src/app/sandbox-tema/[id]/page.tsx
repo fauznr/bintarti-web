@@ -5,6 +5,7 @@ import {
   getPublicTemplateLayoutById,
 } from "@/utils/publicInvitation";
 import ThemePreviewClient from "./ThemePreviewClient";
+import BrandedLoader from "@/components/BrandedLoader";
 
 // Plain server-side Sets (NEVER import non-component values from "use client" modules)
 const SERVER_DEMO_WEDDING_IDS = new Set([
@@ -110,13 +111,22 @@ export default async function ThemePreviewRouterPage({ params }: PageProps) {
     }
   }
 
+  const themeKeyLower = String(initialInvitation?.theme || themeId || "")
+    .toLowerCase()
+    .replace(/\s+/g, "-");
+  const isDarkTheme = themeKeyLower === "wedding-1" || themeKeyLower === "wedding-10";
+  const resolvedBrand = initialInvitation?.branding;
+
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center font-sans">
-          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-slate-500 mt-4">Memuat undangan...</p>
-        </div>
+        <BrandedLoader
+          logoUrl={resolvedBrand ? resolvedBrand.logoUrl : undefined}
+          brandName={resolvedBrand ? resolvedBrand.brandName : undefined}
+          isWhiteLabel={resolvedBrand ? resolvedBrand.isWhiteLabel : undefined}
+          variant={isDarkTheme ? "dark" : "light"}
+          delayed
+        />
       }
     >
       <ThemePreviewClient

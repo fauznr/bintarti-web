@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useMemo, useCallback, Suspense } from "react";
 import Image from "next/image";
+import BrandedLoader from "@/components/BrandedLoader";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -1377,9 +1378,8 @@ export default function ScannerPage() {
       <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
         <Suspense
           fallback={
-            <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 p-10 text-center shadow-xs flex flex-col items-center justify-center gap-3">
-              <Loader2 className="w-7 h-7 animate-spin text-slate-900" />
-              <p className="text-xs text-slate-500 font-semibold">Memuat scanner...</p>
+            <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 p-6 text-center shadow-xs">
+              <BrandedLoader fullScreen={false} delayed className="py-6" />
             </div>
           }
         >

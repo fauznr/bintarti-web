@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getStorefrontBySlug } from "@/utils/branding";
 import StorefrontOrderWizard from "@/components/reseller/StorefrontOrderWizard";
+import BrandedLoader from "@/components/BrandedLoader";
 
 export const dynamic = "force-dynamic";
 
@@ -52,9 +53,12 @@ export default async function StorefrontOrderPage({ params }: PageProps) {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-          <div className="w-8 h-8 border-4 border-slate-900 border-t-transparent rounded-full animate-spin" />
-        </div>
+        <BrandedLoader
+          logoUrl={storefront.logoUrl}
+          brandName={storefront.brandName}
+          isWhiteLabel={true}
+          delayed
+        />
       }
     >
       <StorefrontOrderWizard storefront={storefront} />

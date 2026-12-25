@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import { supabase } from "../../../utils/supabase";
+import BrandedLoader from "../../../components/BrandedLoader";
 import {
   ArrowLeft,
   Phone,
@@ -789,9 +790,8 @@ export default function KelolaUndangan() {
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 pb-24 md:pb-12">
         {/* Loading State */}
         {isLoadingDetails && (
-          <div className="bg-white rounded-2xl border border-slate-200/80 py-16 text-center flex flex-col items-center justify-center gap-3">
-            <Loader2 className="w-7 h-7 animate-spin text-slate-700" />
-            <p className="text-xs text-slate-500 font-medium">Memuat detail undangan...</p>
+          <div className="bg-white rounded-2xl border border-slate-200/80">
+            <BrandedLoader fullScreen={false} label="Memuat detail undangan" />
           </div>
         )}
 

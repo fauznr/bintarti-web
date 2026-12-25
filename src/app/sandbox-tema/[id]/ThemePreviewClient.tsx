@@ -10,6 +10,7 @@ import { normalizeKhitanTheme, type KhitanThemeKey } from "@/components/khitan/k
 import BirthdayThemeRouter from "@/components/birthday/BirthdayThemeRouter";
 import { normalizeBirthdayTheme, type BirthdayThemeKey } from "@/components/birthday/birthdayThemes";
 import type { PublicInvitationPayload } from "@/utils/publicInvitation";
+import BrandedLoader, { rememberActiveBrand } from "@/components/BrandedLoader";
 
 export const DEMO_WEDDING_IDS = new Set<WeddingThemeKey>([
   "wedding-1",
@@ -220,13 +221,29 @@ export default function ThemePreviewClient({
     );
   }
 
+  // Remember active white-label brand for consistent loader logo on subsequent navigations
+  useEffect(() => {
+    const b = invitationData?.branding;
+    if (b?.isWhiteLabel) {
+      rememberActiveBrand({
+        brandName: b.brandName,
+        logoUrl: b.logoUrl,
+        isWhiteLabel: true,
+        slug: b.landingSlug,
+      });
+    }
+  }, [invitationData?.branding]);
+
   // 5. Custom invitation loading / error states
   if (loading) {
+    const b = initialInvitation?.branding;
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center font-sans">
-        <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm text-slate-500 mt-4">Memuat data undangan kustom Anda...</p>
-      </div>
+      <BrandedLoader
+        logoUrl={b ? b.logoUrl : undefined}
+        brandName={b ? b.brandName : undefined}
+        isWhiteLabel={b ? b.isWhiteLabel : undefined}
+        label="Menyiapkan undangan"
+      />
     );
   }
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { supabase } from "../../utils/supabase";
 import ResellerAuth, { type ResellerProfile } from "../../components/reseller/ResellerAuth";
+import BrandedLoader, { rememberActiveBrand } from "../../components/BrandedLoader";
 import ResellerNotificationBell, {
   playResellerNotificationChime,
   subscribeResellerPush,
@@ -949,12 +950,18 @@ export default function ResellerPortalPage() {
     }
   };
 
+  useEffect(() => {
+    if (!reseller) return;
+    rememberActiveBrand({
+      brandName: reseller.brandName,
+      logoUrl: reseller.logoUrl,
+      isWhiteLabel: true,
+      slug: reseller.landingSlug,
+    });
+  }, [reseller]);
+
   if (isLoadingAuth) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <BrandedLoader autoDetectBrand label="Memuat Portal Reseller" />;
   }
 
   if (!reseller) {

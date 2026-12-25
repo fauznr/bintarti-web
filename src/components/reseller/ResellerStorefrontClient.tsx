@@ -31,6 +31,7 @@ import {
   type LandingTheme,
 } from "@/utils/storefront";
 import { formatRupiah, getWhatsAppLink } from "@/components/admin/types";
+import { rememberActiveBrand } from "@/components/BrandedLoader";
 
 interface ResellerStorefrontClientProps {
   storefront: ResellerStorefront;
@@ -264,6 +265,16 @@ export default function ResellerStorefrontClient({
   const testimonialsTitle = cfg.testimonialsTitle || "Apa Kata Pelanggan Kami?";
 
   const faqs = cfg.faqs && cfg.faqs.length > 0 ? cfg.faqs : DEFAULT_STOREFRONT_FAQS;
+
+  useEffect(() => {
+    if (isPreviewMode) return;
+    rememberActiveBrand({
+      brandName: storefront.brandName,
+      logoUrl: storefront.logoUrl,
+      isWhiteLabel: true,
+      slug: storefront.slug,
+    });
+  }, [isPreviewMode, storefront.brandName, storefront.logoUrl, storefront.slug]);
 
   const instagram = normalizeInstagramHref(storefront.instagram);
 
