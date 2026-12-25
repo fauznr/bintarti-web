@@ -77,7 +77,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     }
 
     const siteUrl = branding.baseOrigin || process.env.NEXT_PUBLIC_SITE_URL || 'https://bintarti.store';
-    const ogImageUrl = `${siteUrl}/api/og?id=${resolvedParams.id}`;
+
+    // Short deterministic version tag so WhatsApp refreshes stale cached previews automatically whenever photo/title changes
+    const photoSigSource = `${invitation.child_photo_url || ''}|${
+      Array.isArray(invitation.gallery_images) ? invitation.gallery_images[0] || '' : ''
+    }|${invitation.notes ? String(invitation.notes).slice(0, 180) : ''}|${title}|og3`;
+    let hash = 0;
+    for (let i = 0; i < photoSigSource.length; i++) {
+      hash = ((hash << 5) - hash + photoSigSource.charCodeAt(i)) | 0;
+    }
+    const ogVersion = Math.abs(hash).toString(36).slice(0, 7);
+    const ogImageUrl = `${siteUrl}/api/og?id=${encodeURIComponent(resolvedParams.id)}&v=${ogVersion}`;
 
     return {
       title,
@@ -86,8 +96,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       openGraph: {
         title,
         description,
+        url: `${siteUrl}/${resolvedParams.id}`,
         siteName: branding.brandName,
-        images: [{ url: ogImageUrl, width: 1200, height: 630, alt: title }],
+        images: [
+          {
+            url: ogImageUrl,
+            width: 1200,
+            height: 630,
+            type: 'image/jpeg',
+            alt: title,
+          },
+        ],
         type: 'website',
       },
       twitter: {

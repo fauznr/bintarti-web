@@ -1,233 +1,458 @@
-import { ImageResponse } from 'next/og';
-import { NextRequest } from 'next/server';
-import { getSupabaseAdmin } from '../../../utils/supabaseAdmin';
-import { getBrandingForResellerId } from '../../../utils/branding';
+import { ImageResponse } from "next/og";
+import { NextRequest } from "next/server";
+import sharp from "sharp";
+import { getSupabaseAdmin } from "../../../utils/supabaseAdmin";
+import { getBrandingForResellerId } from "../../../utils/branding";
 
-export const runtime = 'edge';
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const OG_WIDTH = 1200;
+const OG_HEIGHT = 630;
+
+function isTrustedPhotoUrl(raw: string): string {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      parsed.protocol === "https:" &&
+      (parsed.hostname.endsWith(".supabase.co") ||
+        parsed.hostname === "bintarti.store" ||
+        parsed.hostname.endsWith(".bintarti.store"))
+    ) {
+      return parsed.toString();
+    }
+  } catch {
+    // ignore invalid URL
+  }
+  return "";
+}
+
+function extractFirstGalleryUrl(rawGallery: unknown): string {
+  if (Array.isArray(rawGallery)) {
+    const first = rawGallery.find((u) => typeof u === "string" && u.trim() !== "");
+    return typeof first === "string" ? first.trim() : "";
+  }
+  if (typeof rawGallery === "string" && rawGallery.trim()) {
+    try {
+      const parsed = JSON.parse(rawGallery);
+      if (Array.isArray(parsed)) {
+        const first = parsed.find((u) => typeof u === "string" && u.trim() !== "");
+        return typeof first === "string" ? first.trim() : "";
+      }
+    } catch {
+      const first = rawGallery
+        .split(",")
+        .map((s) => s.trim())
+        .find(Boolean);
+      return first || "";
+    }
+  }
+  return "";
+}
+
+function formatIndonesianDateShort(raw?: string | null): string {
+  if (!raw) return "";
+  const trimmed = String(raw).trim();
+  if (!trimmed) return "";
+  const d = new Date(trimmed);
+  if (isNaN(d.getTime())) return trimmed.slice(0, 32);
+  return d.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function extractInitials(name: string, isWedding: boolean): string {
+  const clean = (name || "").trim();
+  if (!clean) return "B";
+  if (isWedding && clean.includes("&")) {
+    const [left, right] = clean.split("&").map((s) => s.trim());
+    const a = (left?.[0] || "W").toUpperCase();
+    const b = (right?.[0] || "W").toUpperCase();
+    return `${a} & ${b}`;
+  }
+  const words = clean.split(/\s+/).filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0].toUpperCase()}${words[1][0].toUpperCase()}`;
+  }
+  return clean[0].toUpperCase();
+}
+
+/**
+ * Generates a centered luxury typographic OG JPEG (1200x630) via Next.js bundled fonts (ImageResponse)
+ * converted to lightweight JPEG via sharp. All text stays strictly inside the center 540x540 safe square
+ * so BOTH WhatsApp Mobile (1200x630 banner) and WhatsApp Web (630x630 center square crop) look crisp & unclipped.
+ */
+async function buildCenteredMonogramJpeg(opts: {
+  subTitle: string;
+  displayName: string;
+  dateLabel: string;
+  brandLabel: string;
+  isWedding: boolean;
+  isBirthday: boolean;
+}): Promise<Buffer> {
+  const palette = opts.isWedding
+    ? {
+        bg1: "#F8F5F0",
+        bg2: "#EDE6DC",
+        card: "#FFFFFF",
+        border: "#D4C8B8",
+        accent: "#8C7456",
+        text: "#171717",
+        muted: "#57534E",
+      }
+    : opts.isBirthday
+    ? {
+        bg1: "#FFF7FA",
+        bg2: "#FCE7F3",
+        card: "#FFFFFF",
+        border: "#F9A8D4",
+        accent: "#DB2777",
+        text: "#1F2937",
+        muted: "#6B7280",
+      }
+    : {
+        bg1: "#F3FAF6",
+        bg2: "#DCFCE7",
+        card: "#FFFFFF",
+        border: "#86EFAC",
+        accent: "#15803D",
+        text: "#14532D",
+        muted: "#4B5563",
+      };
+
+  const initials = extractInitials(opts.displayName, opts.isWedding);
+  const nameLen = opts.displayName.length;
+  const nameFontSize = nameLen > 28 ? 30 : nameLen > 18 ? 36 : 42;
+
+  const pngRes = new ImageResponse(
+    (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: `linear-gradient(135deg, ${palette.bg1} 0%, ${palette.bg2} 100%)`,
+          position: "relative",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            top: -120,
+            left: -80,
+            width: 420,
+            height: 420,
+            borderRadius: "50%",
+            backgroundColor: palette.accent,
+            opacity: 0.08,
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            bottom: -140,
+            right: -80,
+            width: 460,
+            height: 460,
+            borderRadius: "50%",
+            backgroundColor: palette.accent,
+            opacity: 0.08,
+          }}
+        />
+
+        {/* Center 540x540 Safe Square Card (never sliced by WhatsApp Web 1:1 thumbnail crop) */}
+        <div
+          style={{
+            width: 540,
+            height: 540,
+            borderRadius: 36,
+            backgroundColor: palette.card,
+            border: `2px solid ${palette.border}`,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "40px 44px",
+            textAlign: "center",
+          }}
+        >
+          <div
+            style={{
+              fontSize: 17,
+              fontWeight: 700,
+              letterSpacing: "4px",
+              textTransform: "uppercase",
+              color: palette.accent,
+              marginBottom: 24,
+            }}
+          >
+            {opts.subTitle}
+          </div>
+
+          <div
+            style={{
+              width: 132,
+              height: 132,
+              borderRadius: "50%",
+              backgroundColor: palette.bg1,
+              border: `2px solid ${palette.border}`,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 44,
+              fontWeight: 700,
+              color: palette.text,
+              marginBottom: 28,
+            }}
+          >
+            {initials}
+          </div>
+
+          <div
+            style={{
+              fontSize: nameFontSize,
+              fontWeight: 700,
+              color: palette.text,
+              lineHeight: 1.2,
+              textAlign: "center",
+              maxWidth: 450,
+            }}
+          >
+            {opts.displayName}
+          </div>
+
+          <div
+            style={{
+              width: 110,
+              height: 2,
+              backgroundColor: palette.border,
+              marginTop: 24,
+              marginBottom: 18,
+            }}
+          />
+
+          {opts.dateLabel && (
+            <div
+              style={{
+                fontSize: 21,
+                fontWeight: 600,
+                color: palette.muted,
+              }}
+            >
+              {opts.dateLabel}
+            </div>
+          )}
+
+          {opts.brandLabel && (
+            <div
+              style={{
+                fontSize: 15,
+                fontWeight: 700,
+                letterSpacing: "2px",
+                textTransform: "uppercase",
+                color: palette.accent,
+                marginTop: 22,
+              }}
+            >
+              {opts.brandLabel}
+            </div>
+          )}
+        </div>
+      </div>
+    ),
+    { width: OG_WIDTH, height: OG_HEIGHT }
+  );
+
+  const pngBuf = Buffer.from(await pngRes.arrayBuffer());
+  return sharp(pngBuf)
+    .jpeg({ quality: 84, progressive: true, mozjpeg: true })
+    .toBuffer();
+}
+
+/**
+ * Renders a WhatsApp-friendly 1200x630 JPEG (< 150 KB) from any uploaded WebP/JPEG/PNG photo:
+ * - Landscape photo: full-bleed 1200x630 smart-focused cover crop.
+ * - Portrait photo: softly blurred full-bleed backdrop + sharp centered portrait in the 630x630 center safe zone
+ *   so heads/faces are never cropped on WhatsApp Mobile OR WhatsApp Web square thumbnails.
+ */
+async function buildPhotoOgJpeg(photoBuffer: Buffer): Promise<Buffer> {
+  const meta = await sharp(photoBuffer).rotate().metadata();
+  const w = meta.width || 1200;
+  const h = meta.height || 630;
+
+  if (w >= h) {
+    return sharp(photoBuffer)
+      .rotate()
+      .resize(OG_WIDTH, OG_HEIGHT, {
+        fit: "cover",
+        position: "attention",
+      })
+      .jpeg({ quality: 82, progressive: true, mozjpeg: true })
+      .toBuffer();
+  }
+
+  const backdrop = await sharp(photoBuffer)
+    .rotate()
+    .resize(OG_WIDTH, OG_HEIGHT, { fit: "cover", position: "center" })
+    .blur(26)
+    .modulate({ brightness: 0.72, saturation: 0.9 })
+    .toBuffer();
+
+  const foreground = await sharp(photoBuffer)
+    .rotate()
+    .resize({
+      width: 630,
+      height: OG_HEIGHT,
+      fit: "inside",
+      withoutEnlargement: false,
+    })
+    .toBuffer();
+
+  return sharp(backdrop)
+    .composite([{ input: foreground, gravity: "center" }])
+    .jpeg({ quality: 82, progressive: true, mozjpeg: true })
+    .toBuffer();
+}
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
+    const id = (searchParams.get("id") || "").trim();
 
-    if (!id) {
-      return new Response('Missing id parameter', { status: 400 });
+    if (!id || !/^[a-zA-Z0-9_-]{1,120}$/.test(id)) {
+      return new Response("Missing or invalid id parameter", { status: 400 });
     }
 
-    // Ambil data undangan dari Supabase
     const supabase = getSupabaseAdmin();
     const { data: invitation, error } = await supabase
-      .from('invitations')
-      .select('type, full_name, event_date, child_photo_url, notes, theme, reseller_id')
-      .eq('id', id)
-      .single();
+      .from("invitations")
+      .select(
+        "type, full_name, nickname, event_date, child_photo_url, gallery_images, notes, theme, reseller_id"
+      )
+      .eq("id", id)
+      .maybeSingle();
 
     if (error || !invitation) {
-      // Return default image if not found
-      return new ImageResponse(
-        (
-          <div
-            style={{
-              height: '100%',
-              width: '100%',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: '#fff',
-              backgroundImage: 'radial-gradient(circle at 25px 25px, lightgray 2%, transparent 0%), radial-gradient(circle at 75px 75px, lightgray 2%, transparent 0%)',
-              backgroundSize: '100px 100px',
-            }}
-          >
-            <div style={{ fontSize: 60, fontWeight: 800, color: '#ec4899' }}>
-              Bintarti
-            </div>
-            <div style={{ fontSize: 32, marginTop: 16, color: '#475569' }}>
-              Undangan Digital
-            </div>
-          </div>
-        ),
-        { width: 1200, height: 630 }
-      );
+      const fallbackBuf = await buildCenteredMonogramJpeg({
+        subTitle: "Undangan Digital",
+        displayName: "Bintarti",
+        dateLabel: "Undangan Spesial",
+        brandLabel: "bintarti.store",
+        isWedding: true,
+        isBirthday: false,
+      });
+      return new Response(new Uint8Array(fallbackBuf), {
+        status: 200,
+        headers: {
+          "Content-Type": "image/jpeg",
+          "Cache-Control": "public, max-age=600, s-maxage=3600",
+        },
+      });
     }
 
     const branding = await getBrandingForResellerId((invitation as any).reseller_id);
-    const isWedding = invitation.type?.toLowerCase().includes('wedding');
-    const isBirthday = invitation.type?.toLowerCase().includes('birthday');
-    
-    // Parse wedding data if applicable
-    let weddingNotes: any = {};
+    const isWedding = Boolean(invitation.type?.toLowerCase().includes("wedding"));
+    const isBirthday = Boolean(invitation.type?.toLowerCase().includes("birthday"));
+
+    let weddingNotes: Record<string, any> = {};
     if (isWedding && invitation.notes) {
       try {
-        weddingNotes = typeof invitation.notes === 'string' ? JSON.parse(invitation.notes) : invitation.notes;
-      } catch (e) {}
-    }
-
-    // Extract Data
-    const title = invitation.full_name || 'Undangan';
-    const subTitle = isWedding ? 'The Wedding of' : isBirthday ? 'Birthday Celebration' : `Tasyakuran ${invitation.type || ''}`;
-    const dateStr = invitation.event_date || '';
-    
-    // Determine Photo (restrict external URLs to trusted hosts to prevent SSRF)
-    const rawPhotoUrl =
-      (isWedding &&
-        (weddingNotes.heroPhotoUrl ||
-          weddingNotes.photoHeroUrl ||
-          weddingNotes.groomPhotoUrl)) ||
-      invitation.child_photo_url ||
-      "";
-    let photoUrl = "";
-    if (typeof rawPhotoUrl === "string" && rawPhotoUrl.trim()) {
-      try {
-        const parsed = new URL(rawPhotoUrl);
-        if (
-          parsed.protocol === "https:" &&
-          (parsed.hostname.endsWith(".supabase.co") ||
-            parsed.hostname === "bintarti.store" ||
-            parsed.hostname.endsWith(".bintarti.store"))
-        ) {
-          photoUrl = parsed.toString();
-        }
+        weddingNotes =
+          typeof invitation.notes === "string"
+            ? JSON.parse(invitation.notes)
+            : invitation.notes;
       } catch {
-        // ignore invalid URL
+        weddingNotes = {};
       }
     }
-    
-    // Style configurations based on event type
-    let bgColor1 = '#ffffff';
-    let bgColor2 = '#f8fafc'; // Default subtle gradient
-    let textColor = '#1e293b';
-    let accentColor = '#ec4899'; // Pinkish
-    let fontName = 'Serif';
 
-    if (isWedding) {
-      bgColor1 = '#fafaf9'; // Warm stone
-      bgColor2 = '#f5f5f4';
-      textColor = '#44403c';
-      accentColor = '#a8a29e'; // Soft gold/taupe
-    } else if (isBirthday) {
-      bgColor1 = '#fdf2f8'; // Pinkish
-      bgColor2 = '#fbcfe8';
-      textColor = '#831843';
-      accentColor = '#f472b6';
-      fontName = 'Sans-serif';
-    } else {
-      // Khitan / Aqiqah (Islamic/General)
-      bgColor1 = '#f0fdf4'; // Greenish
-      bgColor2 = '#dcfce7';
-      textColor = '#14532d';
-      accentColor = '#22c55e';
-      fontName = 'Serif';
+    const firstGallery = extractFirstGalleryUrl(invitation.gallery_images);
+    const candidatePhotos = isWedding
+      ? [
+          weddingNotes.heroPhotoUrl,
+          weddingNotes.photoHeroUrl,
+          invitation.child_photo_url,
+          weddingNotes.storyPhotoUrl,
+          weddingNotes.closingPhotoUrl,
+          weddingNotes.groomPhotoUrl,
+          firstGallery,
+        ]
+      : [invitation.child_photo_url, firstGallery];
+
+    const photoUrl =
+      candidatePhotos
+        .map((u) => (typeof u === "string" ? isTrustedPhotoUrl(u) : ""))
+        .find(Boolean) || "";
+
+    // 1. Uploaded photo (WebP/JPEG/PNG) -> crisp WhatsApp JPEG preview directly via sharp!
+    if (photoUrl) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 7000);
+        const imgRes = await fetch(photoUrl, {
+          signal: controller.signal,
+          cache: "force-cache",
+        });
+        clearTimeout(timeout);
+
+        if (imgRes.ok) {
+          const arrBuf = await imgRes.arrayBuffer();
+          if (arrBuf.byteLength > 0 && arrBuf.byteLength < 12 * 1024 * 1024) {
+            const jpegBuf = await buildPhotoOgJpeg(Buffer.from(arrBuf));
+            return new Response(new Uint8Array(jpegBuf), {
+              status: 200,
+              headers: {
+                "Content-Type": "image/jpeg",
+                "Cache-Control":
+                  "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+              },
+            });
+          }
+        }
+      } catch (fetchErr) {
+        console.warn("OG photo fetch/convert failed, falling back to monogram:", fetchErr);
+      }
     }
 
-    return new ImageResponse(
-      (
-        <div
-          style={{
-            height: '100%',
-            width: '100%',
-            display: 'flex',
-            backgroundColor: bgColor1,
-            backgroundImage: `linear-gradient(to bottom right, ${bgColor1}, ${bgColor2})`,
-            fontFamily: fontName,
-            overflow: 'hidden',
-          }}
-        >
-          {/* Decorative Corner Elements */}
-          <div style={{ position: 'absolute', top: -100, left: -100, width: 400, height: 400, borderRadius: '50%', backgroundColor: accentColor, opacity: 0.1 }} />
-          <div style={{ position: 'absolute', bottom: -150, right: -150, width: 600, height: 600, borderRadius: '50%', backgroundColor: accentColor, opacity: 0.05 }} />
-
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'row',
-              width: '100%',
-              height: '100%',
-              alignItems: 'center',
-              padding: '60px',
-              gap: '40px',
-            }}
-          >
-            {/* Left Content */}
-            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'center' }}>
-              <span style={{ fontSize: 32, letterSpacing: '4px', textTransform: 'uppercase', color: accentColor, marginBottom: '20px', fontWeight: 600 }}>
-                {subTitle}
-              </span>
-              <span style={{ fontSize: 72, fontWeight: 800, color: textColor, lineHeight: 1.1, marginBottom: '24px' }}>
-                {title}
-              </span>
-              {dateStr && (
-                <div style={{ display: 'flex', alignItems: 'center', marginTop: '20px' }}>
-                  <div style={{ width: '40px', height: '4px', backgroundColor: accentColor, marginRight: '20px' }} />
-                  <span style={{ fontSize: 28, color: textColor, opacity: 0.8, fontWeight: 500 }}>
-                    {dateStr}
-                  </span>
-                </div>
-              )}
-              
-              {!branding.hideFooter && (
-                <div style={{ display: 'flex', alignItems: 'center', marginTop: 'auto', paddingTop: '40px' }}>
-                  <span style={{ fontSize: 24, fontWeight: 700, color: accentColor }}>{branding.brandName}</span>
-                  <span style={{ fontSize: 24, color: textColor, opacity: 0.5, marginLeft: '8px' }}>• Digital Invitation</span>
-                </div>
-              )}
-            </div>
-
-            {/* Right Photo */}
-            {photoUrl && (
-              <div
-                style={{
-                  display: 'flex',
-                  width: '450px',
-                  height: '500px',
-                  borderRadius: '32px',
-                  overflow: 'hidden',
-                  boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-                  border: `8px solid ${bgColor1}`,
-                }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={photoUrl}
-                  alt="Profile"
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                  }}
-                />
-              </div>
-            )}
-            {!photoUrl && (
-              <div
-                style={{
-                  display: 'flex',
-                  width: '450px',
-                  height: '500px',
-                  borderRadius: '32px',
-                  backgroundColor: accentColor,
-                  opacity: 0.1,
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
-              >
-                {/* Fallback pattern */}
-                <svg width="100" height="100" viewBox="0 0 24 24" fill="none" stroke={textColor} strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
-              </div>
-            )}
-          </div>
-        </div>
-      ),
-      {
-        width: 1200,
-        height: 630,
-        headers: {
-          "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
-        },
-      }
+    // 2. Centered monogram JPEG fallback when no photo is uploaded
+    const displayName =
+      String(invitation.nickname || "").trim() ||
+      String(invitation.full_name || "").trim() ||
+      "Undangan Spesial";
+    const subTitle = isWedding
+      ? "The Wedding of"
+      : isBirthday
+      ? "Birthday Celebration"
+      : `Tasyakuran ${invitation.type || ""}`.trim();
+    const dateLabel = formatIndonesianDateShort(
+      weddingNotes.akadDate || invitation.event_date
     );
+
+    const monogramBuf = await buildCenteredMonogramJpeg({
+      subTitle,
+      displayName,
+      dateLabel,
+      brandLabel: branding.hideFooter ? "" : branding.brandName,
+      isWedding,
+      isBirthday,
+    });
+
+    return new Response(new Uint8Array(monogramBuf), {
+      status: 200,
+      headers: {
+        "Content-Type": "image/jpeg",
+        "Cache-Control":
+          "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+      },
+    });
   } catch (e: any) {
-    console.log(`Failed to generate OG image: ${e.message}`);
-    return new Response('Failed to generate image', { status: 500 });
+    console.error(`Failed to generate OG image: ${e?.message || e}`);
+    return new Response("Failed to generate image", { status: 500 });
   }
 }
