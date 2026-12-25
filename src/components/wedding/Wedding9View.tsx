@@ -92,11 +92,11 @@ const DEFAULT_STORY = [
 
 const DEFAULT_GALLERY = [
   "/templates/wedding-9/stage-couple-wide.webp",
-  "/templates/wedding-9/cover.webp",
-  "/saferia_bride_portrait.jpg",
-  "/saferia_nature_couple.jpg",
-  "/saferia_groom_portrait.jpg",
-  "/indo_prewed_couple_2_1785092595152.jpg",
+  "/templates/wedding-9/gallery-groom.webp",
+  "/templates/wedding-9/gallery-bride.webp",
+  "/templates/wedding-9/gallery-joy.webp",
+  "/templates/wedding-9/story.webp",
+  "/templates/wedding-9/closing.webp",
 ];
 
 function clamp(v: number, min: number, max: number): number {
@@ -656,9 +656,9 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
       w.photoHero?.trim() ||
       "/templates/wedding-9/stage-couple-wide.webp";
     const storyPhoto =
-      w.photoStory?.trim() || "/indo_prewed_peakoflove_1_1785094159557.jpg";
+      w.photoStory?.trim() || "/templates/wedding-9/story.webp";
     const closingPhoto =
-      w.photoClosing?.trim() || "/templates/wedding-9/cover.webp";
+      w.photoClosing?.trim() || "/templates/wedding-9/closing.webp";
 
     // Love story (strictly hide on custom invitation if customer left it empty!)
     let storyItems: Array<{ year?: string; title: string; text: string }> = [];
@@ -1061,30 +1061,30 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
   if (p <= 1) {
     // Scene 0 (Matthew 19:6 wide couple) -> Scene 1 (Dramatic slow zoom in & pan LEFT onto Groom)
     const t = smoothstep(0, 1, p);
-    stageScale = lerp(1.0, 1.54, t);
+    stageScale = lerp(1.0, 1.44, t);
     stagePanX = lerp(0, 5.7, t);
-    stagePanY = lerp(-2, -10.5, t);
-    fgScale = lerp(1.02, 1.82, t);
-    fgShiftX = lerp(0, 56, t);
-    fgShiftY = lerp(0, 32, t);
+    stagePanY = lerp(-2, -9.5, t);
+    fgScale = lerp(1.02, 1.78, t);
+    fgShiftX = lerp(0, 54, t);
+    fgShiftY = lerp(0, 30, t);
   } else if (p <= 2) {
     // Scene 1 (Groom) -> Scene 2 (Slow cinematic horizontal camera pan RIGHT across same photo onto Bride)
     const t = smoothstep(1, 2, p);
-    stageScale = lerp(1.54, 1.54, t);
+    stageScale = lerp(1.44, 1.44, t);
     stagePanX = lerp(5.7, -4.9, t);
-    stagePanY = lerp(-10.5, -10.5, t);
-    fgScale = lerp(1.82, 1.78, t);
-    fgShiftX = lerp(56, -56, t);
-    fgShiftY = lerp(32, 28, t);
+    stagePanY = lerp(-9.5, -9.5, t);
+    fgScale = lerp(1.78, 1.74, t);
+    fgShiftX = lerp(54, -54, t);
+    fgShiftY = lerp(30, 26, t);
   } else if (p <= 3) {
     // Scene 2 (Bride) -> Scene 3 (Slow pull back & pan into sunny meadow under white cloud Events overlay)
     const t = smoothstep(2, 3, p);
-    stageScale = lerp(1.54, 1.08, t);
+    stageScale = lerp(1.44, 1.06, t);
     stagePanX = lerp(-4.9, 17, t);
-    stagePanY = lerp(-10.5, -2, t);
-    fgScale = lerp(1.78, 1.12, t);
-    fgShiftX = lerp(-56, 18, t);
-    fgShiftY = lerp(28, 6, t);
+    stagePanY = lerp(-9.5, -2, t);
+    fgScale = lerp(1.74, 1.12, t);
+    fgShiftX = lerp(-54, 18, t);
+    fgShiftY = lerp(26, 6, t);
   } else if (p <= 4) {
     // Scene 3 (Events) -> Scene 4 (Gentle horizontal meadow drift for Dresscode)
     const t = smoothstep(3, 4, p);
@@ -1223,7 +1223,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
         >
           {/* Single Wide 16:9 Landscape Meadow & Couple Layer — True Horizontal Camera Zoom & Pan */}
           <div
-            className="absolute left-1/2 top-1/2 h-[108%] aspect-[16/9] will-change-transform"
+            className="absolute left-1/2 top-1/2 h-full aspect-[16/9] will-change-transform"
             style={{
               transform: `translate(-50%, -50%) scale(${stageScale}) translate3d(${stagePanX}%, ${stagePanY}%, 0)`,
             }}
@@ -1728,7 +1728,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                       src={parsed.storyPhoto}
                       alt="Our Love Story"
                       fill
-                      sizes="380px"
+                      unoptimized
                       className="object-cover object-center"
                     />
                     <div className="absolute inset-0 bg-black/42" />
@@ -1798,7 +1798,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                           src={imgUrl}
                           alt={`Moment ${idx + 1}`}
                           fill
-                          sizes={isFullWide ? "440px" : "220px"}
+                          unoptimized
                           className="object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                       </button>
@@ -1946,7 +1946,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
                       src={parsed.closingPhoto}
                       alt={`${parsed.groomNick} & ${parsed.brideNick}`}
                       fill
-                      sizes="280px"
+                      unoptimized
                       className="object-cover object-center"
                     />
                     <div
@@ -2008,7 +2008,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               alt={`The Wedding of ${parsed.groomNick} & ${parsed.brideNick}`}
               fill
               priority
-              sizes="440px"
+              unoptimized
               className="object-cover object-center"
             />
           </div>
@@ -2168,7 +2168,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               src={parsed.gallery[lightboxIdx]}
               alt={`Foto ${lightboxIdx + 1}`}
               fill
-              sizes="420px"
+              unoptimized
               className="object-contain rounded-xl"
             />
           </div>
