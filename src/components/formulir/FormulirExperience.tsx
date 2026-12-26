@@ -18,8 +18,7 @@ import {
   Phone,
   Users,
   Loader2,
-  ExternalLink,
-  Sparkles,
+  ArrowUpRight,
 } from "lucide-react";
 import {
   type FormTab,
@@ -46,6 +45,50 @@ const TAB_ITEMS: { id: FormTab; label: string; soon?: boolean }[] = [
   { id: "Birthday", label: "Birthday" },
   { id: "Custom", label: "Custom", soon: true },
 ];
+
+const SPECIAL_WEDDING_HEADER: Record<
+  string,
+  {
+    code: string;
+    title: string;
+    edition: string;
+    demoHref: string;
+    previewImage: string;
+    swatches: string[];
+    summary: string;
+  }
+> = {
+  "Wedding 9": {
+    code: "Wedding 9",
+    title: "Sunny Meadow",
+    edition: "Scroll Motion",
+    demoHref: "/wedding-9",
+    previewImage: "/wedding9-thumb.jpg",
+    swatches: ["#F5EFE2", "#D4AA4A", "#46583D"],
+    summary:
+      "Kolom isian mengikuti struktur foto dan seksi Wedding 9. Bagian opsional yang dikosongkan tidak ditampilkan di undangan.",
+  },
+  "Wedding 10": {
+    code: "Wedding 10",
+    title: "Zen Royal",
+    edition: "Video Parallax",
+    demoHref: "/wedding-10",
+    previewImage: "/wedding10-thumb.jpg",
+    swatches: ["#F2ECE4", "#B1C4CD", "#363636"],
+    summary:
+      "Kolom isian mengikuti struktur video latar, warna aksen, dan seksi Wedding 10. Bagian opsional yang dikosongkan tidak ditampilkan di undangan.",
+  },
+  "Wedding 11": {
+    code: "Wedding 11",
+    title: "Azure Mist",
+    edition: "Botanical Parallax",
+    demoHref: "/wedding-11",
+    previewImage: "/wedding11-thumb.jpg",
+    swatches: ["#EBF1F6", "#6890B9", "#AD9078"],
+    summary:
+      "Kolom isian mengikuti alur 7 babak dan seksi Wedding 11. Bagian opsional yang dikosongkan tidak ditampilkan di undangan.",
+  },
+};
 
 interface FormulirExperienceProps {
   lockedTheme?: string;
@@ -892,44 +935,77 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
 
       {/* Main Content */}
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        {isLockedSpecialWedding ? (
-          <div className="mb-6 sm:mb-8 rounded-3xl bg-slate-900 text-white p-6 sm:p-8 shadow-sm border border-slate-800">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-amber-300 text-[11px] font-extrabold uppercase tracking-wider">
-                  <Sparkles className="w-3.5 h-3.5" /> Formulir Khusus {lockedTheme}
-                </span>
-                <h1 className="text-xl sm:text-2xl font-black tracking-tight">
-                  {isLockedWedding11
-                    ? "Wedding 11 — Azure Mist Botanical Parallax"
-                    : isLockedWedding10
-                    ? "Wedding 10 — Zen Royal Video Parallax"
-                    : "Wedding 9 — Sunny Meadow Scroll Motion"}
-                </h1>
-                <p className="text-slate-300 text-xs sm:text-sm max-w-xl leading-relaxed">
-                  Formulir ini sudah disesuaikan 100% dengan isi dan efek undangan{" "}
-                  <strong>{lockedTheme}</strong>. Semua kolom bertanda <strong>Opsional</strong>{" "}
-                  yang dibiarkan kosong <strong>tidak akan ditampilkan</strong> di undangan Anda.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2 shrink-0">
+        {isLockedSpecialWedding && lockedTheme && SPECIAL_WEDDING_HEADER[lockedTheme] ? (() => {
+          const meta = SPECIAL_WEDDING_HEADER[lockedTheme];
+          return (
+            <section className="mb-6 sm:mb-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-xs p-5 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
                 <Link
-                  href={
-                    isLockedWedding11
-                      ? "/wedding-11"
-                      : isLockedWedding10
-                      ? "/wedding-10"
-                      : "/wedding-9"
-                  }
+                  href={meta.demoHref}
                   target="_blank"
-                  className="px-4 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
+                  className="relative w-20 h-20 sm:w-28 sm:h-28 rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200/90 bg-slate-100 shrink-0 group block"
+                  aria-label={`Pratinjau ${meta.code}`}
                 >
-                  Lihat Demo {lockedTheme} <ExternalLink className="w-3.5 h-3.5" />
+                  <Image
+                    src={meta.previewImage}
+                    alt={`${meta.code} — ${meta.title}`}
+                    fill
+                    sizes="(max-width: 640px) 80px, 112px"
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    priority
+                  />
                 </Link>
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                    <span>Formulir Undangan</span>
+                    <span className="text-slate-300">/</span>
+                    <span className="text-slate-700">{meta.code}</span>
+                    <span
+                      className="inline-flex items-center -space-x-1 ml-1"
+                      aria-hidden="true"
+                    >
+                      {meta.swatches.map((hex) => (
+                        <span
+                          key={hex}
+                          className="w-3 h-3 rounded-full ring-2 ring-white border border-slate-200/80"
+                          style={{ backgroundColor: hex }}
+                        />
+                      ))}
+                    </span>
+                  </div>
+
+                  <h1 className="mt-1.5 text-2xl sm:text-[32px] font-semibold text-slate-900 leading-[1.12] tracking-tight">
+                    <span>{meta.title}</span>
+                    <span className="font-normal italic text-slate-400 text-lg sm:text-2xl ml-2">
+                      {meta.edition}
+                    </span>
+                  </h1>
+
+                  <p className="mt-2 text-xs sm:text-[13px] text-slate-500 leading-relaxed max-w-xl">
+                    {meta.summary}
+                  </p>
+                </div>
+
+                <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2.5 pt-3.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+                  <Link
+                    href={meta.demoHref}
+                    target="_blank"
+                    className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                  >
+                    Lihat Demo <ArrowUpRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    href="/katalog"
+                    className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 transition-colors whitespace-nowrap"
+                  >
+                    Pilih tema lain
+                  </Link>
+                </div>
               </div>
-            </div>
-          </div>
-        ) : (
+            </section>
+          );
+        })() : (
           <>
             {/* Heading */}
             <div className="text-center mb-6 sm:mb-8">

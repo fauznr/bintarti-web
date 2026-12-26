@@ -264,7 +264,7 @@ export default function Step1ContactTheme({
             {lockedTheme ? "Tema Undangan Terpilih" : "Pilih Tema Undangan *"}
           </label>
           {lockedTheme ? (
-            <div className="w-full px-4 py-3 rounded-xl border border-slate-900/20 bg-slate-900 text-white text-sm font-black flex items-center justify-between gap-2">
+            <div className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/80 text-slate-900 text-sm font-semibold flex items-center justify-between gap-2">
               <span>
                 {lockedTheme === "Wedding 11"
                   ? "Wedding 11 — Azure Mist Botanical Parallax"
@@ -272,8 +272,8 @@ export default function Step1ContactTheme({
                   ? "Wedding 10 — Zen Royal Video Parallax"
                   : `${lockedTheme} — Sunny Meadow Scroll Motion`}
               </span>
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/15 text-white shrink-0">
-                Formulir Khusus
+              <span className="text-[11px] font-semibold text-slate-500 shrink-0">
+                Tema terpilih
               </span>
             </div>
           ) : (
