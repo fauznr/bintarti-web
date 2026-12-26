@@ -72,6 +72,15 @@ const DRESSCODE_PRESETS: { label: string; items: DresscodeItem[] }[] = [
     ],
   },
   {
+    label: "Velvet Mono",
+    items: [
+      { name: "Pearl Silk", hex: "#FFF9F9" },
+      { name: "Oat Linen", hex: "#F4E0CF" },
+      { name: "Roasted Cedar", hex: "#8A5E47" },
+      { name: "Dark Espresso", hex: "#3A2323" },
+    ],
+  },
+  {
     label: "Zen Royal Earth",
     items: [
       { name: "Warm Ivory", hex: "#F2ECE4" },
@@ -156,7 +165,8 @@ export default function Step2EventDetails({
   const isWedding9 = Boolean(weddingCfg?.isWedding9);
   const isWedding10 = Boolean(weddingCfg?.isWedding10);
   const isWedding11 = Boolean(weddingCfg?.isWedding11);
-  const isEnhancedWedding = isWedding9 || isWedding10 || isWedding11;
+  const isWedding12 = Boolean(weddingCfg?.isWedding12);
+  const isEnhancedWedding = isWedding9 || isWedding10 || isWedding11 || isWedding12;
   const hasResepsi = !isEnhancedWedding || formData.hasResepsi !== false;
 
   const patchFields = (patch: Partial<FormulirData>) => {
@@ -208,29 +218,34 @@ export default function Step2EventDetails({
 
       {isWedding && weddingCfg ? (
         <div className="space-y-5">
-          {/* Wedding 9 / Wedding 10 Customer Quick Guide Banner */}
+          {/* Wedding 9 / 10 / 11 / 12 Customer Quick Guide Banner */}
           {isEnhancedWedding && (
-            <div className="p-4 rounded-2xl bg-slate-900 text-white space-y-1.5">
-              <p className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
-                <Info className="w-4 h-4 text-amber-300 shrink-0" />
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/90 text-slate-800 space-y-1.5">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
+                <Info className="w-4 h-4 text-slate-700 shrink-0" />
                 Panduan Pengisian{" "}
-                {isWedding11
+                {isWedding12
+                  ? "Wedding 12 (Velvet Mono Cinema)"
+                  : isWedding11
                   ? "Wedding 11 (Azure Mist Botanical Parallax)"
                   : isWedding10
                   ? "Wedding 10 (Zen Royal Video Parallax)"
                   : "Wedding 9 (Sunny Meadow)"}
               </p>
-              <p className="text-[11.5px] text-slate-200 leading-relaxed">
+              <p className="text-[11.5px] text-slate-600 leading-relaxed">
                 Kolom bertanda <strong>(*)</strong> wajib diisi. Semua bagian{" "}
                 <strong>Opsional</strong> (Instagram, Link Maps, Resepsi
-                {isWedding10 ? ", Rundown Acara" : ""}, Live Streaming, Ayat Pembuka, Dresscode,{" "}
-                {isWedding10
+                {isWedding10 ? ", Rundown Acara" : ""}, Live Streaming,{" "}
+                {isWedding12 ? "Kutipan Monogram" : "Ayat Pembuka"}, Dresscode,{" "}
+                {isWedding12
+                  ? "Kutipan Tulisan Tangan Galeri"
+                  : isWedding10
                   ? "Kutipan Galeri"
                   : isWedding11
                   ? "Kutipan Romantis"
                   : "Kutipan Penutup"}
-                )<strong> otomatis tidak akan muncul</strong> di undangan apabila Anda biarkan kosong
-                — jadi tampilan undangan tetap bersih &amp; elegan.
+                ) <strong>otomatis tidak akan muncul</strong> di undangan apabila dibiarkan kosong
+                — tampilan tetap bersih &amp; proporsional.
               </p>
             </div>
           )}
@@ -838,7 +853,9 @@ export default function Step2EventDetails({
                   <div className="flex items-center gap-2">
                     <Quote className="w-4 h-4 text-slate-700" />
                     <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                      Ayat / Kutipan Pembuka (Slide 1 — Opsional)
+                      {isWedding12
+                        ? "Kutipan Pembuka di Bawah Monogram (Opsional)"
+                        : "Ayat / Kutipan Pembuka (Slide 1 — Opsional)"}
                     </h3>
                   </div>
                   <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
@@ -1012,7 +1029,9 @@ export default function Step2EventDetails({
                   <div className="flex items-center gap-2">
                     <Quote className="w-4 h-4 text-slate-700" />
                     <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                      {isWedding10
+                      {isWedding12
+                        ? "Kutipan Tulisan Tangan di Tengah Galeri (Opsional)"
+                        : isWedding10
                         ? "Kutipan Romantis di Bawah Galeri (Opsional)"
                         : isWedding11
                         ? "Kutipan Romantis Sebelum Save the Date (Slide Quote — Opsional)"
@@ -1020,7 +1039,9 @@ export default function Step2EventDetails({
                     </h3>
                   </div>
                   <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
-                    {isWedding10 ? "Kosong = Tidak Tampil" : "Kosong = Slide Dilewati"}
+                    {isWedding10 || isWedding12
+                      ? "Kosong = Tidak Tampil"
+                      : "Kosong = Slide Dilewati"}
                   </span>
                 </div>
 

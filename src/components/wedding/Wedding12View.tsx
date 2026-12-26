@@ -16,9 +16,11 @@ import {
   ChevronRight,
   Copy,
   Mail,
+  MapPin,
   Pause,
   Play,
   QrCode,
+  Video,
   X,
 } from "lucide-react";
 import InvitationBrandFooter from "@/components/InvitationBrandFooter";
@@ -28,6 +30,7 @@ import {
   formatRsvpStatusWithPax,
   parseLocalDate,
   parseWeddingAudioUrl,
+  parseYoutubeEmbedId,
   safeDecodeWeddingGuest,
   safeEncodeGuestCode,
   safeJsonParse,
@@ -336,8 +339,8 @@ export default function Wedding12View({
     const layoutObj = safeJsonParse<any>(invitationData?.layout_config, {});
 
     const rawFullName = String(invitationData?.full_name || "").trim();
-    let groomNick = String(notesObj.groomNick || "").trim();
-    let brideNick = String(notesObj.brideNick || "").trim();
+    let groomNick = String(notesObj.groomNickname || notesObj.groomNick || "").trim();
+    let brideNick = String(notesObj.brideNickname || notesObj.brideNick || "").trim();
 
     if ((!groomNick || !brideNick) && rawFullName) {
       const split = rawFullName.split(/\s*(?:&|dan|\+)\s*/i);
@@ -356,10 +359,10 @@ export default function Wedding12View({
     }
 
     const groomFull =
-      String(notesObj.groomFull || "").trim() ||
+      String(notesObj.groomName || notesObj.groomFull || "").trim() ||
       (isCustomInvitation ? groomNick : "Arga Maheswara");
     const brideFull =
-      String(notesObj.brideFull || "").trim() ||
+      String(notesObj.brideName || notesObj.brideFull || "").trim() ||
       (isCustomInvitation ? brideNick : "Sienna Larasati");
 
     const groomParents =
@@ -373,19 +376,43 @@ export default function Wedding12View({
       String(notesObj.groomInstagram || notesObj.groomIg || "").trim() ||
       (isCustomInvitation ? "" : "@argamaheswara");
     const brideIg =
-      String(notesObj.brideInstagram || notesObj.brideIg || "").trim() ||
-      (isCustomInvitation ? "" : "");
+      String(notesObj.brideInstagram || notesObj.brideIg || "").trim() || "";
 
     const normalizeIg = (raw: string) => {
-      const clean = raw.replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/\/.*$/, "").trim();
+      const clean = raw
+        .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+        .replace(/^@/, "")
+        .replace(/\/.*$/, "")
+        .trim();
       return clean ? { handle: `@${clean}`, url: `https://instagram.com/${clean}` } : null;
+    };
+
+    // Split single location string into venue title + address when needed
+    const splitVenueAddress = (rawLoc: string, explicitVenue: string, explicitAddr: string) => {
+      if (explicitVenue || explicitAddr) {
+        return { venue: explicitVenue, address: explicitAddr };
+      }
+      const clean = rawLoc.trim();
+      if (!clean) return { venue: "", address: "" };
+      const lines = clean.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length >= 2) {
+        return { venue: lines[0], address: lines.slice(1).join(", ") };
+      }
+      const commaIdx = clean.indexOf(",");
+      if (commaIdx > 0 && commaIdx < 56) {
+        return {
+          venue: clean.slice(0, commaIdx).trim(),
+          address: clean.slice(commaIdx + 1).trim(),
+        };
+      }
+      return { venue: clean, address: "" };
     };
 
     // Event Date & Times
     const rawEventDate =
+      notesObj.akadDate ||
       layoutObj?.acara?.date ||
       invitationData?.event_date ||
-      notesObj.akadDate ||
       "2027-10-24";
     const parsedDate = parseLocalDate(rawEventDate) || new Date(2027, 9, 24, 11, 0, 0);
     const dateParts = getEnglishDateParts(parsedDate);
@@ -394,115 +421,152 @@ export default function Wedding12View({
       String(notesObj.akadTitle || "").trim() || "HOLY MATRIMONY & RECEPTION";
     const akadTime =
       String(notesObj.akadTime || invitationData?.event_time || "").trim() ||
-      "11:00 - 14:30 WIB";
-    const akadVenue =
-      String(notesObj.akadVenue || invitationData?.venue_name || "").trim() ||
-      "Glasshouse Kemang";
+      (isCustomInvitation ? "" : "11:00 - 14:30 WIB");
+
+    const akadPlace = splitVenueAddress(
+      String(notesObj.akadLocation || invitationData?.event_location || ""),
+      String(notesObj.akadVenue || invitationData?.venue_name || "").trim(),
+      String(notesObj.akadAddress || invitationData?.venue_address || "").trim()
+    );
+    const akadVenue = akadPlace.venue || (isCustomInvitation ? "" : "Glasshouse Kemang");
     const akadAddress =
-      String(notesObj.akadAddress || invitationData?.venue_address || "").trim() ||
-      "Jl. Kemang Selatan VIII No. 14, Jakarta Selatan";
+      akadPlace.address ||
+      (isCustomInvitation ? "" : "Jl. Kemang Selatan VIII No. 14, Jakarta Selatan");
     const akadMaps =
-      String(notesObj.akadMaps || invitationData?.maps_link || "").trim() ||
-      "https://maps.google.com/?q=Kemang+Selatan+Jakarta+Selatan";
+      String(notesObj.akadGmaps || notesObj.akadMaps || invitationData?.maps_link || "").trim() ||
+      (isCustomInvitation ? "" : "https://maps.google.com/?q=Kemang+Selatan+Jakarta+Selatan");
 
     const hasSecondEvent = Boolean(
       isCustomInvitation &&
         notesObj.hasResepsi !== false &&
-        (notesObj.resepsiVenue || notesObj.resepsiTime)
+        (String(notesObj.resepsiLocation || "").trim() ||
+          String(notesObj.resepsiVenue || "").trim() ||
+          String(notesObj.resepsiTime || "").trim())
     );
     const resepsiTitle = String(notesObj.resepsiTitle || "WEDDING RECEPTION").trim();
     const resepsiDateObj =
       parseLocalDate(notesObj.resepsiDate || rawEventDate) || parsedDate;
     const resepsiDateParts = getEnglishDateParts(resepsiDateObj);
     const resepsiTime = String(notesObj.resepsiTime || "").trim();
-    const resepsiVenue = String(notesObj.resepsiVenue || akadVenue).trim();
-    const resepsiAddress = String(notesObj.resepsiAddress || akadAddress).trim();
-    const resepsiMaps = String(notesObj.resepsiMaps || akadMaps).trim();
+    const resepsiPlace = splitVenueAddress(
+      String(notesObj.resepsiLocation || ""),
+      String(notesObj.resepsiVenue || "").trim(),
+      String(notesObj.resepsiAddress || "").trim()
+    );
+    const resepsiVenue = resepsiPlace.venue || akadVenue;
+    const resepsiAddress = resepsiPlace.address || (resepsiPlace.venue ? "" : akadAddress);
+    const resepsiMaps = String(notesObj.resepsiGmaps || notesObj.resepsiMaps || "").trim();
 
-    // Opening Quote & Moments Quote
+    // Live Streaming (Optional — empty = hidden)
+    const liveStreamingUrl = String(notesObj.liveStreamingUrl || "").trim();
+
+    // Opening Quote & Gallery Handwritten Quote (Optional on custom — empty = hidden)
     const openingQuote =
-      String(notesObj.openingQuote || notesObj.quote || "").trim() ||
-      "Two quiet journeys crossed paths at the right season, turning ordinary afternoons into a lifelong promise we choose every day.";
+      String(notesObj.quote || notesObj.openingQuote || "").trim() ||
+      (isCustomInvitation
+        ? ""
+        : "Two quiet journeys crossed paths at the right season, turning ordinary afternoons into a lifelong promise we choose every day.");
+    const openingQuoteSource = String(
+      notesObj.quoteSource || notesObj.openingQuoteSource || ""
+    ).trim();
+
     const momentsQuote =
-      String(notesObj.momentsQuote || "").trim() ||
-      "In every quiet frame and every laugh we share, my favorite place has always been right beside you.";
+      String(notesObj.closingQuote || notesObj.momentsQuote || "").trim() ||
+      (isCustomInvitation
+        ? ""
+        : "In every quiet frame and every laugh we share, my favorite place has always been right beside you.");
+    const momentsQuoteSource = String(notesObj.closingQuoteSource || "").trim();
+
     const closingText =
       String(notesObj.closingNote || "").trim() ||
       "We feel truly honored to welcome you on our wedding day. May your prayers and presence stay with us as we begin our life together.";
 
-    // Photos
+    // Photos (Strict: NEVER leak demo Arga & Sienna photos into a custom invitation)
     const rawGallery: string[] = Array.isArray(invitationData?.gallery_images)
       ? invitationData.gallery_images.filter(Boolean)
       : [];
 
     const coverPhoto =
       String(invitationData?.child_photo_url || notesObj.coverPhoto || "").trim() ||
-      DEFAULT_COVER;
+      (isCustomInvitation ? rawGallery[0] || DEFAULT_COVER : DEFAULT_COVER);
+
     const groomPhoto =
-      String(notesObj.groomPhoto || "").trim() || DEFAULT_GROOM_PHOTO;
+      String(notesObj.groomPhotoUrl || notesObj.groomPhoto || "").trim() ||
+      (isCustomInvitation ? "" : DEFAULT_GROOM_PHOTO);
     const bridePhoto =
-      String(notesObj.bridePhoto || "").trim() || DEFAULT_BRIDE_PHOTO;
+      String(notesObj.bridePhotoUrl || notesObj.bridePhoto || "").trim() ||
+      (isCustomInvitation ? "" : DEFAULT_BRIDE_PHOTO);
     const storyPhoto =
-      String(notesObj.storyPhoto || rawGallery[0] || "").trim() ||
-      DEFAULT_STORY_PHOTO;
+      String(notesObj.storyPhotoUrl || notesObj.storyPhoto || "").trim() ||
+      (isCustomInvitation ? rawGallery[0] || coverPhoto : DEFAULT_STORY_PHOTO);
     const dresscodePhoto =
-      String(notesObj.dresscodePhoto || rawGallery[1] || "").trim() ||
-      DEFAULT_DRESSCODE_PHOTO;
+      String(notesObj.dresscodeBgUrl || notesObj.dresscodePhoto || "").trim() ||
+      (isCustomInvitation ? rawGallery[1] || coverPhoto : DEFAULT_DRESSCODE_PHOTO);
     const giftPhoto =
-      String(notesObj.giftPhoto || rawGallery[2] || "").trim() ||
-      DEFAULT_GIFT_PHOTO;
+      String(notesObj.giftBgUrl || notesObj.giftPhoto || "").trim() ||
+      (isCustomInvitation ? rawGallery[2] || coverPhoto : DEFAULT_GIFT_PHOTO);
     const closingPhoto =
-      String(notesObj.closingPhoto || rawGallery[rawGallery.length - 1] || "").trim() ||
-      DEFAULT_CLOSING_PHOTO;
+      String(notesObj.closingPhotoUrl || notesObj.closingPhoto || "").trim() ||
+      (isCustomInvitation ? rawGallery[rawGallery.length - 1] || coverPhoto : DEFAULT_CLOSING_PHOTO);
 
-    const slideshowPhotos =
-      isCustomInvitation && rawGallery.length >= 2
+    const slideshowPhotos = isCustomInvitation
+      ? rawGallery.length > 0
         ? rawGallery.slice(0, 5)
-        : DEFAULT_SLIDESHOW;
+        : [coverPhoto]
+      : DEFAULT_SLIDESHOW;
 
-    const galleryTop =
-      isCustomInvitation && rawGallery.length > 0
-        ? rawGallery.filter((_, i) => i % 2 === 0)
-        : DEFAULT_GALLERY_TOP;
-    const galleryBottom =
-      isCustomInvitation && rawGallery.length > 1
-        ? rawGallery.filter((_, i) => i % 2 === 1)
-        : isCustomInvitation
-        ? []
-        : DEFAULT_GALLERY_BOTTOM;
+    const galleryTop = isCustomInvitation
+      ? rawGallery.filter((_, i) => i % 2 === 0)
+      : DEFAULT_GALLERY_TOP;
+    const galleryBottom = isCustomInvitation
+      ? rawGallery.filter((_, i) => i % 2 === 1)
+      : DEFAULT_GALLERY_BOTTOM;
     const allGallery = [...galleryTop, ...galleryBottom];
 
-    // Love Story
+    // Optional YouTube Prewedding Film
+    const ytId = parseYoutubeEmbedId(
+      String(notesObj.youtubeVideo || invitationData?.youtube_video || "").trim()
+    );
+
+    // Love Story (Supports both submit-form `loveStory` and legacy `loveStoryList` — empty on custom = section hidden)
+    const rawStorySource = Array.isArray(notesObj.loveStory)
+      ? notesObj.loveStory
+      : Array.isArray(notesObj.loveStoryList)
+      ? notesObj.loveStoryList
+      : null;
+
     let storyItems: StoryChapter[] = [];
-    if (Array.isArray(notesObj.loveStoryList)) {
-      storyItems = notesObj.loveStoryList
+    if (rawStorySource) {
+      storyItems = rawStorySource
         .map((s: any) => ({
           year: String(s?.year || "").trim(),
           title: String(s?.title || "").trim(),
-          text: String(s?.text || s?.story || "").trim(),
+          text: String(s?.description || s?.desc || s?.text || s?.story || "").trim(),
         }))
         .filter((s: StoryChapter) => s.title || s.text);
     } else if (!isCustomInvitation) {
       storyItems = DEFAULT_STORY;
     }
 
-    // Dresscode
+    // Dresscode (Empty on custom = section hidden)
     let dresscodes: DresscodeSwatch[] = [];
     if (Array.isArray(notesObj.dresscodes)) {
       dresscodes = notesObj.dresscodes
-        .filter((d: any) => d && d.hex)
+        .filter((d: any) => d && (d.hex || d.name))
         .map((d: any) => ({
           name: String(d.name || "").trim(),
-          hex: String(d.hex).trim(),
+          hex: String(d.hex || "#F4E0CF").trim(),
         }));
     } else if (!isCustomInvitation) {
       dresscodes = DEFAULT_DRESSCODES;
     }
     const dresscodeNote =
       String(notesObj.dresscodeNote || "").trim() ||
-      "We warmly invite you to dress in soft neutrals and earthy tones from our palette.";
+      (isCustomInvitation
+        ? ""
+        : "We warmly invite you to dress in soft neutrals and earthy tones from our palette.");
 
-    // Bank Accounts
+    // Bank Accounts & Physical Gift Address (Both empty on custom = Wedding Gift section hidden)
     const customBanks = filterValidBankAccounts(
       notesObj.bankAccounts || invitationData?.bank_accounts
     ).map((b) => ({
@@ -511,7 +575,8 @@ export default function Wedding12View({
       holder: b.recipientName || groomFull,
     }));
     const bankAccounts = isCustomInvitation ? customBanks : DEMO_BANKS;
-    const showGift = bankAccounts.length > 0;
+    const giftAddress = String(notesObj.giftAddress || invitationData?.gift_address || "").trim();
+    const showGift = bankAccounts.length > 0 || Boolean(giftAddress);
 
     // Audio
     const musicUrl = parseWeddingAudioUrl(
@@ -553,8 +618,11 @@ export default function Wedding12View({
       resepsiVenue,
       resepsiAddress,
       resepsiMaps,
+      liveStreamingUrl,
       openingQuote,
+      openingQuoteSource,
       momentsQuote,
+      momentsQuoteSource,
       closingText,
       coverPhoto,
       groomPhoto,
@@ -567,10 +635,12 @@ export default function Wedding12View({
       galleryTop,
       galleryBottom,
       allGallery,
+      ytId,
       storyItems,
       dresscodes,
       dresscodeNote,
       bankAccounts,
+      giftAddress,
       showGift,
       musicUrl,
       decodedGuest,
@@ -587,6 +657,7 @@ export default function Wedding12View({
   const [giftOpen, setGiftOpen] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [showVideoModal, setShowVideoModal] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeSwatchTip, setActiveSwatchTip] = useState<string | null>(null);
@@ -867,7 +938,7 @@ export default function Wedding12View({
     }
     items.push({ id: "noir-events", label: "Event Details" });
     items.push({ id: "noir-rsvp", label: "RSVP & Wishes" });
-    if (parsed.allGallery.length > 0) {
+    if (parsed.allGallery.length > 0 || parsed.ytId) {
       items.push({ id: "noir-gallery", label: "Gallery" });
     }
     if (parsed.showGift) {
@@ -1295,30 +1366,41 @@ export default function Wedding12View({
                 <h2 className="noir-display text-[28px] leading-[1.15] text-white">
                   {parsed.groomNick} &amp; {parsed.brideNick}
                 </h2>
-                <p className="text-[13px] font-light leading-[1.55] text-white/85">
-                  &ldquo;{parsed.openingQuote}&rdquo;
-                </p>
+                {parsed.openingQuote && (
+                  <p className="text-[13px] font-light leading-[1.55] text-white/85">
+                    &ldquo;{parsed.openingQuote}&rdquo;
+                  </p>
+                )}
+                {parsed.openingQuoteSource && (
+                  <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-white/60">
+                    — {parsed.openingQuoteSource}
+                  </p>
+                )}
               </NoirReveal>
             </section>
 
             {/* ─── SECTION 3: THE GROOM (Full-Bleed Parallax Portrait) ───── */}
             <section
               id="noir-couple"
-              className="relative min-h-[100dvh] snap-start snap-always overflow-hidden flex flex-col justify-end px-7 pb-16 bg-black"
+              className={`relative min-h-[100dvh] snap-start snap-always overflow-hidden flex flex-col justify-end px-7 pb-16 ${
+                parsed.groomPhoto ? "bg-black" : "bg-black/35"
+              }`}
             >
-              <div
-                ref={groomBgRef}
-                className="absolute inset-0 -z-0 will-change-transform"
-                style={{ transform: "scale(1.12)" }}
-              >
-                <Image
-                  src={parsed.groomPhoto}
-                  alt={parsed.groomFull}
-                  fill
-                  unoptimized
-                  className="object-cover object-center"
-                />
-              </div>
+              {parsed.groomPhoto && (
+                <div
+                  ref={groomBgRef}
+                  className="absolute inset-0 -z-0 will-change-transform"
+                  style={{ transform: "scale(1.12)" }}
+                >
+                  <Image
+                    src={parsed.groomPhoto}
+                    alt={parsed.groomFull}
+                    fill
+                    unoptimized
+                    className="object-cover object-center"
+                  />
+                </div>
+              )}
 
               {/* Bottom editorial dark gradient */}
               <div
@@ -1394,21 +1476,25 @@ export default function Wedding12View({
             {/* ─── SECTION 4: THE BRIDE (Full-Bleed Parallax Portrait) ───── */}
             <section
               id="noir-bride"
-              className="relative min-h-[100dvh] snap-start snap-always overflow-hidden flex flex-col justify-end px-7 pb-16 bg-black"
+              className={`relative min-h-[100dvh] snap-start snap-always overflow-hidden flex flex-col justify-end px-7 pb-16 ${
+                parsed.bridePhoto ? "bg-black" : "bg-black/35"
+              }`}
             >
-              <div
-                ref={brideBgRef}
-                className="absolute inset-0 -z-0 will-change-transform"
-                style={{ transform: "scale(1.12)" }}
-              >
-                <Image
-                  src={parsed.bridePhoto}
-                  alt={parsed.brideFull}
-                  fill
-                  unoptimized
-                  className="object-cover object-center"
-                />
-              </div>
+              {parsed.bridePhoto && (
+                <div
+                  ref={brideBgRef}
+                  className="absolute inset-0 -z-0 will-change-transform"
+                  style={{ transform: "scale(1.12)" }}
+                >
+                  <Image
+                    src={parsed.bridePhoto}
+                    alt={parsed.brideFull}
+                    fill
+                    unoptimized
+                    className="object-cover object-center"
+                  />
+                </div>
+              )}
 
               <div
                 className="absolute inset-x-0 bottom-0 h-[360px] pointer-events-none"
@@ -1744,6 +1830,24 @@ export default function Wedding12View({
                   )}
                 </div>
               )}
+
+              {/* Optional Live Streaming Link (Hidden when empty) */}
+              {parsed.liveStreamingUrl && (
+                <NoirReveal direction="up" delayMs={200} className="w-full max-w-[300px] pt-4 border-t border-white/20">
+                  <p className="text-[12px] font-light text-white/75 mb-3">
+                    Join our celebration virtually via live broadcast.
+                  </p>
+                  <a
+                    href={parsed.liveStreamingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="noir-glass-pill inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-full text-white text-[11px] font-semibold tracking-[0.14em] uppercase transition-all"
+                  >
+                    <Video className="w-3.5 h-3.5" />
+                    <span>LIVE STREAMING</span>
+                  </a>
+                </NoirReveal>
+              )}
             </section>
 
             {/* ─── SECTION 8: DRESSCODE (Asymmetric Editorial Card + 4 Bars) ─ */}
@@ -1815,16 +1919,18 @@ export default function Wedding12View({
                     ))}
                   </div>
 
-                  {/* Bottom-Left Editorial Copy */}
-                  <NoirReveal
-                    direction="up"
-                    delayMs={380}
-                    className="absolute bottom-12 left-2 w-[134px] z-20"
-                  >
-                    <p className="text-[12px] font-light leading-[1.55] text-white/85">
-                      {parsed.dresscodeNote}
-                    </p>
-                  </NoirReveal>
+                  {/* Bottom-Left Editorial Copy (Hidden when empty) */}
+                  {parsed.dresscodeNote && (
+                    <NoirReveal
+                      direction="up"
+                      delayMs={380}
+                      className="absolute bottom-12 left-2 w-[134px] z-20"
+                    >
+                      <p className="text-[12px] font-light leading-[1.55] text-white/85">
+                        {parsed.dresscodeNote}
+                      </p>
+                    </NoirReveal>
+                  )}
                 </div>
               </section>
             )}
@@ -2000,39 +2106,41 @@ export default function Wedding12View({
               )}
             </section>
 
-            {/* ─── SECTION 11: GALLERY / MOMENTS IN TIME ─────────────────── */}
-            {parsed.allGallery.length > 0 && (
+            {/* ─── SECTION 11: GALLERY / FRAMES OF FOREVER ───────────────── */}
+            {(parsed.allGallery.length > 0 || parsed.ytId) && (
               <section
                 id="noir-gallery"
                 className="relative min-h-[100dvh] snap-start snap-always flex flex-col justify-between py-14 overflow-hidden"
               >
-                {/* Top Strip + Overlapping "Moments In Time" */}
+                {/* Top Strip + Overlapping "Frames of Forever" */}
                 <div className="relative">
-                  <NoirReveal direction="fade" delayMs={80}>
-                    <div className="flex gap-2.5 overflow-x-auto noir-scroll-hidden px-4">
-                      {parsed.galleryTop.map((src, idx) => (
-                        <button
-                          key={`g-top-${idx}`}
-                          type="button"
-                          onClick={() => setLightboxIdx(idx)}
-                          className="relative w-[132px] h-[186px] shrink-0 overflow-hidden bg-black/40 cursor-pointer group"
-                        >
-                          <Image
-                            src={src}
-                            alt={`Moment ${idx + 1}`}
-                            fill
-                            unoptimized
-                            className="object-cover transition-transform duration-500 group-hover:scale-105"
-                          />
-                        </button>
-                      ))}
-                    </div>
-                  </NoirReveal>
+                  {parsed.galleryTop.length > 0 && (
+                    <NoirReveal direction="fade" delayMs={80}>
+                      <div className="flex gap-2.5 overflow-x-auto noir-scroll-hidden px-4">
+                        {parsed.galleryTop.map((src, idx) => (
+                          <button
+                            key={`g-top-${idx}`}
+                            type="button"
+                            onClick={() => setLightboxIdx(idx)}
+                            className="relative w-[132px] h-[186px] shrink-0 overflow-hidden bg-black/40 cursor-pointer group"
+                          >
+                            <Image
+                              src={src}
+                              alt={`Moment ${idx + 1}`}
+                              fill
+                              unoptimized
+                              className="object-cover transition-transform duration-500 group-hover:scale-105"
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    </NoirReveal>
+                  )}
 
                   <NoirReveal
                     direction="left"
                     delayMs={180}
-                    className="relative z-10 -mt-9 px-4"
+                    className={`relative z-10 px-4 ${parsed.galleryTop.length > 0 ? "-mt-9" : "pt-4"}`}
                   >
                     <h2 className="noir-display text-[42px] leading-[0.95] font-normal text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.65)]">
                       Frames of
@@ -2041,25 +2149,48 @@ export default function Wedding12View({
                     </h2>
                   </NoirReveal>
 
-                  <div className="flex items-center justify-end gap-2.5 px-5 mt-1 text-white/75">
-                    <span className="text-[11px] font-light italic">Slide to explore</span>
-                    <HairlineArrowRight className="w-24 h-3 text-white/70" />
-                  </div>
+                  {parsed.allGallery.length > 1 && (
+                    <div className="flex items-center justify-end gap-2.5 px-5 mt-1 text-white/75">
+                      <span className="text-[11px] font-light italic">Slide to explore</span>
+                      <HairlineArrowRight className="w-24 h-3 text-white/70" />
+                    </div>
+                  )}
                 </div>
 
-                {/* Rotated Handwritten Script Quote */}
-                <NoirReveal
-                  direction="up"
-                  delayMs={240}
-                  className="px-6 my-4 flex justify-end"
-                >
-                  <p
-                    className="noir-handwritten text-[34px] leading-[1.12] text-white/90 text-center max-w-[320px] drop-shadow-[0_2px_12px_rgba(0,0,0,0.55)]"
-                    style={{ transform: "rotate(-6deg)" }}
+                {/* Rotated Handwritten Script Quote (Hidden when empty on custom) */}
+                {parsed.momentsQuote && (
+                  <NoirReveal
+                    direction="up"
+                    delayMs={240}
+                    className="px-6 my-4 flex flex-col items-end"
                   >
-                    &ldquo;{parsed.momentsQuote}&rdquo;
-                  </p>
-                </NoirReveal>
+                    <p
+                      className="noir-handwritten text-[34px] leading-[1.12] text-white/90 text-center max-w-[320px] drop-shadow-[0_2px_12px_rgba(0,0,0,0.55)]"
+                      style={{ transform: "rotate(-6deg)" }}
+                    >
+                      &ldquo;{parsed.momentsQuote}&rdquo;
+                    </p>
+                    {parsed.momentsQuoteSource && (
+                      <span className="text-[10px] font-medium tracking-[0.18em] uppercase text-white/60 mt-2 mr-4">
+                        — {parsed.momentsQuoteSource}
+                      </span>
+                    )}
+                  </NoirReveal>
+                )}
+
+                {/* Optional Prewedding YouTube Film CTA */}
+                {parsed.ytId && (
+                  <div className="flex justify-center my-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowVideoModal(true)}
+                      className="noir-glass-pill inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-white text-[11px] font-semibold tracking-[0.14em] uppercase cursor-pointer"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-white" />
+                      <span>WATCH FILM</span>
+                    </button>
+                  </div>
+                )}
 
                 {/* Bottom Strip + Caption */}
                 <div>
@@ -2085,9 +2216,11 @@ export default function Wedding12View({
                       </div>
                     </NoirReveal>
                   )}
-                  <p className="text-center text-[11px] font-light italic text-white/65 mt-3">
-                    Tap any frame to view full screen
-                  </p>
+                  {parsed.allGallery.length > 0 && (
+                    <p className="text-center text-[11px] font-light italic text-white/65 mt-3">
+                      Tap any frame to view full screen
+                    </p>
+                  )}
                 </div>
               </section>
             )}
@@ -2202,6 +2335,37 @@ export default function Wedding12View({
                               </div>
                             );
                           })}
+
+                          {/* Optional Physical Gift Address */}
+                          {parsed.giftAddress && (
+                            <div className="py-3.5 last:pb-1 flex items-start justify-between gap-3">
+                              <div className="flex items-start gap-3 min-w-0">
+                                <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/20 text-white flex items-center justify-center shrink-0">
+                                  <MapPin className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-white/70">
+                                    Gift Address
+                                  </p>
+                                  <p className="text-[12px] font-light text-white/90 leading-relaxed mt-0.5 whitespace-pre-line">
+                                    {parsed.giftAddress}
+                                  </p>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleCopy("gift-addr", parsed.giftAddress)}
+                                aria-label="Copy gift address"
+                                className="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 flex items-center justify-center text-white shrink-0 transition-colors cursor-pointer"
+                              >
+                                {copiedKey === "gift-addr" ? (
+                                  <Check className="w-4 h-4 text-emerald-300" />
+                                ) : (
+                                  <Copy className="w-4 h-4" />
+                                )}
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </div>
                     )}
@@ -2323,6 +2487,36 @@ export default function Wedding12View({
           <span className="absolute bottom-6 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-white/15 text-white text-xs font-medium tabular-nums">
             {lightboxIdx + 1} / {parsed.allGallery.length}
           </span>
+        </div>
+      )}
+
+      {/* ─── YOUTUBE PREWEDDING FILM MODAL ─────────────────────────────── */}
+      {showVideoModal && parsed.ytId && (
+        <div
+          className="fixed inset-0 z-[110] bg-black/92 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setShowVideoModal(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setShowVideoModal(false)}
+            aria-label="Close video"
+            className="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <div
+            className="w-full max-w-2xl aspect-video rounded-2xl overflow-hidden bg-black border border-white/15 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <iframe
+              src={`https://www.youtube.com/embed/${parsed.ytId}?autoplay=1&rel=0&modestbranding=1`}
+              title="Prewedding Film"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              className="w-full h-full"
+              style={{ border: 0 }}
+            />
+          </div>
         </div>
       )}
 

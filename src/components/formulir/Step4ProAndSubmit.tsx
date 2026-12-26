@@ -174,7 +174,10 @@ export default function Step4ProAndSubmit({
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
           />
           <p className="text-[11px] text-slate-500 mt-1">
-            {weddingCfg?.isWedding9 || weddingCfg?.isWedding10 || weddingCfg?.isWedding11
+            {weddingCfg?.isWedding9 ||
+            weddingCfg?.isWedding10 ||
+            weddingCfg?.isWedding11 ||
+            weddingCfg?.isWedding12
               ? "Kosongkan jika tidak mencantumkan alamat kado fisik. Jika Rekening & Alamat Kado sama-sama kosong, seksi Wedding Gift tidak akan tampil di undangan."
               : "Abaikan jika tidak ingin mencantumkan alamat pengiriman kado fisik."}
           </p>

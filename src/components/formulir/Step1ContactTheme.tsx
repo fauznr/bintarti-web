@@ -266,7 +266,9 @@ export default function Step1ContactTheme({
           {lockedTheme ? (
             <div className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/80 text-slate-900 text-sm font-semibold flex items-center justify-between gap-2">
               <span>
-                {lockedTheme === "Wedding 11"
+                {lockedTheme === "Wedding 12"
+                  ? "Wedding 12 — Velvet Mono Cinema"
+                  : lockedTheme === "Wedding 11"
                   ? "Wedding 11 — Azure Mist Botanical Parallax"
                   : lockedTheme === "Wedding 10"
                   ? "Wedding 10 — Zen Royal Video Parallax"
@@ -295,6 +297,8 @@ export default function Step1ContactTheme({
                     ? "(Baru • Video Parallax)"
                     : tpl.name === "Wedding 11"
                     ? "(Baru • Azure Mist Parallax)"
+                    : tpl.name === "Wedding 12"
+                    ? "(Baru • Velvet Mono Cinema)"
                     : ""}
                 </option>
               ))}

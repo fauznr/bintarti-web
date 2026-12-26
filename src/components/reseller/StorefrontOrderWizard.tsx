@@ -493,7 +493,8 @@ export default function StorefrontOrderWizard({ storefront }: StorefrontOrderWiz
         const requireResepsi = !(
           (formData.theme === "Wedding 9" ||
             formData.theme === "Wedding 10" ||
-            formData.theme === "Wedding 11") &&
+            formData.theme === "Wedding 11" ||
+            formData.theme === "Wedding 12") &&
           formData.hasResepsi === false
         );
         if (requireResepsi) {

@@ -88,6 +88,16 @@ const SPECIAL_WEDDING_HEADER: Record<
     summary:
       "Kolom isian mengikuti alur 7 babak dan seksi Wedding 11. Bagian opsional yang dikosongkan tidak ditampilkan di undangan.",
   },
+  "Wedding 12": {
+    code: "Wedding 12",
+    title: "Velvet Mono",
+    edition: "Cinema Editorial",
+    demoHref: "/sandbox-tema/wedding-12",
+    previewImage: "/templates/wedding-12/cover.webp",
+    swatches: ["#FFF9F9", "#F4E0CF", "#8A5E47", "#3A2323"],
+    summary:
+      "Kolom isian mengikuti alur slideshow Ken Burns, profil full-bleed, dan seluruh seksi Wedding 12. Bagian opsional yang dikosongkan tidak ditampilkan di undangan.",
+  },
 };
 
 interface FormulirExperienceProps {
@@ -98,8 +108,12 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
   const isLockedWedding9 = lockedTheme === "Wedding 9";
   const isLockedWedding10 = lockedTheme === "Wedding 10";
   const isLockedWedding11 = lockedTheme === "Wedding 11";
-  const isLockedSpecialWedding = isLockedWedding9 || isLockedWedding10 || isLockedWedding11;
-  const draftPrefix = isLockedWedding11
+  const isLockedWedding12 = lockedTheme === "Wedding 12";
+  const isLockedSpecialWedding =
+    isLockedWedding9 || isLockedWedding10 || isLockedWedding11 || isLockedWedding12;
+  const draftPrefix = isLockedWedding12
+    ? "bintarti_form_w12"
+    : isLockedWedding11
     ? "bintarti_form_w11"
     : isLockedWedding10
     ? "bintarti_form_w10"
@@ -142,6 +156,19 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
           { name: "Sand Beige", hex: "#AD9078" },
           { name: "Pure Pearl", hex: "#FFFFFF" },
           { name: "Azure Mist", hex: "#6890B9" },
+        ],
+      };
+    }
+    if (isLockedWedding12) {
+      return {
+        ...init,
+        theme: "Wedding 12",
+        hasResepsi: false,
+        dresscodes: [
+          { name: "Pearl Silk", hex: "#FFF9F9" },
+          { name: "Oat Linen", hex: "#F4E0CF" },
+          { name: "Roasted Cedar", hex: "#8A5E47" },
+          { name: "Dark Espresso", hex: "#3A2323" },
         ],
       };
     }
@@ -622,7 +649,8 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
         const requireResepsi = !(
           (formData.theme === "Wedding 9" ||
             formData.theme === "Wedding 10" ||
-            formData.theme === "Wedding 11") &&
+            formData.theme === "Wedding 11" ||
+            formData.theme === "Wedding 12") &&
           formData.hasResepsi === false
         );
         if (requireResepsi) {

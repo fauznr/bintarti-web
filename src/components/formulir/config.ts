@@ -122,6 +122,7 @@ export interface WeddingThemeConfig {
   isWedding9?: boolean;
   isWedding10?: boolean;
   isWedding11?: boolean;
+  isWedding12?: boolean;
   ceremonyHeading: string;
   ceremonyShort: string;
   hasLoveStoryYear: boolean;
@@ -129,6 +130,7 @@ export interface WeddingThemeConfig {
   hasAccentColor?: boolean;
   hasBgVideo?: boolean;
   hasDresscodeBg?: boolean;
+  hasGiftBg?: boolean;
   coverLabel: string;
   coverDescription: string;
   hasStageLandscapePhoto?: boolean;
@@ -196,6 +198,21 @@ export const WEDDING_11_TEMPLATE: Template = {
   isNew: true,
 };
 
+export const WEDDING_12_TEMPLATE: Template = {
+  id: 112,
+  name: "Wedding 12",
+  category: "Wedding",
+  accentColor: "#F4E0CF",
+  bgColor: "bg-black",
+  textColor: "text-white",
+  fontFamily: "font-serif",
+  description:
+    "Desain pernikahan sinematik film 35mm Velvet Mono Cinema — cover editorial hitam-putih, latar slideshow Ken Burns 5 foto, scroll-snap per seksi, menu drawer kaca buram, The Groom & The Bride full-bleed, Love Story geser per bab, Dresscode 4 bar warna, Galeri Frames of Forever, dan Wedding Gift morphing.",
+  previewImage: "/templates/wedding-12/cover.webp",
+  demoUrl: "/sandbox-tema/wedding-12",
+  isNew: true,
+};
+
 export const THEMES_BY_TAB: Record<Exclude<FormTab, "Custom">, Template[]> = {
   Khitan: templates.filter((t) => t.category === "Khitan"),
   Aqiqah: templates.filter((t) => t.category === "Aqiqah"),
@@ -204,6 +221,7 @@ export const THEMES_BY_TAB: Record<Exclude<FormTab, "Custom">, Template[]> = {
     ...(templates.some((t) => t.name === "Wedding 9") ? [] : [WEDDING_9_TEMPLATE]),
     ...(templates.some((t) => t.name === "Wedding 10") ? [] : [WEDDING_10_TEMPLATE]),
     ...(templates.some((t) => t.name === "Wedding 11") ? [] : [WEDDING_11_TEMPLATE]),
+    ...(templates.some((t) => t.name === "Wedding 12") ? [] : [WEDDING_12_TEMPLATE]),
   ],
   Birthday: templates.filter((t) => t.category === "Birthday"),
 };
@@ -469,6 +487,36 @@ export function getWeddingThemeConfig(themeName: string): WeddingThemeConfig {
         "Cukup 1 Foto Berdua (9:16) untuk Cover + seluruh efek 7 babak zoom & geser sinematik (Pria kiri, Wanita kanan)",
         "Ayat Pembuka, Resepsi, Live Streaming, Dresscode, Kutipan Romantis, Love Story, Galeri, Video YouTube & Kado semuanya opsional — kosong = tidak tampil",
         "Dilengkapi panduan framing foto visual di setiap slot unggah",
+      ],
+    };
+  }
+
+  if (t === "Wedding 12") {
+    return {
+      isWedding12: true,
+      ceremonyHeading: "Akad Nikah / Pemberkatan",
+      ceremonyShort: "Akad / Pemberkatan",
+      hasLoveStoryYear: true,
+      hasDresscodeBg: true,
+      hasGiftBg: true,
+      coverLabel: "Foto 1: Cover Sampul Depan (Portrait 9:16)",
+      coverDescription:
+        'Foto penuh layar sebelum tamu klik "OPEN INVITATION". Cocok untuk foto berdua bernuansa hitam-putih atau moody kontras tinggi dengan ruang atas & bawah yang lega untuk nama mempelai & tombol.',
+      hasStageLandscapePhoto: false,
+      hideSeparateCoupleProfiles: false,
+      hasPhotoStory: true,
+      hasClosingPhoto: true,
+      hasWedding6Backgrounds: false,
+      hasGiftAddress: true,
+      galleryLabel: "Foto 7: Galeri Frames of Forever & Slideshow Latar (Opsional)",
+      galleryWaLabel: "Galeri & Slideshow Wedding 12",
+      galleryButtonLabel: "Pilih Foto Galeri & Slideshow (Maks. 10)",
+      galleryDescription:
+        "5 foto pertama otomatis bergerak sebagai background slideshow Ken Burns di belakang seluruh halaman undangan & layar desktop, sekaligus tampil di galeri 2 baris Frames of Forever. Kosongkan jika tidak ingin menampilkan seksi Galeri.",
+      featureSummary: [
+        "Background slideshow Ken Burns otomatis diambil dari 5 foto Galeri (atau Foto Cover jika Galeri kosong)",
+        "Slot lengkap: Cover, Profil Groom & Bride full-bleed, Love Story 1:1, Dresscode vertikal, Gift 1:1, Penutup & Galeri",
+        "Resepsi, Live Streaming, Kutipan Monogram, Dresscode, Love Story, Galeri, Film YouTube & Wedding Gift semuanya opsional — kosong = tidak tampil",
       ],
     };
   }
@@ -821,7 +869,7 @@ export function generateWhatsAppSummary(
     if (formData.liveStreamingUrl) {
       text += `• Live Streaming: ${formData.liveStreamingUrl}\n`;
     }
-    if (themeCfg.isWedding9 || themeCfg.isWedding10 || themeCfg.isWedding11) {
+    if (themeCfg.isWedding9 || themeCfg.isWedding10 || themeCfg.isWedding11 || themeCfg.isWedding12) {
       if (themeCfg.isWedding10) {
         text += `• Warna Aksen Tema: ${formData.accentColor || "#B1C4CD"}\n`;
         text += `• Video Background: ${
@@ -847,7 +895,9 @@ export function generateWhatsAppSummary(
         text += `• Dresscode: ${colors || "-"}${formData.dresscodeNote ? ` — ${formData.dresscodeNote}` : ""}\n`;
       }
       if (formData.closingQuote) {
-        text += `• ${themeCfg.isWedding10 ? "Kutipan Galeri" : "Kutipan Penutup"}: ${formData.closingQuote}${formData.closingQuoteSource ? ` — ${formData.closingQuoteSource}` : ""}\n`;
+        text += `• ${
+          themeCfg.isWedding10 || themeCfg.isWedding12 ? "Kutipan Galeri" : "Kutipan Penutup"
+        }: ${formData.closingQuote}${formData.closingQuoteSource ? ` — ${formData.closingQuoteSource}` : ""}\n`;
       }
     }
     text += `\n`;
@@ -865,6 +915,9 @@ export function generateWhatsAppSummary(
     }
     if (themeCfg.hasDresscodeBg) {
       text += `• Foto Latar Dresscode: ${photos.dresscodeBg ? "Terunggah" : "-"}\n`;
+    }
+    if (themeCfg.hasGiftBg) {
+      text += `• Foto Seksi Wedding Gift: ${photos.giftBg ? "Terunggah" : "-"}\n`;
     }
     if (themeCfg.hasClosingPhoto) {
       text += `• Foto Halaman Penutup: ${photos.photoClosing ? "Terunggah" : "-"}\n`;
