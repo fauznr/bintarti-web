@@ -53,6 +53,8 @@ interface DresscodeSwatch {
 // ─── Default Assets (/templates/wedding-11/) ──────────────────────────────────
 const ASSET_BASE = "/templates/wedding-11";
 const DEFAULT_COVER = `${ASSET_BASE}/cover.webp`;
+const DEFAULT_STAGE_EXTENDED = `${ASSET_BASE}/stage-extended.webp?v=2`;
+const DEFAULT_FLORAL_CORNER = `${ASSET_BASE}/floral-corner.webp?v=2`;
 const DEFAULT_STORY_PHOTO = `${ASSET_BASE}/story.webp`;
 const DEFAULT_COLLAGE_BACK = `${ASSET_BASE}/collage-back.webp`;
 const DEFAULT_COLLAGE_FRONT = `${ASSET_BASE}/collage-front.webp`;
@@ -300,7 +302,10 @@ const AetherCountdown = React.memo(function AetherCountdown({
   );
 });
 
-/** Aether Blue scroll-reveal (.reanimate fade / up / left / right / rotate — trigger-once for zero flicker) */
+/** Scroll-container context so AetherReveal observes against scrollRef instead of window */
+const ScrollRootContext = React.createContext<HTMLElement | null>(null);
+
+/** Aether Blue scroll-reveal (.reanimate fade / up / left / right / rotate / zoom — replays cleanly on scroll!) */
 const AetherReveal = React.memo(function AetherReveal({
   children,
   variant = "up",
@@ -308,10 +313,11 @@ const AetherReveal = React.memo(function AetherReveal({
   className = "",
 }: {
   children: React.ReactNode;
-  variant?: "fade" | "up" | "left" | "right" | "rotate";
+  variant?: "fade" | "up" | "left" | "right" | "rotate" | "zoom";
   delay?: number;
   className?: string;
 }) {
+  const scrollRoot = React.useContext(ScrollRootContext);
   const ref = useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = useState(false);
 
@@ -323,27 +329,31 @@ const AetherReveal = React.memo(function AetherReveal({
     }
     const obs = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.1) {
           setInView(true);
-          obs.unobserve(el);
+        } else if (!entry.isIntersecting) {
+          // Reset cleanly once fully offscreen so scrolling back replays the Aether Blue entrance!
+          setInView(false);
         }
       },
-      { threshold: 0.08, rootMargin: "0px 0px -18px 0px" }
+      { root: scrollRoot, threshold: [0, 0.1], rootMargin: "0px 0px -12px 0px" }
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, []);
+  }, [scrollRoot]);
 
   const hiddenTransform =
     variant === "fade"
-      ? "scale(0.92)"
+      ? "scale(0.88)"
+      : variant === "zoom"
+      ? "translate3d(0, 26px, 0) scale(0.86)"
       : variant === "rotate"
-      ? "scale(0.82) rotate(-10deg)"
+      ? "translate3d(0, 22px, 0) scale(0.84) rotate(-9deg)"
       : variant === "left"
-      ? "translate3d(-56px, 0, 0)"
+      ? "translate3d(-72px, 0, 0)"
       : variant === "right"
-      ? "translate3d(56px, 0, 0)"
-      : "translate3d(0, 28px, 0)";
+      ? "translate3d(72px, 0, 0)"
+      : "translate3d(0, 42px, 0)";
 
   return (
     <div
@@ -352,8 +362,10 @@ const AetherReveal = React.memo(function AetherReveal({
       style={{
         opacity: inView ? 1 : 0,
         transform: inView ? "translate3d(0, 0, 0) scale(1) rotate(0deg)" : hiddenTransform,
-        transition: `opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms, transform 1.05s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`,
-        willChange: inView ? "auto" : "opacity, transform",
+        transition: inView
+          ? `opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms, transform 0.95s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`
+          : "opacity 0.25s ease-out, transform 0.25s ease-out",
+        willChange: "opacity, transform",
       }}
     >
       {children}
@@ -532,7 +544,8 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
     const uploadedCover = String(invitationData?.child_photo_url || w.photoCover || "").trim();
     const uploadedHero = String(w.heroPhotoUrl || w.photoHero || "").trim();
     const coverPhoto = uploadedCover || uploadedHero || customGallery[0] || DEFAULT_COVER;
-    const stagePhoto = uploadedHero || coverPhoto;
+    const isExtendedDemoStage = !uploadedCover && !uploadedHero && customGallery.length === 0;
+    const stagePhoto = isExtendedDemoStage ? DEFAULT_STAGE_EXTENDED : uploadedHero || coverPhoto;
     const storyPhoto =
       String(w.storyPhotoUrl || w.ourStoryPhotoUrl || "").trim() ||
       customGallery[0] ||
@@ -655,6 +668,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       dresscodeNote,
       coverPhoto,
       stagePhoto,
+      isExtendedDemoStage,
       storyPhoto,
       collageBackPhoto,
       collageFrontPhoto,
@@ -692,6 +706,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [showVideoModal, setShowVideoModal] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
+  const [scrollRootEl, setScrollRootEl] = useState<HTMLDivElement | null>(null);
 
   // RSVP & Wishes
   const [comments, setComments] = useState<CommentItem[]>(() =>
@@ -718,6 +733,10 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
   const coverTextRef = useRef<HTMLDivElement | null>(null);
   const coverGuestRef = useRef<HTMLDivElement | null>(null);
   const swipeCueRef = useRef<HTMLDivElement | null>(null);
+  const akadBlockRef = useRef<HTMLDivElement | null>(null);
+  const resepsiBlockRef = useRef<HTMLDivElement | null>(null);
+  const liveBlockRef = useRef<HTMLDivElement | null>(null);
+  const dressSwatchesRef = useRef<HTMLDivElement | null>(null);
   const overlayRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const dotRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const storyTiltRef = useRef<HTMLDivElement | null>(null);
@@ -780,6 +799,8 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
     const poses = stageChapters.map((k) => poseByChapter[k]);
     const verseIdx = stageChapters.indexOf("verse");
+    const eventsIdx = stageChapters.indexOf("events");
+    const dresscodeIdx = stageChapters.indexOf("dresscode");
 
     let currentP = 0;
     let targetP = 0;
@@ -867,12 +888,40 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
           } else if (key === "groom") {
             const tx = -(1 - clamp01(1 - absDist)) * 54;
             el.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0)`;
+          } else if (key === "events") {
+            el.style.transform = "translate3d(0, 0, 0)";
+            const enterProg = clamp01(1 - absDist);
+            const offset = (1 - enterProg) * 64;
+            if (akadBlockRef.current) {
+              akadBlockRef.current.style.transform = `translate3d(${(-offset).toFixed(2)}px, 0, 0)`;
+            }
+            if (resepsiBlockRef.current) {
+              resepsiBlockRef.current.style.transform = `translate3d(${offset.toFixed(2)}px, 0, 0)`;
+            }
+            if (liveBlockRef.current) {
+              liveBlockRef.current.style.transform = `translate3d(0, ${((1 - enterProg) * 32).toFixed(
+                2
+              )}px, 0)`;
+            }
+          } else if (key === "dresscode") {
+            const enterProg = clamp01(1 - absDist);
+            el.style.transform = `translate3d(0, ${(dist * -22).toFixed(2)}px, 0)`;
+            if (dressSwatchesRef.current) {
+              const swScale = 0.84 + enterProg * 0.16;
+              dressSwatchesRef.current.style.transform = `translate3d(0, ${((1 - enterProg) * 24).toFixed(
+                2
+              )}px, 0) scale(${swScale.toFixed(4)})`;
+            }
           } else {
             const ty = dist * -26;
             el.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0)`;
           }
         }
       });
+
+      // Suppress unused-var lint for eventsIdx/dresscodeIdx references
+      void eventsIdx;
+      void dresscodeIdx;
 
       // 7. Side Progress Dots (visible on Phase A chapters 1..N, hidden on Cover & Phase B)
       const activeChapter = Math.round(Math.min(maxChapterIdx, Math.max(0, p)));
@@ -1336,27 +1385,42 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
               "linear-gradient(180deg, #E8F0F8 0%, #F4F8FC 45%, #FFFFFF 100%)",
           }}
         >
-          {/* 1A. UNIFIED REAL-PHOTO CAMERA (1.8x native canvas scaled <= 1.0 for crisp HD & buttery 60fps!) */}
+          {/* 1A. UNIFIED REAL-PHOTO CAMERA (1.8x native canvas scaled <= 1.0 for crisp HD & seamless sky extension!) */}
           <div
             ref={worldCameraRef}
             className="absolute -left-[40%] -top-[40%] w-[180%] h-[180%] will-change-transform origin-center"
             style={{ transform: "translate3d(0px, 0px, 0) scale(0.55556)" }}
           >
-            {/* Real Editorial Couple Photo — ZERO fake cutout, ZERO drawn sofa, ZERO pasted blue arch */}
-            <img
-              src={parsed.stagePhoto}
-              alt={`${parsed.brideNick} & ${parsed.groomNick}`}
-              className="w-full h-full object-cover object-top"
-            />
-
-            {/* Soft dreamy top mist dissolve so panning UP into Events/Dresscode blends seamlessly into sky! */}
-            <div
-              className="absolute inset-x-0 top-0 h-[26%] pointer-events-none"
-              style={{
-                background:
-                  "linear-gradient(180deg, #EEF4FA 0%, rgba(238,244,250,0.92) 22%, rgba(238,244,250,0.45) 56%, rgba(238,244,250,0) 100%)",
-              }}
-            />
+            {parsed.isExtendedDemoStage ? (
+              /* Seamlessly extended editorial garden photograph (-72%..100% Y): ZERO horizontal seam on Events & Dresscode! */
+              <img
+                src={parsed.stagePhoto}
+                alt={`${parsed.brideNick} & ${parsed.groomNick}`}
+                className="absolute inset-x-0 -top-[72%] h-[172%] w-full object-cover object-bottom"
+              />
+            ) : (
+              /* Custom customer photo: seamless mirrored blurred top extension + airy daylight mist fade */
+              <>
+                <img
+                  src={parsed.stagePhoto}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-x-0 -top-[72%] h-[74%] w-full object-cover object-top -scale-y-100 blur-lg opacity-85"
+                />
+                <img
+                  src={parsed.stagePhoto}
+                  alt={`${parsed.brideNick} & ${parsed.groomNick}`}
+                  className="w-full h-full object-cover object-top"
+                />
+                <div
+                  className="absolute inset-x-0 -top-[72%] h-[92%] pointer-events-none"
+                  style={{
+                    background:
+                      "linear-gradient(180deg, rgba(239,244,249,0.92) 0%, rgba(244,248,252,0.82) 55%, rgba(244,248,252,0.45) 82%, rgba(244,248,252,0) 100%)",
+                  }}
+                />
+              </>
+            )}
           </div>
 
           {/* 1B. Swipe Up Indicator (Visible cleanly over sunlit stone steps on Verse screen) */}
@@ -1516,22 +1580,31 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
             </div>
           </div>
 
-          {/* Overlay: Events & Live Streaming on Open Airy Upper Sky Mist (Section 4 — Altar sits at bottom 35%) */}
+          {/* Overlay: Events & Live Streaming blended seamlessly into the sunlit garden sky (Section 4) */}
           <div
             ref={(el) => {
               overlayRefs.current.events = el;
             }}
             className="absolute inset-0 flex flex-col justify-start opacity-0 will-change-transform"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(255,255,255,0.52) 0%, rgba(255,255,255,0.46) 56%, rgba(255,255,255,0) 84%)",
+            }}
           >
-            <div
-              className="relative w-full h-[65%] px-6 pt-7 pb-3 flex flex-col justify-between overflow-hidden"
-              style={{
-                background:
-                  "linear-gradient(180deg, rgba(244,248,252,0.95) 0%, rgba(255,255,255,0.95) 78%, rgba(255,255,255,0) 100%)",
-              }}
-            >
-              {/* Ceremony 1: Left-Aligned */}
-              <div className="relative z-10 text-left space-y-0.5 max-w-[250px]">
+            <div className="relative w-full h-[66%] px-6 pt-8 pb-2 flex flex-col justify-between overflow-hidden">
+              {/* Swaying Watercolor Blue Rose Top-Right */}
+              <div className="aether-sway-left absolute -top-4 -right-5 w-32 h-32 pointer-events-none opacity-90 origin-top-right">
+                <Image
+                  src={DEFAULT_FLORAL_CORNER}
+                  alt=""
+                  fill
+                  unoptimized
+                  className="object-contain"
+                />
+              </div>
+
+              {/* Ceremony 1: Left-Aligned (slides in from left) */}
+              <div ref={akadBlockRef} className="relative z-10 text-left space-y-0.5 max-w-[250px] will-change-transform">
                 <h3 className="aether-display text-[30px] leading-tight text-[#20364A]">
                   {parsed.akadTitle}
                 </h3>
@@ -1567,9 +1640,9 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                 )}
               </div>
 
-              {/* Ceremony 2: Right-Aligned */}
+              {/* Ceremony 2: Right-Aligned (slides in from right) */}
               {parsed.hasResepsi && (
-                <div className="relative z-10 text-right space-y-0.5 max-w-[250px] ml-auto">
+                <div ref={resepsiBlockRef} className="relative z-10 text-right space-y-0.5 max-w-[250px] ml-auto will-change-transform">
                   <h3 className="aether-display text-[30px] leading-tight text-[#20364A]">
                     {parsed.resepsiTitle}
                   </h3>
@@ -1606,9 +1679,9 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                 </div>
               )}
 
-              {/* Live Streaming Centered above White Altar Arch */}
+              {/* Live Streaming Centered (rises smoothly from bottom) */}
               {parsed.liveStreamUrl && (
-                <div className="relative z-10 text-center space-y-2 pt-1">
+                <div ref={liveBlockRef} className="relative z-10 text-center space-y-2 pt-1 will-change-transform">
                   <p className="aether-lora text-[11px] leading-[1.5] text-[#3B3E41] max-w-[270px] mx-auto">
                     Bagi tamu yang berhalangan hadir langsung, dapat menyaksikan acara melalui tautan berikut.
                   </p>
@@ -1625,21 +1698,29 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
             </div>
           </div>
 
-          {/* Overlay: Dresscode on Open Airy Upper Sky Mist (Section 5 — Altar sits at bottom 35%) */}
+          {/* Overlay: Dresscode blended seamlessly into the sunlit garden sky (Section 5) */}
           {parsed.hasDresscode && (
             <div
               ref={(el) => {
                 overlayRefs.current.dresscode = el;
               }}
               className="absolute inset-0 flex flex-col justify-start opacity-0 will-change-transform"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(255,255,255,0.50) 0%, rgba(255,255,255,0.42) 56%, rgba(255,255,255,0) 84%)",
+              }}
             >
-              <div
-                className="relative w-full h-[68%] px-7 pt-20 pb-8 flex flex-col items-center justify-center text-center space-y-3 overflow-hidden"
-                style={{
-                  background:
-                    "linear-gradient(180deg, rgba(244,248,252,0.92) 0%, rgba(255,255,255,0.92) 74%, rgba(255,255,255,0) 100%)",
-                }}
-              >
+              <div className="relative w-full h-[66%] px-7 pt-20 pb-8 flex flex-col items-center justify-center text-center space-y-3 overflow-hidden">
+                <div className="aether-sway-left absolute -top-4 -right-5 w-32 h-32 pointer-events-none opacity-90 origin-top-right">
+                  <Image
+                    src={DEFAULT_FLORAL_CORNER}
+                    alt=""
+                    fill
+                    unoptimized
+                    className="object-contain"
+                  />
+                </div>
+
                 <h3 className="aether-display text-[36px] leading-none text-[#37516D]">
                   Dresscode
                 </h3>
@@ -1649,7 +1730,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                   </p>
                 )}
                 {parsed.dresscodes.length > 0 && (
-                  <>
+                  <div ref={dressSwatchesRef} className="space-y-2 will-change-transform">
                     <div className="flex items-center justify-center pt-1">
                       {parsed.dresscodes.map((dc, idx) => (
                         <span
@@ -1666,7 +1747,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                         .filter(Boolean)
                         .join(" • ")}
                     </p>
-                  </>
+                  </div>
                 )}
               </div>
             </div>
@@ -1715,8 +1796,12 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
         </div>
 
         {/* ─── LAYER 3: CONTINUOUS SCROLL TRACK (PHASE A CHAPTERS + PHASE B SHEET) ─ */}
+        <ScrollRootContext.Provider value={scrollRootEl}>
         <div
-          ref={scrollRef}
+          ref={(el) => {
+            scrollRef.current = el;
+            setScrollRootEl(el);
+          }}
           className={`relative z-20 w-full h-[100dvh] aether-scroll-hidden touch-pan-y ${
             isOpened ? "overflow-y-auto" : "overflow-hidden"
           }`}
@@ -1735,6 +1820,26 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
             {/* 1. SAVE THE DATE & COUNTDOWN */}
             {parsed.rawAkadDate && (
               <section className="relative px-6 pt-20 pb-16 text-center overflow-hidden">
+                {/* Top-Left & Bottom-Right Swaying Watercolor Blue Rose Corners */}
+                <div className="aether-sway-right absolute -top-4 -left-5 w-32 h-32 pointer-events-none opacity-90 origin-top-left">
+                  <Image
+                    src={DEFAULT_FLORAL_CORNER}
+                    alt=""
+                    fill
+                    unoptimized
+                    className="object-contain -scale-x-100"
+                  />
+                </div>
+                <div className="aether-sway-left absolute -bottom-4 -right-5 w-32 h-32 pointer-events-none opacity-90 origin-bottom-right">
+                  <Image
+                    src={DEFAULT_FLORAL_CORNER}
+                    alt=""
+                    fill
+                    unoptimized
+                    className="object-contain"
+                  />
+                </div>
+
                 {/* Staggered "Save / the / Date" Typography */}
                 <div className="relative z-10 max-w-[260px] mx-auto mb-7">
                   <AetherReveal variant="left">
@@ -1767,7 +1872,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                   <AetherCountdown rawDate={parsed.rawAkadDate} timeStr={parsed.akadTime} />
                 </AetherReveal>
 
-                <AetherReveal variant="up" delay={240} className="relative z-10 mt-6">
+                <AetherReveal variant="zoom" delay={260} className="relative z-10 mt-6">
                   <button
                     type="button"
                     onClick={() =>
@@ -1814,6 +1919,17 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
               {/* Powder-Blue Band Body */}
               <div className="relative bg-[#B8CCE0] px-6 py-9 space-y-6 overflow-hidden">
+                {/* Swaying Watercolor Rose Top-Right */}
+                <div className="aether-sway-left absolute -top-4 -right-5 w-28 h-28 pointer-events-none opacity-90 origin-top-right">
+                  <Image
+                    src={DEFAULT_FLORAL_CORNER}
+                    alt=""
+                    fill
+                    unoptimized
+                    className="object-contain"
+                  />
+                </div>
+
                 <div className="relative z-10 text-center space-y-1.5">
                   <AetherReveal variant="left">
                     <h2 className="aether-display text-[40px] leading-tight text-[#20364A]">
@@ -1897,9 +2013,10 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                 </AetherReveal>
 
                 {/* White Rounded Wishes Feed Card */}
+                <AetherReveal variant="up" delay={180} className="relative z-10">
                 <div
                   data-inner-scroll="true"
-                  className="relative z-10 rounded-[16px] bg-white/95 border border-[#264E64]/20 shadow-xs max-h-[290px] overflow-y-auto aether-scroll-hidden divide-y divide-[#264E64]/15 px-4"
+                  className="rounded-[16px] bg-white/95 border border-[#264E64]/20 shadow-xs max-h-[290px] overflow-y-auto aether-scroll-hidden divide-y divide-[#264E64]/15 px-4"
                 >
                   {comments.length === 0 ? (
                     <p className="py-8 text-center aether-lora text-[12px] text-[#5B6470]">
@@ -1928,6 +2045,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                     ))
                   )}
                 </div>
+                </AetherReveal>
               </div>
 
               {/* Bottom Organic Double-Wave SVG Divider */}
@@ -1957,10 +2075,29 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
             {/* 3. LOVE STORY (TILTED DUAL-FRAME PHOTO + 3 NARRATIVE CHAPTERS) */}
             {parsed.storyItems.length > 0 && (
               <section className="relative px-6 py-14 space-y-8 overflow-hidden">
-                {/* Tilted Photo Collage with #264E64 Outline Frame */}
+                {/* Tilted Photo Collage with #264E64 Outline Frame & Swaying Watercolor Florals */}
                 {parsed.storyPhoto && (
                   <div className="relative flex justify-center py-6">
-                    <div className="relative w-[210px] aspect-[3/4]">
+                    <div className="aether-sway-right absolute -left-2 top-1/2 -translate-y-1/2 w-24 h-24 pointer-events-none opacity-90">
+                      <Image
+                        src={DEFAULT_FLORAL_CORNER}
+                        alt=""
+                        fill
+                        unoptimized
+                        className="object-contain -scale-x-100"
+                      />
+                    </div>
+                    <div className="aether-sway-left absolute -right-2 bottom-2 w-24 h-24 pointer-events-none opacity-90">
+                      <Image
+                        src={DEFAULT_FLORAL_CORNER}
+                        alt=""
+                        fill
+                        unoptimized
+                        className="object-contain"
+                      />
+                    </div>
+
+                    <AetherReveal variant="rotate" className="relative w-[210px] aspect-[3/4]">
                       {/* Counter-tilted 2px #264E64 outline frame */}
                       <div
                         className="absolute inset-0 rounded-[20px] border-2 border-[#264E64] pointer-events-none"
@@ -1980,7 +2117,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                           className="object-cover object-center"
                         />
                       </div>
-                    </div>
+                    </AetherReveal>
                   </div>
                 )}
 
@@ -2022,7 +2159,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                   <div className="px-5">
                     <div className="relative rounded-[24px] bg-[#6890B9]/58 min-h-[360px] p-4 overflow-hidden shadow-sm">
                       {/* Right-aligned full-bleed backdrop portrait */}
-                      <div className="relative ml-auto w-[72%] h-[310px] rounded-[18px] overflow-hidden shadow-md">
+                      <AetherReveal variant="right" className="relative ml-auto w-[72%] h-[310px] rounded-[18px] overflow-hidden shadow-md">
                         <Image
                           src={parsed.collageBackPhoto}
                           alt="Our Moments"
@@ -2030,19 +2167,32 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                           unoptimized
                           className="object-cover object-center"
                         />
-                      </div>
+                      </AetherReveal>
 
                       {/* Overlapping left polaroid (8px white border) with parallax drift */}
-                      <div
-                        ref={collageFrontRef}
-                        className="absolute top-[64px] left-5 w-[176px] h-[224px] rounded-[8px] border-[7px] border-white shadow-[0_16px_34px_rgba(32,54,74,0.25)] overflow-hidden bg-white will-change-transform"
-                      >
+                      <AetherReveal variant="left" delay={140} className="absolute top-[64px] left-5 w-[176px] h-[224px]">
+                        <div
+                          ref={collageFrontRef}
+                          className="relative w-full h-full rounded-[8px] border-[7px] border-white shadow-[0_16px_34px_rgba(32,54,74,0.25)] overflow-hidden bg-white will-change-transform"
+                        >
+                          <Image
+                            src={parsed.collageFrontPhoto}
+                            alt="Our Moments Highlight"
+                            fill
+                            unoptimized
+                            className="object-cover object-center"
+                          />
+                        </div>
+                      </AetherReveal>
+
+                      {/* Watercolor Floral Accent on Bottom-Left */}
+                      <div className="aether-sway-right absolute -bottom-4 -left-5 w-28 h-28 pointer-events-none opacity-90">
                         <Image
-                          src={parsed.collageFrontPhoto}
-                          alt="Our Moments Highlight"
+                          src={DEFAULT_FLORAL_CORNER}
+                          alt=""
                           fill
                           unoptimized
-                          className="object-cover object-center"
+                          className="object-contain -scale-x-100"
                         />
                       </div>
                     </div>
@@ -2055,79 +2205,88 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                   </h2>
                 </AetherReveal>
 
-                {/* 4-Row Asymmetric Mosaic Gallery */}
+                {/* 4-Row Asymmetric Mosaic Gallery (per-row AetherReveal scroll animations!) */}
                 {parsed.gallery.length > 0 && (
                   <div className="px-6 space-y-2.5">
                     {/* Row 1: Full-width landscape */}
                     {parsed.gallery[0] && (
-                      <button
-                        type="button"
-                        onClick={() => setLightboxIdx(0)}
-                        className="relative w-full aspect-[3/2] rounded-[12px] overflow-hidden block bg-slate-100 cursor-zoom-in group shadow-xs"
-                      >
-                        <Image
-                          src={parsed.gallery[0]}
-                          alt="Moment 1"
-                          fill
-                          unoptimized
-                          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                        />
-                      </button>
+                      <AetherReveal variant="zoom">
+                        <button
+                          type="button"
+                          onClick={() => setLightboxIdx(0)}
+                          className="relative w-full aspect-[3/2] rounded-[12px] overflow-hidden block bg-slate-100 cursor-zoom-in group shadow-xs"
+                        >
+                          <Image
+                            src={parsed.gallery[0]}
+                            alt="Moment 1"
+                            fill
+                            unoptimized
+                            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                          />
+                        </button>
+                      </AetherReveal>
                     )}
 
                     {/* Row 2: Asymmetric split (38% portrait + 62% landscape) */}
                     {(parsed.gallery[1] || parsed.gallery[2]) && (
                       <div className="grid grid-cols-12 gap-2.5">
                         {parsed.gallery[1] && (
-                          <button
-                            type="button"
-                            onClick={() => setLightboxIdx(1)}
-                            className={`${
-                              parsed.gallery[2] ? "col-span-5" : "col-span-12"
-                            } relative h-[156px] rounded-[12px] overflow-hidden bg-slate-100 cursor-zoom-in group shadow-xs`}
+                          <AetherReveal
+                            variant="left"
+                            className={parsed.gallery[2] ? "col-span-5" : "col-span-12"}
                           >
-                            <Image
-                              src={parsed.gallery[1]}
-                              alt="Moment 2"
-                              fill
-                              unoptimized
-                              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                            />
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => setLightboxIdx(1)}
+                              className="relative w-full h-[156px] rounded-[12px] overflow-hidden bg-slate-100 cursor-zoom-in group shadow-xs block"
+                            >
+                              <Image
+                                src={parsed.gallery[1]}
+                                alt="Moment 2"
+                                fill
+                                unoptimized
+                                className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                              />
+                            </button>
+                          </AetherReveal>
                         )}
                         {parsed.gallery[2] && (
-                          <button
-                            type="button"
-                            onClick={() => setLightboxIdx(2)}
-                            className="col-span-7 relative h-[156px] rounded-[12px] overflow-hidden bg-slate-100 cursor-zoom-in group shadow-xs"
-                          >
-                            <Image
-                              src={parsed.gallery[2]}
-                              alt="Moment 3"
-                              fill
-                              unoptimized
-                              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                            />
-                          </button>
+                          <AetherReveal variant="right" delay={100} className="col-span-7">
+                            <button
+                              type="button"
+                              onClick={() => setLightboxIdx(2)}
+                              className="relative w-full h-[156px] rounded-[12px] overflow-hidden bg-slate-100 cursor-zoom-in group shadow-xs block"
+                            >
+                              <Image
+                                src={parsed.gallery[2]}
+                                alt="Moment 3"
+                                fill
+                                unoptimized
+                                className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                              />
+                            </button>
+                          </AetherReveal>
                         )}
                       </div>
                     )}
 
                     {/* Row 3: Full-width landscape */}
                     {parsed.gallery[3] && (
-                      <button
-                        type="button"
-                        onClick={() => setLightboxIdx(3)}
-                        className="relative w-full aspect-[3/2] rounded-[12px] overflow-hidden block bg-slate-100 cursor-zoom-in group shadow-xs"
-                      >
-                        <Image
-                          src={parsed.gallery[3]}
-                          alt="Moment 4"
-                          fill
-                          unoptimized
-                          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                        />
-                      </button>
+                      <AetherReveal variant="up">
+                        <button
+                          type="button"
+                          onClick={() => setLightboxIdx(3)}
+                          className="relative w-full aspect-[3/2] rounded-[12px] overflow-hidden block bg-slate-100 cursor-zoom-in group shadow-xs"
+                        >
+                          <Image
+                            src={parsed.gallery[3]}
+                            alt="Moment 4"
+                            fill
+                            unoptimized
+                            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                          />
+                        </button>
+                      </AetherReveal>
                     )}
 
                     {/* Row 4+: Two-column portrait split */}
@@ -2136,20 +2295,25 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                         {parsed.gallery.slice(4).map((url, extraIdx) => {
                           const globalIdx = 4 + extraIdx;
                           return (
-                            <button
+                            <AetherReveal
                               key={globalIdx}
-                              type="button"
-                              onClick={() => setLightboxIdx(globalIdx)}
-                              className="relative aspect-[3/4] rounded-[12px] overflow-hidden bg-slate-100 cursor-zoom-in group shadow-xs"
+                              variant={extraIdx % 2 === 0 ? "left" : "right"}
+                              delay={(extraIdx % 2) * 90}
                             >
-                              <Image
-                                src={url}
-                                alt={`Moment ${globalIdx + 1}`}
-                                fill
-                                unoptimized
-                                className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                              />
-                            </button>
+                              <button
+                                type="button"
+                                onClick={() => setLightboxIdx(globalIdx)}
+                                className="relative w-full aspect-[3/4] rounded-[12px] overflow-hidden bg-slate-100 cursor-zoom-in group shadow-xs block"
+                              >
+                                <Image
+                                  src={url}
+                                  alt={`Moment ${globalIdx + 1}`}
+                                  fill
+                                  unoptimized
+                                  className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                                />
+                              </button>
+                            </AetherReveal>
                           );
                         })}
                       </div>
@@ -2159,7 +2323,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
                 {/* Playable Pre-Wedding YouTube Video Card */}
                 {parsed.ytId && (
-                  <div className="px-6 pt-2">
+                  <AetherReveal variant="up" className="px-6 pt-2">
                     <button
                       type="button"
                       onClick={() => setShowVideoModal(true)}
@@ -2181,7 +2345,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                         </span>
                       </div>
                     </button>
-                  </div>
+                  </AetherReveal>
                 )}
               </section>
             )}
@@ -2199,7 +2363,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                   </p>
                 </AetherReveal>
 
-                <div>
+                <AetherReveal variant="zoom" delay={120}>
                   <button
                     type="button"
                     onClick={() => setGiftExpanded((v) => !v)}
@@ -2208,7 +2372,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                     <Gift className="w-3.5 h-3.5" />
                     {giftExpanded ? "Tutup Amplop" : "Send Gift"}
                   </button>
-                </div>
+                </AetherReveal>
 
                 {giftExpanded && (
                   <div className="space-y-4 pt-2">
@@ -2312,7 +2476,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
             {/* 6. QR CHECK-IN PASS (PRO / DEMO) */}
             {parsed.showCheckin && (
               <section className="px-6 py-8 text-center">
-                <AetherReveal variant="up">
+                <AetherReveal variant="zoom">
                   <div className="mx-auto max-w-[250px] rounded-[24px] bg-white/90 border border-[#264E64]/20 shadow-sm p-5 space-y-2.5">
                     <p className="aether-lora text-[10px] font-semibold tracking-[0.2em] uppercase text-[#6890B9]">
                       Guest Check-In Pass
@@ -2342,7 +2506,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
             {/* 7. LAYERED POLAROID CLOSING CARD & BRAND FOOTER */}
             <section className="relative px-6 pt-16 pb-12 overflow-hidden">
-              <div className="relative mx-auto max-w-[295px] pt-14">
+              <AetherReveal variant="up" className="relative mx-auto max-w-[295px] pt-14">
                 {/* Counter-rotated 2px #264E64 Outline Frame */}
                 <div
                   className="absolute inset-x-0 top-14 bottom-0 rounded-[20px] border-2 border-[#264E64] pointer-events-none"
@@ -2351,7 +2515,27 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
                 {/* Translucent Powder-Blue Card (#6890B994) */}
                 <div className="relative rounded-[20px] bg-[#6890B9]/65 backdrop-blur-sm px-6 pt-28 pb-9 text-center text-white shadow-md">
-                  <AetherReveal variant="fade" className="relative z-10 space-y-3">
+                  {/* Top-Right & Bottom-Left Swaying Watercolor Blue Roses */}
+                  <div className="aether-sway-left absolute -top-5 -right-6 w-24 h-24 pointer-events-none opacity-95">
+                    <Image
+                      src={DEFAULT_FLORAL_CORNER}
+                      alt=""
+                      fill
+                      unoptimized
+                      className="object-contain"
+                    />
+                  </div>
+                  <div className="aether-sway-right absolute -bottom-6 -left-6 w-24 h-24 pointer-events-none opacity-95">
+                    <Image
+                      src={DEFAULT_FLORAL_CORNER}
+                      alt=""
+                      fill
+                      unoptimized
+                      className="object-contain -scale-x-100"
+                    />
+                  </div>
+
+                  <AetherReveal variant="fade" delay={140} className="relative z-10 space-y-3">
                     <h2 className="aether-display text-[36px] leading-tight text-white">
                       {parsed.brideNick} &amp; {parsed.groomNick}
                     </h2>
@@ -2364,20 +2548,22 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
                 {/* Top-Left Overlapping Thick-Border Polaroid Photo */}
                 {parsed.closingPhoto && (
-                  <div
-                    className="absolute top-0 left-4 w-[138px] aspect-[4/5] rounded-[8px] border-[7px] border-white shadow-[0_14px_30px_rgba(32,54,74,0.24)] overflow-hidden bg-white z-20"
-                    style={{ transform: "rotate(-3.5deg)" }}
-                  >
-                    <Image
-                      src={parsed.closingPhoto}
-                      alt={`${parsed.brideNick} & ${parsed.groomNick}`}
-                      fill
-                      unoptimized
-                      className="object-cover object-center"
-                    />
-                  </div>
+                  <AetherReveal variant="rotate" delay={120} className="absolute top-0 left-4 w-[138px] aspect-[4/5] z-20">
+                    <div
+                      className="relative w-full h-full rounded-[8px] border-[7px] border-white shadow-[0_14px_30px_rgba(32,54,74,0.24)] overflow-hidden bg-white"
+                      style={{ transform: "rotate(-3.5deg)" }}
+                    >
+                      <Image
+                        src={parsed.closingPhoto}
+                        alt={`${parsed.brideNick} & ${parsed.groomNick}`}
+                        fill
+                        unoptimized
+                        className="object-cover object-center"
+                      />
+                    </div>
+                  </AetherReveal>
                 )}
-              </div>
+              </AetherReveal>
 
               {/* Brand Footer */}
               <div className="pt-14 text-center">
@@ -2389,6 +2575,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
             </section>
           </div>
         </div>
+        </ScrollRootContext.Provider>
 
         {/* ─── RIGHT-EDGE PHASE A CHAPTER DOTS ─────────────────────────── */}
         {isOpened && (
