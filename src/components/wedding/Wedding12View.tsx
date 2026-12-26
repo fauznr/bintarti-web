@@ -1486,22 +1486,22 @@ export default function Wedding12View({
                   <NoirReveal
                     direction="right"
                     delayMs={200}
-                    className="absolute top-6 left-[148px] right-5 z-10"
+                    className="absolute top-6 left-[142px] right-5 z-10"
                   >
-                    <h2 className="noir-display text-[32px] leading-[1.08] font-normal text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]">
+                    <h2 className="noir-display text-[29px] sm:text-[32px] leading-[1.08] font-normal text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]">
                       How Two Journeys Became Home
                     </h2>
                   </NoirReveal>
                 </div>
 
                 {/* Horizontally Scrollable Story Chapters */}
-                <NoirReveal direction="up" delayMs={280} className="mt-8">
-                  <div className="flex gap-8 overflow-x-auto noir-scroll-hidden snap-x snap-mandatory px-6 pb-2">
+                <NoirReveal direction="up" delayMs={280} className="mt-8 w-full">
+                  <div className="flex gap-7 overflow-x-auto noir-scroll-hidden snap-x snap-proximity scroll-px-6 px-6 pb-2">
                     {parsed.storyItems.map((chapter, idx) => (
                       <article
                         key={`story-${idx}`}
                         className={`w-[78%] shrink-0 snap-start ${
-                          idx % 2 === 1 ? "pt-24" : "pt-0"
+                          idx % 2 === 1 ? "pt-20" : "pt-0"
                         }`}
                       >
                         {chapter.year && (
@@ -1517,6 +1517,7 @@ export default function Wedding12View({
                         </p>
                       </article>
                     ))}
+                    <div className="w-2 shrink-0" aria-hidden="true" />
                   </div>
                 </NoirReveal>
 
