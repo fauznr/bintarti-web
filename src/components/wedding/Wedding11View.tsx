@@ -52,11 +52,11 @@ interface DresscodeSwatch {
 
 // ─── Default Assets (/templates/wedding-11/) ──────────────────────────────────
 const ASSET_BASE = "/templates/wedding-11";
-const DEFAULT_CHAPEL_BG = `${ASSET_BASE}/chapel-bg.webp`;
+const DEFAULT_CHAPEL_BG = `${ASSET_BASE}/chapel-bg.webp?v=2`;
 const DEFAULT_CHAPEL_ARCH = `${ASSET_BASE}/chapel-arch.webp`;
 const DEFAULT_FLORAL_CORNER = `${ASSET_BASE}/floral-corner.webp`;
 const DEFAULT_COVER = `${ASSET_BASE}/cover.webp`;
-const DEFAULT_STAGE_COUPLE = `${ASSET_BASE}/stage-couple.webp`;
+const DEFAULT_STAGE_COUPLE = `${ASSET_BASE}/stage-couple.webp?v=2`;
 const DEFAULT_STORY_PHOTO = `${ASSET_BASE}/story.webp`;
 const DEFAULT_COLLAGE_BACK = `${ASSET_BASE}/collage-back.webp`;
 const DEFAULT_COLLAGE_FRONT = `${ASSET_BASE}/collage-front.webp`;
@@ -537,7 +537,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
     const uploadedHero = String(w.heroPhotoUrl || w.photoHero || "").trim();
     const coverPhoto = uploadedCover || uploadedHero || customGallery[0] || DEFAULT_COVER;
     const stageCouplePhoto = uploadedHero || (isCustomInvitation ? uploadedCover : DEFAULT_STAGE_COUPLE);
-    const isCutoutStage = false;
+    const isCutoutStage = !isCustomInvitation && !uploadedHero;
     const storyPhoto =
       String(w.storyPhotoUrl || w.ourStoryPhotoUrl || "").trim() ||
       customGallery[0] ||
@@ -680,14 +680,15 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
     };
   }, [invitationData, guestName, isCustomInvitation, resolvedThemeId]);
 
-  // ─── Dynamic Phase-A Chapters (skips optional chapters if empty on custom invite) ─
+  // ─── Dynamic Phase-A Chapters (0=Cover, 1=Verse, 2=Bride, 3=Groom, 4=Events, 5=Dresscode, 6=Quote) ─
   const stageChapters = useMemo(() => {
-    const list: Array<"entrance" | "verse" | "bride" | "groom" | "events" | "dresscode"> = [
-      "entrance",
-    ];
+    const list: Array<
+      "cover" | "verse" | "bride" | "groom" | "events" | "dresscode" | "quote"
+    > = ["cover"];
     if (parsed.quoteText) list.push("verse");
     list.push("bride", "groom", "events");
-    if (parsed.hasDresscode || parsed.midQuote) list.push("dresscode");
+    if (parsed.hasDresscode) list.push("dresscode");
+    if (parsed.midQuote) list.push("quote");
     return list;
   }, [parsed.quoteText, parsed.hasDresscode, parsed.midQuote]);
 
@@ -722,6 +723,10 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
   const monogramRef = useRef<HTMLDivElement | null>(null);
   const coupleLayerRef = useRef<HTMLDivElement | null>(null);
   const archLayerRef = useRef<HTMLDivElement | null>(null);
+  const coverImageRef = useRef<HTMLDivElement | null>(null);
+  const coverOverlayRef = useRef<HTMLDivElement | null>(null);
+  const coverTextRef = useRef<HTMLDivElement | null>(null);
+  const coverGuestRef = useRef<HTMLDivElement | null>(null);
   const swipeCueRef = useRef<HTMLDivElement | null>(null);
   const overlayRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const dotRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -743,9 +748,8 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
     };
   }, [isCustomInvitation, resolvedThemeId]);
 
-  // ─── Direct-DOM 60fps 3D Chapel Aisle Walk & Parallax Engine ───────────────
+  // ─── Direct-DOM 60fps Exact Aether Blue 7-Chapter Choreography Engine ───────
   useEffect(() => {
-    if (!isOpened) return;
     const scroller = scrollRef.current;
     if (!scroller) return;
 
@@ -753,119 +757,213 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-    const totalChapters = stageChapters.length;
-    const maxChapterIdx = Math.max(1, totalChapters - 1);
+    const maxChapterIdx = Math.max(1, stageChapters.length - 1);
 
-    // Precompute index of each named chapter
-    const idxOf = (key: string) => stageChapters.indexOf(key as any);
-    const brideIdx = idxOf("bride");
-    const groomIdx = idxOf("groom");
-    const eventsIdx = idxOf("events");
-    const dressIdx = idxOf("dresscode");
+    // Exact per-chapter keyframe table matching aether-blue-demo.envelope.id!
+    type StagePose = {
+      bgX: number;
+      bgY: number;
+      bgS: number;
+      mX: number;
+      mY: number;
+      mS: number;
+      mOp: number;
+      cX: number;
+      cY: number;
+      cS: number;
+      cOp: number;
+      aY: number;
+      aS: number;
+      aOp: number;
+    };
+
+    const poseByChapter: Record<string, StagePose> = {
+      // #section-0: Behind cover
+      cover: {
+        bgX: 0, bgY: 0, bgS: 1.06,
+        mX: 0, mY: 0, mS: 0.65, mOp: 0.9,
+        cX: 0, cY: -12, cS: 0.30, cOp: 1,
+        aY: 0, aS: 0.92, aOp: 1,
+      },
+      // #section-1: Right after clicking Open Invitation (Arch + Cloud Verse + Swipe Up)
+      verse: {
+        bgX: 0, bgY: 0, bgS: 1.15,
+        mX: 0, mY: -4, mS: 0.72, mOp: 0.9,
+        cX: 0, cY: -10, cS: 0.32, cOp: 1,
+        aY: -10, aS: 1.08, aOp: 1,
+      },
+      // #section-2: Walked through arch -> Zoomed altar, Bride framed left-center
+      bride: {
+        bgX: -52, bgY: -18, bgS: 2.45,
+        mX: -52, mY: -118, mS: 2.15, mOp: 0.75,
+        cX: -84, cY: 22, cS: 1.38, cOp: 1,
+        aY: 20, aS: 4.8, aOp: 0,
+      },
+      // #section-3: Horizontal pan right -> Groom framed right-center
+      groom: {
+        bgX: 52, bgY: -18, bgS: 2.45,
+        mX: 52, mY: -118, mS: 2.15, mOp: 0.75,
+        cX: 86, cY: 22, cS: 1.38, cOp: 1,
+        aY: 20, aS: 4.8, aOp: 0,
+      },
+      // #section-4: Steep upward sky pan -> Altar & couple drop to bottom 35%, Events in airy sky
+      events: {
+        bgX: 0, bgY: 365, bgS: 2.25,
+        mX: 0, mY: 290, mS: 1.85, mOp: 0.85,
+        cX: 0, cY: 350, cS: 0.76, cOp: 1,
+        aY: 20, aS: 4.8, aOp: 0,
+      },
+      // #section-5: Altar stays anchored in bottom 35%, Dresscode crossfades in upper sky
+      dresscode: {
+        bgX: 0, bgY: 365, bgS: 2.25,
+        mX: 0, mY: 290, mS: 1.85, mOp: 0.85,
+        cX: 0, cY: 350, cS: 0.76, cOp: 1,
+        aY: 20, aS: 4.8, aOp: 0,
+      },
+      // #section-6: Camera glides back down -> Full-body couple centered before sofa & white arch + Brushstroke Quote above
+      quote: {
+        bgX: 0, bgY: 30, bgS: 2.05,
+        mX: 0, mY: -42, mS: 1.8, mOp: 0.8,
+        cX: 0, cY: 56, cS: 0.90, cOp: 1,
+        aY: 20, aS: 4.8, aOp: 0,
+      },
+    };
+
+    const poses = stageChapters.map((k) => poseByChapter[k]);
+    const verseIdx = stageChapters.indexOf("verse");
 
     let currentP = 0;
     let targetP = 0;
     let rafId = 0;
     let running = false;
 
+    const samplePose = (p: number): StagePose => {
+      const clamped = Math.max(0, Math.min(maxChapterIdx, p));
+      const i0 = Math.floor(clamped);
+      const i1 = Math.min(maxChapterIdx, i0 + 1);
+      const t = clamped - i0;
+      const a = poses[i0];
+      const b = poses[i1];
+      return {
+        bgX: lerp(a.bgX, b.bgX, t),
+        bgY: lerp(a.bgY, b.bgY, t),
+        bgS: lerp(a.bgS, b.bgS, t),
+        mX: lerp(a.mX, b.mX, t),
+        mY: lerp(a.mY, b.mY, t),
+        mS: lerp(a.mS, b.mS, t),
+        mOp: lerp(a.mOp, b.mOp, t),
+        cX: lerp(a.cX, b.cX, t),
+        cY: lerp(a.cY, b.cY, t),
+        cS: lerp(a.cS, b.cS, t),
+        cOp: lerp(a.cOp, b.cOp, t),
+        aY: lerp(a.aY, b.aY, t),
+        aS: lerp(a.aS, b.aS, t),
+        aOp: lerp(a.aOp, b.aOp, t),
+      };
+    };
+
     const renderFrame = (p: number) => {
       const vh = scroller.clientHeight || window.innerHeight || 800;
-      const walkRatio = clamp01(p / maxChapterIdx);
       const pastStage = Math.max(0, p - maxChapterIdx);
+      const pose = samplePose(p);
 
-      // 1. Background Chapel & Altar Layer: smooth forward aisle zoom (1.02 -> 1.82)
-      if (bgLayerRef.current) {
-        const bgScale = prefersReducedMotion ? 1.04 : 1.02 + walkRatio * 0.8 + Math.min(0.12, pastStage * 0.12);
-        const bgY = prefersReducedMotion ? 0 : -walkRatio * 28;
-        bgLayerRef.current.style.transform = `translate3d(0, ${bgY.toFixed(2)}px, 0) scale(${bgScale.toFixed(4)})`;
+      // 0. Scroll-Driven Cover Exit (p: 0 -> 1) matching Aether Blue exactly!
+      const coverFade = clamp01(1 - p * 1.15);
+      const coverScale = lerp(1, 0.52, clamp01(p));
+      if (coverImageRef.current) {
+        coverImageRef.current.style.opacity = coverFade.toFixed(3);
       }
-
-      // 2. Altar Center Arch Monogram ("K  D"): scales in lockstep with the altar
-      if (monogramRef.current) {
-        const mScale = 0.72 + walkRatio * 0.95;
-        const mY = -walkRatio * 20;
-        const mOpacity = clamp01(1 - Math.max(0, p - (eventsIdx > -1 ? eventsIdx - 0.3 : 3)) * 0.85);
-        monogramRef.current.style.transform = `translate3d(-50%, ${mY.toFixed(2)}px, 0) scale(${mScale.toFixed(4)})`;
-        monogramRef.current.style.opacity = mOpacity.toFixed(3);
+      if (coverOverlayRef.current) {
+        coverOverlayRef.current.style.opacity = coverFade.toFixed(3);
       }
-
-      // 3. Standing Couple Cutout on Altar: zooms in, then pans left for Bride & right for Groom
-      if (coupleLayerRef.current) {
-        let cx = 0;
-        let cy = lerp(26, 4, walkRatio);
-        let cScale = lerp(0.54, 1.08, clamp01(p / Math.max(1, brideIdx)));
-
-        if (brideIdx > -1 && p >= brideIdx - 1 && p <= brideIdx + 1) {
-          const w = 1 - Math.abs(p - brideIdx);
-          cx = lerp(cx, -56, w);
-          cScale = lerp(cScale, 1.16, w);
-        }
-        if (groomIdx > -1 && p >= groomIdx - 1 && p <= groomIdx + 1) {
-          const w = 1 - Math.abs(p - groomIdx);
-          cx = lerp(cx, 56, w);
-          cScale = lerp(cScale, 1.16, w);
-        }
-        const coupleFade =
-          eventsIdx > -1 && p > eventsIdx - 0.5
-            ? clamp01(1 - (p - (eventsIdx - 0.5)) * 0.85)
-            : 1;
-
-        coupleLayerRef.current.style.transform = `translate3d(${cx.toFixed(2)}px, ${cy.toFixed(
+      if (coverTextRef.current) {
+        coverTextRef.current.style.opacity = coverFade.toFixed(3);
+        coverTextRef.current.style.transform = `translate3d(0, ${(clamp01(p) * 75).toFixed(
           2
-        )}px, 0) scale(${cScale.toFixed(4)})`;
-        coupleLayerRef.current.style.opacity = coupleFade.toFixed(3);
+        )}px, 0) scale(${coverScale.toFixed(4)})`;
+      }
+      if (coverGuestRef.current) {
+        coverGuestRef.current.style.opacity = coverFade.toFixed(3);
+        coverGuestRef.current.style.transform = `translate3d(0, ${(clamp01(p) * 230).toFixed(
+          2
+        )}px, 0) scale(${coverScale.toFixed(4)})`;
       }
 
-      // 4. Foreground Dusty-Blue Hydrangea Arch: dramatic walk-through fly-past!
+      // 1. Background Chapel & Altar Layer
+      if (bgLayerRef.current) {
+        bgLayerRef.current.style.transform = `translate3d(${pose.bgX.toFixed(
+          2
+        )}px, ${pose.bgY.toFixed(2)}px, 0) scale(${pose.bgS.toFixed(4)})`;
+      }
+
+      // 2. Altar Center Arch Monogram ("K  D")
+      if (monogramRef.current) {
+        monogramRef.current.style.transform = `translate3d(calc(-50% + ${pose.mX.toFixed(
+          2
+        )}px), ${pose.mY.toFixed(2)}px, 0) scale(${pose.mS.toFixed(4)})`;
+        monogramRef.current.style.opacity = pose.mOp.toFixed(3);
+      }
+
+      // 3. Standing Couple Cutout on Altar
+      if (coupleLayerRef.current) {
+        coupleLayerRef.current.style.transform = `translate3d(${pose.cX.toFixed(
+          2
+        )}px, ${pose.cY.toFixed(2)}px, 0) scale(${pose.cS.toFixed(4)})`;
+        coupleLayerRef.current.style.opacity = pose.cOp.toFixed(3);
+      }
+
+      // 4. Foreground Dusty-Blue Hydrangea Arch (Walk-through fly-past!)
       if (archLayerRef.current) {
-        const archProgress = clamp01(p / 1.35);
-        const archScale = prefersReducedMotion ? 1.0 : 1.0 + Math.pow(archProgress, 1.45) * 3.1;
-        const archOpacity = clamp01(1 - Math.pow(archProgress, 1.3) * 1.12);
-        archLayerRef.current.style.transform = `translate3d(0, 0, 0) scale(${archScale.toFixed(4)})`;
-        archLayerRef.current.style.opacity = archOpacity.toFixed(3);
+        archLayerRef.current.style.transform = `translate3d(0, ${pose.aY.toFixed(
+          2
+        )}px, 0) scale(${pose.aS.toFixed(4)})`;
+        archLayerRef.current.style.opacity = pose.aOp.toFixed(3);
       }
 
-      // 5. Swipe Up Cue at Entrance
+      // 5. Swipe Up Cue (visible on Section 1 right after opening, fades out once scrolling to Section 2)
       if (swipeCueRef.current) {
-        swipeCueRef.current.style.opacity = clamp01(1 - p * 2.2).toFixed(3);
+        const swipeTarget = verseIdx > -1 ? verseIdx : 1;
+        const swipeOp = clamp01(1 - Math.abs(p - swipeTarget) * 1.9) * 0.7;
+        swipeCueRef.current.style.opacity = swipeOp.toFixed(3);
       }
 
-      // 6. Chapter Text Overlays (Verse, Bride, Groom, Events, Dresscode)
+      // 6. Chapter Text Overlays (Verse, Bride, Groom, Events, Dresscode, Quote)
       stageChapters.forEach((key, idx) => {
-        if (key === "entrance") return;
+        if (key === "cover") return;
         const el = overlayRefs.current[key];
         if (!el) return;
         const dist = p - idx;
         const absDist = Math.abs(dist);
-        const op = clamp01(1 - absDist * 1.45);
+        const op = clamp01(1 - absDist * 1.55);
         el.style.opacity = op.toFixed(3);
         el.style.pointerEvents = op > 0.55 ? "auto" : "none";
 
         if (!prefersReducedMotion) {
           if (key === "verse") {
-            const sc = 0.88 + clamp01(1 - absDist) * 0.14 + Math.max(0, dist) * 0.28;
-            el.style.transform = `translate3d(0, ${(dist * -22).toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
+            const sc = 0.92 + clamp01(1 - absDist) * 0.08 + Math.max(0, dist) * 0.35;
+            el.style.transform = `translate3d(0, ${(dist * -18).toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
           } else if (key === "bride") {
-            const tx = (1 - clamp01(1 - absDist)) * 56;
+            const tx = (1 - clamp01(1 - absDist)) * 54;
             el.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0)`;
           } else if (key === "groom") {
-            const tx = -(1 - clamp01(1 - absDist)) * 56;
+            const tx = -(1 - clamp01(1 - absDist)) * 54;
             el.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0)`;
           } else {
-            const ty = dist * -34;
+            const ty = dist * -26;
             el.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0)`;
           }
         }
       });
 
-      // 7. Side Progress Dots (visible during Phase A, fade out in Phase B)
+      // 7. Side Progress Dots (visible on Phase A chapters 1..N, hidden on Cover & Phase B)
       const activeChapter = Math.round(Math.min(maxChapterIdx, Math.max(0, p)));
       dotRefs.current.forEach((dot, i) => {
         if (!dot) return;
-        const isActive = i === activeChapter && pastStage < 0.45;
+        const hidden = p < 0.5 || pastStage > 0.45;
+        const isActive = i === activeChapter && !hidden;
         dot.style.height = isActive ? "18px" : "6px";
         dot.style.backgroundColor = isActive ? "#20364A" : "rgba(32, 54, 74, 0.3)";
-        dot.style.opacity = pastStage > 0.45 ? "0" : "1";
+        dot.style.opacity = hidden ? "0" : "1";
       });
 
       // 8. Subtle Parallax Tilt on Phase B Love Story & Moments Collage
@@ -884,9 +982,6 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
           collageFrontRef.current.style.transform = `translate3d(0, ${(c * -22).toFixed(2)}px, 0)`;
         }
       }
-
-      // Suppress unused warning on dressIdx
-      void dressIdx;
     };
 
     const tick = () => {
@@ -911,7 +1006,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       }
     };
 
-    renderFrame(0);
+    renderFrame(scroller.scrollTop / (scroller.clientHeight || window.innerHeight || 800));
     scroller.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
     return () => {
@@ -919,7 +1014,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       scroller.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [isOpened, stageChapters]);
+  }, [stageChapters]);
 
   // Keyboard shortcuts for Lightbox & Modals
   useEffect(() => {
@@ -944,6 +1039,14 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
   const handleOpenInvitation = () => {
     setIsOpened(true);
+    // Exact Aether Blue behavior: unlock scroll & automatically smooth-glide from #section-0 (Cover) -> #section-1 (Chapel + Verse + Swipe Up)!
+    requestAnimationFrame(() => {
+      const scroller = scrollRef.current;
+      if (scroller) {
+        const vh = scroller.clientHeight || window.innerHeight || 800;
+        scroller.scrollTo({ top: vh, behavior: "smooth" });
+      }
+    });
     if (audioRef.current && parsed.musicUrl) {
       audioRef.current
         .play()
@@ -1205,26 +1308,26 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
         {/* ─── LAYER 2: STAGE TEXT OVERLAYS (CROSSFADE DURING PHASE A) ── */}
         <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden">
-          {/* Overlay: Opening Verse on Soft Cloud Mist */}
+          {/* Overlay: Opening Verse on Full-Width Soft Horizontal Cloud Mist (Section 1 — right after Open Invitation) */}
           {parsed.quoteText && (
             <div
               ref={(el) => {
                 overlayRefs.current.verse = el;
               }}
-              className="absolute inset-0 flex items-center justify-center px-6 opacity-0 will-change-transform"
+              className="absolute inset-0 flex items-center justify-center opacity-0 will-change-transform"
             >
               <div
-                className="w-full max-w-[330px] px-7 py-9 text-center rounded-[36px]"
+                className="w-full px-8 py-24 text-center"
                 style={{
                   background:
-                    "radial-gradient(ellipse at center, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.78) 62%, rgba(255,255,255,0) 100%)",
+                    "linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.88) 26%, rgba(255,255,255,0.95) 52%, rgba(255,255,255,0.88) 74%, rgba(255,255,255,0) 100%)",
                 }}
               >
-                <p className="aether-lora text-[12.5px] sm:text-[13.5px] leading-[1.78] text-[#20364A] italic">
+                <p className="aether-lora text-[12.5px] sm:text-[13.5px] leading-[1.78] text-[#20364A] max-w-[320px] mx-auto">
                   {parsed.quoteText}
                 </p>
                 {parsed.quoteSource && (
-                  <p className="aether-heading text-[15px] tracking-[0.1em] text-[#37516D] mt-3">
+                  <p className="aether-lora font-semibold text-[13px] tracking-[0.06em] text-[#20364A] mt-3.5">
                     {parsed.quoteSource}
                   </p>
                 )}
@@ -1232,94 +1335,136 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
             </div>
           )}
 
-          {/* Overlay: The Bride (Bottom-Right Cloud Card) */}
+          {/* Overlay: The Bride (Middle-Right Painterly White Brushstroke — exact Aether Blue Section 2) */}
           <div
             ref={(el) => {
               overlayRefs.current.bride = el;
             }}
-            className="absolute inset-0 flex items-end justify-end p-5 pb-14 opacity-0 will-change-transform"
+            className="absolute inset-0 flex items-center justify-end opacity-0 will-change-transform"
           >
-            <div className="w-[248px] rounded-[28px] bg-white/88 backdrop-blur-md border border-white/90 shadow-[0_14px_34px_rgba(32,54,74,0.14)] px-5 py-6 text-right space-y-1.5">
-              <p className="aether-lora text-[10px] uppercase tracking-[0.22em] text-[#6890B9] font-semibold">
-                The Bride
-              </p>
-              <h2 className="aether-display text-[36px] leading-[0.95] text-[#20364A] break-words">
-                {parsed.brideNick}
-              </h2>
-              <p className="aether-heading text-[16px] text-[#264E64] leading-snug pt-0.5 break-words">
-                {parsed.brideFull}
-              </p>
-              {parsed.brideParents && (
-                <p className="aether-lora text-[11.5px] leading-[1.55] text-[#3B3E41] pt-1">
-                  {parsed.brideParents.toLowerCase().startsWith("putri")
-                    ? parsed.brideParents
-                    : `Putri dari ${parsed.brideParents}`}
+            <div className="relative w-[248px] mr-[-8px] mt-10 px-6 py-10 text-center">
+              {/* Painterly white diagonal brushstroke backdrop */}
+              <svg
+                viewBox="0 0 280 220"
+                preserveAspectRatio="none"
+                className="absolute inset-0 w-full h-full pointer-events-none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M28 24 C85 8, 195 2, 276 14 L278 192 C210 212, 92 216, 18 198 C6 155, 8 76, 28 24 Z"
+                  fill="#FFFFFF"
+                  fillOpacity="0.93"
+                />
+                <path
+                  d="M12 46 C75 28, 200 18, 274 28 L276 176 C195 198, 80 202, 6 184 Z"
+                  fill="#FFFFFF"
+                  fillOpacity="0.68"
+                />
+              </svg>
+
+              <div className="relative z-10 space-y-1">
+                <h2 className="aether-display text-[34px] leading-[0.95] text-[#37516D] break-words">
+                  {parsed.brideNick}
+                </h2>
+                <p className="aether-lora text-[13px] font-semibold text-[#20364A] leading-snug pt-0.5 break-words">
+                  {parsed.brideFull}
                 </p>
-              )}
-              {parsed.brideIg && (
-                <div className="pt-2.5 flex justify-end">
-                  <a
-                    href={`https://instagram.com/${encodeURIComponent(parsed.brideIg)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#37516D] hover:bg-[#20364A] text-white aether-lora text-[11px] font-medium transition-colors"
-                  >
-                    <InstagramIcon className="w-3 h-3" />@{parsed.brideIg}
-                  </a>
-                </div>
-              )}
+                {parsed.brideParents && (
+                  <p className="aether-lora text-[11px] leading-[1.55] text-[#3B3E41] pt-1">
+                    {parsed.brideParents.toLowerCase().startsWith("putri")
+                      ? parsed.brideParents
+                      : `Putri dari ${parsed.brideParents}`}
+                  </p>
+                )}
+                {parsed.brideIg && (
+                  <div className="pt-2 flex justify-center">
+                    <a
+                      href={`https://instagram.com/${encodeURIComponent(parsed.brideIg)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-[#3B3E41] hover:text-[#20364A] aether-lora text-[11.5px] font-medium transition-colors"
+                    >
+                      <InstagramIcon className="w-3.5 h-3.5 text-[#37516D]" />@{parsed.brideIg}
+                    </a>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Overlay: The Groom (Bottom-Left Cloud Card) */}
+          {/* Overlay: The Groom (Middle-Left Painterly White Brushstroke — exact Aether Blue Section 3) */}
           <div
             ref={(el) => {
               overlayRefs.current.groom = el;
             }}
-            className="absolute inset-0 flex items-end justify-start p-5 pb-14 opacity-0 will-change-transform"
+            className="absolute inset-0 flex items-center justify-start opacity-0 will-change-transform"
           >
-            <div className="w-[248px] rounded-[28px] bg-white/88 backdrop-blur-md border border-white/90 shadow-[0_14px_34px_rgba(32,54,74,0.14)] px-5 py-6 text-left space-y-1.5">
-              <p className="aether-lora text-[10px] uppercase tracking-[0.22em] text-[#6890B9] font-semibold">
-                The Groom
-              </p>
-              <h2 className="aether-display text-[36px] leading-[0.95] text-[#20364A] break-words">
-                {parsed.groomNick}
-              </h2>
-              <p className="aether-heading text-[16px] text-[#264E64] leading-snug pt-0.5 break-words">
-                {parsed.groomFull}
-              </p>
-              {parsed.groomParents && (
-                <p className="aether-lora text-[11.5px] leading-[1.55] text-[#3B3E41] pt-1">
-                  {parsed.groomParents.toLowerCase().startsWith("putra")
-                    ? parsed.groomParents
-                    : `Putra dari ${parsed.groomParents}`}
+            <div className="relative w-[248px] ml-[-8px] mt-10 px-6 py-10 text-center">
+              {/* Painterly white diagonal brushstroke backdrop */}
+              <svg
+                viewBox="0 0 280 220"
+                preserveAspectRatio="none"
+                className="absolute inset-0 w-full h-full pointer-events-none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M2 16 C92 4, 198 10, 254 28 C274 78, 272 154, 258 196 C188 214, 72 210, 2 192 Z"
+                  fill="#FFFFFF"
+                  fillOpacity="0.93"
+                />
+                <path
+                  d="M4 30 C82 20, 206 28, 268 48 L272 182 C196 200, 84 196, 4 176 Z"
+                  fill="#FFFFFF"
+                  fillOpacity="0.68"
+                />
+              </svg>
+
+              <div className="relative z-10 space-y-1">
+                <h2 className="aether-display text-[34px] leading-[0.95] text-[#37516D] break-words">
+                  {parsed.groomNick}
+                </h2>
+                <p className="aether-lora text-[13px] font-semibold text-[#20364A] leading-snug pt-0.5 break-words">
+                  {parsed.groomFull}
                 </p>
-              )}
-              {parsed.groomIg && (
-                <div className="pt-2.5 flex justify-start">
-                  <a
-                    href={`https://instagram.com/${encodeURIComponent(parsed.groomIg)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#37516D] hover:bg-[#20364A] text-white aether-lora text-[11px] font-medium transition-colors"
-                  >
-                    <InstagramIcon className="w-3 h-3" />@{parsed.groomIg}
-                  </a>
-                </div>
-              )}
+                {parsed.groomParents && (
+                  <p className="aether-lora text-[11px] leading-[1.55] text-[#3B3E41] pt-1">
+                    {parsed.groomParents.toLowerCase().startsWith("putra")
+                      ? parsed.groomParents
+                      : `Putra dari ${parsed.groomParents}`}
+                  </p>
+                )}
+                {parsed.groomIg && (
+                  <div className="pt-2 flex justify-center">
+                    <a
+                      href={`https://instagram.com/${encodeURIComponent(parsed.groomIg)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-[#3B3E41] hover:text-[#20364A] aether-lora text-[11.5px] font-medium transition-colors"
+                    >
+                      <InstagramIcon className="w-3.5 h-3.5 text-[#37516D]" />@{parsed.groomIg}
+                    </a>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Overlay: Events & Live Streaming on Soft Wide Cloud */}
+          {/* Overlay: Events & Live Streaming on Open Airy Upper Sky Mist (Section 4 — Altar sits at bottom 35%) */}
           <div
             ref={(el) => {
               overlayRefs.current.events = el;
             }}
-            className="absolute inset-0 flex items-center justify-center px-5 opacity-0 will-change-transform"
+            className="absolute inset-0 flex flex-col justify-start opacity-0 will-change-transform"
           >
-            <div className="relative w-full rounded-[32px] bg-white/90 backdrop-blur-md border border-white shadow-[0_16px_42px_rgba(32,54,74,0.14)] px-5 py-7 space-y-5 overflow-hidden">
+            <div
+              className="relative w-full h-[68%] px-6 pt-10 pb-6 flex flex-col justify-between overflow-hidden"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0.88) 72%, rgba(255,255,255,0) 100%)",
+              }}
+            >
               {/* Swaying Watercolor Blue Rose Top-Right */}
-              <div className="aether-sway-left absolute -top-6 -right-6 w-28 h-28 pointer-events-none opacity-85 origin-top-right">
+              <div className="aether-sway-left absolute -top-5 -right-5 w-32 h-32 pointer-events-none opacity-90 origin-top-right">
                 <Image
                   src={DEFAULT_FLORAL_CORNER}
                   alt=""
@@ -1330,12 +1475,12 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
               </div>
 
               {/* Ceremony 1: Left-Aligned */}
-              <div className="relative z-10 text-left space-y-1 max-w-[260px]">
-                <h3 className="aether-display text-[28px] leading-tight text-[#20364A]">
+              <div className="relative z-10 text-left space-y-0.5 max-w-[250px]">
+                <h3 className="aether-display text-[30px] leading-tight text-[#20364A]">
                   {parsed.akadTitle}
                 </h3>
                 {parsed.akadDateStr && (
-                  <p className="aether-lora text-[12px] font-semibold text-[#264E64]">
+                  <p className="aether-lora text-[12px] font-semibold text-[#20364A]">
                     {parsed.akadDateStr}
                   </p>
                 )}
@@ -1348,17 +1493,17 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                   </p>
                 )}
                 {parsed.akadAddress && (
-                  <p className="aether-lora text-[11px] leading-[1.5] text-[#3B3E41]">
+                  <p className="aether-lora text-[11px] leading-[1.45] text-[#3B3E41]">
                     {parsed.akadAddress}
                   </p>
                 )}
                 {parsed.akadMaps && (
-                  <div className="pt-1.5">
+                  <div className="pt-2">
                     <a
                       href={parsed.akadMaps}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#37516D] hover:bg-[#20364A] text-white aether-lora text-[11px] font-medium transition-colors"
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-[8px] bg-[#20364A] hover:bg-[#37516D] text-white aether-lora text-[11px] font-medium shadow-xs transition-colors"
                     >
                       <MapPin className="w-3 h-3" /> Google Maps
                     </a>
@@ -1368,12 +1513,12 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
               {/* Ceremony 2: Right-Aligned */}
               {parsed.hasResepsi && (
-                <div className="relative z-10 text-right space-y-1 max-w-[260px] ml-auto pt-3 border-t border-[#264E64]/12">
-                  <h3 className="aether-display text-[28px] leading-tight text-[#20364A]">
+                <div className="relative z-10 text-right space-y-0.5 max-w-[250px] ml-auto">
+                  <h3 className="aether-display text-[30px] leading-tight text-[#20364A]">
                     {parsed.resepsiTitle}
                   </h3>
                   {parsed.resepsiDateStr && (
-                    <p className="aether-lora text-[12px] font-semibold text-[#264E64]">
+                    <p className="aether-lora text-[12px] font-semibold text-[#20364A]">
                       {parsed.resepsiDateStr}
                     </p>
                   )}
@@ -1386,17 +1531,17 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                     </p>
                   )}
                   {parsed.resepsiAddress && (
-                    <p className="aether-lora text-[11px] leading-[1.5] text-[#3B3E41]">
+                    <p className="aether-lora text-[11px] leading-[1.45] text-[#3B3E41]">
                       {parsed.resepsiAddress}
                     </p>
                   )}
                   {parsed.resepsiMaps && (
-                    <div className="pt-1.5 flex justify-end">
+                    <div className="pt-2 flex justify-end">
                       <a
                         href={parsed.resepsiMaps}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#37516D] hover:bg-[#20364A] text-white aether-lora text-[11px] font-medium transition-colors"
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-[8px] bg-[#20364A] hover:bg-[#37516D] text-white aether-lora text-[11px] font-medium shadow-xs transition-colors"
                       >
                         <MapPin className="w-3 h-3" /> Google Maps
                       </a>
@@ -1405,84 +1550,119 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                 </div>
               )}
 
-              {/* Live Streaming (Optional) */}
+              {/* Live Streaming Centered above White Altar Arch */}
               {parsed.liveStreamUrl && (
-                <div className="relative z-10 text-center pt-3 border-t border-[#264E64]/12 space-y-2">
-                  <h4 className="aether-display text-[22px] text-[#37516D]">Live Streaming</h4>
-                  <p className="aether-lora text-[11px] leading-[1.5] text-[#3B3E41] max-w-[260px] mx-auto">
+                <div className="relative z-10 text-center space-y-2 pt-1">
+                  <p className="aether-lora text-[11px] leading-[1.5] text-[#3B3E41] max-w-[270px] mx-auto">
                     Bagi tamu yang berhalangan hadir langsung, dapat menyaksikan acara melalui tautan berikut.
                   </p>
                   <a
                     href={parsed.liveStreamUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#37516D] hover:bg-[#20364A] text-white aether-lora text-[11px] font-medium transition-colors"
+                    className="inline-flex items-center gap-1.5 px-5 py-1.5 rounded-[8px] bg-[#20364A] hover:bg-[#37516D] text-white aether-lora text-[11px] font-medium shadow-xs transition-colors"
                   >
-                    <Video className="w-3 h-3" /> Tonton Live
+                    <Video className="w-3 h-3" /> Live Streaming
                   </a>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Overlay: Dresscode & Romantic Quote */}
-          {(parsed.hasDresscode || parsed.midQuote) && (
+          {/* Overlay: Dresscode on Open Airy Upper Sky Mist (Section 5 — Altar sits at bottom 35%) */}
+          {parsed.hasDresscode && (
             <div
               ref={(el) => {
                 overlayRefs.current.dresscode = el;
               }}
-              className="absolute inset-0 flex items-center justify-center px-6 opacity-0 will-change-transform"
+              className="absolute inset-0 flex flex-col justify-start opacity-0 will-change-transform"
             >
-              <div className="w-full max-w-[330px] rounded-[32px] bg-white/90 backdrop-blur-md border border-white shadow-[0_16px_42px_rgba(32,54,74,0.14)] px-6 py-8 text-center space-y-5">
-                {parsed.hasDresscode && (
-                  <div className="space-y-3">
-                    <h3 className="aether-display text-[34px] leading-none text-[#37516D]">
-                      Dresscode
-                    </h3>
-                    {parsed.dresscodeNote && (
-                      <p className="aether-lora text-[12px] leading-[1.6] text-[#3B3E41]">
-                        {parsed.dresscodeNote}
-                      </p>
-                    )}
-                    {parsed.dresscodes.length > 0 && (
-                      <>
-                        <div className="flex items-center justify-center pt-1">
-                          {parsed.dresscodes.map((dc, idx) => (
-                            <span
-                              key={`${dc.hex}-${idx}`}
-                              className="w-[50px] h-[50px] rounded-full border-2 border-white shadow-[0_4px_14px_rgba(32,54,74,0.22)] -ml-2.5 first:ml-0"
-                              style={{ backgroundColor: dc.hex || "#FFFFFF" }}
-                              title={dc.name || dc.hex}
-                            />
-                          ))}
-                        </div>
-                        <p className="aether-lora text-[10.5px] uppercase tracking-[0.14em] text-[#264E64]">
-                          {parsed.dresscodes
-                            .map((d) => d.name)
-                            .filter(Boolean)
-                            .join(" • ")}
-                        </p>
-                      </>
-                    )}
-                  </div>
-                )}
+              <div
+                className="relative w-full h-[64%] px-7 pt-24 pb-8 flex flex-col items-center justify-center text-center space-y-3 overflow-hidden"
+                style={{
+                  background:
+                    "linear-gradient(180deg, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0.88) 72%, rgba(255,255,255,0) 100%)",
+                }}
+              >
+                <div className="aether-sway-left absolute -top-5 -right-5 w-32 h-32 pointer-events-none opacity-90 origin-top-right">
+                  <Image
+                    src={DEFAULT_FLORAL_CORNER}
+                    alt=""
+                    fill
+                    unoptimized
+                    className="object-contain"
+                  />
+                </div>
 
-                {parsed.midQuote && (
-                  <div
-                    className={`space-y-1.5 ${
-                      parsed.hasDresscode ? "pt-4 border-t border-[#264E64]/15" : ""
-                    }`}
-                  >
-                    <p className="aether-lora italic text-[12.5px] leading-[1.65] text-[#20364A]">
-                      &ldquo;{parsed.midQuote.replace(/^["“]|["”]$/g, "")}&rdquo;
-                    </p>
-                    {parsed.midQuoteSource && (
-                      <p className="aether-lora text-[10.5px] tracking-[0.14em] uppercase text-[#6890B9] font-semibold">
-                        — {parsed.midQuoteSource}
-                      </p>
-                    )}
-                  </div>
+                <h3 className="aether-display text-[34px] leading-none text-[#37516D]">
+                  Dresscode
+                </h3>
+                {parsed.dresscodeNote && (
+                  <p className="aether-lora text-[12px] leading-[1.6] text-[#3B3E41] max-w-[280px]">
+                    {parsed.dresscodeNote}
+                  </p>
                 )}
+                {parsed.dresscodes.length > 0 && (
+                  <>
+                    <div className="flex items-center justify-center pt-1">
+                      {parsed.dresscodes.map((dc, idx) => (
+                        <span
+                          key={`${dc.hex}-${idx}`}
+                          className="w-[50px] h-[50px] rounded-full border-2 border-white shadow-[0_6px_16px_rgba(32,54,74,0.22)] -ml-2.5 first:ml-0"
+                          style={{ backgroundColor: dc.hex || "#FFFFFF" }}
+                          title={dc.name || dc.hex}
+                        />
+                      ))}
+                    </div>
+                    <p className="aether-lora text-[10.5px] uppercase tracking-[0.14em] text-[#264E64] pt-0.5">
+                      {parsed.dresscodes
+                        .map((d) => d.name)
+                        .filter(Boolean)
+                        .join(" • ")}
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Overlay: Romantic Quote on White Brushstroke Cloud above Couple on Altar (Section 6) */}
+          {parsed.midQuote && (
+            <div
+              ref={(el) => {
+                overlayRefs.current.quote = el;
+              }}
+              className="absolute inset-0 flex items-start justify-center pt-[14%] px-5 opacity-0 will-change-transform"
+            >
+              <div className="relative w-full max-w-[330px] px-7 py-10 text-center">
+                <svg
+                  viewBox="0 0 340 160"
+                  preserveAspectRatio="none"
+                  className="absolute inset-0 w-full h-full pointer-events-none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M24 28 C110 6, 240 4, 316 26 C334 62, 332 106, 310 134 C228 154, 108 154, 24 134 C6 104, 8 60, 24 28 Z"
+                    fill="#FFFFFF"
+                    fillOpacity="0.92"
+                  />
+                  <path
+                    d="M12 44 C98 20, 248 22, 326 42 L318 122 C230 144, 100 142, 14 120 Z"
+                    fill="#FFFFFF"
+                    fillOpacity="0.62"
+                  />
+                </svg>
+
+                <div className="relative z-10 space-y-2">
+                  <p className="aether-lora italic text-[13px] leading-[1.68] text-[#20364A]">
+                    &ldquo;{parsed.midQuote.replace(/^["“]|["”]$/g, "")}&rdquo;
+                  </p>
+                  {parsed.midQuoteSource && (
+                    <p className="aether-lora text-[11px] font-semibold text-[#37516D]">
+                      — {parsed.midQuoteSource}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -2270,27 +2450,28 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
         )}
 
         {/* ════════════════════════════════════════════════════════════════
-            COVER LOCKSCREEN OVERLAY (BOTTOM-UP WHITE MIST FADE)
+            COVER LOCKSCREEN OVERLAY (EXACT AETHER BLUE SCROLL-DRIVEN EXIT 0 -> 1)
             ════════════════════════════════════════════════════════════════ */}
         <section
           id="cover-section"
-          className={`absolute inset-0 z-40 overflow-hidden bg-white transition-all duration-700 ease-out ${
-            isOpened
-              ? "opacity-0 scale-[1.04] pointer-events-none"
-              : "opacity-100 scale-100 pointer-events-auto"
+          className={`absolute inset-0 z-40 overflow-hidden ${
+            isOpened ? "pointer-events-none" : "pointer-events-auto"
           }`}
         >
-          <Image
-            src={parsed.coverPhoto}
-            alt={`The Wedding of ${parsed.brideNick} & ${parsed.groomNick}`}
-            fill
-            priority
-            unoptimized
-            className="object-cover object-top"
-          />
+          <div ref={coverImageRef} className="absolute inset-0 will-change-transform">
+            <Image
+              src={parsed.coverPhoto}
+              alt={`The Wedding of ${parsed.brideNick} & ${parsed.groomNick}`}
+              fill
+              priority
+              unoptimized
+              className="object-cover object-top"
+            />
+          </div>
 
           {/* Signature Aether Blue Bottom-Up White Mist Fade */}
           <div
+            ref={coverOverlayRef}
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
@@ -2299,33 +2480,40 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
           />
 
           <div className="relative z-10 h-full flex flex-col justify-end items-center text-center px-6 pb-10 space-y-2">
-            <p className="aether-lora text-[12px] font-light tracking-[0.14em] uppercase text-[#20364A]">
-              The Wedding of
-            </p>
-            <h1 className="aether-display text-[clamp(40px,11vw,48px)] leading-[1.02] text-[#20364A] break-words">
-              {parsed.brideNick} &amp; {parsed.groomNick}
-            </h1>
-            {parsed.akadDateStr && (
-              <p className="aether-lora text-[12.5px] text-[#20364A]/90 pb-2">
-                {parsed.akadDateStr}
+            <div ref={coverTextRef} className="space-y-1.5 will-change-transform">
+              <p className="aether-lora text-[12px] font-light tracking-[0.14em] uppercase text-[#20364A]">
+                The Wedding of
               </p>
-            )}
+              <h1 className="aether-display text-[clamp(40px,11vw,48px)] leading-[1.02] text-[#20364A] break-words">
+                {parsed.brideNick} &amp; {parsed.groomNick}
+              </h1>
+              {parsed.akadDateStr && (
+                <p className="aether-lora text-[12.5px] text-[#20364A]/90 pb-2">
+                  {parsed.akadDateStr}
+                </p>
+              )}
+            </div>
 
-            <div className="pt-1 space-y-0.5">
+            <div
+              ref={coverGuestRef}
+              className="pt-1 flex flex-col items-center space-y-0.5 will-change-transform"
+            >
               <p className="aether-lora text-[11.5px] font-light text-[#20364A]/80">Dear,</p>
               <p className="aether-lora text-[14.5px] font-semibold text-[#20364A]">
                 {parsed.decodedGuest}
               </p>
-            </div>
 
-            <button
-              type="button"
-              onClick={handleOpenInvitation}
-              className="mt-3 inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-[8px] bg-[#20364A] hover:bg-[#37516D] text-white aether-lora text-[12px] font-medium shadow-[0_8px_22px_rgba(32,54,74,0.28)] active:scale-[0.98] transition-all cursor-pointer"
-            >
-              <MailOpen className="w-3.5 h-3.5" />
-              Open Invitation
-            </button>
+              {!isOpened && (
+                <button
+                  type="button"
+                  onClick={handleOpenInvitation}
+                  className="mt-3 inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-[8px] bg-[#20364A] hover:bg-[#37516D] text-white aether-lora text-[12px] font-medium shadow-[0_8px_22px_rgba(32,54,74,0.28)] active:scale-[0.98] transition-all cursor-pointer pointer-events-auto"
+                >
+                  <MailOpen className="w-3.5 h-3.5" />
+                  Open Invitation
+                </button>
+              )}
+            </div>
           </div>
         </section>
 
