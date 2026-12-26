@@ -22,6 +22,7 @@ const DEFAULT_BIRTHDAY_MUSIC =
   "https://drive.google.com/file/d/1dtuutyBPZnthZq-T5vDvARRjBiEjVGuQ/view?usp=drive_link";
 
 export const CATALOG_DEMO_THEMES: CatalogDemoThemeSpec[] = [
+  { id: "wedding-11", name: "Wedding 11 (Sandbox)", category: "Wedding", demoUrl: "/sandbox-tema/wedding-11", defaultMusic: DEFAULT_WEDDING_9 },
   { id: "wedding-10", name: "Wedding 10", category: "Wedding", demoUrl: "/wedding-10", defaultMusic: DEFAULT_WEDDING_MAIN },
   { id: "wedding-9", name: "Wedding 9", category: "Wedding", demoUrl: "/wedding-9", defaultMusic: DEFAULT_WEDDING_9 },
   { id: "wedding-1", name: "Wedding 1", category: "Wedding", demoUrl: "/wedding-1", defaultMusic: DEFAULT_WEDDING_MAIN },

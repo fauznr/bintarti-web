@@ -1,0 +1,2494 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import {
+  CalendarPlus,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Copy,
+  Gift,
+  MailOpen,
+  MapPin,
+  Play,
+  QrCode,
+  Video,
+  X,
+} from "lucide-react";
+import InvitationBrandFooter from "@/components/InvitationBrandFooter";
+import {
+  downloadWeddingIcs,
+  filterValidBankAccounts,
+  formatRsvpStatusWithPax,
+  parseLocalDate,
+  parseWeddingAudioUrl,
+  parseYoutubeEmbedId,
+  safeDecodeWeddingGuest,
+  safeEncodeGuestCode,
+  safeFormatIndonesianDate,
+  safeJsonParse,
+} from "./weddingHelpers";
+
+interface Props {
+  invitationData?: any;
+  guestName?: string;
+  themeId?: string;
+}
+
+interface CommentItem {
+  id: string | number;
+  name: string;
+  comment: string;
+  rsvp_status: string;
+  created_at?: string;
+}
+
+interface DresscodeSwatch {
+  name: string;
+  hex: string;
+}
+
+// ─── Default Assets (/templates/wedding-11/) ──────────────────────────────────
+const ASSET_BASE = "/templates/wedding-11";
+const DEFAULT_CHAPEL_BG = `${ASSET_BASE}/chapel-bg.webp`;
+const DEFAULT_CHAPEL_ARCH = `${ASSET_BASE}/chapel-arch.webp`;
+const DEFAULT_FLORAL_CORNER = `${ASSET_BASE}/floral-corner.webp`;
+const DEFAULT_COVER = `${ASSET_BASE}/cover.webp`;
+const DEFAULT_STAGE_COUPLE = `${ASSET_BASE}/stage-couple.webp`;
+const DEFAULT_STORY_PHOTO = `${ASSET_BASE}/story.webp`;
+const DEFAULT_COLLAGE_BACK = `${ASSET_BASE}/collage-back.webp`;
+const DEFAULT_COLLAGE_FRONT = `${ASSET_BASE}/collage-front.webp`;
+const DEFAULT_CLOSING_PHOTO = `${ASSET_BASE}/closing.webp`;
+
+const DEFAULT_GALLERY = [
+  `${ASSET_BASE}/gallery-1.webp`, // Row 1: full landscape
+  `${ASSET_BASE}/story.webp`, // Row 2 left: portrait
+  `${ASSET_BASE}/gallery-2.webp`, // Row 2 right: landscape
+  `${ASSET_BASE}/gallery-3.webp`, // Row 3: full landscape
+  `${ASSET_BASE}/collage-front.webp`, // Row 4 left: portrait
+  `${ASSET_BASE}/closing.webp`, // Row 4 right: portrait
+];
+
+const DEFAULT_STORY = [
+  {
+    year: "2021",
+    title: "Awal Pertemuan",
+    text: "Kisah kami berawal sederhana seperti melodi yang tenang—tak terduga namun terasa begitu hangat. Dari perbincangan singkat di sebuah galeri seni di Bandung, waktu perlahan merangkai kedekatan yang tulus.",
+  },
+  {
+    year: "2023",
+    title: "Tumbuh Bersama",
+    text: "Seiring musim berganti, kami belajar saling menguatkan dalam suka maupun lelah. Kami tidak hanya bertumbuh sebagai pribadi, melainkan menjadi rumah tempat masing-masing selalu ingin pulang.",
+  },
+  {
+    year: "2026",
+    title: "Janji Selamanya",
+    text: "Dengan hati yang penuh syukur dan restu kedua keluarga tercinta, kami melangkah menuju ikatan suci pernikahan—memulai babak baru yang akan kami jalani bersama selamanya.",
+  },
+];
+
+const DEFAULT_DRESSCODES: DresscodeSwatch[] = [
+  { name: "Warm Taupe", hex: "#AD9078" },
+  { name: "Ivory White", hex: "#FFFFFF" },
+  { name: "Aether Blue", hex: "#6890B9" },
+];
+
+const DEMO_COMMENTS: CommentItem[] = [
+  {
+    id: 1,
+    name: "Nadia & Reza",
+    comment:
+      "Selamat menempuh hidup baru untuk Klara & Davin! Semoga pernikahan kalian selalu dipenuhi ketenangan, tawa, dan berkah selamanya.",
+    rsvp_status: "Hadir (2 Tamu)",
+    created_at: "2 jam lalu",
+  },
+  {
+    id: 2,
+    name: "dr. Kevin Santoso",
+    comment:
+      "Turut berbahagia melihat kalian akhirnya melangkah ke pelaminan. Sampai jumpa di Kapel Edelweiss nanti!",
+    rsvp_status: "Hadir (1 Tamu)",
+    created_at: "5 jam lalu",
+  },
+  {
+    id: 3,
+    name: "Tante Dewi & Om Bambang",
+    comment:
+      "Doa terbaik dari keluarga di Jakarta. Semoga menjadi keluarga yang sakinah, mawaddah, warahmah dan selalu rukun.",
+    rsvp_status: "Hadir (2 Tamu)",
+    created_at: "1 hari lalu",
+  },
+  {
+    id: 4,
+    name: "Celine Wijaya",
+    comment:
+      "Happy wedding lovebirds! Mohon maaf belum bisa hadir langsung karena masih di luar kota, doa terbaik selalu menyertai kalian.",
+    rsvp_status: "Tidak Hadir",
+    created_at: "2 hari lalu",
+  },
+];
+
+function formatRelativeTime(raw?: string): string {
+  if (!raw) return "Baru saja";
+  if (!/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw;
+  const ts = new Date(raw).getTime();
+  if (isNaN(ts)) return "Baru saja";
+  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  if (diffMin < 1) return "Baru saja";
+  if (diffMin < 60) return `${diffMin} menit lalu`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} jam lalu`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 30) return `${diffDay} hari lalu`;
+  return new Date(ts).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function normalizeUrl(raw?: string): string {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function splitVenueLines(
+  location: string,
+  explicitAddress?: string
+): { place: string; address: string } {
+  const cleanLoc = (location || "").trim();
+  const cleanAddr = (explicitAddress || "").trim();
+  if (cleanAddr) return { place: cleanLoc, address: cleanAddr };
+  if (!cleanLoc) return { place: "", address: "" };
+  const lines = cleanLoc
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length >= 2) {
+    return { place: lines[0], address: lines.slice(1).join(", ") };
+  }
+  const commaIdx = cleanLoc.indexOf(",");
+  if (commaIdx > 4 && commaIdx < 55) {
+    return {
+      place: cleanLoc.slice(0, commaIdx).trim(),
+      address: cleanLoc.slice(commaIdx + 1).trim(),
+    };
+  }
+  return { place: cleanLoc, address: "" };
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function clamp01(v: number): number {
+  return Math.max(0, Math.min(1, v));
+}
+
+function InstagramIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
+
+/** Realistic Gold EMV Bank Chip SVG (for metallic Wedding Gift cards) */
+function GoldEmvChip() {
+  return (
+    <svg width="42" height="32" viewBox="0 0 42 32" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="aetherChipGrad" x1="0" y1="0" x2="42" y2="32" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#F1DC9E" />
+          <stop offset="50%" stopColor="#D7B567" />
+          <stop offset="100%" stopColor="#B89143" />
+        </linearGradient>
+      </defs>
+      <rect x="0.75" y="0.75" width="40.5" height="30.5" rx="6" fill="url(#aetherChipGrad)" stroke="#9C7A33" strokeWidth="1" />
+      <path d="M1 11H14M1 21H14M28 11H41M28 21H41M14 1V31M28 1V31M14 16H28" stroke="#9C7A33" strokeWidth="0.9" strokeOpacity="0.65" />
+    </svg>
+  );
+}
+
+/** Circular Navy Vinyl Disc SVG (Aether Blue signature floating audio toggle) */
+function VinylDiscIcon({ spinning }: { spinning: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 40 40"
+      className={`w-full h-full ${spinning ? "aether-vinyl-spin" : ""}`}
+      aria-hidden="true"
+    >
+      <circle cx="20" cy="20" r="19" fill="#37516D" />
+      <circle cx="20" cy="20" r="15.5" fill="none" stroke="#FFFFFF" strokeOpacity="0.22" strokeWidth="0.9" />
+      <circle cx="20" cy="20" r="12" fill="none" stroke="#FFFFFF" strokeOpacity="0.32" strokeWidth="0.9" />
+      <circle cx="20" cy="20" r="8.5" fill="none" stroke="#FFFFFF" strokeOpacity="0.24" strokeWidth="0.9" />
+      <path d="M11 11 A13 13 0 0 1 20 7" stroke="#FFFFFF" strokeOpacity="0.65" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+      <circle cx="20" cy="20" r="5" fill="#FFFFFF" />
+      <circle cx="20" cy="20" r="1.8" fill="#20364A" />
+    </svg>
+  );
+}
+
+/** Isolated 1-second Countdown so ticks never re-render the 3D chapel parallax tree */
+const AetherCountdown = React.memo(function AetherCountdown({
+  rawDate,
+  timeStr,
+}: {
+  rawDate: string;
+  timeStr: string;
+}) {
+  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+
+  useEffect(() => {
+    const dt = parseLocalDate(rawDate);
+    let targetMs = dt ? dt.getTime() : Date.now() + 45 * 86400000;
+    if (dt && timeStr) {
+      const m = timeStr.match(/(\d{1,2})[:.](\d{2})/);
+      if (m) {
+        dt.setHours(parseInt(m[1], 10), parseInt(m[2], 10), 0, 0);
+        targetMs = dt.getTime();
+      }
+    }
+    const tick = () => {
+      const diff = Math.max(0, targetMs - Date.now());
+      setTimeLeft({
+        days: Math.floor(diff / 86400000),
+        hours: Math.floor((diff / 3600000) % 24),
+        minutes: Math.floor((diff / 60000) % 60),
+        seconds: Math.floor((diff / 1000) % 60),
+      });
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [rawDate, timeStr]);
+
+  return (
+    <div className="grid grid-cols-4 gap-2 max-w-[310px] mx-auto">
+      {[
+        { val: timeLeft.days, label: "Days" },
+        { val: timeLeft.hours, label: "Hours" },
+        { val: timeLeft.minutes, label: "Minutes" },
+        { val: timeLeft.seconds, label: "Seconds" },
+      ].map((unit, idx) => (
+        <div
+          key={unit.label}
+          className={`flex flex-col items-center py-1 ${
+            idx < 3 ? "border-r border-[#264E64]/20" : ""
+          }`}
+        >
+          <span className="aether-lora text-[30px] leading-none font-normal text-[#37516D] tabular-nums">
+            {String(unit.val).padStart(2, "0")}
+          </span>
+          <span className="aether-lora mt-1.5 text-[11.5px] text-[#264E64] font-normal">
+            {unit.label}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+});
+
+/** Aether Blue scroll-reveal (.reanimate fade / up / left / right / rotate — trigger-once for zero flicker) */
+const AetherReveal = React.memo(function AetherReveal({
+  children,
+  variant = "up",
+  delay = 0,
+  className = "",
+}: {
+  children: React.ReactNode;
+  variant?: "fade" | "up" | "left" | "right" | "rotate";
+  delay?: number;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);
+          obs.unobserve(el);
+        }
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -18px 0px" }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  const hiddenTransform =
+    variant === "fade"
+      ? "scale(0.92)"
+      : variant === "rotate"
+      ? "scale(0.82) rotate(-10deg)"
+      : variant === "left"
+      ? "translate3d(-56px, 0, 0)"
+      : variant === "right"
+      ? "translate3d(56px, 0, 0)"
+      : "translate3d(0, 28px, 0)";
+
+  return (
+    <div
+      ref={ref}
+      className={className}
+      style={{
+        opacity: inView ? 1 : 0,
+        transform: inView ? "translate3d(0, 0, 0) scale(1) rotate(0deg)" : hiddenTransform,
+        transition: `opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms, transform 1.05s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`,
+        willChange: inView ? "auto" : "opacity, transform",
+      }}
+    >
+      {children}
+    </div>
+  );
+});
+
+export default function Wedding11View({ invitationData, guestName, themeId }: Props) {
+  const isCustomInvitation = Boolean(invitationData?.id);
+  const resolvedThemeId = themeId || invitationData?.id || "wedding-11";
+
+  // ─── Parse Invitation Data (strict optional hiding on custom invitations) ─
+  const parsed = useMemo(() => {
+    const rawNotes = invitationData?.weddingData
+      ? invitationData.weddingData
+      : safeJsonParse(invitationData?.notes, null);
+    const w = rawNotes && typeof rawNotes === "object" ? rawNotes : {};
+
+    const brideFull =
+      String(w.brideName || w.brideFullName || invitationData?.bride_name || "").trim() ||
+      (isCustomInvitation ? "Mempelai Wanita" : "Klara Anindita");
+    const brideNick =
+      String(w.brideNickname || w.brideNickName || "").trim() ||
+      brideFull.split(" ")[0] ||
+      "Klara";
+    const brideParents =
+      String(w.brideParents || "").trim() ||
+      (isCustomInvitation ? "" : "Bapak Hendra Kusuma, S.T. & Ibu Ratih Permata");
+    const brideIg = String(
+      w.brideInstagram || w.brideIg || (isCustomInvitation ? "" : "klaraanindita")
+    )
+      .replace(/^@/, "")
+      .trim();
+
+    const groomFull =
+      String(w.groomName || w.groomFullName || invitationData?.groom_name || "").trim() ||
+      (isCustomInvitation ? "Mempelai Pria" : "Davin Pramudya");
+    const groomNick =
+      String(w.groomNickname || w.groomNickName || "").trim() ||
+      groomFull.split(" ")[0] ||
+      "Davin";
+    const groomParents =
+      String(w.groomParents || "").trim() ||
+      (isCustomInvitation ? "" : "Bapak Ir. Agung Pramudya & Ibu Melati Wijaya");
+    const groomIg = String(
+      w.groomInstagram || w.groomIg || (isCustomInvitation ? "" : "davinpramudya")
+    )
+      .replace(/^@/, "")
+      .trim();
+
+    // Events
+    const akadTitle = String(w.akadTitle || "").trim() || "Akad Nikah";
+    const rawAkadDate = String(
+      w.akadDate || invitationData?.event_date || (isCustomInvitation ? "" : "2026-11-21")
+    ).trim();
+    const akadDateStr = rawAkadDate
+      ? safeFormatIndonesianDate(rawAkadDate, rawAkadDate)
+      : isCustomInvitation
+      ? ""
+      : "Sabtu, 21 November 2026";
+    const akadTime =
+      String(w.akadTime || invitationData?.event_time || "").trim() ||
+      (isCustomInvitation ? "" : "09.00 - 11.00 WIB");
+    const akadLocSplit = splitVenueLines(
+      String(
+        w.akadLocation ||
+          invitationData?.event_location ||
+          (isCustomInvitation ? "" : "Kapel Kaca Edelweiss")
+      ),
+      String(w.akadAddress || (isCustomInvitation ? "" : "Jl. Bukit Pakar Timur No. 18, Bandung"))
+    );
+    const akadMapsRaw = String(
+      w.akadGmaps || w.akadMaps || invitationData?.maps_link || ""
+    ).trim();
+    const akadMaps = akadMapsRaw
+      ? normalizeUrl(akadMapsRaw)
+      : isCustomInvitation
+      ? ""
+      : `https://maps.google.com/?q=${encodeURIComponent(
+          `${akadLocSplit.place} ${akadLocSplit.address}`.trim()
+        )}`;
+
+    const resepsiTitle = String(w.resepsiTitle || "").trim() || "Resepsi Pernikahan";
+    const rawResepsiDate = String(w.resepsiDate || "").trim();
+    const resepsiTime =
+      String(w.resepsiTime || "").trim() || (isCustomInvitation ? "" : "12.00 - 16.00 WIB");
+    const resepsiLocRaw = String(w.resepsiLocation || "").trim();
+    const hasResepsi =
+      !isCustomInvitation || Boolean(rawResepsiDate || resepsiTime || resepsiLocRaw);
+    const resepsiDateStr = rawResepsiDate
+      ? safeFormatIndonesianDate(rawResepsiDate, rawResepsiDate)
+      : isCustomInvitation
+      ? ""
+      : akadDateStr;
+    const resepsiLocSplit = splitVenueLines(
+      resepsiLocRaw || (isCustomInvitation ? "" : "Grand Pavilion Edelweiss"),
+      String(w.resepsiAddress || (isCustomInvitation ? "" : "Jl. Bukit Pakar Timur No. 18, Bandung"))
+    );
+    const resepsiMapsRaw = String(w.resepsiGmaps || w.resepsiMaps || "").trim();
+    const resepsiMaps = resepsiMapsRaw
+      ? normalizeUrl(resepsiMapsRaw)
+      : isCustomInvitation
+      ? ""
+      : `https://maps.google.com/?q=${encodeURIComponent(
+          `${resepsiLocSplit.place} ${resepsiLocSplit.address}`.trim()
+        )}`;
+
+    // Quotes (strictly optional on custom invitation)
+    const quoteText =
+      String(w.quote || w.openingQuote || "").trim() ||
+      (isCustomInvitation
+        ? ""
+        : '"Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang."');
+    const quoteSource =
+      String(w.quoteSource || w.openingQuoteSource || "").trim() ||
+      (isCustomInvitation ? "" : "QS. Ar-Rum : 21");
+
+    const midQuote =
+      String(w.closingQuote || "").trim() ||
+      (isCustomInvitation
+        ? ""
+        : "Hatiku terasa jauh lebih tenang dan kuat sejak hadirmu menjadi rumah baginya.");
+    const midQuoteSource =
+      String(w.closingQuoteSource || "").trim() ||
+      (isCustomInvitation ? "" : `${brideNick} & ${groomNick}`);
+
+    // Live streaming
+    const liveStreamRaw = String(
+      w.liveStreamingUrl || w.livestreamLink || (isCustomInvitation ? "" : "https://youtube.com")
+    ).trim();
+    const liveStreamUrl = liveStreamRaw ? normalizeUrl(liveStreamRaw) : "";
+
+    // Dresscode
+    let dresscodes: DresscodeSwatch[] = [];
+    if (Array.isArray(w.dresscodes)) {
+      dresscodes = w.dresscodes
+        .map((d: any) => ({
+          name: String(d?.name || "").trim(),
+          hex: String(d?.hex || "").trim(),
+        }))
+        .filter((d: DresscodeSwatch) => /^#[0-9a-f]{3,8}$/i.test(d.hex) || d.name !== "");
+    } else if (!isCustomInvitation) {
+      dresscodes = DEFAULT_DRESSCODES;
+    }
+    const dresscodeNote =
+      String(w.dresscodeNote || "").trim() ||
+      (!isCustomInvitation
+        ? "Merupakan kebahagiaan bagi kami apabila Anda berkenan mengenakan busana bernuansa palet berikut."
+        : "");
+    const hasDresscode =
+      !isCustomInvitation || dresscodes.length > 0 || Boolean(dresscodeNote);
+
+    // Gallery
+    let customGallery: string[] = [];
+    if (Array.isArray(invitationData?.gallery_images)) {
+      customGallery = invitationData.gallery_images.filter(
+        (u: unknown) => typeof u === "string" && u.trim() !== ""
+      );
+    } else if (typeof invitationData?.gallery_images === "string") {
+      try {
+        const arr = JSON.parse(invitationData.gallery_images);
+        if (Array.isArray(arr)) {
+          customGallery = arr.filter((u: unknown) => typeof u === "string" && u.trim() !== "");
+        }
+      } catch {
+        customGallery = invitationData.gallery_images
+          .split(",")
+          .map((s: string) => s.trim())
+          .filter(Boolean);
+      }
+    }
+    const gallery =
+      customGallery.length > 0 ? customGallery : isCustomInvitation ? [] : DEFAULT_GALLERY;
+
+    // Photos
+    const uploadedCover = String(invitationData?.child_photo_url || w.photoCover || "").trim();
+    const uploadedHero = String(w.heroPhotoUrl || w.photoHero || "").trim();
+    const coverPhoto = uploadedCover || uploadedHero || customGallery[0] || DEFAULT_COVER;
+    const stageCouplePhoto = uploadedHero || (isCustomInvitation ? uploadedCover : DEFAULT_STAGE_COUPLE);
+    const isCutoutStage = false;
+    const storyPhoto =
+      String(w.storyPhotoUrl || w.ourStoryPhotoUrl || "").trim() ||
+      customGallery[0] ||
+      (isCustomInvitation ? uploadedCover : DEFAULT_STORY_PHOTO);
+    const collageBackPhoto = customGallery[1] || (isCustomInvitation ? "" : DEFAULT_COLLAGE_BACK);
+    const collageFrontPhoto = customGallery[0] || (isCustomInvitation ? "" : DEFAULT_COLLAGE_FRONT);
+    const closingPhoto =
+      String(w.closingPhotoUrl || w.photoClosing || "").trim() ||
+      customGallery[customGallery.length - 1] ||
+      (isCustomInvitation ? uploadedCover : DEFAULT_CLOSING_PHOTO);
+
+    // Love Story
+    let storyItems: Array<{ year?: string; title: string; text: string }> = [];
+    if (Array.isArray(w.loveStory)) {
+      storyItems = w.loveStory
+        .map((s: any) => ({
+          year: String(s?.year || "").trim(),
+          title: String(s?.title || "").trim(),
+          text: String(s?.description || s?.story || s?.text || "").trim(),
+        }))
+        .filter((s: any) => s.title || s.text);
+    } else if (!isCustomInvitation) {
+      storyItems = DEFAULT_STORY;
+    }
+
+    // Prewedding Video (YouTube)
+    const rawVideo = String(
+      w.youtubeVideo ||
+        w.videoUrl ||
+        invitationData?.video_link ||
+        (isCustomInvitation ? "" : "https://www.youtube.com/watch?v=ZbZSe6N_BXs")
+    ).trim();
+    const ytId = parseYoutubeEmbedId(rawVideo);
+
+    // Bank Accounts & Physical Gift Address
+    let bankAccounts: Array<{
+      bankName: string;
+      accountNumber: string;
+      recipientName: string;
+    }> = [];
+    const rawBankSource = invitationData?.bank_account
+      ? safeJsonParse(invitationData.bank_account, null)
+      : Array.isArray(w.bankAccounts)
+      ? w.bankAccounts
+      : null;
+
+    if (Array.isArray(rawBankSource)) {
+      bankAccounts = filterValidBankAccounts(rawBankSource).map((acc: any) => ({
+        bankName: String(acc.bankName || acc.bank || "Bank").trim(),
+        accountNumber: String(acc.accountNumber || acc.account || "").trim(),
+        recipientName: String(
+          acc.recipientName || acc.accountHolder || acc.accountName || acc.name || ""
+        ).trim(),
+      }));
+    } else if (!isCustomInvitation) {
+      bankAccounts = [
+        { bankName: "BCA", accountNumber: "6280419520", recipientName: groomFull },
+        { bankName: "Mandiri", accountNumber: "1310084927514", recipientName: brideFull },
+      ];
+    }
+
+    const giftAddress =
+      String(invitationData?.gift_address || w.giftAddress || "").trim() ||
+      (isCustomInvitation
+        ? ""
+        : `${brideNick} & ${groomNick} — Jl. Setiabudi Indah Blok C No. 12, Bandung 40143`);
+
+    const showGift = bankAccounts.length > 0 || Boolean(giftAddress);
+    const showCheckin = !isCustomInvitation || Boolean(invitationData?.is_pro);
+
+    const rawMusic = String(
+      invitationData?.music ??
+        invitationData?.music_url ??
+        (isCustomInvitation
+          ? ""
+          : "https://drive.google.com/file/d/1EuOb9geiZmSm67HnGW-akSFCN3dBnl7I/view?usp=drive_link")
+    ).trim();
+    const musicUrl =
+      rawMusic && rawMusic.toLowerCase() !== "none" ? parseWeddingAudioUrl(rawMusic) : "";
+
+    const decodedGuest = safeDecodeWeddingGuest(guestName || "Tamu Undangan");
+    const baseOrigin =
+      invitationData?.branding?.baseOrigin ||
+      (typeof window !== "undefined" ? window.location.origin : "https://bintarti.store");
+
+    const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=6&data=${encodeURIComponent(
+      `${baseOrigin}/checkin?id=${encodeURIComponent(resolvedThemeId)}&code=${encodeURIComponent(
+        safeEncodeGuestCode(decodedGuest)
+      )}&type=Wedding`
+    )}`;
+
+    return {
+      brideFull,
+      brideNick,
+      brideParents,
+      brideIg,
+      groomFull,
+      groomNick,
+      groomParents,
+      groomIg,
+      akadTitle,
+      rawAkadDate: rawAkadDate || rawResepsiDate || (isCustomInvitation ? "" : "2026-11-21"),
+      akadDateStr,
+      akadTime,
+      akadPlace: akadLocSplit.place,
+      akadAddress: akadLocSplit.address,
+      akadMaps,
+      hasResepsi,
+      resepsiTitle,
+      resepsiDateStr,
+      resepsiTime,
+      resepsiPlace: resepsiLocSplit.place,
+      resepsiAddress: resepsiLocSplit.address,
+      resepsiMaps,
+      quoteText,
+      quoteSource,
+      midQuote,
+      midQuoteSource,
+      liveStreamUrl,
+      hasDresscode,
+      dresscodes,
+      dresscodeNote,
+      coverPhoto,
+      stageCouplePhoto,
+      isCutoutStage,
+      storyPhoto,
+      collageBackPhoto,
+      collageFrontPhoto,
+      closingPhoto,
+      storyItems,
+      gallery,
+      ytId,
+      bankAccounts,
+      giftAddress,
+      showGift,
+      showCheckin,
+      musicUrl,
+      decodedGuest,
+      qrCodeUrl,
+    };
+  }, [invitationData, guestName, isCustomInvitation, resolvedThemeId]);
+
+  // ─── Dynamic Phase-A Chapters (skips optional chapters if empty on custom invite) ─
+  const stageChapters = useMemo(() => {
+    const list: Array<"entrance" | "verse" | "bride" | "groom" | "events" | "dresscode"> = [
+      "entrance",
+    ];
+    if (parsed.quoteText) list.push("verse");
+    list.push("bride", "groom", "events");
+    if (parsed.hasDresscode || parsed.midQuote) list.push("dresscode");
+    return list;
+  }, [parsed.quoteText, parsed.hasDresscode, parsed.midQuote]);
+
+  // ─── UI State ──────────────────────────────────────────────────────────────
+  const [isOpened, setIsOpened] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [giftExpanded, setGiftExpanded] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [showVideoModal, setShowVideoModal] = useState(false);
+  const [showQrModal, setShowQrModal] = useState(false);
+
+  // RSVP & Wishes
+  const [comments, setComments] = useState<CommentItem[]>(() =>
+    isCustomInvitation ? [] : DEMO_COMMENTS
+  );
+  const [rsvpName, setRsvpName] = useState(
+    parsed.decodedGuest && parsed.decodedGuest !== "Tamu Undangan" && parsed.decodedGuest !== "Guest"
+      ? parsed.decodedGuest
+      : ""
+  );
+  const [rsvpAttendance, setRsvpAttendance] = useState<"Hadir" | "Tidak Hadir">("Hadir");
+  const [rsvpPax, setRsvpPax] = useState(1);
+  const [rsvpMessage, setRsvpMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [rsvpFeedback, setRsvpFeedback] = useState<string | null>(null);
+
+  // Direct-DOM refs for 60fps 3D Chapel Walk interpolation (ZERO React re-renders on scroll!)
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const bgLayerRef = useRef<HTMLDivElement | null>(null);
+  const monogramRef = useRef<HTMLDivElement | null>(null);
+  const coupleLayerRef = useRef<HTMLDivElement | null>(null);
+  const archLayerRef = useRef<HTMLDivElement | null>(null);
+  const swipeCueRef = useRef<HTMLDivElement | null>(null);
+  const overlayRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const dotRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const storyTiltRef = useRef<HTMLDivElement | null>(null);
+  const collageFrontRef = useRef<HTMLDivElement | null>(null);
+
+  // Load real comments for custom invitations
+  useEffect(() => {
+    if (!isCustomInvitation || !resolvedThemeId) return;
+    let cancelled = false;
+    fetch(`/api/comments?invitationId=${encodeURIComponent(resolvedThemeId)}`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data)) setComments(data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isCustomInvitation, resolvedThemeId]);
+
+  // ─── Direct-DOM 60fps 3D Chapel Aisle Walk & Parallax Engine ───────────────
+  useEffect(() => {
+    if (!isOpened) return;
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    const totalChapters = stageChapters.length;
+    const maxChapterIdx = Math.max(1, totalChapters - 1);
+
+    // Precompute index of each named chapter
+    const idxOf = (key: string) => stageChapters.indexOf(key as any);
+    const brideIdx = idxOf("bride");
+    const groomIdx = idxOf("groom");
+    const eventsIdx = idxOf("events");
+    const dressIdx = idxOf("dresscode");
+
+    let currentP = 0;
+    let targetP = 0;
+    let rafId = 0;
+    let running = false;
+
+    const renderFrame = (p: number) => {
+      const vh = scroller.clientHeight || window.innerHeight || 800;
+      const walkRatio = clamp01(p / maxChapterIdx);
+      const pastStage = Math.max(0, p - maxChapterIdx);
+
+      // 1. Background Chapel & Altar Layer: smooth forward aisle zoom (1.02 -> 1.82)
+      if (bgLayerRef.current) {
+        const bgScale = prefersReducedMotion ? 1.04 : 1.02 + walkRatio * 0.8 + Math.min(0.12, pastStage * 0.12);
+        const bgY = prefersReducedMotion ? 0 : -walkRatio * 28;
+        bgLayerRef.current.style.transform = `translate3d(0, ${bgY.toFixed(2)}px, 0) scale(${bgScale.toFixed(4)})`;
+      }
+
+      // 2. Altar Center Arch Monogram ("K  D"): scales in lockstep with the altar
+      if (monogramRef.current) {
+        const mScale = 0.72 + walkRatio * 0.95;
+        const mY = -walkRatio * 20;
+        const mOpacity = clamp01(1 - Math.max(0, p - (eventsIdx > -1 ? eventsIdx - 0.3 : 3)) * 0.85);
+        monogramRef.current.style.transform = `translate3d(-50%, ${mY.toFixed(2)}px, 0) scale(${mScale.toFixed(4)})`;
+        monogramRef.current.style.opacity = mOpacity.toFixed(3);
+      }
+
+      // 3. Standing Couple Cutout on Altar: zooms in, then pans left for Bride & right for Groom
+      if (coupleLayerRef.current) {
+        let cx = 0;
+        let cy = lerp(26, 4, walkRatio);
+        let cScale = lerp(0.54, 1.08, clamp01(p / Math.max(1, brideIdx)));
+
+        if (brideIdx > -1 && p >= brideIdx - 1 && p <= brideIdx + 1) {
+          const w = 1 - Math.abs(p - brideIdx);
+          cx = lerp(cx, -56, w);
+          cScale = lerp(cScale, 1.16, w);
+        }
+        if (groomIdx > -1 && p >= groomIdx - 1 && p <= groomIdx + 1) {
+          const w = 1 - Math.abs(p - groomIdx);
+          cx = lerp(cx, 56, w);
+          cScale = lerp(cScale, 1.16, w);
+        }
+        const coupleFade =
+          eventsIdx > -1 && p > eventsIdx - 0.5
+            ? clamp01(1 - (p - (eventsIdx - 0.5)) * 0.85)
+            : 1;
+
+        coupleLayerRef.current.style.transform = `translate3d(${cx.toFixed(2)}px, ${cy.toFixed(
+          2
+        )}px, 0) scale(${cScale.toFixed(4)})`;
+        coupleLayerRef.current.style.opacity = coupleFade.toFixed(3);
+      }
+
+      // 4. Foreground Dusty-Blue Hydrangea Arch: dramatic walk-through fly-past!
+      if (archLayerRef.current) {
+        const archProgress = clamp01(p / 1.35);
+        const archScale = prefersReducedMotion ? 1.0 : 1.0 + Math.pow(archProgress, 1.45) * 3.1;
+        const archOpacity = clamp01(1 - Math.pow(archProgress, 1.3) * 1.12);
+        archLayerRef.current.style.transform = `translate3d(0, 0, 0) scale(${archScale.toFixed(4)})`;
+        archLayerRef.current.style.opacity = archOpacity.toFixed(3);
+      }
+
+      // 5. Swipe Up Cue at Entrance
+      if (swipeCueRef.current) {
+        swipeCueRef.current.style.opacity = clamp01(1 - p * 2.2).toFixed(3);
+      }
+
+      // 6. Chapter Text Overlays (Verse, Bride, Groom, Events, Dresscode)
+      stageChapters.forEach((key, idx) => {
+        if (key === "entrance") return;
+        const el = overlayRefs.current[key];
+        if (!el) return;
+        const dist = p - idx;
+        const absDist = Math.abs(dist);
+        const op = clamp01(1 - absDist * 1.45);
+        el.style.opacity = op.toFixed(3);
+        el.style.pointerEvents = op > 0.55 ? "auto" : "none";
+
+        if (!prefersReducedMotion) {
+          if (key === "verse") {
+            const sc = 0.88 + clamp01(1 - absDist) * 0.14 + Math.max(0, dist) * 0.28;
+            el.style.transform = `translate3d(0, ${(dist * -22).toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
+          } else if (key === "bride") {
+            const tx = (1 - clamp01(1 - absDist)) * 56;
+            el.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0)`;
+          } else if (key === "groom") {
+            const tx = -(1 - clamp01(1 - absDist)) * 56;
+            el.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0)`;
+          } else {
+            const ty = dist * -34;
+            el.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0)`;
+          }
+        }
+      });
+
+      // 7. Side Progress Dots (visible during Phase A, fade out in Phase B)
+      const activeChapter = Math.round(Math.min(maxChapterIdx, Math.max(0, p)));
+      dotRefs.current.forEach((dot, i) => {
+        if (!dot) return;
+        const isActive = i === activeChapter && pastStage < 0.45;
+        dot.style.height = isActive ? "18px" : "6px";
+        dot.style.backgroundColor = isActive ? "#20364A" : "rgba(32, 54, 74, 0.3)";
+        dot.style.opacity = pastStage > 0.45 ? "0" : "1";
+      });
+
+      // 8. Subtle Parallax Tilt on Phase B Love Story & Moments Collage
+      if (!prefersReducedMotion) {
+        if (storyTiltRef.current) {
+          const rect = storyTiltRef.current.getBoundingClientRect();
+          const c = Math.max(-1, Math.min(1, (rect.top + rect.height * 0.5 - vh * 0.5) / vh));
+          storyTiltRef.current.style.transform = `translate3d(0, ${(c * -18).toFixed(2)}px, 0) rotate(${(
+            4.5 +
+            c * 2.2
+          ).toFixed(2)}deg)`;
+        }
+        if (collageFrontRef.current) {
+          const rect = collageFrontRef.current.getBoundingClientRect();
+          const c = Math.max(-1, Math.min(1, (rect.top + rect.height * 0.5 - vh * 0.5) / vh));
+          collageFrontRef.current.style.transform = `translate3d(0, ${(c * -22).toFixed(2)}px, 0)`;
+        }
+      }
+
+      // Suppress unused warning on dressIdx
+      void dressIdx;
+    };
+
+    const tick = () => {
+      const diff = targetP - currentP;
+      if (Math.abs(diff) < 0.001 || prefersReducedMotion) {
+        currentP = targetP;
+        renderFrame(currentP);
+        running = false;
+        return;
+      }
+      currentP += diff * 0.14;
+      renderFrame(currentP);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const onScroll = () => {
+      const vh = scroller.clientHeight || window.innerHeight || 800;
+      targetP = scroller.scrollTop / vh;
+      if (!running) {
+        running = true;
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    renderFrame(0);
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      scroller.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [isOpened, stageChapters]);
+
+  // Keyboard shortcuts for Lightbox & Modals
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLightboxIdx(null);
+        setShowVideoModal(false);
+        setShowQrModal(false);
+      } else if (lightboxIdx !== null && parsed.gallery.length > 1) {
+        if (e.key === "ArrowLeft") {
+          setLightboxIdx((p) =>
+            p === null ? null : (p - 1 + parsed.gallery.length) % parsed.gallery.length
+          );
+        } else if (e.key === "ArrowRight") {
+          setLightboxIdx((p) => (p === null ? null : (p + 1) % parsed.gallery.length));
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxIdx, parsed.gallery.length]);
+
+  const handleOpenInvitation = () => {
+    setIsOpened(true);
+    if (audioRef.current && parsed.musicUrl) {
+      audioRef.current
+        .play()
+        .then(() => setIsPlaying(true))
+        .catch(() => setIsPlaying(false));
+    }
+  };
+
+  const toggleAudio = () => {
+    if (!audioRef.current) return;
+    if (isPlaying) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    } else {
+      audioRef.current
+        .play()
+        .then(() => setIsPlaying(true))
+        .catch(() => setIsPlaying(false));
+    }
+  };
+
+  const jumpToChapter = useCallback((idx: number) => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const vh = scroller.clientHeight || window.innerHeight || 800;
+    scroller.scrollTo({ top: idx * vh, behavior: "smooth" });
+  }, []);
+
+  const handleCopy = useCallback((key: string, text: string) => {
+    if (!text) return;
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 2200);
+  }, []);
+
+  const handleSubmitRsvp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = rsvpName.trim();
+    const cleanMsg = rsvpMessage.trim();
+    if (!cleanName || !cleanMsg) return;
+
+    setIsSubmitting(true);
+    setRsvpFeedback(null);
+    const statusLabel = formatRsvpStatusWithPax(rsvpAttendance, rsvpPax);
+
+    try {
+      if (isCustomInvitation) {
+        const res = await fetch("/api/comments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            invitation_id: resolvedThemeId,
+            name: cleanName,
+            rsvp_status: statusLabel,
+            comment: cleanMsg,
+          }),
+        });
+        if (res.ok) {
+          const saved = await res.json().catch(() => null);
+          setComments((prev) => [
+            {
+              id: saved?.id || Date.now(),
+              name: cleanName,
+              rsvp_status: statusLabel,
+              comment: cleanMsg,
+              created_at: new Date().toISOString(),
+            },
+            ...prev,
+          ]);
+          setRsvpMessage("");
+          setRsvpFeedback("Terima kasih! Konfirmasi kehadiran & ucapan Anda telah tersimpan.");
+        } else {
+          setRsvpFeedback("Gagal mengirim ucapan. Silakan coba lagi.");
+        }
+      } else {
+        setComments((prev) => [
+          {
+            id: Date.now(),
+            name: cleanName,
+            rsvp_status: statusLabel,
+            comment: cleanMsg,
+            created_at: "Baru saja",
+          },
+          ...prev,
+        ]);
+        setRsvpMessage("");
+        setRsvpFeedback("Terima kasih atas ucapan & doa hangat Anda!");
+      }
+    } catch {
+      setRsvpFeedback("Koneksi terganggu. Silakan coba lagi.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 w-full h-[100dvh] bg-white text-[#20364A] overflow-hidden select-none flex justify-center">
+      {/* Google Fonts: Cormorant Garamond (Ganthe-like calligraphic italic serif), Lora, Source Sans 3 */}
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Lora:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Source+Sans+3:wght@500;600;700&display=swap"
+      />
+
+      <style jsx global>{`
+        .aether-display {
+          font-family: 'Cormorant Garamond', Georgia, serif;
+          font-style: italic;
+          font-weight: 600;
+        }
+        .aether-heading {
+          font-family: 'Cormorant Garamond', Georgia, serif;
+          font-weight: 700;
+        }
+        .aether-lora {
+          font-family: 'Lora', Georgia, serif;
+        }
+        .aether-card-sans {
+          font-family: 'Source Sans 3', system-ui, sans-serif;
+        }
+        .aether-scroll-hidden::-webkit-scrollbar {
+          display: none;
+        }
+        .aether-scroll-hidden {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+          overscroll-behavior-y: contain;
+          -webkit-overflow-scrolling: touch;
+        }
+        @keyframes aetherSwayLeft {
+          0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+          50% { transform: translate3d(-7px, 2px, 0) rotate(-4deg); }
+        }
+        @keyframes aetherSwayRight {
+          0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+          50% { transform: translate3d(7px, -2px, 0) rotate(5deg); }
+        }
+        @keyframes aetherSwipeBounce {
+          0%, 100% { transform: translateY(0); opacity: 0.65; }
+          50% { transform: translateY(-7px); opacity: 1; }
+        }
+        @keyframes aetherVinylSpin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        .aether-sway-left {
+          animation: aetherSwayLeft 5.2s ease-in-out infinite;
+        }
+        .aether-sway-right {
+          animation: aetherSwayRight 5.6s ease-in-out infinite;
+        }
+        .aether-swipe-bounce {
+          animation: aetherSwipeBounce 2s ease-in-out infinite;
+        }
+        .aether-vinyl-spin {
+          animation: aetherVinylSpin 7s linear infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .aether-sway-left,
+          .aether-sway-right,
+          .aether-swipe-bounce,
+          .aether-vinyl-spin {
+            animation: none !important;
+          }
+        }
+      `}</style>
+
+      {parsed.musicUrl && <audio ref={audioRef} src={parsed.musicUrl} loop preload="none" />}
+
+      {/* ════════════════════════════════════════════════════════════════
+          CENTERED MOBILE STAGE (420px MAX ON PURE WHITE DESKTOP)
+          ════════════════════════════════════════════════════════════════ */}
+      <div className="relative w-full max-w-[420px] h-[100dvh] bg-white overflow-hidden shadow-[0_0_70px_rgba(32,54,74,0.12)]">
+        {/* ─── LAYER 1: FIXED 3D CHAPEL WALK STAGE ─────────────────────── */}
+        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none bg-[#EAF1F8]">
+          {/* 1A. Sunlit A-Frame Glass Chapel + 5-Arch Marble Altar */}
+          <div
+            ref={bgLayerRef}
+            className="absolute inset-[-4%] will-change-transform origin-center"
+            style={{ transform: "scale(1.02)" }}
+          >
+            <Image
+              src={DEFAULT_CHAPEL_BG}
+              alt="Aether Blue Glass Chapel"
+              fill
+              priority
+              unoptimized
+              className="object-cover object-center"
+            />
+          </div>
+
+          {/* 1B. Center Altar Arch Monogram ("K  D") */}
+          <div
+            ref={monogramRef}
+            className="absolute left-1/2 top-[30%] -translate-x-1/2 z-[2] will-change-transform text-center pointer-events-none"
+          >
+            <span className="aether-heading text-[26px] tracking-[0.28em] text-[#264E64]/75 pl-[0.28em]">
+              {parsed.brideNick.charAt(0)} {parsed.groomNick.charAt(0)}
+            </span>
+          </div>
+
+          {/* 1C. Couple Standing on the Chapel Altar (Transparent Cutout / Framed) */}
+          {parsed.stageCouplePhoto && (
+            <div
+              ref={coupleLayerRef}
+              className="absolute inset-x-0 bottom-[6%] h-[68%] z-[3] flex items-end justify-center will-change-transform origin-bottom"
+            >
+              {parsed.isCutoutStage ? (
+                <div className="relative w-[240px] h-full">
+                  <Image
+                    src={parsed.stageCouplePhoto}
+                    alt={`${parsed.brideNick} & ${parsed.groomNick}`}
+                    fill
+                    unoptimized
+                    className="object-contain object-bottom"
+                  />
+                </div>
+              ) : (
+                <div className="relative w-[210px] aspect-[3/4] mb-10 rounded-[24px] overflow-hidden border-[5px] border-white shadow-[0_18px_40px_rgba(32,54,74,0.22)]">
+                  <Image
+                    src={parsed.stageCouplePhoto}
+                    alt={`${parsed.brideNick} & ${parsed.groomNick}`}
+                    fill
+                    unoptimized
+                    className="object-cover object-center"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 1D. Foreground Dusty-Blue Hydrangea Arch (Flies Past Camera on Scroll!) */}
+          <div
+            ref={archLayerRef}
+            className="absolute inset-0 z-[5] will-change-transform origin-center pointer-events-none"
+          >
+            <Image
+              src={DEFAULT_CHAPEL_ARCH}
+              alt="Aether Blue Floral Arch"
+              fill
+              priority
+              unoptimized
+              className="object-cover object-center"
+            />
+          </div>
+
+          {/* 1E. Swipe Up Indicator (Visible at Chapel Entrance) */}
+          <div
+            ref={swipeCueRef}
+            className="absolute inset-x-0 bottom-7 z-[8] flex flex-col items-center gap-1 pointer-events-none"
+          >
+            <div className="aether-swipe-bounce flex flex-col items-center text-[#20364A]">
+              <ChevronUp className="w-5 h-5 stroke-[2.2]" />
+              <span className="aether-lora text-[11px] font-semibold tracking-[0.16em] uppercase">
+                Swipe up
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* ─── LAYER 2: STAGE TEXT OVERLAYS (CROSSFADE DURING PHASE A) ── */}
+        <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden">
+          {/* Overlay: Opening Verse on Soft Cloud Mist */}
+          {parsed.quoteText && (
+            <div
+              ref={(el) => {
+                overlayRefs.current.verse = el;
+              }}
+              className="absolute inset-0 flex items-center justify-center px-6 opacity-0 will-change-transform"
+            >
+              <div
+                className="w-full max-w-[330px] px-7 py-9 text-center rounded-[36px]"
+                style={{
+                  background:
+                    "radial-gradient(ellipse at center, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.78) 62%, rgba(255,255,255,0) 100%)",
+                }}
+              >
+                <p className="aether-lora text-[12.5px] sm:text-[13.5px] leading-[1.78] text-[#20364A] italic">
+                  {parsed.quoteText}
+                </p>
+                {parsed.quoteSource && (
+                  <p className="aether-heading text-[15px] tracking-[0.1em] text-[#37516D] mt-3">
+                    {parsed.quoteSource}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Overlay: The Bride (Bottom-Right Cloud Card) */}
+          <div
+            ref={(el) => {
+              overlayRefs.current.bride = el;
+            }}
+            className="absolute inset-0 flex items-end justify-end p-5 pb-14 opacity-0 will-change-transform"
+          >
+            <div className="w-[248px] rounded-[28px] bg-white/88 backdrop-blur-md border border-white/90 shadow-[0_14px_34px_rgba(32,54,74,0.14)] px-5 py-6 text-right space-y-1.5">
+              <p className="aether-lora text-[10px] uppercase tracking-[0.22em] text-[#6890B9] font-semibold">
+                The Bride
+              </p>
+              <h2 className="aether-display text-[36px] leading-[0.95] text-[#20364A] break-words">
+                {parsed.brideNick}
+              </h2>
+              <p className="aether-heading text-[16px] text-[#264E64] leading-snug pt-0.5 break-words">
+                {parsed.brideFull}
+              </p>
+              {parsed.brideParents && (
+                <p className="aether-lora text-[11.5px] leading-[1.55] text-[#3B3E41] pt-1">
+                  {parsed.brideParents.toLowerCase().startsWith("putri")
+                    ? parsed.brideParents
+                    : `Putri dari ${parsed.brideParents}`}
+                </p>
+              )}
+              {parsed.brideIg && (
+                <div className="pt-2.5 flex justify-end">
+                  <a
+                    href={`https://instagram.com/${encodeURIComponent(parsed.brideIg)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#37516D] hover:bg-[#20364A] text-white aether-lora text-[11px] font-medium transition-colors"
+                  >
+                    <InstagramIcon className="w-3 h-3" />@{parsed.brideIg}
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Overlay: The Groom (Bottom-Left Cloud Card) */}
+          <div
+            ref={(el) => {
+              overlayRefs.current.groom = el;
+            }}
+            className="absolute inset-0 flex items-end justify-start p-5 pb-14 opacity-0 will-change-transform"
+          >
+            <div className="w-[248px] rounded-[28px] bg-white/88 backdrop-blur-md border border-white/90 shadow-[0_14px_34px_rgba(32,54,74,0.14)] px-5 py-6 text-left space-y-1.5">
+              <p className="aether-lora text-[10px] uppercase tracking-[0.22em] text-[#6890B9] font-semibold">
+                The Groom
+              </p>
+              <h2 className="aether-display text-[36px] leading-[0.95] text-[#20364A] break-words">
+                {parsed.groomNick}
+              </h2>
+              <p className="aether-heading text-[16px] text-[#264E64] leading-snug pt-0.5 break-words">
+                {parsed.groomFull}
+              </p>
+              {parsed.groomParents && (
+                <p className="aether-lora text-[11.5px] leading-[1.55] text-[#3B3E41] pt-1">
+                  {parsed.groomParents.toLowerCase().startsWith("putra")
+                    ? parsed.groomParents
+                    : `Putra dari ${parsed.groomParents}`}
+                </p>
+              )}
+              {parsed.groomIg && (
+                <div className="pt-2.5 flex justify-start">
+                  <a
+                    href={`https://instagram.com/${encodeURIComponent(parsed.groomIg)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#37516D] hover:bg-[#20364A] text-white aether-lora text-[11px] font-medium transition-colors"
+                  >
+                    <InstagramIcon className="w-3 h-3" />@{parsed.groomIg}
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Overlay: Events & Live Streaming on Soft Wide Cloud */}
+          <div
+            ref={(el) => {
+              overlayRefs.current.events = el;
+            }}
+            className="absolute inset-0 flex items-center justify-center px-5 opacity-0 will-change-transform"
+          >
+            <div className="relative w-full rounded-[32px] bg-white/90 backdrop-blur-md border border-white shadow-[0_16px_42px_rgba(32,54,74,0.14)] px-5 py-7 space-y-5 overflow-hidden">
+              {/* Swaying Watercolor Blue Rose Top-Right */}
+              <div className="aether-sway-left absolute -top-6 -right-6 w-28 h-28 pointer-events-none opacity-85 origin-top-right">
+                <Image
+                  src={DEFAULT_FLORAL_CORNER}
+                  alt=""
+                  fill
+                  unoptimized
+                  className="object-contain"
+                />
+              </div>
+
+              {/* Ceremony 1: Left-Aligned */}
+              <div className="relative z-10 text-left space-y-1 max-w-[260px]">
+                <h3 className="aether-display text-[28px] leading-tight text-[#20364A]">
+                  {parsed.akadTitle}
+                </h3>
+                {parsed.akadDateStr && (
+                  <p className="aether-lora text-[12px] font-semibold text-[#264E64]">
+                    {parsed.akadDateStr}
+                  </p>
+                )}
+                {parsed.akadTime && (
+                  <p className="aether-lora text-[11.5px] text-[#3B3E41]">{parsed.akadTime}</p>
+                )}
+                {parsed.akadPlace && (
+                  <p className="aether-lora text-[12px] font-semibold text-[#20364A] pt-1">
+                    {parsed.akadPlace}
+                  </p>
+                )}
+                {parsed.akadAddress && (
+                  <p className="aether-lora text-[11px] leading-[1.5] text-[#3B3E41]">
+                    {parsed.akadAddress}
+                  </p>
+                )}
+                {parsed.akadMaps && (
+                  <div className="pt-1.5">
+                    <a
+                      href={parsed.akadMaps}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#37516D] hover:bg-[#20364A] text-white aether-lora text-[11px] font-medium transition-colors"
+                    >
+                      <MapPin className="w-3 h-3" /> Google Maps
+                    </a>
+                  </div>
+                )}
+              </div>
+
+              {/* Ceremony 2: Right-Aligned */}
+              {parsed.hasResepsi && (
+                <div className="relative z-10 text-right space-y-1 max-w-[260px] ml-auto pt-3 border-t border-[#264E64]/12">
+                  <h3 className="aether-display text-[28px] leading-tight text-[#20364A]">
+                    {parsed.resepsiTitle}
+                  </h3>
+                  {parsed.resepsiDateStr && (
+                    <p className="aether-lora text-[12px] font-semibold text-[#264E64]">
+                      {parsed.resepsiDateStr}
+                    </p>
+                  )}
+                  {parsed.resepsiTime && (
+                    <p className="aether-lora text-[11.5px] text-[#3B3E41]">{parsed.resepsiTime}</p>
+                  )}
+                  {parsed.resepsiPlace && (
+                    <p className="aether-lora text-[12px] font-semibold text-[#20364A] pt-1">
+                      {parsed.resepsiPlace}
+                    </p>
+                  )}
+                  {parsed.resepsiAddress && (
+                    <p className="aether-lora text-[11px] leading-[1.5] text-[#3B3E41]">
+                      {parsed.resepsiAddress}
+                    </p>
+                  )}
+                  {parsed.resepsiMaps && (
+                    <div className="pt-1.5 flex justify-end">
+                      <a
+                        href={parsed.resepsiMaps}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#37516D] hover:bg-[#20364A] text-white aether-lora text-[11px] font-medium transition-colors"
+                      >
+                        <MapPin className="w-3 h-3" /> Google Maps
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Live Streaming (Optional) */}
+              {parsed.liveStreamUrl && (
+                <div className="relative z-10 text-center pt-3 border-t border-[#264E64]/12 space-y-2">
+                  <h4 className="aether-display text-[22px] text-[#37516D]">Live Streaming</h4>
+                  <p className="aether-lora text-[11px] leading-[1.5] text-[#3B3E41] max-w-[260px] mx-auto">
+                    Bagi tamu yang berhalangan hadir langsung, dapat menyaksikan acara melalui tautan berikut.
+                  </p>
+                  <a
+                    href={parsed.liveStreamUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#37516D] hover:bg-[#20364A] text-white aether-lora text-[11px] font-medium transition-colors"
+                  >
+                    <Video className="w-3 h-3" /> Tonton Live
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Overlay: Dresscode & Romantic Quote */}
+          {(parsed.hasDresscode || parsed.midQuote) && (
+            <div
+              ref={(el) => {
+                overlayRefs.current.dresscode = el;
+              }}
+              className="absolute inset-0 flex items-center justify-center px-6 opacity-0 will-change-transform"
+            >
+              <div className="w-full max-w-[330px] rounded-[32px] bg-white/90 backdrop-blur-md border border-white shadow-[0_16px_42px_rgba(32,54,74,0.14)] px-6 py-8 text-center space-y-5">
+                {parsed.hasDresscode && (
+                  <div className="space-y-3">
+                    <h3 className="aether-display text-[34px] leading-none text-[#37516D]">
+                      Dresscode
+                    </h3>
+                    {parsed.dresscodeNote && (
+                      <p className="aether-lora text-[12px] leading-[1.6] text-[#3B3E41]">
+                        {parsed.dresscodeNote}
+                      </p>
+                    )}
+                    {parsed.dresscodes.length > 0 && (
+                      <>
+                        <div className="flex items-center justify-center pt-1">
+                          {parsed.dresscodes.map((dc, idx) => (
+                            <span
+                              key={`${dc.hex}-${idx}`}
+                              className="w-[50px] h-[50px] rounded-full border-2 border-white shadow-[0_4px_14px_rgba(32,54,74,0.22)] -ml-2.5 first:ml-0"
+                              style={{ backgroundColor: dc.hex || "#FFFFFF" }}
+                              title={dc.name || dc.hex}
+                            />
+                          ))}
+                        </div>
+                        <p className="aether-lora text-[10.5px] uppercase tracking-[0.14em] text-[#264E64]">
+                          {parsed.dresscodes
+                            .map((d) => d.name)
+                            .filter(Boolean)
+                            .join(" • ")}
+                        </p>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {parsed.midQuote && (
+                  <div
+                    className={`space-y-1.5 ${
+                      parsed.hasDresscode ? "pt-4 border-t border-[#264E64]/15" : ""
+                    }`}
+                  >
+                    <p className="aether-lora italic text-[12.5px] leading-[1.65] text-[#20364A]">
+                      &ldquo;{parsed.midQuote.replace(/^["“]|["”]$/g, "")}&rdquo;
+                    </p>
+                    {parsed.midQuoteSource && (
+                      <p className="aether-lora text-[10.5px] tracking-[0.14em] uppercase text-[#6890B9] font-semibold">
+                        — {parsed.midQuoteSource}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* ─── LAYER 3: CONTINUOUS SCROLL TRACK (PHASE A CHAPTERS + PHASE B SHEET) ─ */}
+        <div
+          ref={scrollRef}
+          className={`relative z-20 w-full h-[100dvh] aether-scroll-hidden touch-pan-y ${
+            isOpened ? "overflow-y-auto" : "overflow-hidden"
+          }`}
+          style={{ scrollSnapType: "y proximity" }}
+        >
+          {/* Phase A: Transparent 100dvh Scroll Triggers driving the 3D Chapel Stage */}
+          {stageChapters.map((key) => (
+            <div
+              key={key}
+              className="h-[100dvh] w-full pointer-events-none"
+              style={{ scrollSnapAlign: "start" }}
+              aria-hidden="true"
+            />
+          ))}
+
+          {/* Phase B: Frosted White Long-Form Content Sheet (#FFFFFFDB) over Zoomed Altar */}
+          <div
+            className="relative w-full bg-[#FFFFFFDB] backdrop-blur-[2px] text-[#20364A] rounded-t-[32px] shadow-[0_-16px_45px_rgba(32,54,74,0.1)]"
+            style={{ scrollSnapAlign: "start" }}
+          >
+            {/* 1. SAVE THE DATE & COUNTDOWN */}
+            {parsed.rawAkadDate && (
+              <section className="relative px-6 pt-20 pb-16 text-center overflow-hidden">
+                {/* Top-Left & Bottom-Right Swaying Watercolor Blue Rose Corners */}
+                <div className="aether-sway-right absolute -top-4 -left-6 w-32 h-32 pointer-events-none opacity-85 origin-top-left">
+                  <Image
+                    src={DEFAULT_FLORAL_CORNER}
+                    alt=""
+                    fill
+                    unoptimized
+                    className="object-contain -scale-x-100"
+                  />
+                </div>
+                <div className="aether-sway-left absolute -bottom-4 -right-6 w-32 h-32 pointer-events-none opacity-85 origin-bottom-right">
+                  <Image
+                    src={DEFAULT_FLORAL_CORNER}
+                    alt=""
+                    fill
+                    unoptimized
+                    className="object-contain"
+                  />
+                </div>
+
+                {/* Staggered "Save / the / Date" Typography */}
+                <div className="relative z-10 max-w-[260px] mx-auto mb-7">
+                  <AetherReveal variant="left">
+                    <p
+                      className="aether-display text-left text-[56px] leading-[0.86] text-[#37516D]"
+                      style={{ textShadow: "-2px 2px 2px rgba(0,0,0,0.18)" }}
+                    >
+                      Save
+                    </p>
+                  </AetherReveal>
+                  <AetherReveal variant="left" delay={90}>
+                    <p
+                      className="aether-display text-center text-[30px] leading-[0.9] text-[#6890B9] -my-1"
+                      style={{ textShadow: "-4px 4px 2px rgba(54,118,167,0.35)" }}
+                    >
+                      the
+                    </p>
+                  </AetherReveal>
+                  <AetherReveal variant="right" delay={160}>
+                    <p
+                      className="aether-display text-right text-[56px] leading-[0.86] text-[#37516D]"
+                      style={{ textShadow: "-2px 2px 2px rgba(0,0,0,0.18)" }}
+                    >
+                      Date
+                    </p>
+                  </AetherReveal>
+                </div>
+
+                <AetherReveal variant="up" delay={180} className="relative z-10">
+                  <AetherCountdown rawDate={parsed.rawAkadDate} timeStr={parsed.akadTime} />
+                </AetherReveal>
+
+                <AetherReveal variant="up" delay={240} className="relative z-10 mt-6">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadWeddingIcs({
+                        title: `The Wedding of ${parsed.brideNick} & ${parsed.groomNick}`,
+                        location: [parsed.akadPlace, parsed.akadAddress].filter(Boolean).join(", "),
+                        dateStr: parsed.rawAkadDate,
+                        timeStr: parsed.akadTime,
+                        filename: `wedding-${parsed.brideNick}-${parsed.groomNick}`,
+                      })
+                    }
+                    className="inline-flex items-center gap-2 px-7 py-2.5 rounded-full bg-[#37516D] hover:bg-[#20364A] text-white aether-lora text-[12px] font-medium shadow-sm transition-colors cursor-pointer"
+                  >
+                    <CalendarPlus className="w-3.5 h-3.5" /> Save The Date
+                  </button>
+                </AetherReveal>
+              </section>
+            )}
+
+            {/* 2. WEDDING WISHES & RSVP (SIGNATURE POWDER-BLUE DOUBLE-WAVE BAND) */}
+            <section className="relative w-full">
+              {/* Top Organic Double-Wave SVG Divider */}
+              <div className="relative w-full leading-none overflow-hidden -mb-px">
+                <svg
+                  viewBox="0 0 420 56"
+                  fill="none"
+                  preserveAspectRatio="none"
+                  className="w-full h-[46px] block"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M0 32 C95 6, 175 52, 280 26 C345 10, 388 18, 420 28 L420 56 L0 56 Z"
+                    fill="#B8CCE0"
+                  />
+                  <path
+                    d="M0 24 C105 46, 195 4, 305 30 C360 42, 395 24, 420 18"
+                    stroke="#264E64"
+                    strokeWidth="1.25"
+                    strokeOpacity="0.45"
+                    fill="none"
+                  />
+                </svg>
+              </div>
+
+              {/* Powder-Blue Band Body */}
+              <div className="relative bg-[#B8CCE0] px-6 py-8 space-y-6 overflow-hidden">
+                {/* Swaying Watercolor Rose Top-Right */}
+                <div className="aether-sway-left absolute -top-5 -right-6 w-28 h-28 pointer-events-none opacity-85 origin-top-right">
+                  <Image
+                    src={DEFAULT_FLORAL_CORNER}
+                    alt=""
+                    fill
+                    unoptimized
+                    className="object-contain"
+                  />
+                </div>
+
+                <div className="relative z-10 text-center space-y-1.5">
+                  <AetherReveal variant="left">
+                    <h2 className="aether-display text-[40px] leading-tight text-[#20364A]">
+                      Wedding Wishes
+                    </h2>
+                  </AetherReveal>
+                  <AetherReveal variant="right" delay={100}>
+                    <p className="aether-lora text-[12px] leading-[1.6] text-[#20364A]/85 max-w-[280px] mx-auto">
+                      Konfirmasi kehadiran dan tuliskan doa serta harapan terbaik Anda untuk kami.
+                    </p>
+                  </AetherReveal>
+                </div>
+
+                <AetherReveal variant="up" delay={140} className="relative z-10">
+                  <form onSubmit={handleSubmitRsvp} className="space-y-3">
+                    <input
+                      type="text"
+                      required
+                      value={rsvpName}
+                      onChange={(e) => setRsvpName(e.target.value)}
+                      placeholder="Nama Lengkap Anda"
+                      className="w-full px-3.5 py-2.5 rounded-[8px] bg-white border border-[#A3A4B0] text-[12.5px] aether-lora text-[#20364A] placeholder:text-[#7B8494] focus:outline-none focus:border-[#264E64]"
+                    />
+
+                    <textarea
+                      rows={3}
+                      required
+                      value={rsvpMessage}
+                      onChange={(e) => setRsvpMessage(e.target.value)}
+                      placeholder="Tuliskan ucapan & doa terbaik..."
+                      className="w-full px-3.5 py-2.5 rounded-[8px] bg-white border border-[#A3A4B0] text-[12.5px] aether-lora text-[#20364A] placeholder:text-[#7B8494] resize-none focus:outline-none focus:border-[#264E64]"
+                    />
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <select
+                        value={rsvpAttendance}
+                        onChange={(e) =>
+                          setRsvpAttendance(e.target.value as "Hadir" | "Tidak Hadir")
+                        }
+                        className="w-full px-3 py-2.5 rounded-[8px] bg-white border border-[#A3A4B0] text-[12px] aether-lora text-[#20364A] focus:outline-none focus:border-[#264E64]"
+                      >
+                        <option value="Hadir">Hadir</option>
+                        <option value="Tidak Hadir">Tidak Hadir</option>
+                      </select>
+
+                      {rsvpAttendance === "Hadir" ? (
+                        <select
+                          value={rsvpPax}
+                          onChange={(e) => setRsvpPax(parseInt(e.target.value, 10) || 1)}
+                          className="w-full px-3 py-2.5 rounded-[8px] bg-white border border-[#A3A4B0] text-[12px] aether-lora text-[#20364A] focus:outline-none focus:border-[#264E64]"
+                        >
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <option key={n} value={n}>
+                              {n} Tamu
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <div className="flex items-center justify-center rounded-[8px] bg-white/55 border border-[#A3A4B0]/60 text-[11px] aether-lora text-[#3B3E41]">
+                          Doa dari jauh
+                        </div>
+                      )}
+                    </div>
+
+                    {rsvpFeedback && (
+                      <p className="aether-lora text-[11.5px] text-[#20364A] font-semibold text-center">
+                        {rsvpFeedback}
+                      </p>
+                    )}
+
+                    <div className="pt-1 flex justify-center">
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="px-9 py-2.5 rounded-full bg-[#37516D] hover:bg-[#20364A] text-white aether-lora text-[12px] font-medium shadow-sm disabled:opacity-50 transition-colors cursor-pointer"
+                      >
+                        {isSubmitting ? "Mengirim..." : "Kirim Ucapan"}
+                      </button>
+                    </div>
+                  </form>
+                </AetherReveal>
+
+                {/* White Rounded Wishes Feed Card */}
+                <div className="relative z-10 rounded-[16px] bg-white/95 border border-[#264E64]/20 shadow-xs max-h-[290px] overflow-y-auto aether-scroll-hidden divide-y divide-[#264E64]/15 px-4">
+                  {comments.length === 0 ? (
+                    <p className="py-8 text-center aether-lora text-[12px] text-[#5B6470]">
+                      Belum ada ucapan. Jadilah yang pertama mengirimkan doa terbaik!
+                    </p>
+                  ) : (
+                    comments.map((c) => (
+                      <div key={c.id} className="py-3.5 text-left space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="aether-lora text-[12.5px] font-semibold text-[#20364A]">
+                            {c.name}
+                          </p>
+                          {c.rsvp_status && (
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#B8CCE0]/55 text-[#20364A] shrink-0">
+                              {c.rsvp_status}
+                            </span>
+                          )}
+                        </div>
+                        <p className="aether-lora text-[12px] leading-[1.55] text-[#3B3E41] break-words">
+                          {c.comment}
+                        </p>
+                        <p className="aether-lora text-[10px] text-[#6B7482] italic">
+                          {formatRelativeTime(c.created_at)}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Bottom Organic Double-Wave SVG Divider */}
+              <div className="relative w-full leading-none overflow-hidden -mt-px">
+                <svg
+                  viewBox="0 0 420 56"
+                  fill="none"
+                  preserveAspectRatio="none"
+                  className="w-full h-[46px] block"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M0 0 L420 0 L420 26 C330 50, 240 6, 130 32 C65 46, 25 34, 0 24 Z"
+                    fill="#B8CCE0"
+                  />
+                  <path
+                    d="M0 32 C95 10, 185 50, 295 24 C355 12, 390 28, 420 36"
+                    stroke="#264E64"
+                    strokeWidth="1.25"
+                    strokeOpacity="0.45"
+                    fill="none"
+                  />
+                </svg>
+              </div>
+            </section>
+
+            {/* 3. LOVE STORY (TILTED DUAL-FRAME PHOTO + 3 NARRATIVE CHAPTERS) */}
+            {parsed.storyItems.length > 0 && (
+              <section className="relative px-6 py-14 space-y-8 overflow-hidden">
+                {/* Tilted Photo Collage with #264E64 Outline Frame & Swaying Florals */}
+                {parsed.storyPhoto && (
+                  <div className="relative flex justify-center py-6">
+                    <div className="aether-sway-right absolute left-0 top-1/2 -translate-y-1/2 w-24 h-24 pointer-events-none opacity-85">
+                      <Image
+                        src={DEFAULT_FLORAL_CORNER}
+                        alt=""
+                        fill
+                        unoptimized
+                        className="object-contain -scale-x-100"
+                      />
+                    </div>
+                    <div className="aether-sway-left absolute right-0 bottom-2 w-24 h-24 pointer-events-none opacity-85">
+                      <Image
+                        src={DEFAULT_FLORAL_CORNER}
+                        alt=""
+                        fill
+                        unoptimized
+                        className="object-contain"
+                      />
+                    </div>
+
+                    <div className="relative w-[210px] aspect-[3/4]">
+                      {/* Counter-tilted 2px #264E64 outline frame */}
+                      <div
+                        className="absolute inset-0 rounded-[20px] border-2 border-[#264E64] pointer-events-none"
+                        style={{ transform: "rotate(-5deg)" }}
+                      />
+                      {/* Parallax tilted portrait */}
+                      <div
+                        ref={storyTiltRef}
+                        className="relative w-full h-full rounded-[20px] overflow-hidden shadow-[0_16px_38px_rgba(32,54,74,0.18)] will-change-transform"
+                        style={{ transform: "rotate(4.5deg)" }}
+                      >
+                        <Image
+                          src={parsed.storyPhoto}
+                          alt="Love Story"
+                          fill
+                          unoptimized
+                          className="object-cover object-center"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <AetherReveal variant="right">
+                  <h2 className="aether-display text-[40px] leading-none text-[#264E64] text-right">
+                    Love Story
+                  </h2>
+                </AetherReveal>
+
+                <div className="space-y-6 text-center">
+                  {parsed.storyItems.map((chapter, idx) => (
+                    <AetherReveal key={idx} variant="up" delay={idx * 90} className="space-y-1.5">
+                      {chapter.year && (
+                        <span className="aether-lora text-[10.5px] font-semibold tracking-[0.18em] uppercase text-[#6890B9] block">
+                          {chapter.year}
+                        </span>
+                      )}
+                      {chapter.title && (
+                        <h3 className="aether-heading text-[21px] text-[#264E64] leading-snug">
+                          {chapter.title}
+                        </h3>
+                      )}
+                      {chapter.text && (
+                        <p className="aether-lora text-[12.5px] leading-[1.7] text-[#3B3E41] max-w-[310px] mx-auto">
+                          {chapter.text}
+                        </p>
+                      )}
+                    </AetherReveal>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* 4. OUR MOMENTS (OVERLAPPING COLLAGE + 4-ROW ASYMMETRIC MOSAIC + VIDEO) */}
+            {(parsed.gallery.length > 0 || parsed.ytId) && (
+              <section className="py-12 space-y-7 overflow-hidden">
+                {/* Top Overlapping Portrait Collage inside Translucent #6890B994 Card */}
+                {parsed.collageBackPhoto && parsed.collageFrontPhoto && (
+                  <div className="px-5">
+                    <div className="relative rounded-[24px] bg-[#6890B9]/58 min-h-[360px] p-4 overflow-hidden shadow-sm">
+                      {/* Right-aligned full-bleed backdrop portrait */}
+                      <div className="relative ml-auto w-[72%] h-[310px] rounded-[18px] overflow-hidden shadow-md">
+                        <Image
+                          src={parsed.collageBackPhoto}
+                          alt="Our Moments"
+                          fill
+                          unoptimized
+                          className="object-cover object-center"
+                        />
+                      </div>
+
+                      {/* Overlapping left polaroid (8px white border) with parallax drift */}
+                      <div
+                        ref={collageFrontRef}
+                        className="absolute top-[64px] left-5 w-[176px] h-[224px] rounded-[8px] border-[7px] border-white shadow-[0_16px_34px_rgba(32,54,74,0.25)] overflow-hidden bg-white will-change-transform"
+                      >
+                        <Image
+                          src={parsed.collageFrontPhoto}
+                          alt="Our Moments Highlight"
+                          fill
+                          unoptimized
+                          className="object-cover object-center"
+                        />
+                      </div>
+
+                      {/* Watercolor Floral Accent on Far Left */}
+                      <div className="aether-sway-right absolute -bottom-5 -left-6 w-28 h-28 pointer-events-none opacity-90">
+                        <Image
+                          src={DEFAULT_FLORAL_CORNER}
+                          alt=""
+                          fill
+                          unoptimized
+                          className="object-contain -scale-x-100"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <AetherReveal variant="fade" className="px-6 text-center">
+                  <h2 className="aether-display text-[40px] leading-none text-[#37516D]">
+                    Our Moments
+                  </h2>
+                </AetherReveal>
+
+                {/* 4-Row Asymmetric Mosaic Gallery */}
+                {parsed.gallery.length > 0 && (
+                  <div className="px-6 space-y-2.5">
+                    {/* Row 1: Full-width landscape */}
+                    {parsed.gallery[0] && (
+                      <button
+                        type="button"
+                        onClick={() => setLightboxIdx(0)}
+                        className="relative w-full aspect-[3/2] rounded-[12px] overflow-hidden block bg-slate-100 cursor-zoom-in group shadow-xs"
+                      >
+                        <Image
+                          src={parsed.gallery[0]}
+                          alt="Moment 1"
+                          fill
+                          unoptimized
+                          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        />
+                      </button>
+                    )}
+
+                    {/* Row 2: Asymmetric split (38% portrait + 62% landscape) */}
+                    {(parsed.gallery[1] || parsed.gallery[2]) && (
+                      <div className="grid grid-cols-12 gap-2.5">
+                        {parsed.gallery[1] && (
+                          <button
+                            type="button"
+                            onClick={() => setLightboxIdx(1)}
+                            className={`${
+                              parsed.gallery[2] ? "col-span-5" : "col-span-12"
+                            } relative h-[156px] rounded-[12px] overflow-hidden bg-slate-100 cursor-zoom-in group shadow-xs`}
+                          >
+                            <Image
+                              src={parsed.gallery[1]}
+                              alt="Moment 2"
+                              fill
+                              unoptimized
+                              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                            />
+                          </button>
+                        )}
+                        {parsed.gallery[2] && (
+                          <button
+                            type="button"
+                            onClick={() => setLightboxIdx(2)}
+                            className="col-span-7 relative h-[156px] rounded-[12px] overflow-hidden bg-slate-100 cursor-zoom-in group shadow-xs"
+                          >
+                            <Image
+                              src={parsed.gallery[2]}
+                              alt="Moment 3"
+                              fill
+                              unoptimized
+                              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                            />
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Row 3: Full-width landscape */}
+                    {parsed.gallery[3] && (
+                      <button
+                        type="button"
+                        onClick={() => setLightboxIdx(3)}
+                        className="relative w-full aspect-[3/2] rounded-[12px] overflow-hidden block bg-slate-100 cursor-zoom-in group shadow-xs"
+                      >
+                        <Image
+                          src={parsed.gallery[3]}
+                          alt="Moment 4"
+                          fill
+                          unoptimized
+                          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        />
+                      </button>
+                    )}
+
+                    {/* Row 4+: Two-column portrait split */}
+                    {parsed.gallery.length > 4 && (
+                      <div className="grid grid-cols-2 gap-2.5">
+                        {parsed.gallery.slice(4).map((url, extraIdx) => {
+                          const globalIdx = 4 + extraIdx;
+                          return (
+                            <button
+                              key={globalIdx}
+                              type="button"
+                              onClick={() => setLightboxIdx(globalIdx)}
+                              className="relative aspect-[3/4] rounded-[12px] overflow-hidden bg-slate-100 cursor-zoom-in group shadow-xs"
+                            >
+                              <Image
+                                src={url}
+                                alt={`Moment ${globalIdx + 1}`}
+                                fill
+                                unoptimized
+                                className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Playable Pre-Wedding YouTube Video Card */}
+                {parsed.ytId && (
+                  <div className="px-6 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowVideoModal(true)}
+                      className="relative w-full aspect-video rounded-[16px] overflow-hidden bg-[#20364A] shadow-md group cursor-pointer block"
+                    >
+                      <Image
+                        src={parsed.gallery[0] || parsed.coverPhoto}
+                        alt="Prewedding Film"
+                        fill
+                        unoptimized
+                        className="object-cover brightness-75 transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                      <div className="absolute inset-0 bg-[#20364A]/30 flex flex-col items-center justify-center gap-2">
+                        <span className="w-13 h-13 rounded-full bg-white/90 text-[#20364A] flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                          <Play className="w-5 h-5 fill-[#20364A] ml-0.5" />
+                        </span>
+                        <span className="aether-lora text-[11px] font-semibold tracking-[0.16em] uppercase text-white">
+                          Putar Film Prewedding
+                        </span>
+                      </div>
+                    </button>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* 5. WEDDING GIFT (METALLIC SILVER-WHITE ATM CARDS) */}
+            {parsed.showGift && (
+              <section className="px-6 py-14 text-center space-y-5">
+                <AetherReveal variant="fade" className="space-y-2">
+                  <h2 className="aether-display text-[40px] leading-none text-[#37516D]">
+                    Wedding Gift
+                  </h2>
+                  <p className="aether-lora text-[12px] leading-[1.65] text-[#3B3E41] max-w-[290px] mx-auto">
+                    Kehadiran dan doa restu Anda merupakan karunia terindah. Apabila berkenan
+                    memberikan tanda kasih, dapat disalurkan melalui tautan berikut.
+                  </p>
+                </AetherReveal>
+
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setGiftExpanded((v) => !v)}
+                    className="inline-flex items-center gap-2 px-7 py-2.5 rounded-full bg-[#37516D] hover:bg-[#20364A] text-white aether-lora text-[12px] font-medium shadow-sm transition-colors cursor-pointer"
+                  >
+                    <Gift className="w-3.5 h-3.5" />
+                    {giftExpanded ? "Tutup Amplop" : "Send Gift"}
+                  </button>
+                </div>
+
+                {giftExpanded && (
+                  <div className="space-y-4 pt-2">
+                    {parsed.bankAccounts.map((acc, idx) => (
+                      <div
+                        key={idx}
+                        className="relative rounded-[28px] p-5 text-left overflow-hidden shadow-[0_6px_20px_rgba(0,0,0,0.16)] border border-white/80"
+                        style={{
+                          background:
+                            "linear-gradient(135deg, #F8FAFC 0%, #E7ECEF 42%, #F4F6F8 64%, #D7DFE5 100%)",
+                        }}
+                      >
+                        {/* Subtle Satin Diagonal Wave Sheen */}
+                        <div
+                          className="absolute inset-0 pointer-events-none opacity-60"
+                          style={{
+                            background:
+                              "radial-gradient(ellipse at 80% 10%, rgba(255,255,255,0.95) 0%, transparent 55%), radial-gradient(ellipse at 10% 90%, rgba(180,196,212,0.45) 0%, transparent 60%)",
+                          }}
+                        />
+
+                        <div className="relative z-10 space-y-4">
+                          <div className="flex items-start justify-between gap-2">
+                            <GoldEmvChip />
+                            <span className="aether-card-sans text-[17px] font-extrabold tracking-tight text-[#20364A] uppercase">
+                              {acc.bankName}
+                            </span>
+                          </div>
+
+                          <div className="space-y-0.5">
+                            <p className="aether-card-sans text-[20px] font-semibold tracking-wider text-[#323232] tabular-nums">
+                              {acc.accountNumber}
+                            </p>
+                            {acc.recipientName && (
+                              <p className="aether-card-sans text-[13.5px] font-medium text-[#323232]/85">
+                                {acc.recipientName}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(`bank-${idx}`, acc.accountNumber)}
+                              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#9EA4AB]/75 hover:bg-[#37516D] text-white aether-card-sans text-[11.5px] font-semibold transition-colors cursor-pointer"
+                            >
+                              {copiedKey === `bank-${idx}` ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5" /> Tersalin
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3.5 h-3.5" /> Salin rekening
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    {parsed.giftAddress && (
+                      <div
+                        className="relative rounded-[28px] p-6 text-center overflow-hidden shadow-[0_6px_20px_rgba(0,0,0,0.14)] border border-white/80 space-y-2"
+                        style={{
+                          background:
+                            "linear-gradient(135deg, #F8FAFC 0%, #E7ECEF 48%, #D7DFE5 100%)",
+                        }}
+                      >
+                        <Gift className="w-9 h-9 text-[#20364A] mx-auto stroke-[1.5]" />
+                        <p className="aether-card-sans text-[15px] font-bold text-[#323232]">
+                          Kirim Hadiah Fisik
+                        </p>
+                        <p className="aether-lora text-[12px] leading-[1.6] text-[#3B3E41] max-w-[260px] mx-auto">
+                          {parsed.giftAddress}
+                        </p>
+                        <div className="pt-1">
+                          <button
+                            type="button"
+                            onClick={() => handleCopy("gift-addr", parsed.giftAddress)}
+                            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#9EA4AB]/75 hover:bg-[#37516D] text-white aether-card-sans text-[11.5px] font-semibold transition-colors cursor-pointer"
+                          >
+                            {copiedKey === "gift-addr" ? (
+                              <>
+                                <Check className="w-3.5 h-3.5" /> Alamat Tersalin
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" /> Salin Alamat
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* 6. QR CHECK-IN PASS (PRO / DEMO) */}
+            {parsed.showCheckin && (
+              <section className="px-6 py-8 text-center">
+                <AetherReveal variant="up">
+                  <div className="mx-auto max-w-[250px] rounded-[24px] bg-white/90 border border-[#264E64]/20 shadow-sm p-5 space-y-2.5">
+                    <p className="aether-lora text-[10px] font-semibold tracking-[0.2em] uppercase text-[#6890B9]">
+                      Guest Check-In Pass
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setShowQrModal(true)}
+                      className="mx-auto block w-36 h-36 rounded-xl bg-white p-2 border border-slate-200 cursor-zoom-in"
+                      title="Perbesar QR Code"
+                    >
+                      <Image
+                        src={parsed.qrCodeUrl}
+                        alt="QR Check-in"
+                        width={144}
+                        height={144}
+                        unoptimized
+                        className="w-full h-full object-contain"
+                      />
+                    </button>
+                    <p className="aether-lora text-[13px] font-semibold text-[#20364A]">
+                      {parsed.decodedGuest}
+                    </p>
+                  </div>
+                </AetherReveal>
+              </section>
+            )}
+
+            {/* 7. LAYERED POLAROID CLOSING CARD & BRAND FOOTER */}
+            <section className="relative px-6 pt-16 pb-12 overflow-hidden">
+              <div className="relative mx-auto max-w-[295px] pt-14">
+                {/* Counter-rotated 2px #264E64 Outline Frame */}
+                <div
+                  className="absolute inset-x-0 top-14 bottom-0 rounded-[20px] border-2 border-[#264E64] pointer-events-none"
+                  style={{ transform: "rotate(-5.5deg)" }}
+                />
+
+                {/* Translucent Powder-Blue Card (#6890B994) */}
+                <div className="relative rounded-[20px] bg-[#6890B9]/65 backdrop-blur-sm px-6 pt-28 pb-9 text-center text-white shadow-md">
+                  {/* Top-Right & Bottom-Left Swaying Watercolor Blue Roses */}
+                  <div className="aether-sway-left absolute -top-6 -right-7 w-24 h-24 pointer-events-none opacity-90">
+                    <Image
+                      src={DEFAULT_FLORAL_CORNER}
+                      alt=""
+                      fill
+                      unoptimized
+                      className="object-contain"
+                    />
+                  </div>
+                  <div className="aether-sway-right absolute -bottom-7 -left-7 w-24 h-24 pointer-events-none opacity-90">
+                    <Image
+                      src={DEFAULT_FLORAL_CORNER}
+                      alt=""
+                      fill
+                      unoptimized
+                      className="object-contain -scale-x-100"
+                    />
+                  </div>
+
+                  <AetherReveal variant="fade" className="relative z-10 space-y-3">
+                    <h2 className="aether-display text-[36px] leading-tight text-white">
+                      {parsed.brideNick} &amp; {parsed.groomNick}
+                    </h2>
+                    <p className="aether-lora text-[12px] leading-[1.7] text-white/95">
+                      Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i
+                      berkenan hadir serta memberikan doa restu pada hari bahagia kami.
+                    </p>
+                  </AetherReveal>
+                </div>
+
+                {/* Top-Left Overlapping Thick-Border Polaroid Photo */}
+                {parsed.closingPhoto && (
+                  <div
+                    className="absolute top-0 left-4 w-[138px] aspect-[4/5] rounded-[8px] border-[7px] border-white shadow-[0_14px_30px_rgba(32,54,74,0.24)] overflow-hidden bg-white z-20"
+                    style={{ transform: "rotate(-3.5deg)" }}
+                  >
+                    <Image
+                      src={parsed.closingPhoto}
+                      alt={`${parsed.brideNick} & ${parsed.groomNick}`}
+                      fill
+                      unoptimized
+                      className="object-cover object-center"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Brand Footer */}
+              <div className="pt-14 text-center">
+                <InvitationBrandFooter
+                  branding={invitationData?.branding || null}
+                  variant="wedding"
+                />
+              </div>
+            </section>
+          </div>
+        </div>
+
+        {/* ─── RIGHT-EDGE PHASE A CHAPTER DOTS ─────────────────────────── */}
+        {isOpened && (
+          <div
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-1.5"
+            aria-label="Navigasi adegan"
+          >
+            {stageChapters.map((key, idx) => (
+              <button
+                key={key}
+                ref={(el) => {
+                  dotRefs.current[idx] = el;
+                }}
+                type="button"
+                onClick={() => jumpToChapter(idx)}
+                aria-label={`Adegan ${idx + 1}`}
+                className="w-1.5 h-1.5 rounded-full transition-all duration-300 cursor-pointer"
+                style={{ backgroundColor: "rgba(32, 54, 74, 0.3)" }}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* ════════════════════════════════════════════════════════════════
+            COVER LOCKSCREEN OVERLAY (BOTTOM-UP WHITE MIST FADE)
+            ════════════════════════════════════════════════════════════════ */}
+        <section
+          id="cover-section"
+          className={`absolute inset-0 z-40 overflow-hidden bg-white transition-all duration-700 ease-out ${
+            isOpened
+              ? "opacity-0 scale-[1.04] pointer-events-none"
+              : "opacity-100 scale-100 pointer-events-auto"
+          }`}
+        >
+          <Image
+            src={parsed.coverPhoto}
+            alt={`The Wedding of ${parsed.brideNick} & ${parsed.groomNick}`}
+            fill
+            priority
+            unoptimized
+            className="object-cover object-top"
+          />
+
+          {/* Signature Aether Blue Bottom-Up White Mist Fade */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                "linear-gradient(to top, #FFFFFF 0%, #FFFFFF 17%, rgba(255,255,255,0.92) 30%, rgba(255,255,255,0.5) 44%, rgba(255,255,255,0) 60%)",
+            }}
+          />
+
+          <div className="relative z-10 h-full flex flex-col justify-end items-center text-center px-6 pb-10 space-y-2">
+            <p className="aether-lora text-[12px] font-light tracking-[0.14em] uppercase text-[#20364A]">
+              The Wedding of
+            </p>
+            <h1 className="aether-display text-[clamp(40px,11vw,48px)] leading-[1.02] text-[#20364A] break-words">
+              {parsed.brideNick} &amp; {parsed.groomNick}
+            </h1>
+            {parsed.akadDateStr && (
+              <p className="aether-lora text-[12.5px] text-[#20364A]/90 pb-2">
+                {parsed.akadDateStr}
+              </p>
+            )}
+
+            <div className="pt-1 space-y-0.5">
+              <p className="aether-lora text-[11.5px] font-light text-[#20364A]/80">Dear,</p>
+              <p className="aether-lora text-[14.5px] font-semibold text-[#20364A]">
+                {parsed.decodedGuest}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleOpenInvitation}
+              className="mt-3 inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-[8px] bg-[#20364A] hover:bg-[#37516D] text-white aether-lora text-[12px] font-medium shadow-[0_8px_22px_rgba(32,54,74,0.28)] active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <MailOpen className="w-3.5 h-3.5" />
+              Open Invitation
+            </button>
+          </div>
+        </section>
+
+        {/* ─── FLOATING BOTTOM-LEFT NAVY VINYL DISC AUDIO WIDGET ───────── */}
+        {isOpened && parsed.musicUrl && (
+          <button
+            type="button"
+            onClick={toggleAudio}
+            aria-label={isPlaying ? "Jeda Musik" : "Putar Musik"}
+            title={isPlaying ? "Jeda Musik" : "Putar Musik"}
+            className="fixed sm:absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 z-50 w-11 h-11 rounded-full shadow-[0_6px_18px_rgba(32,54,74,0.3)] cursor-pointer transition-transform active:scale-95"
+          >
+            <VinylDiscIcon spinning={isPlaying} />
+          </button>
+        )}
+
+        {/* ─── FLOATING BOTTOM-RIGHT QR CHECK-IN BUTTON ────────────────── */}
+        {isOpened && parsed.showCheckin && (
+          <button
+            type="button"
+            onClick={() => setShowQrModal(true)}
+            aria-label="Barcode Kehadiran"
+            title="Barcode Kehadiran"
+            className="fixed sm:absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-3 z-50 w-10 h-10 rounded-full bg-[#37516D] hover:bg-[#20364A] text-white shadow-[0_6px_18px_rgba(32,54,74,0.28)] flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <QrCode className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {/* ─── GALLERY LIGHTBOX MODAL ──────────────────────────────────── */}
+      {lightboxIdx !== null && parsed.gallery[lightboxIdx] && (
+        <div
+          className="fixed inset-0 z-[110] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setLightboxIdx(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxIdx(null)}
+            aria-label="Tutup galeri"
+            className="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+
+          {parsed.gallery.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIdx(
+                    (lightboxIdx - 1 + parsed.gallery.length) % parsed.gallery.length
+                  );
+                }}
+                aria-label="Foto sebelumnya"
+                className="absolute left-3 sm:left-6 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIdx((lightboxIdx + 1) % parsed.gallery.length);
+                }}
+                aria-label="Foto berikutnya"
+                className="absolute right-3 sm:right-6 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </>
+          )}
+
+          <div
+            className="relative w-full max-w-[440px] aspect-[3/4] max-h-[82vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Image
+              src={parsed.gallery[lightboxIdx]}
+              alt={`Foto ${lightboxIdx + 1}`}
+              fill
+              unoptimized
+              className="object-contain rounded-xl"
+            />
+          </div>
+
+          <span className="absolute bottom-6 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-white/15 text-white text-xs font-bold">
+            {lightboxIdx + 1} / {parsed.gallery.length}
+          </span>
+        </div>
+      )}
+
+      {/* ─── YOUTUBE PREWEDDING FILM MODAL ───────────────────────────── */}
+      {showVideoModal && parsed.ytId && (
+        <div
+          className="fixed inset-0 z-[110] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setShowVideoModal(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setShowVideoModal(false)}
+            aria-label="Tutup video"
+            className="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <div
+            className="w-full max-w-2xl aspect-video rounded-2xl overflow-hidden bg-black border border-white/15 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <iframe
+              src={`https://www.youtube.com/embed/${parsed.ytId}?autoplay=1&rel=0&modestbranding=1`}
+              title="Prewedding Film"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              className="w-full h-full"
+              style={{ border: 0 }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ─── QR CHECK-IN MODAL ───────────────────────────────────────── */}
+      {showQrModal && (
+        <div
+          className="fixed inset-0 z-[110] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5"
+          onClick={() => setShowQrModal(false)}
+        >
+          <div
+            className="bg-white text-[#20364A] rounded-3xl p-6 max-w-xs w-full text-center relative shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowQrModal(false)}
+              aria-label="Tutup"
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <div>
+              <h3 className="text-base font-extrabold text-[#20364A]">Barcode Kehadiran</h3>
+              <p className="mt-1 text-xs text-slate-600">
+                Tunjukkan QR ini kepada penerima tamu saat tiba di lokasi acara.
+              </p>
+            </div>
+            <div className="mx-auto w-48 h-48 rounded-2xl border border-slate-200 p-2.5 bg-white">
+              <Image
+                src={parsed.qrCodeUrl}
+                alt="QR Check-in"
+                width={192}
+                height={192}
+                unoptimized
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <p className="text-xs font-extrabold uppercase tracking-wider text-[#20364A]">
+              {parsed.decodedGuest}
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

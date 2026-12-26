@@ -20,6 +20,7 @@ const Wedding7View = dynamic(() => import("./Wedding7View"), { loading: LightLoa
 const Wedding8View = dynamic(() => import("./Wedding8View"), { loading: LightLoading });
 const Wedding9View = dynamic(() => import("./Wedding9View"), { loading: LightLoading });
 const Wedding10View = dynamic(() => import("./Wedding10View"), { loading: DarkLoading });
+const Wedding11View = dynamic(() => import("./Wedding11View"), { loading: LightLoading });
 
 export type WeddingThemeKey =
   | "wedding-1"
@@ -31,7 +32,8 @@ export type WeddingThemeKey =
   | "wedding-7"
   | "wedding-8"
   | "wedding-9"
-  | "wedding-10";
+  | "wedding-10"
+  | "wedding-11";
 
 interface WeddingThemeRouterProps {
   activeTheme: WeddingThemeKey;
@@ -128,7 +130,7 @@ export default function WeddingThemeRouter({
   }, [searchParams, themeId]);
 
   const defaultWeddingMusic =
-    activeTheme === "wedding-9"
+    activeTheme === "wedding-9" || activeTheme === "wedding-11"
       ? "https://drive.google.com/file/d/1EuOb9geiZmSm67HnGW-akSFCN3dBnl7I/view?usp=drive_link"
       : activeTheme === "wedding-5"
       ? "https://drive.google.com/file/d/17m_VVU8mZ63uw_CIYgrL0ZgwP2WNVa2a/view?usp=drive_link"
@@ -143,11 +145,11 @@ export default function WeddingThemeRouter({
       ? initialDemoMusic
       : defaultWeddingMusic;
 
-  // Respect explicit silence on custom Wedding 9/10 invitations; otherwise apply admin demo override or theme default
+  // Respect explicit silence on custom Wedding 9/10/11 invitations; otherwise apply admin demo override or theme default
   const playableMusic = isCustomInvitation
     ? parseWeddingAudioUrl(rawMusic)
       ? rawMusic
-      : activeTheme === "wedding-9" || activeTheme === "wedding-10"
+      : activeTheme === "wedding-9" || activeTheme === "wedding-10" || activeTheme === "wedding-11"
       ? ""
       : defaultWeddingMusic
     : demoFallback;
@@ -161,6 +163,8 @@ export default function WeddingThemeRouter({
   };
 
   switch (activeTheme) {
+    case "wedding-11":
+      return <Wedding11View invitationData={mergedData} guestName={guestName} themeId={themeId} />;
     case "wedding-10":
       return <Wedding10View invitationData={mergedData} guestName={guestName} themeId={themeId} />;
     case "wedding-9":

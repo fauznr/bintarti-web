@@ -32,6 +32,18 @@ interface SandboxTheme {
 
 const sandboxThemes: SandboxTheme[] = [
   {
+    id: "wedding-11",
+    title: "Bintarti Wedding 11 (Aether Blue 3D Chapel Parallax)",
+    type: "Wedding",
+    accentColor: "#37516D",
+    bgColor: "bg-[#EAF1F8]",
+    textColor: "text-[#20364A]",
+    fontFamily: "font-serif",
+    previewImage: "/templates/wedding-11/cover.webp",
+    description: "Tema pernikahan sinematik bergaya Aether Blue dengan efek walk-through kapel kaca 3D melewati lengkungan bunga dusty-blue hydrangea saat di-scroll, kabut ayat & kartu profil mempelai mengambang, pita ombak ganda biru pastel untuk Wedding Wishes, bingkai foto Love Story miring, kolase polaroid & galeri mozaik 4 baris, kartu amplop ATM metalik silver, serta pemutar musik piringan hitam navy.",
+    previewUrl: "/sandbox-tema/wedding-11"
+  },
+  {
     id: "wedding-10",
     title: "Bintarti Wedding 10 (Zen Royal Video Parallax)",
     type: "Wedding",
