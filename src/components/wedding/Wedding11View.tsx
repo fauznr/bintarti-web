@@ -347,7 +347,7 @@ const AzureCountdown = React.memo(function AzureCountdown({
 
 const ScrollRootContext = React.createContext<HTMLElement | null>(null);
 
-/** Per-section directional scroll reveal bound directly to the inner scroll container */
+/** Per-section cinematic directional scroll reveal bound stably to the inner scroll container */
 const AzureReveal = React.memo(function AzureReveal({
   children,
   variant = "up",
@@ -365,22 +365,22 @@ const AzureReveal = React.memo(function AzureReveal({
 
   useEffect(() => {
     const el = ref.current;
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (!el || reduced || typeof IntersectionObserver === "undefined") {
+    if (!el || typeof IntersectionObserver === "undefined") {
       setInView(true);
       return;
     }
+    if (!scrollRoot) return;
+
     const obs = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && entry.intersectionRatio >= 0.1) {
+        if (entry.isIntersecting) {
           setInView(true);
-        } else if (!entry.isIntersecting) {
+        } else {
+          // Reset cleanly once completely outside the viewport so scrolling back replays the cinematic entrance
           setInView(false);
         }
       },
-      { root: scrollRoot, threshold: [0, 0.1], rootMargin: "0px 0px -12px 0px" }
+      { root: scrollRoot, threshold: 0.12, rootMargin: "0px 0px -56px 0px" }
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -388,16 +388,16 @@ const AzureReveal = React.memo(function AzureReveal({
 
   const hiddenTransform =
     variant === "fade"
-      ? "scale(0.88)"
+      ? "scale(0.84)"
       : variant === "zoom"
-      ? "translate3d(0, 26px, 0) scale(0.86)"
+      ? "translate3d(0, 38px, 0) scale(0.84)"
       : variant === "rotate"
-      ? "translate3d(0, 22px, 0) scale(0.84) rotate(-9deg)"
+      ? "translate3d(0, 34px, 0) scale(0.82) rotate(-10deg)"
       : variant === "left"
-      ? "translate3d(-72px, 0, 0)"
+      ? "translate3d(-86px, 0, 0)"
       : variant === "right"
-      ? "translate3d(72px, 0, 0)"
-      : "translate3d(0, 42px, 0)";
+      ? "translate3d(86px, 0, 0)"
+      : "translate3d(0, 56px, 0)";
 
   return (
     <div
@@ -407,8 +407,8 @@ const AzureReveal = React.memo(function AzureReveal({
         opacity: inView ? 1 : 0,
         transform: inView ? "translate3d(0, 0, 0) scale(1) rotate(0deg)" : hiddenTransform,
         transition: inView
-          ? `opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms, transform 0.95s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`
-          : "opacity 0.25s ease-out, transform 0.25s ease-out",
+          ? `opacity 1.45s cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms, transform 1.45s cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms`
+          : "opacity 0.2s ease-out, transform 0.2s ease-out",
         willChange: "opacity, transform",
       }}
     >
@@ -749,6 +749,10 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
   const [showVideoModal, setShowVideoModal] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
   const [scrollRootEl, setScrollRootEl] = useState<HTMLDivElement | null>(null);
+  const setScrollContainerRef = useCallback((el: HTMLDivElement | null) => {
+    scrollRef.current = el;
+    setScrollRootEl((prev) => (prev === el ? prev : el));
+  }, []);
 
   // RSVP & Wishes
   const [comments, setComments] = useState<CommentItem[]>(() =>
@@ -813,10 +817,6 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
   useEffect(() => {
     const scroller = scrollRef.current;
     if (!scroller) return;
-
-    const prefersReducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
     const maxChapterIdx = Math.max(1, stageChapters.length - 1);
     const poses = stageChapters.map((k) => STAGE_CAMERA_POSES[k]);
@@ -894,43 +894,41 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
         el.style.opacity = op.toFixed(3);
         el.style.pointerEvents = op > 0.55 ? "auto" : "none";
 
-        if (!prefersReducedMotion) {
-          if (key === "verse") {
-            const sc = 0.92 + clamp01(1 - absDist) * 0.08 + Math.max(0, dist) * 0.35;
-            el.style.transform = `translate3d(0, ${(dist * -18).toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
-          } else if (key === "bride") {
-            const tx = (1 - clamp01(1 - absDist)) * 54;
-            el.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0)`;
-          } else if (key === "groom") {
-            const tx = -(1 - clamp01(1 - absDist)) * 54;
-            el.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0)`;
-          } else if (key === "events") {
-            el.style.transform = "translate3d(0, 0, 0)";
-            const enterProg = clamp01(1 - absDist);
-            const offset = (1 - enterProg) * 64;
-            if (akadBlockRef.current) {
-              akadBlockRef.current.style.transform = `translate3d(${(-offset).toFixed(2)}px, 0, 0)`;
-            }
-            if (resepsiBlockRef.current) {
-              resepsiBlockRef.current.style.transform = `translate3d(${offset.toFixed(2)}px, 0, 0)`;
-            }
-            if (liveBlockRef.current) {
-              liveBlockRef.current.style.transform = `translate3d(0, ${((1 - enterProg) * 32).toFixed(
-                2
-              )}px, 0)`;
-            }
-          } else if (key === "dresscode") {
-            const enterProg = clamp01(1 - absDist);
-            el.style.transform = `translate3d(0, ${(dist * -22).toFixed(2)}px, 0)`;
-            if (dressSwatchesRef.current) {
-              const swScale = 0.84 + enterProg * 0.16;
-              dressSwatchesRef.current.style.transform = `translate3d(0, ${((1 - enterProg) * 24).toFixed(
-                2
-              )}px, 0) scale(${swScale.toFixed(4)})`;
-            }
-          } else {
-            el.style.transform = `translate3d(0, ${(dist * -26).toFixed(2)}px, 0)`;
+        if (key === "verse") {
+          const sc = 0.92 + clamp01(1 - absDist) * 0.08 + Math.max(0, dist) * 0.35;
+          el.style.transform = `translate3d(0, ${(dist * -18).toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
+        } else if (key === "bride") {
+          const tx = (1 - clamp01(1 - absDist)) * 68;
+          el.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0)`;
+        } else if (key === "groom") {
+          const tx = -(1 - clamp01(1 - absDist)) * 68;
+          el.style.transform = `translate3d(${tx.toFixed(2)}px, 0, 0)`;
+        } else if (key === "events") {
+          el.style.transform = "translate3d(0, 0, 0)";
+          const enterProg = clamp01(1 - absDist);
+          const offset = (1 - enterProg) * 76;
+          if (akadBlockRef.current) {
+            akadBlockRef.current.style.transform = `translate3d(${(-offset).toFixed(2)}px, 0, 0)`;
           }
+          if (resepsiBlockRef.current) {
+            resepsiBlockRef.current.style.transform = `translate3d(${offset.toFixed(2)}px, 0, 0)`;
+          }
+          if (liveBlockRef.current) {
+            liveBlockRef.current.style.transform = `translate3d(0, ${((1 - enterProg) * 38).toFixed(
+              2
+            )}px, 0)`;
+          }
+        } else if (key === "dresscode") {
+          const enterProg = clamp01(1 - absDist);
+          el.style.transform = `translate3d(0, ${(dist * -24).toFixed(2)}px, 0)`;
+          if (dressSwatchesRef.current) {
+            const swScale = 0.82 + enterProg * 0.18;
+            dressSwatchesRef.current.style.transform = `translate3d(0, ${((1 - enterProg) * 28).toFixed(
+              2
+            )}px, 0) scale(${swScale.toFixed(4)})`;
+          }
+        } else {
+          el.style.transform = `translate3d(0, ${(dist * -30).toFixed(2)}px, 0)`;
         }
       });
 
@@ -946,7 +944,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       });
 
       // 5. Phase B Parallax Tilt (only queried once Phase B is in view — zero reflows during Phase A)
-      if (!prefersReducedMotion && pastStage > 0.05) {
+      if (pastStage > 0.05) {
         if (storyTiltRef.current) {
           const rect = storyTiltRef.current.getBoundingClientRect();
           const c = Math.max(-1, Math.min(1, (rect.top + rect.height * 0.5 - vh * 0.5) / vh));
@@ -965,13 +963,14 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
     const tick = () => {
       const diff = targetP - currentP;
-      if (isSteppingRef.current || Math.abs(diff) < 0.001 || prefersReducedMotion) {
+      if (isSteppingRef.current || Math.abs(diff) < 0.001) {
         currentP = targetP;
         renderFrame(currentP);
         running = false;
         return;
       }
-      currentP += diff * 0.18;
+      // Silky slow damping for free-scroll / drag so camera motion always feels cinematic
+      currentP += diff * 0.09;
       renderFrame(currentP);
       rafId = requestAnimationFrame(tick);
     };
@@ -1031,7 +1030,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
     let touchStartTop = 0;
     let touchInsideInner = false;
 
-    const animateToStep = (targetIdx: number, duration = 620) => {
+    const animateToStep = (targetIdx: number, duration = 1350) => {
       const clampedIdx = Math.max(0, Math.min(phaseBIdx, targetIdx));
       const vh = scroller.clientHeight || window.innerHeight || 800;
       const startTop = scroller.scrollTop;
@@ -1052,7 +1051,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       isSteppingRef.current = true;
       lastDir = targetTop > startTop ? 1 : -1;
       const startTime = performance.now();
-      lockedUntil = startTime + duration + 30;
+      lockedUntil = startTime + duration + 60;
 
       const finish = () => {
         cancelAnimationFrame(animId);
@@ -1066,7 +1065,8 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
       const step = () => {
         const t = Math.max(0, Math.min(1, (performance.now() - startTime) / duration));
-        const eased = 1 - Math.pow(1 - t, 3);
+        // Slow theatrical sine ease-in-out: immediate gentle start, dramatic velvety glide, whisper-soft landing
+        const eased = -(Math.cos(Math.PI * t) - 1) / 2;
         scroller.scrollTop = startTop + (targetTop - startTop) * eased;
         if (t < 1) {
           animId = requestAnimationFrame(step);
@@ -1075,11 +1075,11 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
         }
       };
       animId = requestAnimationFrame(step);
-      finishTimer = setTimeout(finish, duration + 35);
+      finishTimer = setTimeout(finish, duration + 50);
     };
 
     animateToStepRef.current = animateToStep;
-    animateToStep(1, 720);
+    animateToStep(1, 1450);
 
     const hasModalOpen = () => Boolean(document.querySelector("[data-azure-modal='true']"));
 
@@ -1109,7 +1109,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       const currentIdx = Math.round(top / vh);
       const nextIdx =
         dir > 0 ? Math.min(phaseBIdx, currentIdx + 1) : Math.max(0, currentIdx - 1);
-      if (nextIdx !== currentIdx) animateToStep(nextIdx, 620);
+      if (nextIdx !== currentIdx) animateToStep(nextIdx, 1350);
     };
 
     const onTouchStart = (e: TouchEvent) => {
@@ -1146,7 +1146,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       const currentIdx = Math.round(touchStartTop / vh);
       const nextIdx =
         dy > 0 ? Math.min(phaseBIdx, currentIdx + 1) : Math.max(0, currentIdx - 1);
-      if (nextIdx !== currentIdx) animateToStep(nextIdx, 660);
+      if (nextIdx !== currentIdx) animateToStep(nextIdx, 1250);
     };
 
     const onKeyStep = (e: KeyboardEvent) => {
@@ -1170,7 +1170,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       const nextIdx = goingDown
         ? Math.min(phaseBIdx, currentIdx + 1)
         : Math.max(0, currentIdx - 1);
-      if (nextIdx !== currentIdx) animateToStep(nextIdx, 680);
+      if (nextIdx !== currentIdx) animateToStep(nextIdx, 1300);
     };
 
     const touchTarget = stageWrapperRef.current || scroller;
@@ -1218,7 +1218,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
   const jumpToChapter = useCallback((idx: number) => {
     if (animateToStepRef.current) {
-      animateToStepRef.current(idx, 680);
+      animateToStepRef.current(idx, 1250);
       return;
     }
     const scroller = scrollRef.current;
@@ -1354,14 +1354,6 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
         }
         .azure-vinyl-spin {
           animation: azureVinylSpin 7s linear infinite;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .azure-sway-left,
-          .azure-sway-right,
-          .azure-swipe-bounce,
-          .azure-vinyl-spin {
-            animation: none !important;
-          }
         }
       `}</style>
 
@@ -1779,10 +1771,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
         {/* ─── LAYER 3: CONTINUOUS SCROLL TRACK (PHASE A + PHASE B SHEET) ── */}
         <ScrollRootContext.Provider value={scrollRootEl}>
           <div
-            ref={(el) => {
-              scrollRef.current = el;
-              setScrollRootEl(el);
-            }}
+            ref={setScrollContainerRef}
             className={`relative z-20 w-full h-[100dvh] azure-scroll-hidden touch-pan-y ${
               isOpened ? "overflow-y-auto" : "overflow-hidden"
             }`}
@@ -1817,7 +1806,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                         Save
                       </p>
                     </AzureReveal>
-                    <AzureReveal variant="left" delay={90}>
+                    <AzureReveal variant="left" delay={180}>
                       <p
                         className="azure-display text-center text-[30px] leading-[0.9] text-[#6890B9] -my-1"
                         style={{ textShadow: "-4px 4px 2px rgba(54,118,167,0.35)" }}
@@ -1825,7 +1814,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                         the
                       </p>
                     </AzureReveal>
-                    <AzureReveal variant="right" delay={160}>
+                    <AzureReveal variant="right" delay={320}>
                       <p
                         className="azure-display text-right text-[56px] leading-[0.86] text-[#37516D]"
                         style={{ textShadow: "-2px 2px 2px rgba(0,0,0,0.18)" }}
@@ -1835,11 +1824,11 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                     </AzureReveal>
                   </div>
 
-                  <AzureReveal variant="up" delay={180} className="relative z-10">
+                  <AzureReveal variant="up" delay={420} className="relative z-10">
                     <AzureCountdown rawDate={parsed.rawAkadDate} timeStr={parsed.akadTime} />
                   </AzureReveal>
 
-                  <AzureReveal variant="zoom" delay={260} className="relative z-10 mt-6">
+                  <AzureReveal variant="zoom" delay={560} className="relative z-10 mt-6">
                     <button
                       type="button"
                       onClick={() =>
@@ -2068,7 +2057,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
                   <div className="space-y-6 text-center">
                     {parsed.storyItems.map((chapter, idx) => (
-                      <AzureReveal key={idx} variant="up" delay={idx * 90} className="space-y-1.5">
+                      <AzureReveal key={idx} variant="up" delay={idx * 160} className="space-y-1.5">
                         {chapter.year && (
                           <span className="azure-lora text-[10.5px] font-semibold tracking-[0.18em] uppercase text-[#6890B9] block">
                             {chapter.year}
