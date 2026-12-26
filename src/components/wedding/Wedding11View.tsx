@@ -52,8 +52,8 @@ interface DresscodeSwatch {
 
 // ─── Default Assets (/templates/wedding-11/) ──────────────────────────────────
 const ASSET_BASE = "/templates/wedding-11";
-const DEFAULT_CHAPEL_BG = `${ASSET_BASE}/chapel-bg.webp?v=3`;
-const DEFAULT_CHAPEL_ARCH = `${ASSET_BASE}/chapel-arch.webp?v=3`;
+const DEFAULT_CHAPEL_BG = `${ASSET_BASE}/chapel-bg.webp?v=4`;
+const DEFAULT_CHAPEL_ARCH = `${ASSET_BASE}/chapel-arch.webp?v=4`;
 const DEFAULT_FLORAL_CORNER = `${ASSET_BASE}/floral-corner.webp`;
 const DEFAULT_COVER = `${ASSET_BASE}/cover.webp`;
 const DEFAULT_STAGE_COUPLE = `${ASSET_BASE}/stage-couple.webp?v=2`;
@@ -716,6 +716,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
   // Direct-DOM refs for 60fps Unified World-Camera Chapel Walk (ZERO React re-renders on scroll!)
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const worldCameraRef = useRef<HTMLDivElement | null>(null);
   const archLayerRef = useRef<HTMLDivElement | null>(null);
@@ -728,6 +729,8 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
   const dotRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const storyTiltRef = useRef<HTMLDivElement | null>(null);
   const collageFrontRef = useRef<HTMLDivElement | null>(null);
+  const isSteppingRef = useRef<boolean>(false);
+  const animateToStepRef = useRef<((targetIdx: number, duration?: number) => void) | null>(null);
 
   // Load real comments for custom invitations
   useEffect(() => {
@@ -944,13 +947,14 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
     const tick = () => {
       const diff = targetP - currentP;
-      if (Math.abs(diff) < 0.001 || prefersReducedMotion) {
+      // During programmatic 1-scroll step glides, scrollTop is already cubic-eased — track 1:1 with zero trailing lag!
+      if (isSteppingRef.current || Math.abs(diff) < 0.001 || prefersReducedMotion) {
         currentP = targetP;
         renderFrame(currentP);
         running = false;
         return;
       }
-      currentP += diff * 0.14;
+      currentP += diff * 0.18;
       renderFrame(currentP);
       rafId = requestAnimationFrame(tick);
     };
@@ -995,45 +999,195 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [lightboxIdx, parsed.gallery.length]);
 
-  // Smooth guaranteed auto-glide from #0 Cover -> #1 Verse/Floral Arch right after overflow-y-auto commits
+  // ─── 1-Scroll = 1-Section Discrete Step Navigation for Phase A (Chapters 0..N -> Save the Date) ─
   useEffect(() => {
     if (!isOpened) return;
     const scroller = scrollRef.current;
     if (!scroller) return;
 
+    const phaseBIdx = stageChapters.length; // Index of "Save the Date" sheet right after Phase A
     let animId = 0;
-    let cancelled = false;
-    const cancelAuto = () => {
-      cancelled = true;
+    let finishTimer: ReturnType<typeof setTimeout> | null = null;
+    let lockedUntil = 0;
+    let lastDir = 0;
+    let touchStartY = 0;
+    let touchStartTop = 0;
+    let touchInsideInner = false;
+
+    const animateToStep = (targetIdx: number, duration = 620) => {
+      const clampedIdx = Math.max(0, Math.min(phaseBIdx, targetIdx));
+      const vh = scroller.clientHeight || window.innerHeight || 800;
+      const startTop = scroller.scrollTop;
+      const targetTop = clampedIdx * vh;
+
       cancelAnimationFrame(animId);
+      if (finishTimer) {
+        clearTimeout(finishTimer);
+        finishTimer = null;
+      }
+      if (Math.abs(targetTop - startTop) < 2) {
+        scroller.scrollTop = targetTop;
+        isSteppingRef.current = false;
+        lockedUntil = 0;
+        return;
+      }
+
+      isSteppingRef.current = true;
+      lastDir = targetTop > startTop ? 1 : -1;
+      const startTime = performance.now();
+      lockedUntil = startTime + duration + 30;
+
+      const finish = () => {
+        cancelAnimationFrame(animId);
+        if (finishTimer) {
+          clearTimeout(finishTimer);
+          finishTimer = null;
+        }
+        scroller.scrollTop = targetTop;
+        isSteppingRef.current = false;
+      };
+
+      const step = () => {
+        const t = Math.max(0, Math.min(1, (performance.now() - startTime) / duration));
+        // Snappy cubic ease-out: instant response on first scroll tick, silky deceleration into target section!
+        const eased = 1 - Math.pow(1 - t, 3);
+        scroller.scrollTop = startTop + (targetTop - startTop) * eased;
+        if (t < 1) {
+          animId = requestAnimationFrame(step);
+        } else {
+          finish();
+        }
+      };
+      animId = requestAnimationFrame(step);
+      // Guarantee exact landing even if rAF is throttled on low-power devices
+      finishTimer = setTimeout(finish, duration + 35);
     };
-    scroller.addEventListener("wheel", cancelAuto, { passive: true, once: true });
-    scroller.addEventListener("touchstart", cancelAuto, { passive: true, once: true });
 
-    const startTop = scroller.scrollTop;
-    const targetTop = scroller.clientHeight || window.innerHeight || 800;
-    const duration = 950;
-    const startTime = performance.now();
+    animateToStepRef.current = animateToStep;
 
-    const step = (now: number) => {
-      if (cancelled) return;
-      const elapsed = now - startTime;
-      const t = Math.min(1, elapsed / duration);
-      // Cubic ease-in-out for cinematic Aether Blue cover dissolve into chapel arch
-      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      scroller.scrollTop = startTop + (targetTop - startTop) * eased;
-      if (t < 1) {
-        animId = requestAnimationFrame(step);
+    // Auto-glide immediately from #0 Cover -> #1 Verse (QS Ar-Rum / Matthew) upon opening!
+    animateToStep(1, 720);
+
+    const hasModalOpen = () => Boolean(document.querySelector("[data-aether-modal='true']"));
+
+    const onWheel = (e: WheelEvent) => {
+      if (hasModalOpen()) return;
+      // Allow native scroll inside nested scrollable feeds (e.g., Wedding Wishes comments)
+      const targetEl = e.target as HTMLElement | null;
+      if (targetEl?.closest?.("[data-inner-scroll]")) return;
+
+      const vh = scroller.clientHeight || window.innerHeight || 800;
+      const phaseBTop = phaseBIdx * vh;
+      const top = scroller.scrollTop;
+
+      const inPhaseA = top < phaseBTop - 6;
+      const atPhaseBTopGoingUp = top <= phaseBTop + 18 && e.deltaY < 0;
+      if (!inPhaseA && !atPhaseBTopGoingUp) return; // Normal free scroll inside Phase B!
+
+      e.preventDefault();
+      if (Math.abs(e.deltaY) < 6) return;
+
+      const dir = e.deltaY > 0 ? 1 : -1;
+      const now = performance.now();
+      if (isSteppingRef.current && now >= lockedUntil) {
+        isSteppingRef.current = false;
+      }
+      // Block same-direction inertia bursts during animation, but respond crisply once duration completes
+      if (isSteppingRef.current || (dir === lastDir && now < lockedUntil)) return;
+
+      const currentIdx = Math.round(top / vh);
+      const nextIdx =
+        dir > 0 ? Math.min(phaseBIdx, currentIdx + 1) : Math.max(0, currentIdx - 1);
+      if (nextIdx !== currentIdx) {
+        animateToStep(nextIdx, 620);
       }
     };
 
-    animId = requestAnimationFrame(step);
+    const onTouchStart = (e: TouchEvent) => {
+      if (hasModalOpen() || e.touches.length !== 1) return;
+      const targetEl = e.target as HTMLElement | null;
+      touchInsideInner = Boolean(targetEl?.closest?.("[data-inner-scroll]"));
+      touchStartY = e.touches[0].clientY;
+      touchStartTop = scroller.scrollTop;
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (hasModalOpen() || touchInsideInner || e.touches.length !== 1) return;
+      const vh = scroller.clientHeight || window.innerHeight || 800;
+      const phaseBTop = phaseBIdx * vh;
+      const dy = touchStartY - e.touches[0].clientY;
+      const inPhaseA = touchStartTop < phaseBTop - 6;
+      const atPhaseBTopPullingDown = touchStartTop <= phaseBTop + 18 && dy < -6;
+      if (inPhaseA || atPhaseBTopPullingDown) {
+        e.preventDefault();
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (hasModalOpen() || touchInsideInner || isSteppingRef.current || e.changedTouches.length !== 1) return;
+      const dy = touchStartY - e.changedTouches[0].clientY;
+      if (Math.abs(dy) < 28) return; // Ignore taps
+
+      const vh = scroller.clientHeight || window.innerHeight || 800;
+      const phaseBTop = phaseBIdx * vh;
+      const inPhaseA = touchStartTop < phaseBTop - 6;
+      const atPhaseBTopPullingDown = touchStartTop <= phaseBTop + 18 && dy < 0;
+      if (!inPhaseA && !atPhaseBTopPullingDown) return;
+
+      const currentIdx = Math.round(touchStartTop / vh);
+      const nextIdx =
+        dy > 0 ? Math.min(phaseBIdx, currentIdx + 1) : Math.max(0, currentIdx - 1);
+      if (nextIdx !== currentIdx) {
+        animateToStep(nextIdx, 660);
+      }
+    };
+
+    const onKeyStep = (e: KeyboardEvent) => {
+      if (hasModalOpen()) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key !== "ArrowDown" && e.key !== "PageDown" && e.key !== "ArrowUp" && e.key !== "PageUp") {
+        return;
+      }
+      const vh = scroller.clientHeight || window.innerHeight || 800;
+      const phaseBTop = phaseBIdx * vh;
+      const top = scroller.scrollTop;
+      const goingDown = e.key === "ArrowDown" || e.key === "PageDown";
+      const inPhaseA = top < phaseBTop - 6;
+      const atPhaseBTopGoingUp = top <= phaseBTop + 18 && !goingDown;
+      if (!inPhaseA && !atPhaseBTopGoingUp) return;
+
+      e.preventDefault();
+      if (isSteppingRef.current) return;
+      const currentIdx = Math.round(top / vh);
+      const nextIdx = goingDown
+        ? Math.min(phaseBIdx, currentIdx + 1)
+        : Math.max(0, currentIdx - 1);
+      if (nextIdx !== currentIdx) {
+        animateToStep(nextIdx, 680);
+      }
+    };
+
+    // Listen on window (wheel) and outer stageWrapper (touch) so z-10 overlays NEVER swallow scroll events!
+    const touchTarget = stageWrapperRef.current || scroller;
+    window.addEventListener("wheel", onWheel, { passive: false });
+    touchTarget.addEventListener("touchstart", onTouchStart, { passive: true });
+    touchTarget.addEventListener("touchmove", onTouchMove, { passive: false });
+    touchTarget.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("keydown", onKeyStep);
+
     return () => {
       cancelAnimationFrame(animId);
-      scroller.removeEventListener("wheel", cancelAuto);
-      scroller.removeEventListener("touchstart", cancelAuto);
+      if (finishTimer) clearTimeout(finishTimer);
+      isSteppingRef.current = false;
+      animateToStepRef.current = null;
+      window.removeEventListener("wheel", onWheel);
+      touchTarget.removeEventListener("touchstart", onTouchStart);
+      touchTarget.removeEventListener("touchmove", onTouchMove);
+      touchTarget.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("keydown", onKeyStep);
     };
-  }, [isOpened]);
+  }, [isOpened, stageChapters.length]);
 
   const handleOpenInvitation = () => {
     setIsOpened(true);
@@ -1059,6 +1213,10 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
   };
 
   const jumpToChapter = useCallback((idx: number) => {
+    if (animateToStepRef.current) {
+      animateToStepRef.current(idx, 820);
+      return;
+    }
     const scroller = scrollRef.current;
     if (!scroller) return;
     const vh = scroller.clientHeight || window.innerHeight || 800;
@@ -1208,7 +1366,10 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       {/* ════════════════════════════════════════════════════════════════
           CENTERED MOBILE STAGE (420px MAX ON PURE WHITE DESKTOP)
           ════════════════════════════════════════════════════════════════ */}
-      <div className="relative w-full max-w-[420px] h-[100dvh] bg-white overflow-hidden shadow-[0_0_70px_rgba(32,54,74,0.12)]">
+      <div
+        ref={stageWrapperRef}
+        className="relative w-full max-w-[420px] h-[100dvh] bg-white overflow-hidden shadow-[0_0_70px_rgba(32,54,74,0.12)]"
+      >
         {/* ─── LAYER 1: FIXED UNIFIED WORLD-CAMERA CHAPEL STAGE ─────────── */}
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none bg-[#EAF1F8]">
           {/* 1A. UNIFIED WORLD CAMERA: Native 3.2x canvas (320%x320%) scaled down (0.31x..1.0x) for ZERO zoom blur! */}
@@ -1857,7 +2018,10 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                 </AetherReveal>
 
                 {/* White Rounded Wishes Feed Card */}
-                <div className="relative z-10 rounded-[16px] bg-white/95 border border-[#264E64]/20 shadow-xs max-h-[290px] overflow-y-auto aether-scroll-hidden divide-y divide-[#264E64]/15 px-4">
+                <div
+                  data-inner-scroll="true"
+                  className="relative z-10 rounded-[16px] bg-white/95 border border-[#264E64]/20 shadow-xs max-h-[290px] overflow-y-auto aether-scroll-hidden divide-y divide-[#264E64]/15 px-4"
+                >
                   {comments.length === 0 ? (
                     <p className="py-8 text-center aether-lora text-[12px] text-[#5B6470]">
                       Belum ada ucapan. Jadilah yang pertama mengirimkan doa terbaik!
@@ -2517,6 +2681,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       {/* ─── GALLERY LIGHTBOX MODAL ──────────────────────────────────── */}
       {lightboxIdx !== null && parsed.gallery[lightboxIdx] && (
         <div
+          data-aether-modal="true"
           className="fixed inset-0 z-[110] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setLightboxIdx(null)}
         >
@@ -2580,6 +2745,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       {/* ─── YOUTUBE PREWEDDING FILM MODAL ───────────────────────────── */}
       {showVideoModal && parsed.ytId && (
         <div
+          data-aether-modal="true"
           className="fixed inset-0 z-[110] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setShowVideoModal(false)}
         >
@@ -2610,6 +2776,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       {/* ─── QR CHECK-IN MODAL ───────────────────────────────────────── */}
       {showQrModal && (
         <div
+          data-aether-modal="true"
           className="fixed inset-0 z-[110] bg-black/75 backdrop-blur-sm flex items-center justify-center p-5"
           onClick={() => setShowQrModal(false)}
         >
