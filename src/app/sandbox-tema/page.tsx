@@ -39,7 +39,7 @@ const sandboxThemes: SandboxTheme[] = [
     bgColor: "bg-[#EAF1F8]",
     textColor: "text-[#20364A]",
     fontFamily: "font-serif",
-    previewImage: "/templates/wedding-11/cover.webp",
+    previewImage: "/wedding11-thumb.jpg",
     description: "Tema pernikahan sinematik bertajuk Azure Mist dengan panggung foto editorial menyatu penuh, navigasi 1 scroll per babak (Ayat Pembuka → Mempelai Wanita → Mempelai Pria → Acara → Dresscode → Kutipan → Save the Date), aksen mawar biru cat air bergoyang, animasi scroll per seksi, pita ombak biru pastel untuk Wedding Wishes, bingkai Love Story miring, kolase polaroid & galeri mozaik, kartu amplop ATM metalik silver, serta pemutar musik piringan hitam navy.",
     previewUrl: "/sandbox-tema/wedding-11"
   },

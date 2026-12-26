@@ -212,7 +212,9 @@ export default function KatalogClient({ templates }: KatalogClientProps) {
             const isCustom = tpl.name.includes("Custom") || tpl.category === "Custom";
             const demoHref = tpl.demoUrl || `/demo?theme=${tpl.id}`;
             const orderHref =
-              tpl.name === "Wedding 10"
+              tpl.name === "Wedding 11"
+                ? "/formulir/wedding-11"
+                : tpl.name === "Wedding 10"
                 ? "/formulir/wedding-10"
                 : tpl.name === "Wedding 9"
                 ? "/formulir/wedding-9"

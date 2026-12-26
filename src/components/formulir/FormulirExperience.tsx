@@ -916,7 +916,7 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                 <Link
                   href={
                     isLockedWedding11
-                      ? "/sandbox-tema/wedding-11"
+                      ? "/wedding-11"
                       : isLockedWedding10
                       ? "/wedding-10"
                       : "/wedding-9"

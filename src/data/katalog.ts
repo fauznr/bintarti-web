@@ -14,6 +14,20 @@ export interface Template {
 
 export const templates: Template[] = [
   {
+    id: 111,
+    name: "Wedding 11",
+    category: "Wedding",
+    accentColor: "#37516D",
+    bgColor: "bg-[#EAF1F8]",
+    textColor: "text-[#20364A]",
+    fontFamily: "font-serif",
+    description:
+      "Desain pernikahan sinematik Azure Mist Botanical Parallax — 1 foto editorial menyatu penuh dengan navigasi 1 scroll per babak, mawar biru cat air bergoyang, pita ombak Wedding Wishes, dan galeri kolase.",
+    previewImage: "/wedding11-thumb.jpg",
+    demoUrl: "/wedding-11",
+    isNew: true,
+  },
+  {
     id: 110,
     name: "Wedding 10",
     category: "Wedding",
@@ -39,6 +53,7 @@ export const templates: Template[] = [
       "Desain pernikahan Sunny Meadow Cinematic Scroll Motion dengan efek zoom & pan halus kiri–kanan, tipografi hitam elegan, serta tombol black glass modern.",
     previewImage: "/wedding9-thumb.jpg",
     demoUrl: "/wedding-9",
+    isNew: true,
   },
   {
     id: 101,

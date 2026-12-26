@@ -291,9 +291,9 @@ export default function ResellerStorefrontClient({
 
   const showcaseTemplates = useMemo(() => {
     const picks = [
+      templates.find((x) => x.name === "Wedding 11"),
       templates.find((x) => x.name === "Wedding 10"),
       templates.find((x) => x.name === "Wedding 9"),
-      templates.find((x) => x.name === "Wedding 1"),
       templates.find((x) => x.name === "Khitan 1"),
     ].filter(Boolean) as Template[];
     return picks;

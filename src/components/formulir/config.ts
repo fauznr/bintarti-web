@@ -191,8 +191,8 @@ export const WEDDING_11_TEMPLATE: Template = {
   fontFamily: "font-serif",
   description:
     "Desain pernikahan sinematik Azure Mist Botanical Parallax — 1 foto editorial penuh menggerakkan 7 babak efek zoom & geser (Cover → Ayat → Wanita → Pria → Acara → Dresscode → Quote → Save the Date), aksen mawar biru cat air, pita ombak Wedding Wishes, dan galeri kolase.",
-  previewImage: "/templates/wedding-11/cover.webp",
-  demoUrl: "/sandbox-tema/wedding-11",
+  previewImage: "/wedding11-thumb.jpg",
+  demoUrl: "/wedding-11",
   isNew: true,
 };
 
