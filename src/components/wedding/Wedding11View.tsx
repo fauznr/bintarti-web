@@ -52,11 +52,7 @@ interface DresscodeSwatch {
 
 // ─── Default Assets (/templates/wedding-11/) ──────────────────────────────────
 const ASSET_BASE = "/templates/wedding-11";
-const DEFAULT_CHAPEL_BG = `${ASSET_BASE}/chapel-bg.webp?v=4`;
-const DEFAULT_CHAPEL_ARCH = `${ASSET_BASE}/chapel-arch.webp?v=4`;
-const DEFAULT_FLORAL_CORNER = `${ASSET_BASE}/floral-corner.webp`;
 const DEFAULT_COVER = `${ASSET_BASE}/cover.webp`;
-const DEFAULT_STAGE_COUPLE = `${ASSET_BASE}/stage-couple.webp?v=2`;
 const DEFAULT_STORY_PHOTO = `${ASSET_BASE}/story.webp`;
 const DEFAULT_COLLAGE_BACK = `${ASSET_BASE}/collage-back.webp`;
 const DEFAULT_COLLAGE_FRONT = `${ASSET_BASE}/collage-front.webp`;
@@ -532,12 +528,11 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
     const gallery =
       customGallery.length > 0 ? customGallery : isCustomInvitation ? [] : DEFAULT_GALLERY;
 
-    // Photos
+    // Photos — single clean real editorial photo drives both Cover & the 7-step parallax stage!
     const uploadedCover = String(invitationData?.child_photo_url || w.photoCover || "").trim();
     const uploadedHero = String(w.heroPhotoUrl || w.photoHero || "").trim();
     const coverPhoto = uploadedCover || uploadedHero || customGallery[0] || DEFAULT_COVER;
-    const stageCouplePhoto = uploadedHero || (isCustomInvitation ? uploadedCover : DEFAULT_STAGE_COUPLE);
-    const isCutoutStage = !isCustomInvitation && !uploadedHero;
+    const stagePhoto = uploadedHero || coverPhoto;
     const storyPhoto =
       String(w.storyPhotoUrl || w.ourStoryPhotoUrl || "").trim() ||
       customGallery[0] ||
@@ -659,8 +654,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       dresscodes,
       dresscodeNote,
       coverPhoto,
-      stageCouplePhoto,
-      isCutoutStage,
+      stagePhoto,
       storyPhoto,
       collageBackPhoto,
       collageFrontPhoto,
@@ -714,12 +708,11 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [rsvpFeedback, setRsvpFeedback] = useState<string | null>(null);
 
-  // Direct-DOM refs for 60fps Unified World-Camera Chapel Walk (ZERO React re-renders on scroll!)
+  // Direct-DOM refs for 60fps Unified Real-Photo Camera Stage (ZERO React re-renders on scroll!)
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const worldCameraRef = useRef<HTMLDivElement | null>(null);
-  const archLayerRef = useRef<HTMLDivElement | null>(null);
   const coverImageRef = useRef<HTMLDivElement | null>(null);
   const coverOverlayRef = useRef<HTMLDivElement | null>(null);
   const coverTextRef = useRef<HTMLDivElement | null>(null);
@@ -758,54 +751,31 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
     const maxChapterIdx = Math.max(1, stageChapters.length - 1);
 
-    // Unified single-world camera poses matching aether-blue-demo.envelope.id!
-    // Chapel + White Arch + Monogram + Sofa + Couple are locked inside worldCameraRef,
-    // so every zoom, horizontal Bride->Groom pan, sky tilt up, and return down is 100% cohesive.
+    // Clean single-photo editorial camera poses on the real cover photograph (cover.webp):
+    // #0 Cover -> #1 Verse (center) -> #2 Bride (zoom+pan left) -> #3 Groom (horizontal pan right)
+    // -> #4 Events (pan up to bright sky mist, couple at bottom 30%) -> #5 Dresscode (fade in place)
+    // -> #6 Quote (glide back down to center full-body couple with quote floating above heads!)
     type CameraPose = {
       camX: number; // % of viewport width
       camY: number; // % of viewport height
-      camS: number; // uniform zoom scale
-      aY: number;   // foreground floral arch translateY (px)
-      aS: number;   // foreground floral arch scale
-      aOp: number;  // foreground floral arch opacity
+      camS: number; // uniform zoom scale (native canvas is 1.8x, so scale <= 1.0 = razor sharp HD)
     };
 
     const poseByChapter: Record<string, CameraPose> = {
-      // #0 Cover (behind cover photo)
-      cover: {
-        camX: 0, camY: 0, camS: 1.0,
-        aY: 0, aS: 0.96, aOp: 1,
-      },
-      // #1 Opening Verse (center through dusty-blue floral arch + cloud mist + Swipe up)
-      verse: {
-        camX: 0, camY: 0, camS: 1.08,
-        aY: -6, aS: 1.04, aOp: 1,
-      },
-      // #2 Bride — walk through arch, zoom in & pan onto Bride on left-center (middle-right brushstroke)
-      bride: {
-        camX: -25, camY: -12, camS: 3.2,
-        aY: 20, aS: 4.8, aOp: 0,
-      },
-      // #3 Groom — pure horizontal pan right onto Groom on right-center (middle-left brushstroke)
-      groom: {
-        camX: 34, camY: -12, camS: 3.2,
-        aY: 20, aS: 4.8, aOp: 0,
-      },
-      // #4 Events — pan center & tilt straight UP into sunlit sky (arch, monogram & heads at bottom 35%)
-      events: {
-        camX: 0, camY: 56, camS: 2.35,
-        aY: 20, aS: 4.8, aOp: 0,
-      },
-      // #5 Dresscode — camera stays anchored while Events crossfades to Dresscode
-      dresscode: {
-        camX: 0, camY: 56, camS: 2.35,
-        aY: 20, aS: 4.8, aOp: 0,
-      },
-      // #6 Romantic Quote — pure vertical glide BACK DOWN to center couple in front of sofa + arch quote
-      quote: {
-        camX: 0, camY: 4, camS: 2.35,
-        aY: 20, aS: 4.8, aOp: 0,
-      },
+      // #0 Cover (exact 1:1 match with cover lockscreen — seamless dissolve!)
+      cover: { camX: 0, camY: 0, camS: 1.0 },
+      // #1 Opening Verse (QS Ar-Rum centered over clean real cover photo + cloud mist + Swipe up)
+      verse: { camX: 0, camY: 0, camS: 1.04 },
+      // #2 Bride — smooth zoom-in & pan left framing Bride on left-center (middle-right brushstroke)
+      bride: { camX: -29, camY: 12, camS: 1.68 },
+      // #3 Groom — pure horizontal pan right framing Groom on right-center (middle-left brushstroke)
+      groom: { camX: 31, camY: 12, camS: 1.68 },
+      // #4 Events — pan center & glide UP into airy sky mist (couple smiling cleanly at bottom 25%)
+      events: { camX: 0, camY: 68, camS: 1.05 },
+      // #5 Dresscode — camera stays rock-steady while Events crossfades cleanly to Dresscode
+      dresscode: { camX: 0, camY: 68, camS: 1.05 },
+      // #6 Romantic Quote — glide BACK DOWN to center full-body couple with quote floating above heads
+      quote: { camX: 0, camY: 18, camS: 1.04 },
     };
 
     const poses = stageChapters.map((k) => poseByChapter[k]);
@@ -821,7 +791,6 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       const i0 = Math.floor(clamped);
       const i1 = Math.min(maxChapterIdx, i0 + 1);
       const rawT = clamped - i0;
-      // Smoothstep easing gives graceful lingers at each chapter & buttery camera glides between them
       const t = rawT * rawT * (3 - 2 * rawT);
       const a = poses[i0];
       const b = poses[i1];
@@ -829,9 +798,6 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
         camX: lerp(a.camX, b.camX, t),
         camY: lerp(a.camY, b.camY, t),
         camS: lerp(a.camS, b.camS, t),
-        aY: lerp(a.aY, b.aY, rawT),
-        aS: lerp(a.aS, b.aS, rawT),
-        aOp: lerp(a.aOp, b.aOp, clamp01(rawT * 1.45)),
       };
     };
 
@@ -841,7 +807,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       const pastStage = Math.max(0, p - maxChapterIdx);
       const pose = samplePose(p);
 
-      // 0. Scroll-Driven Cover Exit (p: 0 -> 1) matching Aether Blue exactly!
+      // 0. Scroll-Driven Cover Exit (p: 0 -> 1)
       const coverFade = clamp01(1 - p * 1.15);
       const coverScale = lerp(1, 0.52, clamp01(p));
       if (coverImageRef.current) {
@@ -863,22 +829,14 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
         )}px, 0) scale(${coverScale.toFixed(4)})`;
       }
 
-      // 1. Unified World Camera — laid out at native 3.2x resolution so scale <= 1.0 keeps faces & text RAZOR SHARP!
+      // 1. Unified Real-Photo Camera — native 1.8x canvas scaled down (<= 1.0) for crisp HD & 60fps smoothness!
       if (worldCameraRef.current) {
         const txPx = (pose.camX / 100) * vw;
         const tyPx = (pose.camY / 100) * vh;
-        const nativeScale = pose.camS / 3.2;
+        const nativeScale = pose.camS / 1.8;
         worldCameraRef.current.style.transform = `translate3d(${txPx.toFixed(
           2
         )}px, ${tyPx.toFixed(2)}px, 0) scale(${nativeScale.toFixed(5)})`;
-      }
-
-      // 2. Foreground Dusty-Blue Hydrangea Arch (Walk-through fly-past!)
-      if (archLayerRef.current) {
-        archLayerRef.current.style.transform = `translate3d(0, ${pose.aY.toFixed(
-          2
-        )}px, 0) scale(${pose.aS.toFixed(4)})`;
-        archLayerRef.current.style.opacity = pose.aOp.toFixed(3);
       }
 
       // 5. Swipe Up Cue (visible on Section 1 right after opening, fades out once scrolling to Section 2)
@@ -1370,72 +1328,45 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
         ref={stageWrapperRef}
         className="relative w-full max-w-[420px] h-[100dvh] bg-white overflow-hidden shadow-[0_0_70px_rgba(32,54,74,0.12)]"
       >
-        {/* ─── LAYER 1: FIXED UNIFIED WORLD-CAMERA CHAPEL STAGE ─────────── */}
-        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none bg-[#EAF1F8]">
-          {/* 1A. UNIFIED WORLD CAMERA: Native 3.2x canvas (320%x320%) scaled down (0.31x..1.0x) for ZERO zoom blur! */}
+        {/* ─── LAYER 1: FIXED CLEAN REAL-PHOTO EDITORIAL STAGE ──────────── */}
+        <div
+          className="absolute inset-0 z-0 overflow-hidden pointer-events-none"
+          style={{
+            background:
+              "linear-gradient(180deg, #E8F0F8 0%, #F4F8FC 45%, #FFFFFF 100%)",
+          }}
+        >
+          {/* 1A. UNIFIED REAL-PHOTO CAMERA (1.8x native canvas scaled <= 1.0 for crisp HD & buttery 60fps!) */}
           <div
             ref={worldCameraRef}
-            className="absolute -left-[110%] -top-[110%] w-[320%] h-[320%] will-change-transform origin-center"
-            style={{ transform: "translate3d(0px, 0px, 0) scale(0.3125)" }}
+            className="absolute -left-[40%] -top-[40%] w-[180%] h-[180%] will-change-transform origin-center"
+            style={{ transform: "translate3d(0px, 0px, 0) scale(0.55556)" }}
           >
-            {/* Chapel Backdrop (-15%..115% X, -22%..100% Y bleed for pan/sky-tilt headroom) */}
-            <div className="absolute -left-[15%] w-[130%] -top-[22%] h-[122%]">
-              <img
-                src={DEFAULT_CHAPEL_BG}
-                alt="Aether Blue Glass Chapel"
-                className="w-full h-full object-fill"
-              />
-            </div>
-
-            {/* Center Altar Arch Monogram ("K  D") — locked inside the recessed white center arch at native 3.2x size */}
-            <div className="absolute left-1/2 top-[36.5%] -translate-x-1/2 -translate-y-1/2 z-[2] text-center pointer-events-none">
-              <span className="aether-heading text-[72px] tracking-[0.22em] text-[#264E64]/75 pl-[0.22em] leading-none block">
-                {parsed.brideNick.charAt(0)} {parsed.groomNick.charAt(0)}
-              </span>
-            </div>
-
-            {/* Standing Couple — locked on the marble step directly in front of the white sofa */}
-            {parsed.stageCouplePhoto && (
-              <div className="absolute left-1/2 top-[43.8%] h-[21.2%] -translate-x-1/2 z-[3] flex items-end justify-center">
-                {parsed.isCutoutStage ? (
-                  <img
-                    src={parsed.stageCouplePhoto}
-                    alt={`${parsed.brideNick} & ${parsed.groomNick}`}
-                    className="h-full w-auto max-w-none object-contain object-bottom"
-                  />
-                ) : (
-                  <div className="relative h-full aspect-[3/4] rounded-[32px] overflow-hidden border-[7px] border-white shadow-[0_24px_56px_rgba(32,54,74,0.22)]">
-                    <img
-                      src={parsed.stageCouplePhoto}
-                      alt={`${parsed.brideNick} & ${parsed.groomNick}`}
-                      className="w-full h-full object-cover object-center"
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* 1B. Foreground Dusty-Blue Hydrangea Arch (Flies Past Camera on Scroll!) */}
-          <div
-            ref={archLayerRef}
-            className="absolute inset-0 z-[5] will-change-transform origin-center pointer-events-none"
-          >
+            {/* Real Editorial Couple Photo — ZERO fake cutout, ZERO drawn sofa, ZERO pasted blue arch */}
             <img
-              src={DEFAULT_CHAPEL_ARCH}
-              alt="Aether Blue Floral Arch"
-              className="w-full h-full object-cover object-center"
+              src={parsed.stagePhoto}
+              alt={`${parsed.brideNick} & ${parsed.groomNick}`}
+              className="w-full h-full object-cover object-top"
+            />
+
+            {/* Soft dreamy top mist dissolve so panning UP into Events/Dresscode blends seamlessly into sky! */}
+            <div
+              className="absolute inset-x-0 top-0 h-[26%] pointer-events-none"
+              style={{
+                background:
+                  "linear-gradient(180deg, #EEF4FA 0%, rgba(238,244,250,0.92) 22%, rgba(238,244,250,0.45) 56%, rgba(238,244,250,0) 100%)",
+              }}
             />
           </div>
 
-          {/* 1E. Swipe Up Indicator (Visible at Chapel Entrance) */}
+          {/* 1B. Swipe Up Indicator (Visible cleanly over sunlit stone steps on Verse screen) */}
           <div
             ref={swipeCueRef}
             className="absolute inset-x-0 bottom-7 z-[8] flex flex-col items-center gap-1 pointer-events-none"
           >
-            <div className="aether-swipe-bounce flex flex-col items-center text-[#20364A]">
-              <ChevronUp className="w-5 h-5 stroke-[2.2]" />
-              <span className="aether-lora text-[11px] font-semibold tracking-[0.16em] uppercase">
+            <div className="aether-swipe-bounce flex flex-col items-center text-[#20364A] bg-white/75 backdrop-blur-[2px] px-4 py-1.5 rounded-full shadow-xs">
+              <ChevronUp className="w-4 h-4 stroke-[2.2]" />
+              <span className="aether-lora text-[10.5px] font-semibold tracking-[0.16em] uppercase">
                 Swipe up
               </span>
             </div>
@@ -1593,23 +1524,12 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
             className="absolute inset-0 flex flex-col justify-start opacity-0 will-change-transform"
           >
             <div
-              className="relative w-full h-[68%] px-6 pt-10 pb-6 flex flex-col justify-between overflow-hidden"
+              className="relative w-full h-[65%] px-6 pt-7 pb-3 flex flex-col justify-between overflow-hidden"
               style={{
                 background:
-                  "linear-gradient(180deg, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0.88) 72%, rgba(255,255,255,0) 100%)",
+                  "linear-gradient(180deg, rgba(244,248,252,0.95) 0%, rgba(255,255,255,0.95) 78%, rgba(255,255,255,0) 100%)",
               }}
             >
-              {/* Swaying Watercolor Blue Rose Top-Right */}
-              <div className="aether-sway-left absolute -top-5 -right-5 w-32 h-32 pointer-events-none opacity-90 origin-top-right">
-                <Image
-                  src={DEFAULT_FLORAL_CORNER}
-                  alt=""
-                  fill
-                  unoptimized
-                  className="object-contain"
-                />
-              </div>
-
               {/* Ceremony 1: Left-Aligned */}
               <div className="relative z-10 text-left space-y-0.5 max-w-[250px]">
                 <h3 className="aether-display text-[30px] leading-tight text-[#20364A]">
@@ -1714,23 +1634,13 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
               className="absolute inset-0 flex flex-col justify-start opacity-0 will-change-transform"
             >
               <div
-                className="relative w-full h-[64%] px-7 pt-24 pb-8 flex flex-col items-center justify-center text-center space-y-3 overflow-hidden"
+                className="relative w-full h-[68%] px-7 pt-20 pb-8 flex flex-col items-center justify-center text-center space-y-3 overflow-hidden"
                 style={{
                   background:
-                    "linear-gradient(180deg, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0.88) 72%, rgba(255,255,255,0) 100%)",
+                    "linear-gradient(180deg, rgba(244,248,252,0.92) 0%, rgba(255,255,255,0.92) 74%, rgba(255,255,255,0) 100%)",
                 }}
               >
-                <div className="aether-sway-left absolute -top-5 -right-5 w-32 h-32 pointer-events-none opacity-90 origin-top-right">
-                  <Image
-                    src={DEFAULT_FLORAL_CORNER}
-                    alt=""
-                    fill
-                    unoptimized
-                    className="object-contain"
-                  />
-                </div>
-
-                <h3 className="aether-display text-[34px] leading-none text-[#37516D]">
+                <h3 className="aether-display text-[36px] leading-none text-[#37516D]">
                   Dresscode
                 </h3>
                 {parsed.dresscodeNote && (
@@ -1762,13 +1672,13 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
             </div>
           )}
 
-          {/* Overlay: Romantic Quote on White Brushstroke Cloud above Couple on Altar (Section 6) */}
+          {/* Overlay: Romantic Quote floating cleanly in bright mist above Couple (Section 6) */}
           {parsed.midQuote && (
             <div
               ref={(el) => {
                 overlayRefs.current.quote = el;
               }}
-              className="absolute inset-0 flex items-start justify-center pt-[14%] px-5 opacity-0 will-change-transform"
+              className="absolute inset-0 flex items-start justify-center pt-[6%] px-5 opacity-0 will-change-transform"
             >
               <div className="relative w-full max-w-[330px] px-7 py-10 text-center">
                 <svg
@@ -1825,26 +1735,6 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
             {/* 1. SAVE THE DATE & COUNTDOWN */}
             {parsed.rawAkadDate && (
               <section className="relative px-6 pt-20 pb-16 text-center overflow-hidden">
-                {/* Top-Left & Bottom-Right Swaying Watercolor Blue Rose Corners */}
-                <div className="aether-sway-right absolute -top-4 -left-6 w-32 h-32 pointer-events-none opacity-85 origin-top-left">
-                  <Image
-                    src={DEFAULT_FLORAL_CORNER}
-                    alt=""
-                    fill
-                    unoptimized
-                    className="object-contain -scale-x-100"
-                  />
-                </div>
-                <div className="aether-sway-left absolute -bottom-4 -right-6 w-32 h-32 pointer-events-none opacity-85 origin-bottom-right">
-                  <Image
-                    src={DEFAULT_FLORAL_CORNER}
-                    alt=""
-                    fill
-                    unoptimized
-                    className="object-contain"
-                  />
-                </div>
-
                 {/* Staggered "Save / the / Date" Typography */}
                 <div className="relative z-10 max-w-[260px] mx-auto mb-7">
                   <AetherReveal variant="left">
@@ -1923,18 +1813,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
               </div>
 
               {/* Powder-Blue Band Body */}
-              <div className="relative bg-[#B8CCE0] px-6 py-8 space-y-6 overflow-hidden">
-                {/* Swaying Watercolor Rose Top-Right */}
-                <div className="aether-sway-left absolute -top-5 -right-6 w-28 h-28 pointer-events-none opacity-85 origin-top-right">
-                  <Image
-                    src={DEFAULT_FLORAL_CORNER}
-                    alt=""
-                    fill
-                    unoptimized
-                    className="object-contain"
-                  />
-                </div>
-
+              <div className="relative bg-[#B8CCE0] px-6 py-9 space-y-6 overflow-hidden">
                 <div className="relative z-10 text-center space-y-1.5">
                   <AetherReveal variant="left">
                     <h2 className="aether-display text-[40px] leading-tight text-[#20364A]">
@@ -2078,28 +1957,9 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
             {/* 3. LOVE STORY (TILTED DUAL-FRAME PHOTO + 3 NARRATIVE CHAPTERS) */}
             {parsed.storyItems.length > 0 && (
               <section className="relative px-6 py-14 space-y-8 overflow-hidden">
-                {/* Tilted Photo Collage with #264E64 Outline Frame & Swaying Florals */}
+                {/* Tilted Photo Collage with #264E64 Outline Frame */}
                 {parsed.storyPhoto && (
                   <div className="relative flex justify-center py-6">
-                    <div className="aether-sway-right absolute left-0 top-1/2 -translate-y-1/2 w-24 h-24 pointer-events-none opacity-85">
-                      <Image
-                        src={DEFAULT_FLORAL_CORNER}
-                        alt=""
-                        fill
-                        unoptimized
-                        className="object-contain -scale-x-100"
-                      />
-                    </div>
-                    <div className="aether-sway-left absolute right-0 bottom-2 w-24 h-24 pointer-events-none opacity-85">
-                      <Image
-                        src={DEFAULT_FLORAL_CORNER}
-                        alt=""
-                        fill
-                        unoptimized
-                        className="object-contain"
-                      />
-                    </div>
-
                     <div className="relative w-[210px] aspect-[3/4]">
                       {/* Counter-tilted 2px #264E64 outline frame */}
                       <div
@@ -2183,17 +2043,6 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                           fill
                           unoptimized
                           className="object-cover object-center"
-                        />
-                      </div>
-
-                      {/* Watercolor Floral Accent on Far Left */}
-                      <div className="aether-sway-right absolute -bottom-5 -left-6 w-28 h-28 pointer-events-none opacity-90">
-                        <Image
-                          src={DEFAULT_FLORAL_CORNER}
-                          alt=""
-                          fill
-                          unoptimized
-                          className="object-contain -scale-x-100"
                         />
                       </div>
                     </div>
@@ -2502,26 +2351,6 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
                 {/* Translucent Powder-Blue Card (#6890B994) */}
                 <div className="relative rounded-[20px] bg-[#6890B9]/65 backdrop-blur-sm px-6 pt-28 pb-9 text-center text-white shadow-md">
-                  {/* Top-Right & Bottom-Left Swaying Watercolor Blue Roses */}
-                  <div className="aether-sway-left absolute -top-6 -right-7 w-24 h-24 pointer-events-none opacity-90">
-                    <Image
-                      src={DEFAULT_FLORAL_CORNER}
-                      alt=""
-                      fill
-                      unoptimized
-                      className="object-contain"
-                    />
-                  </div>
-                  <div className="aether-sway-right absolute -bottom-7 -left-7 w-24 h-24 pointer-events-none opacity-90">
-                    <Image
-                      src={DEFAULT_FLORAL_CORNER}
-                      alt=""
-                      fill
-                      unoptimized
-                      className="object-contain -scale-x-100"
-                    />
-                  </div>
-
                   <AetherReveal variant="fade" className="relative z-10 space-y-3">
                     <h2 className="aether-display text-[36px] leading-tight text-white">
                       {parsed.brideNick} &amp; {parsed.groomNick}
