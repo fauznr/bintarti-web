@@ -121,6 +121,7 @@ export type SinglePhotoKey = Exclude<keyof PhotoUploadsState, "gallery">;
 export interface WeddingThemeConfig {
   isWedding9?: boolean;
   isWedding10?: boolean;
+  isWedding11?: boolean;
   ceremonyHeading: string;
   ceremonyShort: string;
   hasLoveStoryYear: boolean;
@@ -180,6 +181,21 @@ export const WEDDING_10_TEMPLATE: Template = {
   isNew: true,
 };
 
+export const WEDDING_11_TEMPLATE: Template = {
+  id: 111,
+  name: "Wedding 11",
+  category: "Wedding",
+  accentColor: "#37516D",
+  bgColor: "bg-[#EAF1F8]",
+  textColor: "text-[#20364A]",
+  fontFamily: "font-serif",
+  description:
+    "Desain pernikahan sinematik Azure Mist Botanical Parallax — 1 foto editorial penuh menggerakkan 7 babak efek zoom & geser (Cover → Ayat → Wanita → Pria → Acara → Dresscode → Quote → Save the Date), aksen mawar biru cat air, pita ombak Wedding Wishes, dan galeri kolase.",
+  previewImage: "/templates/wedding-11/cover.webp",
+  demoUrl: "/sandbox-tema/wedding-11",
+  isNew: true,
+};
+
 export const THEMES_BY_TAB: Record<Exclude<FormTab, "Custom">, Template[]> = {
   Khitan: templates.filter((t) => t.category === "Khitan"),
   Aqiqah: templates.filter((t) => t.category === "Aqiqah"),
@@ -187,6 +203,7 @@ export const THEMES_BY_TAB: Record<Exclude<FormTab, "Custom">, Template[]> = {
     ...templates.filter((t) => t.category === "Wedding"),
     ...(templates.some((t) => t.name === "Wedding 9") ? [] : [WEDDING_9_TEMPLATE]),
     ...(templates.some((t) => t.name === "Wedding 10") ? [] : [WEDDING_10_TEMPLATE]),
+    ...(templates.some((t) => t.name === "Wedding 11") ? [] : [WEDDING_11_TEMPLATE]),
   ],
   Birthday: templates.filter((t) => t.category === "Birthday"),
 };
@@ -424,6 +441,34 @@ export function getWeddingThemeConfig(themeName: string): WeddingThemeConfig {
         "Latar video sinematik full-screen (bawaan tema, link MP4/Drive sendiri, atau foto statis)",
         "Pilihan warna aksen mewah (Zen Slate, Champagne Gold, Mist Sage, Dusty Rose, Pearl Silver, atau custom)",
         "Resepsi, Rundown, Live Streaming, Ayat Pembuka, Dresscode, Love Story, Galeri, Video YouTube & Kado semuanya opsional — kosong = tidak tampil",
+      ],
+    };
+  }
+
+  if (t === "Wedding 11") {
+    return {
+      isWedding11: true,
+      ceremonyHeading: "Akad Nikah / Pemberkatan",
+      ceremonyShort: "Akad / Pemberkatan",
+      hasLoveStoryYear: true,
+      coverLabel: "Foto 1: Cover Sampul & Panggung Utama 7 Babak (Portrait 9:16)",
+      coverDescription:
+        '1 foto berdua ini otomatis dipakai untuk layar Cover depan sekaligus seluruh 7 babak efek zoom & geser (Ayat → Mempelai Wanita → Mempelai Pria → Acara → Dresscode → Kutipan). Pilih foto vertikal (9:16) tajam dengan Pria di kiri & Wanita di kanan.',
+      hasStageLandscapePhoto: false,
+      hideSeparateCoupleProfiles: true,
+      hasPhotoStory: true,
+      hasClosingPhoto: true,
+      hasWedding6Backgrounds: false,
+      hasGiftAddress: true,
+      galleryLabel: "Foto 4: Galeri & Kolase Our Moments (Opsional)",
+      galleryWaLabel: "Galeri Our Moments",
+      galleryButtonLabel: "Pilih Foto Galeri (Maks. 10)",
+      galleryDescription:
+        "Foto ke-1 & ke-2 otomatis tampil sebagai kolase polaroid bertumpuk di atas, dilanjutkan galeri mozaik 4 baris (Baris 1 & 3 melebar, Baris 2 campuran, Baris 4+ portrait). Kosongkan jika tidak ingin menampilkan galeri.",
+      featureSummary: [
+        "Cukup 1 Foto Berdua (9:16) untuk Cover + seluruh efek 7 babak zoom & geser sinematik (Pria kiri, Wanita kanan)",
+        "Ayat Pembuka, Resepsi, Live Streaming, Dresscode, Kutipan Romantis, Love Story, Galeri, Video YouTube & Kado semuanya opsional — kosong = tidak tampil",
+        "Dilengkapi panduan framing foto visual di setiap slot unggah",
       ],
     };
   }
@@ -776,7 +821,7 @@ export function generateWhatsAppSummary(
     if (formData.liveStreamingUrl) {
       text += `• Live Streaming: ${formData.liveStreamingUrl}\n`;
     }
-    if (themeCfg.isWedding9 || themeCfg.isWedding10) {
+    if (themeCfg.isWedding9 || themeCfg.isWedding10 || themeCfg.isWedding11) {
       if (themeCfg.isWedding10) {
         text += `• Warna Aksen Tema: ${formData.accentColor || "#B1C4CD"}\n`;
         text += `• Video Background: ${

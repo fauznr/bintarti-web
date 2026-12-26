@@ -266,7 +266,9 @@ export default function Step1ContactTheme({
           {lockedTheme ? (
             <div className="w-full px-4 py-3 rounded-xl border border-slate-900/20 bg-slate-900 text-white text-sm font-black flex items-center justify-between gap-2">
               <span>
-                {lockedTheme === "Wedding 10"
+                {lockedTheme === "Wedding 11"
+                  ? "Wedding 11 — Azure Mist Botanical Parallax"
+                  : lockedTheme === "Wedding 10"
                   ? "Wedding 10 — Zen Royal Video Parallax"
                   : `${lockedTheme} — Sunny Meadow Scroll Motion`}
               </span>
@@ -291,6 +293,8 @@ export default function Step1ContactTheme({
                     ? "(Baru • Scroll Motion)"
                     : tpl.name === "Wedding 10"
                     ? "(Baru • Video Parallax)"
+                    : tpl.name === "Wedding 11"
+                    ? "(Baru • Azure Mist Parallax)"
                     : ""}
                 </option>
               ))}

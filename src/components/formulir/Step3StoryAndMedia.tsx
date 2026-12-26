@@ -327,6 +327,8 @@ export default function Step3StoryAndMedia({
             <p className="text-[11px] text-slate-500 mt-1">
               {themeCfg.isWedding10
                 ? 'Tampil sebagai kartu "Play Film" di baris ke-2 Galeri. Kosongkan jika tidak ingin menampilkan video YouTube.'
+                : themeCfg.isWedding11
+                ? 'Tampil sebagai kartu "Putar Film Prewedding" di bawah Galeri Our Moments. Kosongkan jika tidak ingin menampilkan video YouTube.'
                 : "Jika kosong, bagian video tidak akan ditampilkan pada undangan."}
             </p>
           </div>
@@ -511,6 +513,52 @@ export default function Step3StoryAndMedia({
               </div>
             )}
 
+            {/* Panduan Lengkap Upload Foto Khusus Wedding 11 */}
+            {themeCfg.isWedding11 && (
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#20364A] text-white space-y-3 border border-[#37516D]">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-sky-200 shrink-0" />
+                  <h4 className="text-xs sm:text-sm font-black tracking-tight">
+                    Panduan Upload Foto Wedding 11 (Azure Mist Botanical Parallax)
+                  </h4>
+                </div>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-100 leading-relaxed">
+                  <li className="flex items-start gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-sky-300 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Foto 1 (Cover &amp; Panggung 9:16)</strong>: Paling penting! Pilih
+                      foto berdua vertikal tajam dengan <strong>Pria di kiri</strong> &amp;{" "}
+                      <strong>Wanita di kanan</strong> — 1 foto ini otomatis menggerakkan seluruh 7
+                      babak zoom &amp; geser.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-sky-300 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Ruang Atas &amp; Bawah Lega</strong>: Sisakan sedikit ruang langit /
+                      latar di atas kepala agar latar <strong>Acara &amp; Dresscode</strong> menyatu
+                      alami, serta ruang bawah untuk teks Cover.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Foto 2 &amp; 3 (Love Story &amp; Penutup)</strong>: Opsional (portrait
+                      3:4 / 4:5). Jika kosong, otomatis memakai Foto Galeri atau Foto Cover Anda.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Foto 4 (Galeri Our Moments)</strong>: Opsional. Foto 1 &amp; 2 otomatis
+                      mengisi kolase polaroid atas. Jika Galeri &amp; YouTube kosong, seluruh seksi
+                      Our Moments <strong>tidak ditampilkan</strong>.
+                    </span>
+                  </li>
+                </ul>
+              </div>
+            )}
+
             {/* Foto A / Foto 1: Cover */}
             <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -521,27 +569,48 @@ export default function Step3StoryAndMedia({
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">{themeCfg.coverDescription}</p>
 
-              {(themeCfg.isWedding9 || themeCfg.isWedding10) && (
+              {(themeCfg.isWedding9 || themeCfg.isWedding10 || themeCfg.isWedding11) && (
                 <div className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200/90 text-[11px] text-slate-600">
-                  <div
-                    className={`w-10 h-16 rounded-lg border-2 border-slate-900 flex flex-col justify-between p-1 shrink-0 text-center ${
-                      themeCfg.isWedding10
-                        ? "bg-gradient-to-b from-slate-800 via-slate-700 to-black text-white"
-                        : "bg-gradient-to-b from-sky-100 via-amber-50 to-white"
-                    }`}
-                  >
-                    <span className="text-[7px] font-extrabold leading-tight mt-1">Foto</span>
-                    <span
-                      className={`text-[6px] font-black rounded px-0.5 py-0.5 ${
-                        themeCfg.isWedding10 ? "bg-[#B1C4CD] text-black" : "bg-black text-white"
+                  {themeCfg.isWedding11 ? (
+                    <div className="w-12 h-20 rounded-lg border-2 border-[#20364A] bg-gradient-to-b from-[#DDE8F3] via-slate-100 to-white flex flex-col justify-between p-1 shrink-0 text-center">
+                      <span className="text-[6px] font-bold text-[#37516D] leading-tight">
+                        Ruang Atas
+                      </span>
+                      <div className="flex items-center justify-center gap-0.5 my-0.5">
+                        <span className="px-1 py-0.5 rounded bg-[#20364A] text-white text-[6.5px] font-black">
+                          P
+                        </span>
+                        <span className="px-1 py-0.5 rounded bg-[#6890B9] text-white text-[6.5px] font-black">
+                          W
+                        </span>
+                      </div>
+                      <span className="text-[6px] font-black rounded px-0.5 py-0.5 bg-[#20364A] text-white">
+                        BUKA
+                      </span>
+                    </div>
+                  ) : (
+                    <div
+                      className={`w-10 h-16 rounded-lg border-2 border-slate-900 flex flex-col justify-between p-1 shrink-0 text-center ${
+                        themeCfg.isWedding10
+                          ? "bg-gradient-to-b from-slate-800 via-slate-700 to-black text-white"
+                          : "bg-gradient-to-b from-sky-100 via-amber-50 to-white"
                       }`}
                     >
-                      OPEN
-                    </span>
-                  </div>
+                      <span className="text-[7px] font-extrabold leading-tight mt-1">Foto</span>
+                      <span
+                        className={`text-[6px] font-black rounded px-0.5 py-0.5 ${
+                          themeCfg.isWedding10 ? "bg-[#B1C4CD] text-black" : "bg-black text-white"
+                        }`}
+                      >
+                        OPEN
+                      </span>
+                    </div>
+                  )}
                   <p className="leading-relaxed">
                     <strong>Tips Framing Cover:</strong>{" "}
-                    {themeCfg.isWedding10
+                    {themeCfg.isWedding11
+                      ? "Gunakan 1 foto berdua berdiri vertikal (9:16) dengan posisi Pria (P) di kiri dan Wanita (W) di kanan. Sisakan ruang latar di atas kepala agar saat kamera naik ke Acara & Dresscode background menyatu mulus, dan wajah tidak tertutup teks."
+                      : themeCfg.isWedding10
                       ? "Gunakan foto vertikal (9:16) berdua dengan subjek di area tengah agar nama mempelai, nama tamu, dan tombol Open Invitation tetap kontras & tidak menutupi wajah."
                       : "Pilih foto berdua berdiri / setengah badan dengan posisi wajah di bagian atas–tengah agar tidak tertutup nama mempelai di bagian bawah."}
                   </p>
@@ -695,23 +764,29 @@ export default function Step3StoryAndMedia({
               </div>
             )}
 
-            {/* Foto Our Story (Wedding 2, 3, 9) */}
+            {/* Foto Our Story (Wedding 2, 3, 9, 11) */}
             {themeCfg.hasPhotoStory && (
               <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-black text-slate-900 block">
-                    {themeCfg.isWedding9
+                    {themeCfg.isWedding11
+                      ? "Foto 2: Bingkai Miring Love Story (Opsional)"
+                      : themeCfg.isWedding9
                       ? "Foto 3: Latar Our Love Story (Opsional)"
                       : "Foto Our Story"}
                   </span>
-                  {themeCfg.isWedding9 && (
+                  {(themeCfg.isWedding9 || themeCfg.isWedding11) && (
                     <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
-                      Portrait 3:4 • Bingkai Arch
+                      {themeCfg.isWedding11
+                        ? "Portrait 3:4 • Bingkai Ganda Miring"
+                        : "Portrait 3:4 • Bingkai Arch"}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  {themeCfg.isWedding9
+                  {themeCfg.isWedding11
+                    ? "Tampil di bingkai ganda miring beraksen mawar biru pada bagian Love Story. Hanya tampil jika Anda mengisi minimal 1 momen cerita (jika kosong, otomatis memakai foto Galeri pertama atau Foto Cover Anda)."
+                    : themeCfg.isWedding9
                     ? "Tampil sebagai latar gelap di dalam bingkai lengkung bunga Our Love Story. Hanya muncul jika Anda mengisi minimal 1 momen cerita di atas (jika kosong, otomatis pakai foto Panggung/Cover Anda)."
                     : `Foto pendamping khusus untuk bagian cerita cinta (Love Story) di tema ${formData.theme}.`}
                 </p>
@@ -1051,25 +1126,33 @@ export default function Step3StoryAndMedia({
               </div>
             )}
 
-            {/* Foto Halaman Penutup (Wedding 3, Wedding 9 & Wedding 10) */}
+            {/* Foto Halaman Penutup (Wedding 3, Wedding 9, Wedding 10 & Wedding 11) */}
             {themeCfg.hasClosingPhoto && (
               <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-black text-slate-900 block">
-                    {themeCfg.isWedding10
+                    {themeCfg.isWedding11
+                      ? "Foto 3: Polaroid Kartu Penutup (Opsional)"
+                      : themeCfg.isWedding10
                       ? "Foto 4: Latar Halaman Penutup (Grayscale Parallax — Opsional)"
                       : themeCfg.isWedding9
                       ? "Foto 4: Foto Penutup Bingkai Oval (Opsional)"
                       : "Foto Halaman Penutup (Khusus Wedding 3)"}
                   </span>
-                  {(themeCfg.isWedding9 || themeCfg.isWedding10) && (
+                  {(themeCfg.isWedding9 || themeCfg.isWedding10 || themeCfg.isWedding11) && (
                     <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
-                      {themeCfg.isWedding10 ? "1 Foto • Portrait 9:16" : "1 Foto • Portrait 3:4"}
+                      {themeCfg.isWedding10
+                        ? "1 Foto • Portrait 9:16"
+                        : themeCfg.isWedding11
+                        ? "1 Foto • Portrait 4:5"
+                        : "1 Foto • Portrait 3:4"}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  {themeCfg.isWedding10
+                  {themeCfg.isWedding11
+                    ? "Tampil sebagai kartu polaroid putih miring di pojok atas kartu penutup biru pastel bersama ucapan terima kasih. Jika dikosongkan, otomatis memakai foto terakhir Galeri atau Foto Cover Anda."
+                    : themeCfg.isWedding10
                     ? "Tampil penuh layar hitam-putih (grayscale parallax) di bagian penutup bersama ucapan terima kasih. Jika dikosongkan, otomatis memakai Foto Cover Anda."
                     : themeCfg.isWedding9
                     ? "Tampil di bingkai oval elegan pada akhir undangan bersama nama kaligrafi mempelai. Jika dikosongkan, otomatis memakai Foto Cover Anda."
@@ -1189,6 +1272,35 @@ export default function Step3StoryAndMedia({
                       horizontal yang bisa digeser &amp; diklik perbesar. Urutan 1–4 juga otomatis
                       mengisi kartu miring <strong>Love Story</strong>. Jika Galeri &amp; YouTube
                       sama-sama kosong, seluruh seksi Galeri otomatis disembunyikan.
+                    </span>
+                  </p>
+                </div>
+              )}
+
+              {themeCfg.isWedding11 && (
+                <div className="p-3 rounded-xl bg-white border border-emerald-200/80 flex items-center gap-3">
+                  <div className="grid grid-cols-12 gap-1 w-20 shrink-0">
+                    <div className="col-span-12 h-4 rounded bg-[#20364A] text-white text-[7px] font-bold flex items-center justify-center">
+                      1 (Lebar)
+                    </div>
+                    <div className="col-span-5 h-6 rounded bg-[#6890B9] text-white text-[7px] font-bold flex items-center justify-center">
+                      2
+                    </div>
+                    <div className="col-span-7 h-6 rounded bg-slate-200 text-slate-700 text-[7px] font-bold flex items-center justify-center">
+                      3 (Lebar)
+                    </div>
+                    <div className="col-span-12 h-4 rounded bg-[#37516D] text-white text-[7px] font-bold flex items-center justify-center">
+                      4 (Lebar)
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-600 leading-relaxed flex items-start gap-1.5">
+                    <Info className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Tips Urutan Galeri Wedding 11:</strong> Foto ke-1 &amp; ke-2 juga
+                      otomatis tampil di kolase polaroid atas (jika upload ≥ 2 foto). Urutan 1, 3, 4
+                      cocok untuk foto melebar (landscape), sedangkan urutan 2 &amp; 5+ cocok untuk
+                      foto berdiri (portrait). Kosongkan galeri &amp; YouTube agar seksi Our Moments
+                      tidak tampil.
                     </span>
                   </p>
                 </div>

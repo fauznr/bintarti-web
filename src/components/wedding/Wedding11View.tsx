@@ -1575,7 +1575,13 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                 "linear-gradient(180deg, rgba(255,255,255,0.52) 0%, rgba(255,255,255,0.46) 56%, rgba(255,255,255,0) 84%)",
             }}
           >
-            <div className="relative w-full h-[66%] px-6 pt-8 pb-2 flex flex-col justify-between overflow-hidden">
+            <div
+              className={`relative w-full h-[66%] px-6 pt-8 pb-2 flex flex-col overflow-hidden ${
+                !parsed.hasResepsi && !parsed.liveStreamUrl
+                  ? "justify-center"
+                  : "justify-between"
+              }`}
+            >
               <FloralCornerAccent className="-top-4 -right-5 w-32 h-32 opacity-90 origin-top-right" />
 
               <div

@@ -54,8 +54,11 @@ interface FormulirExperienceProps {
 export default function FormulirExperience({ lockedTheme }: FormulirExperienceProps) {
   const isLockedWedding9 = lockedTheme === "Wedding 9";
   const isLockedWedding10 = lockedTheme === "Wedding 10";
-  const isLockedSpecialWedding = isLockedWedding9 || isLockedWedding10;
-  const draftPrefix = isLockedWedding10
+  const isLockedWedding11 = lockedTheme === "Wedding 11";
+  const isLockedSpecialWedding = isLockedWedding9 || isLockedWedding10 || isLockedWedding11;
+  const draftPrefix = isLockedWedding11
+    ? "bintarti_form_w11"
+    : isLockedWedding10
     ? "bintarti_form_w10"
     : isLockedWedding9
     ? "bintarti_form_w9"
@@ -85,6 +88,17 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
           { name: "Champagne Sand", hex: "#CBB292" },
           { name: "Olive Mist", hex: "#8F9A89" },
           { name: "Deep Charcoal", hex: "#363636" },
+        ],
+      };
+    }
+    if (isLockedWedding11) {
+      return {
+        ...init,
+        theme: "Wedding 11",
+        dresscodes: [
+          { name: "Sand Beige", hex: "#AD9078" },
+          { name: "Pure Pearl", hex: "#FFFFFF" },
+          { name: "Azure Mist", hex: "#6890B9" },
         ],
       };
     }
@@ -345,6 +359,17 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
         ],
       };
     }
+    if (isLockedWedding11) {
+      return {
+        ...fresh,
+        theme: "Wedding 11",
+        dresscodes: [
+          { name: "Sand Beige", hex: "#AD9078" },
+          { name: "Pure Pearl", hex: "#FFFFFF" },
+          { name: "Azure Mist", hex: "#6890B9" },
+        ],
+      };
+    }
     return lockedTheme ? { ...fresh, theme: lockedTheme } : fresh;
   };
 
@@ -552,7 +577,9 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
         if (!formData.akadLocation.trim()) newErrors.akadLocation = "Tempat acara wajib diisi";
 
         const requireResepsi = !(
-          (formData.theme === "Wedding 9" || formData.theme === "Wedding 10") &&
+          (formData.theme === "Wedding 9" ||
+            formData.theme === "Wedding 10" ||
+            formData.theme === "Wedding 11") &&
           formData.hasResepsi === false
         );
         if (requireResepsi) {
@@ -873,7 +900,9 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                   <Sparkles className="w-3.5 h-3.5" /> Formulir Khusus {lockedTheme}
                 </span>
                 <h1 className="text-xl sm:text-2xl font-black tracking-tight">
-                  {isLockedWedding10
+                  {isLockedWedding11
+                    ? "Wedding 11 — Azure Mist Botanical Parallax"
+                    : isLockedWedding10
                     ? "Wedding 10 — Zen Royal Video Parallax"
                     : "Wedding 9 — Sunny Meadow Scroll Motion"}
                 </h1>
@@ -885,7 +914,13 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
               </div>
               <div className="flex flex-wrap gap-2 shrink-0">
                 <Link
-                  href={isLockedWedding10 ? "/wedding-10" : "/wedding-9"}
+                  href={
+                    isLockedWedding11
+                      ? "/sandbox-tema/wedding-11"
+                      : isLockedWedding10
+                      ? "/wedding-10"
+                      : "/wedding-9"
+                  }
                   target="_blank"
                   className="px-4 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
                 >

@@ -64,6 +64,14 @@ const CLOSING_QUOTE_PRESETS = [
 
 const DRESSCODE_PRESETS: { label: string; items: DresscodeItem[] }[] = [
   {
+    label: "Azure Mist",
+    items: [
+      { name: "Sand Beige", hex: "#AD9078" },
+      { name: "Pure Pearl", hex: "#FFFFFF" },
+      { name: "Azure Mist", hex: "#6890B9" },
+    ],
+  },
+  {
     label: "Zen Royal Earth",
     items: [
       { name: "Warm Ivory", hex: "#F2ECE4" },
@@ -147,7 +155,8 @@ export default function Step2EventDetails({
   const weddingCfg = isWedding ? getWeddingThemeConfig(formData.theme) : null;
   const isWedding9 = Boolean(weddingCfg?.isWedding9);
   const isWedding10 = Boolean(weddingCfg?.isWedding10);
-  const isEnhancedWedding = isWedding9 || isWedding10;
+  const isWedding11 = Boolean(weddingCfg?.isWedding11);
+  const isEnhancedWedding = isWedding9 || isWedding10 || isWedding11;
   const hasResepsi = !isEnhancedWedding || formData.hasResepsi !== false;
 
   const patchFields = (patch: Partial<FormulirData>) => {
@@ -205,14 +214,22 @@ export default function Step2EventDetails({
               <p className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
                 <Info className="w-4 h-4 text-amber-300 shrink-0" />
                 Panduan Pengisian{" "}
-                {isWedding10 ? "Wedding 10 (Zen Royal Video Parallax)" : "Wedding 9 (Sunny Meadow)"}
+                {isWedding11
+                  ? "Wedding 11 (Azure Mist Botanical Parallax)"
+                  : isWedding10
+                  ? "Wedding 10 (Zen Royal Video Parallax)"
+                  : "Wedding 9 (Sunny Meadow)"}
               </p>
               <p className="text-[11.5px] text-slate-200 leading-relaxed">
                 Kolom bertanda <strong>(*)</strong> wajib diisi. Semua bagian{" "}
                 <strong>Opsional</strong> (Instagram, Link Maps, Resepsi
                 {isWedding10 ? ", Rundown Acara" : ""}, Live Streaming, Ayat Pembuka, Dresscode,{" "}
-                {isWedding10 ? "Kutipan Galeri" : "Kutipan Penutup"})
-                <strong> otomatis tidak akan muncul</strong> di undangan apabila Anda biarkan kosong
+                {isWedding10
+                  ? "Kutipan Galeri"
+                  : isWedding11
+                  ? "Kutipan Romantis"
+                  : "Kutipan Penutup"}
+                )<strong> otomatis tidak akan muncul</strong> di undangan apabila Anda biarkan kosong
                 — jadi tampilan undangan tetap bersih &amp; elegan.
               </p>
             </div>
@@ -997,6 +1014,8 @@ export default function Step2EventDetails({
                     <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
                       {isWedding10
                         ? "Kutipan Romantis di Bawah Galeri (Opsional)"
+                        : isWedding11
+                        ? "Kutipan Romantis Sebelum Save the Date (Slide Quote — Opsional)"
                         : "Kutipan Penutup (Slide Quote — Opsional)"}
                     </h3>
                   </div>

@@ -1184,8 +1184,10 @@ export default function InvitationDetailModal({
                     )}
                   </div>
 
-                  {/* Groom & Bride Photos (hidden for Wedding 7 & Wedding 9) */}
-                  {activeTheme !== "Wedding 7" && activeTheme !== "Wedding 9" && (
+                  {/* Groom & Bride Photos (hidden for Wedding 7, Wedding 9 & Wedding 11) */}
+                  {activeTheme !== "Wedding 7" &&
+                    activeTheme !== "Wedding 9" &&
+                    activeTheme !== "Wedding 11" && (
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
                       <h5 className="font-bold text-slate-800 text-xs">
                         Foto Profil Kedua Mempelai (Opsional)
@@ -1620,13 +1622,102 @@ export default function InvitationDetailModal({
                     </div>
                   )}
 
-                  {/* Wedding 3, Wedding 9 & Wedding 10 Closing Photo */}
+                  {/* Wedding 11 Optional Content */}
+                  {activeTheme === "Wedding 11" && (
+                    <div className="bg-sky-50/70 p-4 rounded-2xl border border-sky-200 space-y-3">
+                      <div>
+                        <h5 className="font-bold text-slate-900 text-xs">
+                          Pengaturan Khusus Wedding 11 (Azure Mist Botanical Parallax)
+                        </h5>
+                        <p className="text-[11px] text-slate-600 mt-0.5">
+                          Kosongkan kolom opsional agar slide/bagian terkait otomatis disembunyikan
+                          di undangan. Foto Cover di atas otomatis menggerakkan seluruh 7 babak zoom
+                          &amp; geser.
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="sm:col-span-2">
+                          <label className={labelClass}>Link Live Streaming (Opsional)</label>
+                          <input
+                            type="text"
+                            value={modalDetails.weddingData?.liveStreamingUrl || ""}
+                            onChange={(e) =>
+                              handleWeddingDataChange("liveStreamingUrl", e.target.value)
+                            }
+                            placeholder="Kosongkan jika tidak tampil"
+                            className={inputClass}
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className={labelClass}>Ayat / Kutipan Pembuka (Opsional)</label>
+                          <textarea
+                            rows={2}
+                            value={modalDetails.weddingData?.quote || ""}
+                            onChange={(e) => handleWeddingDataChange("quote", e.target.value)}
+                            placeholder="Kosongkan agar slide ayat otomatis dilewati"
+                            className={`${inputClass} resize-none`}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelClass}>Sumber Kutipan Pembuka</label>
+                          <input
+                            type="text"
+                            value={modalDetails.weddingData?.quoteSource || ""}
+                            onChange={(e) => handleWeddingDataChange("quoteSource", e.target.value)}
+                            placeholder="Contoh: QS. Adz-Dzariyat : 49"
+                            className={inputClass}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelClass}>Catatan Dresscode (Opsional)</label>
+                          <input
+                            type="text"
+                            value={modalDetails.weddingData?.dresscodeNote || ""}
+                            onChange={(e) =>
+                              handleWeddingDataChange("dresscodeNote", e.target.value)
+                            }
+                            placeholder="Kosongkan jika tidak tampil"
+                            className={inputClass}
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className={labelClass}>
+                            Kutipan Romantis Sebelum Save the Date (Opsional)
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={modalDetails.weddingData?.closingQuote || ""}
+                            onChange={(e) => handleWeddingDataChange("closingQuote", e.target.value)}
+                            placeholder="Kosongkan agar slide kutipan otomatis dilewati"
+                            className={`${inputClass} resize-none`}
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className={labelClass}>Sumber Kutipan Romantis</label>
+                          <input
+                            type="text"
+                            value={modalDetails.weddingData?.closingQuoteSource || ""}
+                            onChange={(e) =>
+                              handleWeddingDataChange("closingQuoteSource", e.target.value)
+                            }
+                            placeholder="Opsional"
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Wedding 3, Wedding 9, Wedding 10 & Wedding 11 Closing Photo */}
                   {(activeTheme === "Wedding 3" ||
                     activeTheme === "Wedding 9" ||
-                    activeTheme === "Wedding 10") && (
+                    activeTheme === "Wedding 10" ||
+                    activeTheme === "Wedding 11") && (
                     <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
                       <label className={labelClass}>
-                        {activeTheme === "Wedding 10"
+                        {activeTheme === "Wedding 11"
+                          ? "Foto 3: Polaroid Kartu Penutup (Portrait 4:5 — Opsional)"
+                          : activeTheme === "Wedding 10"
                           ? "Foto 4: Latar Halaman Penutup (Grayscale Parallax — Opsional)"
                           : activeTheme === "Wedding 9"
                           ? "Foto 4: Penutup Bingkai Oval (Portrait 3:4 — Opsional)"
@@ -1939,7 +2030,8 @@ export default function InvitationDetailModal({
                 {(!isWedding ||
                   activeTheme === "Wedding 6" ||
                   activeTheme === "Wedding 9" ||
-                  activeTheme === "Wedding 10") && (
+                  activeTheme === "Wedding 10" ||
+                  activeTheme === "Wedding 11") && (
                   <div>
                     <label className={labelClass}>Alamat Pengiriman Kado Fisik (Opsional)</label>
                     <textarea

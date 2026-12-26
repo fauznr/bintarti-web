@@ -491,7 +491,9 @@ export default function StorefrontOrderWizard({ storefront }: StorefrontOrderWiz
         if (!formData.akadTime.trim()) newErrors.akadTime = "Waktu acara wajib diisi";
         if (!formData.akadLocation.trim()) newErrors.akadLocation = "Tempat acara wajib diisi";
         const requireResepsi = !(
-          (formData.theme === "Wedding 9" || formData.theme === "Wedding 10") &&
+          (formData.theme === "Wedding 9" ||
+            formData.theme === "Wedding 10" ||
+            formData.theme === "Wedding 11") &&
           formData.hasResepsi === false
         );
         if (requireResepsi) {
