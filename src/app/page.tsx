@@ -113,11 +113,11 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* Sticky Header */}
-      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-sm border-b border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <div className="w-9 h-9 rounded-xl overflow-hidden border border-slate-200 flex items-center justify-center bg-white p-0.5">
+      {/* Floating Glass Pill Navbar (Landing Page Bintarti) */}
+      <header className="fixed top-3 sm:top-4 inset-x-0 z-40 px-3 sm:px-6 pointer-events-none">
+        <div className="relative pointer-events-auto max-w-6xl mx-auto h-14 sm:h-[60px] px-3 sm:px-4 rounded-2xl sm:rounded-full bg-white/85 backdrop-blur-xl border border-slate-200/85 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.14)] flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-2.5 shrink-0 pl-0.5">
+            <div className="w-9 h-9 rounded-full overflow-hidden border border-slate-200/90 flex items-center justify-center bg-white p-0.5 shadow-2xs">
               <Image
                 src="/logo.png"
                 alt="Logo Bintarti"
@@ -128,7 +128,7 @@ export default function Home() {
               />
             </div>
             <div className="flex flex-col">
-              <span className="text-base font-extrabold tracking-tight text-slate-950 font-accent leading-none">
+              <span className="text-[15px] font-extrabold tracking-tight text-slate-950 font-accent leading-none">
                 Bintarti
               </span>
               <span className="text-[10px] text-slate-500 font-semibold mt-0.5">
@@ -139,32 +139,50 @@ export default function Home() {
 
           <nav
             aria-label="Navigasi utama"
-            className="hidden md:flex items-center gap-7 text-xs font-semibold text-slate-600"
+            className="hidden md:flex items-center gap-1 lg:gap-1.5 text-xs font-semibold text-slate-600"
           >
-            <Link href="/katalog" className="hover:text-slate-950 transition-colors">
+            <Link
+              href="/katalog"
+              className="px-3 py-1.5 rounded-full hover:bg-slate-100/90 hover:text-slate-950 transition-colors"
+            >
               Katalog
             </Link>
-            <a href="#fitur" className="hover:text-slate-950 transition-colors">
+            <a
+              href="#fitur"
+              className="px-3 py-1.5 rounded-full hover:bg-slate-100/90 hover:text-slate-950 transition-colors"
+            >
               Fitur
             </a>
-            <a href="#paket" className="hover:text-slate-950 transition-colors">
+            <a
+              href="#paket"
+              className="px-3 py-1.5 rounded-full hover:bg-slate-100/90 hover:text-slate-950 transition-colors"
+            >
               Paket
             </a>
-            <a href="#cara-pesan" className="hover:text-slate-950 transition-colors">
+            <a
+              href="#cara-pesan"
+              className="px-3 py-1.5 rounded-full hover:bg-slate-100/90 hover:text-slate-950 transition-colors"
+            >
               Cara Pesan
             </a>
-            <Link href="/formulir" className="hover:text-slate-950 transition-colors">
+            <Link
+              href="/formulir"
+              className="px-3 py-1.5 rounded-full hover:bg-slate-100/90 hover:text-slate-950 transition-colors"
+            >
               Formulir
             </Link>
-            <Link href="/cek-undangan" className="hover:text-slate-950 transition-colors">
+            <Link
+              href="/cek-undangan"
+              className="px-3 py-1.5 rounded-full hover:bg-slate-100/90 hover:text-slate-950 transition-colors"
+            >
               Cek Undangan
             </Link>
           </nav>
 
-          <div className="hidden md:flex items-center gap-2.5">
+          <div className="hidden md:flex items-center gap-2 shrink-0">
             <Link
               href="/formulir"
-              className="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold text-xs transition-colors"
+              className="px-3.5 py-2 rounded-full border border-slate-200/90 bg-white/80 hover:bg-slate-50 text-slate-800 font-semibold text-xs transition-colors"
             >
               Isi Formulir
             </Link>
@@ -172,7 +190,7 @@ export default function Home() {
               href={WA_ORDER_LINK}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition-colors"
+              className="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs shadow-xs transition-colors"
             >
               Pesan via WA
             </a>
@@ -182,6 +200,7 @@ export default function Home() {
             links={mobileLinks}
             ctaHref={WA_ORDER_LINK}
             ctaLabel="Pesan via WhatsApp"
+            floating
           />
         </div>
       </header>
@@ -189,7 +208,7 @@ export default function Home() {
       <main id="main-content">
         {/* 1. HERO SECTION — Editorial Split Layout (LCP Optimized) */}
         <section className="border-b border-slate-200/80 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-24 pb-12 sm:pt-28 sm:pb-16 lg:pt-32 lg:pb-20">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
               {/* Left Copy Column */}
               <div className="lg:col-span-6 space-y-6">
@@ -385,7 +404,7 @@ export default function Home() {
         </section>
 
         {/* 3. CORE FEATURES SECTION */}
-        <section id="fitur" className="py-16 sm:py-20 bg-white border-b border-slate-200/80">
+        <section id="fitur" className="scroll-mt-24 py-16 sm:py-20 bg-white border-b border-slate-200/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <div className="max-w-2xl mb-12">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500 mb-2">
@@ -427,7 +446,7 @@ export default function Home() {
         </section>
 
         {/* 4. PACKAGES COMPARISON (REGULAR vs PRO) */}
-        <section id="paket" className="py-16 sm:py-20 bg-slate-50/70 border-b border-slate-200/80">
+        <section id="paket" className="scroll-mt-24 py-16 sm:py-20 bg-slate-50/70 border-b border-slate-200/80">
           <div className="max-w-5xl mx-auto px-4 sm:px-6">
             <div className="max-w-2xl mb-12">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500 mb-2">
@@ -536,7 +555,7 @@ export default function Home() {
         </section>
 
         {/* 5. HOW TO ORDER (4 STEPS) */}
-        <section id="cara-pesan" className="py-16 sm:py-20 bg-white border-b border-slate-200/80">
+        <section id="cara-pesan" className="scroll-mt-24 py-16 sm:py-20 bg-white border-b border-slate-200/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <div className="max-w-2xl mb-12">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500 mb-2">
@@ -615,7 +634,7 @@ export default function Home() {
         </section>
 
         {/* 7. FAQ SECTION */}
-        <section id="faq" className="py-16 sm:py-20 bg-white">
+        <section id="faq" className="scroll-mt-24 py-16 sm:py-20 bg-white">
           <div className="max-w-4xl mx-auto px-4 sm:px-6">
             <div className="mb-10">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500 mb-2">

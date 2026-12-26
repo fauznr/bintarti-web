@@ -14,9 +14,15 @@ interface MobileNavMenuProps {
   links: NavLink[];
   ctaHref: string;
   ctaLabel: string;
+  floating?: boolean;
 }
 
-export default function MobileNavMenu({ links, ctaHref, ctaLabel }: MobileNavMenuProps) {
+export default function MobileNavMenu({
+  links,
+  ctaHref,
+  ctaLabel,
+  floating = false,
+}: MobileNavMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -25,7 +31,9 @@ export default function MobileNavMenu({ links, ctaHref, ctaLabel }: MobileNavMen
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer"
+          className={`p-2 border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer ${
+            floating ? "rounded-full bg-white/90" : "rounded-xl"
+          }`}
           aria-label={isOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
           aria-expanded={isOpen}
         >
@@ -34,7 +42,13 @@ export default function MobileNavMenu({ links, ctaHref, ctaLabel }: MobileNavMen
       </div>
 
       {isOpen && (
-        <div className="mobile-menu-enter md:hidden absolute top-16 left-0 w-full bg-white border-b border-slate-200 shadow-lg py-4 px-5 flex flex-col gap-1 z-50">
+        <div
+          className={
+            floating
+              ? "mobile-menu-enter md:hidden absolute top-[calc(100%+10px)] left-0 right-0 rounded-2xl bg-white/95 backdrop-blur-xl border border-slate-200/90 shadow-[0_18px_40px_-12px_rgba(15,23,42,0.18)] py-3.5 px-4 flex flex-col gap-1 z-50"
+              : "mobile-menu-enter md:hidden absolute top-16 left-0 w-full bg-white border-b border-slate-200 shadow-lg py-4 px-5 flex flex-col gap-1 z-50"
+          }
+        >
           {links.map((link) =>
             link.isHash ? (
               <a
@@ -61,7 +75,9 @@ export default function MobileNavMenu({ links, ctaHref, ctaLabel }: MobileNavMen
               href={ctaHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm text-center block transition-colors"
+              className={`w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm text-center block transition-colors ${
+                floating ? "rounded-full" : "rounded-xl"
+              }`}
             >
               {ctaLabel}
             </a>
