@@ -20,6 +20,7 @@ const SERVER_DEMO_WEDDING_IDS = new Set([
   "wedding-9",
   "wedding-10",
   "wedding-11",
+  "wedding-12",
 ]);
 
 const SERVER_DEMO_KHITAN_IDS = new Set([
@@ -115,7 +116,10 @@ export default async function ThemePreviewRouterPage({ params }: PageProps) {
   const themeKeyLower = String(initialInvitation?.theme || themeId || "")
     .toLowerCase()
     .replace(/\s+/g, "-");
-  const isDarkTheme = themeKeyLower === "wedding-1" || themeKeyLower === "wedding-10";
+  const isDarkTheme =
+    themeKeyLower === "wedding-1" ||
+    themeKeyLower === "wedding-10" ||
+    themeKeyLower === "wedding-12";
   const resolvedBrand = initialInvitation?.branding;
 
   return (

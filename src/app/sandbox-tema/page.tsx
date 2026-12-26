@@ -32,6 +32,18 @@ interface SandboxTheme {
 
 const sandboxThemes: SandboxTheme[] = [
   {
+    id: "wedding-12",
+    title: "Bintarti Wedding 12 (Noir Film Editorial)",
+    type: "Wedding",
+    accentColor: "#F4E0CF",
+    bgColor: "bg-black",
+    textColor: "text-white",
+    fontFamily: "font-serif",
+    previewImage: "/templates/wedding-12/cover.webp",
+    description: "Tema pernikahan sinematik film 35mm bertajuk Noir Film Editorial dengan cover B&W double-exposure, panggung fixed Ken Burns 5-foto slideshow di belakang seksi transparan, snap-scroll per seksi + animasi reveal & parallax, menu drawer frosted-glass melayang, The Groom & The Bride full-bleed berlabel vertikal, Love Story geser horizontal, Countdown tanggal vertikal, Dresscode kartu vertikal + 4 bar warna transparan, RSVP & Wishes berpaginasi, Galeri Moments In Time 2 baris + kutipan tulisan tangan miring + lightbox, kartu Wedding Gift morphing, serta Closing motion-blur.",
+    previewUrl: "/sandbox-tema/wedding-12"
+  },
+  {
     id: "wedding-11",
     title: "Bintarti Wedding 11 (Azure Mist Botanical Parallax)",
     type: "Wedding",
