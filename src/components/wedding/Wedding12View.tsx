@@ -58,7 +58,7 @@ interface DresscodeSwatch {
   hex: string;
 }
 
-// ─── Default Noir Film Editorial Assets (/templates/wedding-12/) ──────────────
+// ─── Default Velvet Mono Cinema Assets (/templates/wedding-12/) ───────────────
 const ASSET_BASE = "/templates/wedding-12";
 const DEFAULT_COVER = `${ASSET_BASE}/cover.webp`;
 const DEFAULT_SLIDESHOW = [
@@ -92,67 +92,67 @@ const DEFAULT_GALLERY_BOTTOM = [
 
 const DEFAULT_STORY: StoryChapter[] = [
   {
-    title: "The Beginning",
-    text: "Our story began like a quiet song—unexpected yet comforting. We met at just the right time, when life was still figuring itself out. What started as casual conversations turned into deep connections, shared dreams, and a sense of home in each other's presence.",
+    title: "First Chapter",
+    text: "We first crossed paths during a rainy evening gallery visit in Jakarta. A brief remark over warm coffee slowly unfolded into hours of conversation that felt effortlessly familiar.",
   },
   {
-    title: "Growing Love",
-    text: "As time passed, we grew not just as individuals, but as a team. We celebrated small wins, braved quiet storms, and found endless reasons to laugh along the way—until every ordinary day felt unmistakably ours.",
+    title: "Through Every Season",
+    text: "Across busy weeks, quiet milestones, and spontaneous weekend drives, we learned that love is built in the small, steady ways we show up for one another.",
   },
   {
-    title: "Forever Ahead",
-    text: "Now, surrounded by the blessing of our families and dearest friends, we are ready to step into a new chapter—carrying the warmth of yesterday into every tomorrow we will write together.",
+    title: "Our Forever",
+    text: "With grateful hearts and the blessing of both families, we now step forward into marriage—ready to build a calm, joyful home for all the years ahead.",
   },
 ];
 
 const DEFAULT_DRESSCODES: DresscodeSwatch[] = [
-  { name: "Soft Ivory", hex: "#FFF9F9" },
-  { name: "Warm Champagne", hex: "#F4E0CF" },
-  { name: "Warm Chestnut", hex: "#8A5E47" },
-  { name: "Deep Espresso", hex: "#3A2323" },
+  { name: "Pearl Silk", hex: "#FFF9F9" },
+  { name: "Oat Linen", hex: "#F4E0CF" },
+  { name: "Roasted Cedar", hex: "#8A5E47" },
+  { name: "Dark Espresso", hex: "#3A2323" },
 ];
 
 const DEMO_COMMENTS: CommentItem[] = [
   {
     id: "d1",
-    name: "Rendra Mahesa",
+    name: "Dimas Aryaputra",
     rsvp_status: "Attend",
-    comment: "Bahagia dan diberkati selalu Damar dan Clara. Semoga cinta kalian terus bertumbuh hangat hingga menua bersama.",
+    comment: "Selamat menempuh hidup baru Arga dan Sienna! Semoga rumah tangga kalian selalu dipenuhi kehangatan, tawa, dan berkah.",
     created_at: "2 days ago",
   },
   {
     id: "d2",
-    name: "Nadia Kartika, Studio Senja",
+    name: "Laras & Fabian",
     rsvp_status: "Attend",
-    comment: "Congratulations on your wedding Damar & Clara! Wishing you a lifetime of quiet mornings, laughter, and endless grace.",
+    comment: "So happy for both of you, Arga & Sienna! Wishing you a calm and joyful marriage from day one to forever.",
     created_at: "4 days ago",
   },
   {
     id: "d3",
-    name: "Bapak Antonius Wibowo",
+    name: "Ibu Melati Kusuma",
     rsvp_status: "Attend",
-    comment: "Selamat menempuh hidup baru untuk ananda berdua. Semoga menjadi keluarga yang rukun, harmonis, dan penuh sukacita.",
+    comment: "Doa terbaik untuk ananda Arga dan Sienna. Semoga selalu saling menjaga dan menjadi pasangan yang rukun hingga akhir masa.",
     created_at: "6 days ago",
   },
   {
     id: "d4",
-    name: "Salsa & Bagus",
+    name: "Tania Permata",
     rsvp_status: "Attend",
-    comment: "Finally the big day is here! Can't wait to celebrate with you both at Paviliun Senja.",
+    comment: "Counting the days to celebrate with you both at Glasshouse Kemang! See you on Sunday.",
     created_at: "1 week ago",
   },
   {
     id: "d5",
-    name: "Kevin Pratama",
+    name: "Reza Gunawan",
     rsvp_status: "Attend",
-    comment: "Best wishes to one of our favorite couples. May your home always be filled with peace and warmth!",
+    comment: "Congratulations Arga & Sienna! May every new chapter ahead bring endless peace and happiness.",
     created_at: "2 weeks ago",
   },
 ];
 
 const DEMO_BANKS = [
-  { bank: "BCA", number: "1234567890", holder: "Damar Pratama" },
-  { bank: "BCA", number: "0987654321", holder: "Clara Wijaya" },
+  { bank: "MANDIRI", number: "1330048291042", holder: "Arga Maheswara" },
+  { bank: "BCA", number: "5271094821", holder: "Sienna Larasati" },
 ];
 
 // ─── Scroll Root Context for Reliable IntersectionObserver Reveals ────────────
@@ -251,7 +251,7 @@ function InstagramGlyph({ className = "w-3.5 h-3.5" }: { className?: string }) {
   );
 }
 
-// Minimalist hand-drawn style right arrow matching reference
+// Minimalist thin right arrow ornament
 function HairlineArrowRight({ className = "w-28 h-3" }: { className?: string }) {
   return (
     <svg
@@ -348,8 +348,8 @@ export default function Wedding12View({
     }
 
     if (!isCustomInvitation) {
-      groomNick = groomNick || "Damar";
-      brideNick = brideNick || "Clara";
+      groomNick = groomNick || "Arga";
+      brideNick = brideNick || "Sienna";
     } else {
       groomNick = groomNick || "Mempelai Pria";
       brideNick = brideNick || "Mempelai Wanita";
@@ -357,21 +357,21 @@ export default function Wedding12View({
 
     const groomFull =
       String(notesObj.groomFull || "").trim() ||
-      (isCustomInvitation ? groomNick : "Damar Pratama");
+      (isCustomInvitation ? groomNick : "Arga Maheswara");
     const brideFull =
       String(notesObj.brideFull || "").trim() ||
-      (isCustomInvitation ? brideNick : "Clara Wijaya");
+      (isCustomInvitation ? brideNick : "Sienna Larasati");
 
     const groomParents =
       String(notesObj.groomParents || "").trim() ||
-      (isCustomInvitation ? "" : "Mr. Hendra Pratama & Mrs. Ratna Dewi");
+      (isCustomInvitation ? "" : "Mr. Prasetyo Maheswara & Mrs. Indriani Kusuma");
     const brideParents =
       String(notesObj.brideParents || "").trim() ||
-      (isCustomInvitation ? "" : "Mr. Surya Wijaya & Mrs. Melani Kusuma");
+      (isCustomInvitation ? "" : "Mr. Hendrawan Putra & Mrs. Lestari Wijaya");
 
     const groomIg =
       String(notesObj.groomInstagram || notesObj.groomIg || "").trim() ||
-      (isCustomInvitation ? "" : "@damarpratama");
+      (isCustomInvitation ? "" : "@argamaheswara");
     const brideIg =
       String(notesObj.brideInstagram || notesObj.brideIg || "").trim() ||
       (isCustomInvitation ? "" : "");
@@ -386,24 +386,24 @@ export default function Wedding12View({
       layoutObj?.acara?.date ||
       invitationData?.event_date ||
       notesObj.akadDate ||
-      "2027-09-18";
-    const parsedDate = parseLocalDate(rawEventDate) || new Date(2027, 8, 18, 12, 0, 0);
+      "2027-10-24";
+    const parsedDate = parseLocalDate(rawEventDate) || new Date(2027, 9, 24, 11, 0, 0);
     const dateParts = getEnglishDateParts(parsedDate);
 
     const akadTitle =
-      String(notesObj.akadTitle || "").trim() || "CELEBRATION OF MARRIAGE";
+      String(notesObj.akadTitle || "").trim() || "HOLY MATRIMONY & RECEPTION";
     const akadTime =
       String(notesObj.akadTime || invitationData?.event_time || "").trim() ||
-      "12:00 - 15:00 WIB";
+      "11:00 - 14:30 WIB";
     const akadVenue =
       String(notesObj.akadVenue || invitationData?.venue_name || "").trim() ||
-      "Paviliun Senja, Menteng";
+      "Glasshouse Kemang";
     const akadAddress =
       String(notesObj.akadAddress || invitationData?.venue_address || "").trim() ||
-      "Jl. Teuku Umar No. 28, Menteng, Jakarta Pusat";
+      "Jl. Kemang Selatan VIII No. 14, Jakarta Selatan";
     const akadMaps =
       String(notesObj.akadMaps || invitationData?.maps_link || "").trim() ||
-      "https://maps.google.com/?q=Menteng+Jakarta+Pusat";
+      "https://maps.google.com/?q=Kemang+Selatan+Jakarta+Selatan";
 
     const hasSecondEvent = Boolean(
       isCustomInvitation &&
@@ -422,13 +422,13 @@ export default function Wedding12View({
     // Opening Quote & Moments Quote
     const openingQuote =
       String(notesObj.openingQuote || notesObj.quote || "").trim() ||
-      "We were two separate stories that found a common melody, creating a song that we will sing together for the rest of our lives.";
+      "Two quiet journeys crossed paths at the right season, turning ordinary afternoons into a lifelong promise we choose every day.";
     const momentsQuote =
       String(notesObj.momentsQuote || "").trim() ||
-      "Today, I marry my best friend, the one I laugh with, live for, dream with, and love.";
+      "In every quiet frame and every laugh we share, my favorite place has always been right beside you.";
     const closingText =
       String(notesObj.closingNote || "").trim() ||
-      "We can't wait to share this special moment with you. Your presence will make our day even more meaningful.";
+      "We feel truly honored to welcome you on our wedding day. May your prayers and presence stay with us as we begin our life together.";
 
     // Photos
     const rawGallery: string[] = Array.isArray(invitationData?.gallery_images)
@@ -500,7 +500,7 @@ export default function Wedding12View({
     }
     const dresscodeNote =
       String(notesObj.dresscodeNote || "").trim() ||
-      "We kindly encourage our guests to wear tones from selected color palette.";
+      "We warmly invite you to dress in soft neutrals and earthy tones from our palette.";
 
     // Bank Accounts
     const customBanks = filterValidBankAccounts(
@@ -533,8 +533,8 @@ export default function Wedding12View({
       brideNick,
       groomFull,
       brideFull,
-      groomInitial: (groomNick[0] || "D").toUpperCase(),
-      brideInitial: (brideNick[0] || "C").toUpperCase(),
+      groomInitial: (groomNick[0] || "A").toUpperCase(),
+      brideInitial: (brideNick[0] || "S").toUpperCase(),
       groomParents,
       brideParents,
       groomIg: normalizeIg(groomIg),
@@ -864,7 +864,7 @@ export default function Wedding12View({
       className="fixed inset-0 w-full h-[100dvh] bg-black text-white overflow-hidden select-none flex"
       style={{ fontFamily: "'Montserrat', system-ui, -apple-system, sans-serif" }}
     >
-      {/* Editorial Fonts: Bodoni Moda (Belgan Aesthetic editorial high-contrast serif), Great Vibes (Antura calligraphic script), WindSong (Rionaldo handwritten quote), Montserrat (Metropolis geometric sans) */}
+      {/* Velvet Mono Cinema Fonts: Bodoni Moda, Great Vibes, WindSong, Montserrat */}
       <link
         rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;1,6..96,400&family=Great+Vibes&family=Montserrat:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=WindSong:wght@400;500&display=swap"
@@ -965,7 +965,7 @@ export default function Wedding12View({
 
         <div className="relative z-10 max-w-lg space-y-4">
           <p className="text-[11px] font-semibold tracking-[0.26em] uppercase text-white/75">
-            Celebration of Marriage
+            The Wedding Celebration
           </p>
           <div className="relative inline-block">
             <span
@@ -1055,7 +1055,7 @@ export default function Wedding12View({
           {/* Top Lockup: Eyebrow + Stacked Names with Translucent & + Date */}
           <div className="relative z-10 w-full flex flex-col items-center">
             <p className="text-[12px] font-semibold tracking-[0.2em] uppercase text-white/95">
-              CELEBRATION OF MARRIAGE
+              THE WEDDING CELEBRATION
             </p>
 
             <div className="relative mt-3 mb-2.5 flex flex-col items-center">
@@ -1084,7 +1084,7 @@ export default function Wedding12View({
             </p>
             <div className="w-full max-w-[230px] h-px bg-white/45 my-3" />
             <p className="text-[11px] font-light italic text-white/80 leading-relaxed mb-5">
-              We apologize if there is any misspelling of name or title.
+              Kindly pardon any unintended typo in your name or title.
             </p>
             <button
               type="button"
@@ -1154,7 +1154,7 @@ export default function Wedding12View({
                   </nav>
 
                   <p className="text-[11px] font-light italic text-white/60">
-                    Select one of the menus above to navigate.
+                    Tap any chapter above to jump directly.
                   </p>
                 </div>
               )}
@@ -1212,7 +1212,7 @@ export default function Wedding12View({
             >
               <NoirReveal direction="fade" delayMs={100} className="w-full flex flex-col items-center">
                 <p className="text-[12px] font-semibold tracking-[0.2em] uppercase text-white/95">
-                  CELEBRATION OF MARRIAGE
+                  THE WEDDING CELEBRATION
                 </p>
 
                 <div className="relative mt-3 mb-2.5 flex flex-col items-center">
@@ -1489,7 +1489,7 @@ export default function Wedding12View({
                     className="absolute top-6 left-[148px] right-5 z-10"
                   >
                     <h2 className="noir-display text-[32px] leading-[1.08] font-normal text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]">
-                      The Path Where Two Hearts Unite
+                      How Two Journeys Became Home
                     </h2>
                   </NoirReveal>
                 </div>
@@ -1527,7 +1527,7 @@ export default function Wedding12View({
                   className="px-6 mt-4 flex items-center gap-3 text-white/75"
                 >
                   <span className="text-[11px] font-light italic tracking-wide">
-                    Scroll to read more
+                    Swipe sideways to continue
                   </span>
                   <HairlineArrowRight className="w-28 h-3 text-white/75" />
                 </NoirReveal>
@@ -1556,9 +1556,9 @@ export default function Wedding12View({
               <div className="pl-[86px] pr-7 w-full">
                 <NoirReveal direction="up" delayMs={150}>
                   <h2 className="noir-display text-[28px] leading-[1.15] uppercase text-white tracking-[0.02em]">
-                    ALMOST TIME FOR
+                    COUNTING DOWN
                     <br />
-                    OUR CELEBRATION
+                    TO OUR DAY
                   </h2>
                 </NoirReveal>
 
@@ -1794,12 +1794,11 @@ export default function Wedding12View({
 
               <NoirReveal direction="up" delayMs={160}>
                 <h2 className="noir-display text-[32px] leading-[1.12] text-white">
-                  Will You Attend?
+                  Confirm Your Presence
                 </h2>
                 <p className="text-[13px] font-light text-white/85 leading-[1.55] mt-2.5 mb-7">
-                  We kindly request your prompt response to confirm your attendance at our
-                  upcoming celebration. Alongside your RSVP, please take a moment to extend your
-                  warm regards and best wishes.
+                  Kindly let us know if you will be joining our celebration, and leave a note of
+                  blessing for our new chapter together.
                 </p>
               </NoirReveal>
 
@@ -1882,7 +1881,7 @@ export default function Wedding12View({
                     disabled={isSubmitting}
                     className="noir-glass-pill w-full py-3.5 rounded-full text-white text-[12px] font-semibold tracking-[0.16em] uppercase transition-all cursor-pointer disabled:opacity-50"
                   >
-                    {isSubmitting ? "SENDING..." : "SUBMIT"}
+                    {isSubmitting ? "SENDING..." : "SEND RESPONSE"}
                   </button>
                 </form>
               </NoirReveal>
@@ -1987,14 +1986,14 @@ export default function Wedding12View({
                     className="relative z-10 -mt-9 px-4"
                   >
                     <h2 className="noir-display text-[42px] leading-[0.95] font-normal text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.65)]">
-                      Moments
+                      Frames of
                       <br />
-                      In Time
+                      Forever
                     </h2>
                   </NoirReveal>
 
                   <div className="flex items-center justify-end gap-2.5 px-5 mt-1 text-white/75">
-                    <span className="text-[11px] font-light italic">Swipe to see more</span>
+                    <span className="text-[11px] font-light italic">Slide to explore</span>
                     <HairlineArrowRight className="w-24 h-3 text-white/70" />
                   </div>
                 </div>
@@ -2038,7 +2037,7 @@ export default function Wedding12View({
                     </NoirReveal>
                   )}
                   <p className="text-center text-[11px] font-light italic text-white/65 mt-3">
-                    Tap image for slideshow view
+                    Tap any frame to view full screen
                   </p>
                 </div>
               </section>
@@ -2075,8 +2074,8 @@ export default function Wedding12View({
 
                 <NoirReveal direction="up" delayMs={240}>
                   <p className="text-[13px] font-light leading-[1.55] text-white/85 mt-5 mb-7">
-                    The greatest gift is having you with us. If you&apos;d like to give a token of
-                    love, we would be very grateful.
+                    Your presence and warm prayers mean the world to us. Should you wish to send a
+                    wedding token, you may share it below.
                   </p>
                 </NoirReveal>
 
@@ -2192,7 +2191,7 @@ export default function Wedding12View({
               <div className="relative z-10 max-w-[320px]">
                 <NoirReveal direction="up" delayMs={100}>
                   <h2 className="noir-display text-[24px] leading-[1.2] uppercase text-white tracking-[0.02em]">
-                    WITH HEARTFELT GRATITUDE FOR YOUR PRESENCE AND BLESSINGS
+                    THANK YOU FOR CELEBRATING THIS BEGINNING WITH US
                   </h2>
                 </NoirReveal>
                 <NoirReveal direction="up" delayMs={220}>
