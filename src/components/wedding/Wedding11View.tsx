@@ -52,8 +52,8 @@ interface DresscodeSwatch {
 
 // ─── Default Assets (/templates/wedding-11/) ──────────────────────────────────
 const ASSET_BASE = "/templates/wedding-11";
-const DEFAULT_CHAPEL_BG = `${ASSET_BASE}/chapel-bg.webp?v=2`;
-const DEFAULT_CHAPEL_ARCH = `${ASSET_BASE}/chapel-arch.webp`;
+const DEFAULT_CHAPEL_BG = `${ASSET_BASE}/chapel-bg.webp?v=3`;
+const DEFAULT_CHAPEL_ARCH = `${ASSET_BASE}/chapel-arch.webp?v=3`;
 const DEFAULT_FLORAL_CORNER = `${ASSET_BASE}/floral-corner.webp`;
 const DEFAULT_COVER = `${ASSET_BASE}/cover.webp`;
 const DEFAULT_STAGE_COUPLE = `${ASSET_BASE}/stage-couple.webp?v=2`;
@@ -411,13 +411,13 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
     // Events
     const akadTitle = String(w.akadTitle || "").trim() || "Akad Nikah";
     const rawAkadDate = String(
-      w.akadDate || invitationData?.event_date || (isCustomInvitation ? "" : "2026-11-21")
+      w.akadDate || invitationData?.event_date || (isCustomInvitation ? "" : "2027-11-21")
     ).trim();
     const akadDateStr = rawAkadDate
       ? safeFormatIndonesianDate(rawAkadDate, rawAkadDate)
       : isCustomInvitation
       ? ""
-      : "Sabtu, 21 November 2026";
+      : "Minggu, 21 November 2027";
     const akadTime =
       String(w.akadTime || invitationData?.event_time || "").trim() ||
       (isCustomInvitation ? "" : "09.00 - 11.00 WIB");
@@ -619,9 +619,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       rawMusic && rawMusic.toLowerCase() !== "none" ? parseWeddingAudioUrl(rawMusic) : "";
 
     const decodedGuest = safeDecodeWeddingGuest(guestName || "Tamu Undangan");
-    const baseOrigin =
-      invitationData?.branding?.baseOrigin ||
-      (typeof window !== "undefined" ? window.location.origin : "https://bintarti.store");
+    const baseOrigin = invitationData?.branding?.baseOrigin || "https://bintarti.store";
 
     const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=6&data=${encodeURIComponent(
       `${baseOrigin}/checkin?id=${encodeURIComponent(resolvedThemeId)}&code=${encodeURIComponent(
@@ -639,7 +637,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
       groomParents,
       groomIg,
       akadTitle,
-      rawAkadDate: rawAkadDate || rawResepsiDate || (isCustomInvitation ? "" : "2026-11-21"),
+      rawAkadDate: rawAkadDate || rawResepsiDate || (isCustomInvitation ? "" : "2027-11-21"),
       akadDateStr,
       akadTime,
       akadPlace: akadLocSplit.place,
@@ -716,12 +714,10 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [rsvpFeedback, setRsvpFeedback] = useState<string | null>(null);
 
-  // Direct-DOM refs for 60fps 3D Chapel Walk interpolation (ZERO React re-renders on scroll!)
+  // Direct-DOM refs for 60fps Unified World-Camera Chapel Walk (ZERO React re-renders on scroll!)
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const bgLayerRef = useRef<HTMLDivElement | null>(null);
-  const monogramRef = useRef<HTMLDivElement | null>(null);
-  const coupleLayerRef = useRef<HTMLDivElement | null>(null);
+  const worldCameraRef = useRef<HTMLDivElement | null>(null);
   const archLayerRef = useRef<HTMLDivElement | null>(null);
   const coverImageRef = useRef<HTMLDivElement | null>(null);
   const coverOverlayRef = useRef<HTMLDivElement | null>(null);
@@ -748,7 +744,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
     };
   }, [isCustomInvitation, resolvedThemeId]);
 
-  // ─── Direct-DOM 60fps Exact Aether Blue 7-Chapter Choreography Engine ───────
+  // ─── Direct-DOM 60fps Unified World-Camera 7-Chapter Choreography Engine ────
   useEffect(() => {
     const scroller = scrollRef.current;
     if (!scroller) return;
@@ -759,72 +755,52 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
 
     const maxChapterIdx = Math.max(1, stageChapters.length - 1);
 
-    // Exact per-chapter keyframe table matching aether-blue-demo.envelope.id!
-    type StagePose = {
-      bgX: number;
-      bgY: number;
-      bgS: number;
-      mX: number;
-      mY: number;
-      mS: number;
-      mOp: number;
-      cX: number;
-      cY: number;
-      cS: number;
-      cOp: number;
-      aY: number;
-      aS: number;
-      aOp: number;
+    // Unified single-world camera poses matching aether-blue-demo.envelope.id!
+    // Chapel + White Arch + Monogram + Sofa + Couple are locked inside worldCameraRef,
+    // so every zoom, horizontal Bride->Groom pan, sky tilt up, and return down is 100% cohesive.
+    type CameraPose = {
+      camX: number; // % of viewport width
+      camY: number; // % of viewport height
+      camS: number; // uniform zoom scale
+      aY: number;   // foreground floral arch translateY (px)
+      aS: number;   // foreground floral arch scale
+      aOp: number;  // foreground floral arch opacity
     };
 
-    const poseByChapter: Record<string, StagePose> = {
-      // #section-0: Behind cover
+    const poseByChapter: Record<string, CameraPose> = {
+      // #0 Cover (behind cover photo)
       cover: {
-        bgX: 0, bgY: 0, bgS: 1.06,
-        mX: 0, mY: 0, mS: 0.65, mOp: 0.9,
-        cX: 0, cY: -12, cS: 0.30, cOp: 1,
-        aY: 0, aS: 0.92, aOp: 1,
+        camX: 0, camY: 0, camS: 1.0,
+        aY: 0, aS: 0.96, aOp: 1,
       },
-      // #section-1: Right after clicking Open Invitation (Arch + Cloud Verse + Swipe Up)
+      // #1 Opening Verse (center through dusty-blue floral arch + cloud mist + Swipe up)
       verse: {
-        bgX: 0, bgY: 0, bgS: 1.15,
-        mX: 0, mY: -4, mS: 0.72, mOp: 0.9,
-        cX: 0, cY: -10, cS: 0.32, cOp: 1,
-        aY: -10, aS: 1.08, aOp: 1,
+        camX: 0, camY: 0, camS: 1.08,
+        aY: -6, aS: 1.04, aOp: 1,
       },
-      // #section-2: Walked through arch -> Zoomed altar, Bride framed left-center
+      // #2 Bride — walk through arch, zoom in & pan onto Bride on left-center (middle-right brushstroke)
       bride: {
-        bgX: -52, bgY: -18, bgS: 2.45,
-        mX: -52, mY: -118, mS: 2.15, mOp: 0.75,
-        cX: -84, cY: 22, cS: 1.38, cOp: 1,
+        camX: -25, camY: -12, camS: 3.2,
         aY: 20, aS: 4.8, aOp: 0,
       },
-      // #section-3: Horizontal pan right -> Groom framed right-center
+      // #3 Groom — pure horizontal pan right onto Groom on right-center (middle-left brushstroke)
       groom: {
-        bgX: 52, bgY: -18, bgS: 2.45,
-        mX: 52, mY: -118, mS: 2.15, mOp: 0.75,
-        cX: 86, cY: 22, cS: 1.38, cOp: 1,
+        camX: 34, camY: -12, camS: 3.2,
         aY: 20, aS: 4.8, aOp: 0,
       },
-      // #section-4: Steep upward sky pan -> Altar & couple drop to bottom 35%, Events in airy sky
+      // #4 Events — pan center & tilt straight UP into sunlit sky (arch, monogram & heads at bottom 35%)
       events: {
-        bgX: 0, bgY: 365, bgS: 2.25,
-        mX: 0, mY: 290, mS: 1.85, mOp: 0.85,
-        cX: 0, cY: 350, cS: 0.76, cOp: 1,
+        camX: 0, camY: 56, camS: 2.35,
         aY: 20, aS: 4.8, aOp: 0,
       },
-      // #section-5: Altar stays anchored in bottom 35%, Dresscode crossfades in upper sky
+      // #5 Dresscode — camera stays anchored while Events crossfades to Dresscode
       dresscode: {
-        bgX: 0, bgY: 365, bgS: 2.25,
-        mX: 0, mY: 290, mS: 1.85, mOp: 0.85,
-        cX: 0, cY: 350, cS: 0.76, cOp: 1,
+        camX: 0, camY: 56, camS: 2.35,
         aY: 20, aS: 4.8, aOp: 0,
       },
-      // #section-6: Camera glides back down -> Full-body couple centered before sofa & white arch + Brushstroke Quote above
+      // #6 Romantic Quote — pure vertical glide BACK DOWN to center couple in front of sofa + arch quote
       quote: {
-        bgX: 0, bgY: 30, bgS: 2.05,
-        mX: 0, mY: -42, mS: 1.8, mOp: 0.8,
-        cX: 0, cY: 56, cS: 0.90, cOp: 1,
+        camX: 0, camY: 4, camS: 2.35,
         aY: 20, aS: 4.8, aOp: 0,
       },
     };
@@ -837,32 +813,27 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
     let rafId = 0;
     let running = false;
 
-    const samplePose = (p: number): StagePose => {
+    const samplePose = (p: number): CameraPose => {
       const clamped = Math.max(0, Math.min(maxChapterIdx, p));
       const i0 = Math.floor(clamped);
       const i1 = Math.min(maxChapterIdx, i0 + 1);
-      const t = clamped - i0;
+      const rawT = clamped - i0;
+      // Smoothstep easing gives graceful lingers at each chapter & buttery camera glides between them
+      const t = rawT * rawT * (3 - 2 * rawT);
       const a = poses[i0];
       const b = poses[i1];
       return {
-        bgX: lerp(a.bgX, b.bgX, t),
-        bgY: lerp(a.bgY, b.bgY, t),
-        bgS: lerp(a.bgS, b.bgS, t),
-        mX: lerp(a.mX, b.mX, t),
-        mY: lerp(a.mY, b.mY, t),
-        mS: lerp(a.mS, b.mS, t),
-        mOp: lerp(a.mOp, b.mOp, t),
-        cX: lerp(a.cX, b.cX, t),
-        cY: lerp(a.cY, b.cY, t),
-        cS: lerp(a.cS, b.cS, t),
-        cOp: lerp(a.cOp, b.cOp, t),
-        aY: lerp(a.aY, b.aY, t),
-        aS: lerp(a.aS, b.aS, t),
-        aOp: lerp(a.aOp, b.aOp, t),
+        camX: lerp(a.camX, b.camX, t),
+        camY: lerp(a.camY, b.camY, t),
+        camS: lerp(a.camS, b.camS, t),
+        aY: lerp(a.aY, b.aY, rawT),
+        aS: lerp(a.aS, b.aS, rawT),
+        aOp: lerp(a.aOp, b.aOp, clamp01(rawT * 1.45)),
       };
     };
 
     const renderFrame = (p: number) => {
+      const vw = scroller.clientWidth || 420;
       const vh = scroller.clientHeight || window.innerHeight || 800;
       const pastStage = Math.max(0, p - maxChapterIdx);
       const pose = samplePose(p);
@@ -889,30 +860,17 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
         )}px, 0) scale(${coverScale.toFixed(4)})`;
       }
 
-      // 1. Background Chapel & Altar Layer
-      if (bgLayerRef.current) {
-        bgLayerRef.current.style.transform = `translate3d(${pose.bgX.toFixed(
+      // 1. Unified World Camera — laid out at native 3.2x resolution so scale <= 1.0 keeps faces & text RAZOR SHARP!
+      if (worldCameraRef.current) {
+        const txPx = (pose.camX / 100) * vw;
+        const tyPx = (pose.camY / 100) * vh;
+        const nativeScale = pose.camS / 3.2;
+        worldCameraRef.current.style.transform = `translate3d(${txPx.toFixed(
           2
-        )}px, ${pose.bgY.toFixed(2)}px, 0) scale(${pose.bgS.toFixed(4)})`;
+        )}px, ${tyPx.toFixed(2)}px, 0) scale(${nativeScale.toFixed(5)})`;
       }
 
-      // 2. Altar Center Arch Monogram ("K  D")
-      if (monogramRef.current) {
-        monogramRef.current.style.transform = `translate3d(calc(-50% + ${pose.mX.toFixed(
-          2
-        )}px), ${pose.mY.toFixed(2)}px, 0) scale(${pose.mS.toFixed(4)})`;
-        monogramRef.current.style.opacity = pose.mOp.toFixed(3);
-      }
-
-      // 3. Standing Couple Cutout on Altar
-      if (coupleLayerRef.current) {
-        coupleLayerRef.current.style.transform = `translate3d(${pose.cX.toFixed(
-          2
-        )}px, ${pose.cY.toFixed(2)}px, 0) scale(${pose.cS.toFixed(4)})`;
-        coupleLayerRef.current.style.opacity = pose.cOp.toFixed(3);
-      }
-
-      // 4. Foreground Dusty-Blue Hydrangea Arch (Walk-through fly-past!)
+      // 2. Foreground Dusty-Blue Hydrangea Arch (Walk-through fly-past!)
       if (archLayerRef.current) {
         archLayerRef.current.style.transform = `translate3d(0, ${pose.aY.toFixed(
           2
@@ -1037,16 +995,48 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [lightboxIdx, parsed.gallery.length]);
 
+  // Smooth guaranteed auto-glide from #0 Cover -> #1 Verse/Floral Arch right after overflow-y-auto commits
+  useEffect(() => {
+    if (!isOpened) return;
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+
+    let animId = 0;
+    let cancelled = false;
+    const cancelAuto = () => {
+      cancelled = true;
+      cancelAnimationFrame(animId);
+    };
+    scroller.addEventListener("wheel", cancelAuto, { passive: true, once: true });
+    scroller.addEventListener("touchstart", cancelAuto, { passive: true, once: true });
+
+    const startTop = scroller.scrollTop;
+    const targetTop = scroller.clientHeight || window.innerHeight || 800;
+    const duration = 950;
+    const startTime = performance.now();
+
+    const step = (now: number) => {
+      if (cancelled) return;
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / duration);
+      // Cubic ease-in-out for cinematic Aether Blue cover dissolve into chapel arch
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      scroller.scrollTop = startTop + (targetTop - startTop) * eased;
+      if (t < 1) {
+        animId = requestAnimationFrame(step);
+      }
+    };
+
+    animId = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(animId);
+      scroller.removeEventListener("wheel", cancelAuto);
+      scroller.removeEventListener("touchstart", cancelAuto);
+    };
+  }, [isOpened]);
+
   const handleOpenInvitation = () => {
     setIsOpened(true);
-    // Exact Aether Blue behavior: unlock scroll & automatically smooth-glide from #section-0 (Cover) -> #section-1 (Chapel + Verse + Swipe Up)!
-    requestAnimationFrame(() => {
-      const scroller = scrollRef.current;
-      if (scroller) {
-        const vh = scroller.clientHeight || window.innerHeight || 800;
-        scroller.scrollTo({ top: vh, behavior: "smooth" });
-      }
-    });
     if (audioRef.current && parsed.musicUrl) {
       audioRef.current
         .play()
@@ -1219,76 +1209,61 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
           CENTERED MOBILE STAGE (420px MAX ON PURE WHITE DESKTOP)
           ════════════════════════════════════════════════════════════════ */}
       <div className="relative w-full max-w-[420px] h-[100dvh] bg-white overflow-hidden shadow-[0_0_70px_rgba(32,54,74,0.12)]">
-        {/* ─── LAYER 1: FIXED 3D CHAPEL WALK STAGE ─────────────────────── */}
+        {/* ─── LAYER 1: FIXED UNIFIED WORLD-CAMERA CHAPEL STAGE ─────────── */}
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none bg-[#EAF1F8]">
-          {/* 1A. Sunlit A-Frame Glass Chapel + 5-Arch Marble Altar */}
+          {/* 1A. UNIFIED WORLD CAMERA: Native 3.2x canvas (320%x320%) scaled down (0.31x..1.0x) for ZERO zoom blur! */}
           <div
-            ref={bgLayerRef}
-            className="absolute inset-[-4%] will-change-transform origin-center"
-            style={{ transform: "scale(1.02)" }}
+            ref={worldCameraRef}
+            className="absolute -left-[110%] -top-[110%] w-[320%] h-[320%] will-change-transform origin-center"
+            style={{ transform: "translate3d(0px, 0px, 0) scale(0.3125)" }}
           >
-            <Image
-              src={DEFAULT_CHAPEL_BG}
-              alt="Aether Blue Glass Chapel"
-              fill
-              priority
-              unoptimized
-              className="object-cover object-center"
-            />
-          </div>
-
-          {/* 1B. Center Altar Arch Monogram ("K  D") */}
-          <div
-            ref={monogramRef}
-            className="absolute left-1/2 top-[30%] -translate-x-1/2 z-[2] will-change-transform text-center pointer-events-none"
-          >
-            <span className="aether-heading text-[26px] tracking-[0.28em] text-[#264E64]/75 pl-[0.28em]">
-              {parsed.brideNick.charAt(0)} {parsed.groomNick.charAt(0)}
-            </span>
-          </div>
-
-          {/* 1C. Couple Standing on the Chapel Altar (Transparent Cutout / Framed) */}
-          {parsed.stageCouplePhoto && (
-            <div
-              ref={coupleLayerRef}
-              className="absolute inset-x-0 bottom-[6%] h-[68%] z-[3] flex items-end justify-center will-change-transform origin-bottom"
-            >
-              {parsed.isCutoutStage ? (
-                <div className="relative w-[240px] h-full">
-                  <Image
-                    src={parsed.stageCouplePhoto}
-                    alt={`${parsed.brideNick} & ${parsed.groomNick}`}
-                    fill
-                    unoptimized
-                    className="object-contain object-bottom"
-                  />
-                </div>
-              ) : (
-                <div className="relative w-[210px] aspect-[3/4] mb-10 rounded-[24px] overflow-hidden border-[5px] border-white shadow-[0_18px_40px_rgba(32,54,74,0.22)]">
-                  <Image
-                    src={parsed.stageCouplePhoto}
-                    alt={`${parsed.brideNick} & ${parsed.groomNick}`}
-                    fill
-                    unoptimized
-                    className="object-cover object-center"
-                  />
-                </div>
-              )}
+            {/* Chapel Backdrop (-15%..115% X, -22%..100% Y bleed for pan/sky-tilt headroom) */}
+            <div className="absolute -left-[15%] w-[130%] -top-[22%] h-[122%]">
+              <img
+                src={DEFAULT_CHAPEL_BG}
+                alt="Aether Blue Glass Chapel"
+                className="w-full h-full object-fill"
+              />
             </div>
-          )}
 
-          {/* 1D. Foreground Dusty-Blue Hydrangea Arch (Flies Past Camera on Scroll!) */}
+            {/* Center Altar Arch Monogram ("K  D") — locked inside the recessed white center arch at native 3.2x size */}
+            <div className="absolute left-1/2 top-[36.5%] -translate-x-1/2 -translate-y-1/2 z-[2] text-center pointer-events-none">
+              <span className="aether-heading text-[72px] tracking-[0.22em] text-[#264E64]/75 pl-[0.22em] leading-none block">
+                {parsed.brideNick.charAt(0)} {parsed.groomNick.charAt(0)}
+              </span>
+            </div>
+
+            {/* Standing Couple — locked on the marble step directly in front of the white sofa */}
+            {parsed.stageCouplePhoto && (
+              <div className="absolute left-1/2 top-[43.8%] h-[21.2%] -translate-x-1/2 z-[3] flex items-end justify-center">
+                {parsed.isCutoutStage ? (
+                  <img
+                    src={parsed.stageCouplePhoto}
+                    alt={`${parsed.brideNick} & ${parsed.groomNick}`}
+                    className="h-full w-auto max-w-none object-contain object-bottom"
+                  />
+                ) : (
+                  <div className="relative h-full aspect-[3/4] rounded-[32px] overflow-hidden border-[7px] border-white shadow-[0_24px_56px_rgba(32,54,74,0.22)]">
+                    <img
+                      src={parsed.stageCouplePhoto}
+                      alt={`${parsed.brideNick} & ${parsed.groomNick}`}
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 1B. Foreground Dusty-Blue Hydrangea Arch (Flies Past Camera on Scroll!) */}
           <div
             ref={archLayerRef}
             className="absolute inset-0 z-[5] will-change-transform origin-center pointer-events-none"
           >
-            <Image
+            <img
               src={DEFAULT_CHAPEL_ARCH}
               alt="Aether Blue Floral Arch"
-              fill
-              priority
-              unoptimized
-              className="object-cover object-center"
+              className="w-full h-full object-cover object-center"
             />
           </div>
 
@@ -1343,7 +1318,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
             className="absolute inset-0 flex items-center justify-end opacity-0 will-change-transform"
           >
             <div className="relative w-[248px] mr-[-8px] mt-10 px-6 py-10 text-center">
-              {/* Painterly white diagonal brushstroke backdrop */}
+              {/* Painterly white diagonal dry-brush stroke backdrop */}
               <svg
                 viewBox="0 0 280 220"
                 preserveAspectRatio="none"
@@ -1351,14 +1326,14 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                 aria-hidden="true"
               >
                 <path
-                  d="M28 24 C85 8, 195 2, 276 14 L278 192 C210 212, 92 216, 18 198 C6 155, 8 76, 28 24 Z"
+                  d="M42 30 L88 20 L74 27 L154 12 L144 18 L242 4 L278 10 L278 184 L214 198 L228 190 L132 212 L146 203 L44 214 L18 206 L32 192 L8 182 L24 160 L12 134 L28 106 L16 74 L38 48 Z"
                   fill="#FFFFFF"
                   fillOpacity="0.93"
                 />
                 <path
-                  d="M12 46 C75 28, 200 18, 274 28 L276 176 C195 198, 80 202, 6 184 Z"
+                  d="M22 44 L118 22 L276 8 L276 172 L152 204 L12 196 L28 148 L10 92 Z"
                   fill="#FFFFFF"
-                  fillOpacity="0.68"
+                  fillOpacity="0.52"
                 />
               </svg>
 
@@ -1400,7 +1375,7 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
             className="absolute inset-0 flex items-center justify-start opacity-0 will-change-transform"
           >
             <div className="relative w-[248px] ml-[-8px] mt-10 px-6 py-10 text-center">
-              {/* Painterly white diagonal brushstroke backdrop */}
+              {/* Painterly white diagonal dry-brush stroke backdrop */}
               <svg
                 viewBox="0 0 280 220"
                 preserveAspectRatio="none"
@@ -1408,14 +1383,14 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                 aria-hidden="true"
               >
                 <path
-                  d="M2 16 C92 4, 198 10, 254 28 C274 78, 272 154, 258 196 C188 214, 72 210, 2 192 Z"
+                  d="M2 10 L118 6 L104 14 L210 18 L194 26 L256 34 L242 56 L268 82 L252 114 L272 146 L250 176 L264 198 L178 214 L192 204 L94 212 L108 202 L2 190 Z"
                   fill="#FFFFFF"
                   fillOpacity="0.93"
                 />
                 <path
-                  d="M4 30 C82 20, 206 28, 268 48 L272 182 C196 200, 84 196, 4 176 Z"
+                  d="M4 22 L176 16 L266 42 L254 104 L270 166 L158 206 L4 182 Z"
                   fill="#FFFFFF"
-                  fillOpacity="0.68"
+                  fillOpacity="0.52"
                 />
               </svg>
 
@@ -1642,14 +1617,14 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
                   aria-hidden="true"
                 >
                   <path
-                    d="M24 28 C110 6, 240 4, 316 26 C334 62, 332 106, 310 134 C228 154, 108 154, 24 134 C6 104, 8 60, 24 28 Z"
+                    d="M36 28 L108 14 L92 22 L212 6 L196 15 L306 18 L286 30 L330 46 L310 68 L334 94 L306 116 L320 132 L222 148 L238 138 L124 152 L140 142 L34 146 L52 132 L12 114 L32 90 L8 64 L36 44 Z"
                     fill="#FFFFFF"
-                    fillOpacity="0.92"
+                    fillOpacity="0.93"
                   />
                   <path
-                    d="M12 44 C98 20, 248 22, 326 42 L318 122 C230 144, 100 142, 14 120 Z"
+                    d="M18 38 L164 14 L324 28 L314 126 L168 148 L16 134 Z"
                     fill="#FFFFFF"
-                    fillOpacity="0.62"
+                    fillOpacity="0.52"
                   />
                 </svg>
 
@@ -1674,23 +1649,18 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
           className={`relative z-20 w-full h-[100dvh] aether-scroll-hidden touch-pan-y ${
             isOpened ? "overflow-y-auto" : "overflow-hidden"
           }`}
-          style={{ scrollSnapType: "y proximity" }}
         >
-          {/* Phase A: Transparent 100dvh Scroll Triggers driving the 3D Chapel Stage */}
+          {/* Phase A: Transparent 100dvh Scroll Triggers driving the Unified World-Camera Stage */}
           {stageChapters.map((key) => (
             <div
               key={key}
               className="h-[100dvh] w-full pointer-events-none"
-              style={{ scrollSnapAlign: "start" }}
               aria-hidden="true"
             />
           ))}
 
           {/* Phase B: Frosted White Long-Form Content Sheet (#FFFFFFDB) over Zoomed Altar */}
-          <div
-            className="relative w-full bg-[#FFFFFFDB] backdrop-blur-[2px] text-[#20364A] rounded-t-[32px] shadow-[0_-16px_45px_rgba(32,54,74,0.1)]"
-            style={{ scrollSnapAlign: "start" }}
-          >
+          <div className="relative w-full bg-[#FFFFFFDB] backdrop-blur-[2px] text-[#20364A] rounded-t-[32px] shadow-[0_-16px_45px_rgba(32,54,74,0.1)]">
             {/* 1. SAVE THE DATE & COUNTDOWN */}
             {parsed.rawAkadDate && (
               <section className="relative px-6 pt-20 pb-16 text-center overflow-hidden">
