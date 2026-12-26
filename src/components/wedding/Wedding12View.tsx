@@ -630,6 +630,23 @@ export default function Wedding12View({
   const brideBgRef = useRef<HTMLDivElement | null>(null);
   const dresscodeCardRef = useRef<HTMLDivElement | null>(null);
   const closingBgRef = useRef<HTMLDivElement | null>(null);
+  const storyScrollerRef = useRef<HTMLDivElement | null>(null);
+  const [activeStoryIdx, setActiveStoryIdx] = useState(0);
+
+  const handleStoryScroll = useCallback(() => {
+    const el = storyScrollerRef.current;
+    if (!el || !el.clientWidth) return;
+    const idx = Math.round(el.scrollLeft / el.clientWidth);
+    setActiveStoryIdx(Math.max(0, Math.min(parsed.storyItems.length - 1, idx)));
+  }, [parsed.storyItems.length]);
+
+  const scrollStoryTo = useCallback((idx: number) => {
+    const el = storyScrollerRef.current;
+    if (!el) return;
+    const clamped = Math.max(0, Math.min(parsed.storyItems.length - 1, idx));
+    el.scrollTo({ left: clamped * el.clientWidth, behavior: "smooth" });
+    setActiveStoryIdx(clamped);
+  }, [parsed.storyItems.length]);
 
   // ─── Fixed 5-Photo Ken Burns Slideshow Timer (5000ms cadence) ──────────────
   useEffect(() => {
@@ -1494,44 +1511,75 @@ export default function Wedding12View({
                   </NoirReveal>
                 </div>
 
-                {/* Horizontally Scrollable Story Chapters */}
-                <NoirReveal direction="up" delayMs={280} className="mt-8 w-full">
-                  <div className="flex gap-7 overflow-x-auto noir-scroll-hidden snap-x snap-proximity scroll-px-6 px-6 pb-2">
+                {/* Horizontally Scrollable Story Chapters (1 clean full chapter per slide, zero clipped edge text) */}
+                <NoirReveal direction="up" delayMs={260} className="mt-8 w-full">
+                  <div
+                    ref={storyScrollerRef}
+                    onScroll={handleStoryScroll}
+                    className="flex overflow-x-auto noir-scroll-hidden snap-x snap-mandatory scroll-smooth"
+                  >
                     {parsed.storyItems.map((chapter, idx) => (
                       <article
                         key={`story-${idx}`}
-                        className={`w-[78%] shrink-0 snap-start ${
-                          idx % 2 === 1 ? "pt-20" : "pt-0"
-                        }`}
+                        className="w-full shrink-0 snap-center px-6"
                       >
-                        {chapter.year && (
-                          <p className="text-[11px] font-medium tracking-[0.22em] uppercase text-white/60 mb-1">
-                            {chapter.year}
+                        <div className="max-w-[330px]">
+                          <p className="text-[11px] font-medium tracking-[0.24em] uppercase text-white/55 mb-2">
+                            {chapter.year
+                              ? `${String(idx + 1).padStart(2, "0")} — ${chapter.year}`
+                              : `Chapter ${String(idx + 1).padStart(2, "0")}`}
                           </p>
-                        )}
-                        <h3 className="noir-display text-[26px] leading-[1.15] text-white mb-2.5">
-                          {chapter.title}
-                        </h3>
-                        <p className="text-[13px] font-light leading-[1.6] text-white/85">
-                          {chapter.text}
-                        </p>
+                          <h3 className="noir-display text-[28px] leading-[1.15] text-white mb-3">
+                            {chapter.title}
+                          </h3>
+                          <p className="text-[13.5px] font-light leading-[1.7] text-white/85">
+                            {chapter.text}
+                          </p>
+                        </div>
                       </article>
                     ))}
-                    <div className="w-2 shrink-0" aria-hidden="true" />
                   </div>
                 </NoirReveal>
 
-                {/* Bottom Swipe Cue */}
-                <NoirReveal
-                  direction="fade"
-                  delayMs={380}
-                  className="px-6 mt-4 flex items-center gap-3 text-white/75"
-                >
-                  <span className="text-[11px] font-light italic tracking-wide">
-                    Swipe sideways to continue
-                  </span>
-                  <HairlineArrowRight className="w-28 h-3 text-white/75" />
-                </NoirReveal>
+                {/* Bottom Interactive Swipe & Chapter Indicator */}
+                {parsed.storyItems.length > 1 && (
+                  <NoirReveal
+                    direction="fade"
+                    delayMs={360}
+                    className="px-6 mt-6 flex items-center justify-between gap-3 text-white/80"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="text-[11px] font-medium tracking-[0.18em] text-white/75 tabular-nums">
+                        {String(activeStoryIdx + 1).padStart(2, "0")} /{" "}
+                        {String(parsed.storyItems.length).padStart(2, "0")}
+                      </span>
+                      <span className="text-[11px] font-light italic text-white/65">
+                        Swipe to read
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => scrollStoryTo(activeStoryIdx - 1)}
+                        disabled={activeStoryIdx <= 0}
+                        aria-label="Previous chapter"
+                        className="w-8 h-8 rounded-full border border-white/30 bg-white/10 hover:bg-white/20 disabled:opacity-30 flex items-center justify-center text-white transition-all cursor-pointer"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => scrollStoryTo(activeStoryIdx + 1)}
+                        disabled={activeStoryIdx >= parsed.storyItems.length - 1}
+                        aria-label="Next chapter"
+                        className="w-8 h-8 rounded-full border border-white/30 bg-white/10 hover:bg-white/20 disabled:opacity-30 flex items-center justify-center text-white transition-all cursor-pointer"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </NoirReveal>
+                )}
               </section>
             )}
 
