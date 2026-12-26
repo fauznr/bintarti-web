@@ -14,6 +14,20 @@ export interface Template {
 
 export const templates: Template[] = [
   {
+    id: 112,
+    name: "Wedding 12",
+    category: "Wedding",
+    accentColor: "#F4E0CF",
+    bgColor: "bg-black",
+    textColor: "text-white",
+    fontFamily: "font-serif",
+    description:
+      "Desain pernikahan sinematik film 35mm Velvet Mono Cinema — cover B&W double-exposure, latar slideshow Ken Burns 5 foto, scroll-snap per seksi, menu drawer kaca buram, The Groom & The Bride full-bleed, dan Wedding Gift morphing.",
+    previewImage: "/wedding12-thumb.jpg",
+    demoUrl: "/wedding-12",
+    isNew: true,
+  },
+  {
     id: 111,
     name: "Wedding 11",
     category: "Wedding",

@@ -292,13 +292,13 @@ export default function Home() {
                   <div className="grid grid-cols-12 gap-3 sm:gap-4 items-end">
                     {/* Primary Featured Preview (LCP Element) */}
                     <Link
-                      href="/wedding-11"
+                      href="/wedding-12"
                       className="col-span-7 group block bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm"
                     >
                       <div className="relative aspect-[3/4] bg-slate-100">
                         <Image
-                          src="/wedding11-thumb.jpg"
-                          alt="Contoh tampilan undangan pernikahan Wedding 11 Azure Mist Botanical Parallax Bintarti"
+                          src="/wedding12-thumb.jpg"
+                          alt="Contoh tampilan undangan pernikahan Wedding 12 Velvet Mono Cinema Bintarti"
                           fill
                           priority
                           fetchPriority="high"
@@ -312,8 +312,8 @@ export default function Home() {
                       </div>
                       <div className="px-3.5 py-2.5 flex items-center justify-between bg-white border-t border-slate-100">
                         <div>
-                          <p className="text-xs font-bold text-slate-900">Wedding 11</p>
-                          <p className="text-[10px] text-slate-500">Azure Mist Parallax</p>
+                          <p className="text-xs font-bold text-slate-900">Wedding 12</p>
+                          <p className="text-[10px] text-slate-500">Velvet Mono Cinema</p>
                         </div>
                         <span className="text-[11px] font-semibold text-slate-700 group-hover:text-primary inline-flex items-center gap-0.5">
                           Demo <ArrowUpRight className="w-3 h-3" />
@@ -324,13 +324,13 @@ export default function Home() {
                     {/* Secondary Stacked Previews */}
                     <div className="col-span-5 space-y-3 sm:space-y-4">
                       <Link
-                        href="/wedding-10"
+                        href="/wedding-11"
                         className="group block bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm"
                       >
                         <div className="relative aspect-[4/3] bg-slate-100">
                           <Image
-                            src="/wedding10-thumb.jpg"
-                            alt="Contoh tampilan undangan pernikahan Wedding 10 Zen Royal Bintarti"
+                            src="/wedding11-thumb.jpg"
+                            alt="Contoh tampilan undangan pernikahan Wedding 11 Azure Mist Bintarti"
                             fill
                             quality={70}
                             sizes="(max-width: 768px) 38vw, 220px"
@@ -342,20 +342,20 @@ export default function Home() {
                         </div>
                         <div className="px-3 py-2 flex items-center justify-between bg-white border-t border-slate-100">
                           <span className="text-[11px] font-bold text-slate-900 truncate">
-                            Wedding 10
+                            Wedding 11
                           </span>
                           <ArrowUpRight className="w-3 h-3 text-slate-500 group-hover:text-primary shrink-0" />
                         </div>
                       </Link>
 
                       <Link
-                        href="/wedding-9"
+                        href="/wedding-10"
                         className="group block bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm"
                       >
                         <div className="relative aspect-[4/3] bg-slate-100">
                           <Image
-                            src="/wedding9-thumb.jpg"
-                            alt="Contoh tampilan undangan pernikahan Wedding 9 Sunny Meadow Bintarti"
+                            src="/wedding10-thumb.jpg"
+                            alt="Contoh tampilan undangan pernikahan Wedding 10 Zen Royal Bintarti"
                             fill
                             quality={75}
                             sizes="(max-width: 768px) 38vw, 220px"
@@ -367,7 +367,7 @@ export default function Home() {
                         </div>
                         <div className="px-3 py-2 flex items-center justify-between bg-white border-t border-slate-100">
                           <span className="text-[11px] font-bold text-slate-900 truncate">
-                            Wedding 9
+                            Wedding 10
                           </span>
                           <ArrowUpRight className="w-3 h-3 text-slate-500 group-hover:text-primary shrink-0" />
                         </div>

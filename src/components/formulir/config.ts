@@ -208,8 +208,8 @@ export const WEDDING_12_TEMPLATE: Template = {
   fontFamily: "font-serif",
   description:
     "Desain pernikahan sinematik film 35mm Velvet Mono Cinema — cover editorial hitam-putih, latar slideshow Ken Burns 5 foto, scroll-snap per seksi, menu drawer kaca buram, The Groom & The Bride full-bleed, Love Story geser per bab, Dresscode 4 bar warna, Galeri Frames of Forever, dan Wedding Gift morphing.",
-  previewImage: "/templates/wedding-12/cover.webp",
-  demoUrl: "/sandbox-tema/wedding-12",
+  previewImage: "/wedding12-thumb.jpg",
+  demoUrl: "/wedding-12",
   isNew: true,
 };
 

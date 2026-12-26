@@ -39,7 +39,7 @@ const sandboxThemes: SandboxTheme[] = [
     bgColor: "bg-black",
     textColor: "text-white",
     fontFamily: "font-serif",
-    previewImage: "/templates/wedding-12/cover.webp",
+    previewImage: "/wedding12-thumb.jpg",
     description: "Tema pernikahan sinematik film 35mm bertajuk Velvet Mono Cinema (Arga & Sienna) dengan cover B&W double-exposure, panggung fixed Ken Burns 5-foto slideshow di belakang seksi transparan, snap-scroll per seksi + animasi reveal & parallax, menu drawer frosted-glass melayang, The Groom & The Bride full-bleed berlabel vertikal, Love Story geser horizontal, Countdown tanggal vertikal, Dresscode kartu vertikal + 4 bar warna transparan, RSVP & Wishes berpaginasi, Galeri Frames of Forever 2 baris + kutipan tulisan tangan miring + lightbox, kartu Wedding Gift morphing, serta Closing motion-blur.",
     previewUrl: "/sandbox-tema/wedding-12"
   },

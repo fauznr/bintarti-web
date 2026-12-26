@@ -92,8 +92,8 @@ const SPECIAL_WEDDING_HEADER: Record<
     code: "Wedding 12",
     title: "Velvet Mono",
     edition: "Cinema Editorial",
-    demoHref: "/sandbox-tema/wedding-12",
-    previewImage: "/templates/wedding-12/cover.webp",
+    demoHref: "/wedding-12",
+    previewImage: "/wedding12-thumb.jpg",
     swatches: ["#FFF9F9", "#F4E0CF", "#8A5E47", "#3A2323"],
     summary:
       "Kolom isian mengikuti alur slideshow Ken Burns, profil full-bleed, dan seluruh seksi Wedding 12. Bagian opsional yang dikosongkan tidak ditampilkan di undangan.",
