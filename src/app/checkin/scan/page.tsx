@@ -23,6 +23,7 @@ import {
   UserPlus,
   X,
   Users,
+  Store,
 } from "lucide-react";
 import type { TenantBranding } from "../../../utils/branding";
 import { isPrimaryHostname } from "../../../utils/storefront";
@@ -698,141 +699,153 @@ function ScannerContent({
   // Missing invitationId in URL
   if (!invitationId) {
     return (
-      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 p-7 text-center shadow-xs space-y-5">
-        <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
-          <AlertCircle className="w-7 h-7" />
+      <section className="synthai-hero-surface rounded-xl flex-1 w-full flex items-center justify-center px-4 pt-24 pb-10 sm:pt-28 sm:pb-14">
+        <div className="w-full max-w-md bg-white/95 backdrop-blur-md rounded-2xl border border-white p-7 sm:p-9 text-center shadow-[0_14px_38px_-16px_rgba(23,23,23,0.12)] space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-[#F7EFF7] text-[#171717] flex items-center justify-center mx-auto">
+            <AlertCircle className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-xl font-medium tracking-[-0.02em] text-[#171717]">
+              Tautan Scanner Tidak Valid
+            </h1>
+            <p className="text-[#737373] text-xs mt-1.5 leading-relaxed">
+              Gunakan tautan Scanner Penerima Tamu resmi dari Panel Kelola Undangan Anda.
+            </p>
+          </div>
+          <Link
+            href="/cek-undangan"
+            className="w-full py-3 rounded-lg bg-black hover:bg-[#404040] text-white font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center justify-center gap-2 transition-colors"
+          >
+            Cari Undangan Saya
+          </Link>
         </div>
-        <div>
-          <h1 className="text-lg font-black text-slate-900">Tautan Scanner Tidak Valid</h1>
-          <p className="text-slate-500 text-xs mt-1.5 leading-relaxed">
-            Gunakan tautan Scanner Penerima Tamu resmi dari Panel Kelola Undangan Anda.
-          </p>
-        </div>
-        <Link
-          href="/cek-undangan"
-          className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors"
-        >
-          Cari Undangan Saya
-        </Link>
-      </div>
+      </section>
     );
   }
 
   // PIN Authentication Screen
   if (!isAuthorized) {
     return (
-      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 text-center shadow-xs">
-        <form onSubmit={handlePinSubmit} className="space-y-5">
-          <div className="w-14 h-14 rounded-2xl bg-slate-900 text-white flex items-center justify-center mx-auto">
-            <Lock className="w-6 h-6" />
-          </div>
-          <div>
-            <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold uppercase tracking-wider">
-              Scanner Penerima Tamu PRO
-            </span>
-            <h1 className="text-xl font-black text-slate-900 mt-2">Otorisasi PIN</h1>
-            <p className="text-slate-500 text-xs mt-1 leading-relaxed">
-              Masukkan PIN Resepsionis dari panel kelola undangan untuk mengaktifkan scanner.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <input
-              type="password"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              autoComplete="one-time-code"
-              placeholder="Masukkan PIN (4 digit)"
-              maxLength={6}
-              value={pin}
-              disabled={isSubmittingPin}
-              onChange={(e) => {
-                setPin(e.target.value);
-                if (pinErrorMsg) setPinErrorMsg(null);
-              }}
-              className={`w-full px-4 py-3.5 rounded-xl border text-center font-black text-xl tracking-[0.35em] focus:outline-none focus:ring-2 bg-slate-50 focus:bg-white transition-all ${
-                pinErrorMsg
-                  ? "border-red-400 focus:ring-red-200 text-red-700"
-                  : "border-slate-200 focus:ring-slate-900/15 focus:border-slate-900 text-slate-900"
-              }`}
-            />
-            {pinErrorMsg && (
-              <p className="text-xs text-red-600 font-semibold bg-red-50 border border-red-100 rounded-xl px-3 py-2 flex items-center justify-center gap-1.5">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>{pinErrorMsg}</span>
+      <section className="synthai-hero-surface rounded-xl flex-1 w-full flex items-center justify-center px-4 pt-24 pb-10 sm:pt-28 sm:pb-14">
+        <div className="w-full max-w-md bg-white/95 backdrop-blur-md rounded-2xl border border-white p-7 sm:p-9 text-center shadow-[0_14px_38px_-16px_rgba(23,23,23,0.12)]">
+          <form onSubmit={handlePinSubmit} className="space-y-5">
+            <div className="w-14 h-14 rounded-2xl bg-[#EBEBFC] text-[#171717] flex items-center justify-center mx-auto">
+              <Lock className="w-6 h-6" />
+            </div>
+            <div>
+              <span className="inline-block px-3 py-1 rounded-full bg-[#EDF4EA] text-[#171717] text-[11px] font-medium uppercase tracking-[0.08em]">
+                Scanner Penerima Tamu PRO
+              </span>
+              <h1 className="text-2xl font-medium tracking-[-0.02em] text-[#171717] mt-2.5">
+                Otorisasi PIN
+              </h1>
+              <p className="text-[#737373] text-xs mt-1.5 leading-relaxed">
+                Masukkan PIN Resepsionis dari panel kelola undangan untuk mengaktifkan scanner.
               </p>
-            )}
-          </div>
+            </div>
 
-          <button
-            type="submit"
-            disabled={isSubmittingPin || !pin.trim()}
-            className="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
-          >
-            {isSubmittingPin ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" /> Memverifikasi PIN...
-              </>
-            ) : (
-              "Aktifkan Scanner"
-            )}
-          </button>
-        </form>
-      </div>
+            <div className="space-y-2">
+              <input
+                type="password"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="one-time-code"
+                placeholder="Masukkan PIN (4 digit)"
+                maxLength={6}
+                value={pin}
+                disabled={isSubmittingPin}
+                onChange={(e) => {
+                  setPin(e.target.value);
+                  if (pinErrorMsg) setPinErrorMsg(null);
+                }}
+                className={`w-full px-4 py-3.5 rounded-xl border text-center font-semibold text-xl tracking-[0.35em] focus:outline-none focus:ring-4 bg-[#FAFAFA] focus:bg-white transition-all ${
+                  pinErrorMsg
+                    ? "border-red-400 focus:ring-red-100 text-red-700"
+                    : "border-neutral-200 focus:ring-[#EBEBFC] focus:border-[#171717] text-[#171717]"
+                }`}
+              />
+              {pinErrorMsg && (
+                <p className="text-xs text-red-600 font-medium bg-red-50 border border-red-100 rounded-xl px-3 py-2 flex items-center justify-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{pinErrorMsg}</span>
+                </p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmittingPin || !pin.trim()}
+              className="w-full py-3.5 rounded-lg bg-black hover:bg-[#404040] disabled:opacity-45 text-white font-medium text-xs sm:text-sm uppercase tracking-[0.06em] transition-colors cursor-pointer flex items-center justify-center gap-2"
+            >
+              {isSubmittingPin ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" /> Memverifikasi PIN...
+                </>
+              ) : (
+                "Aktifkan Scanner"
+              )}
+            </button>
+          </form>
+        </div>
+      </section>
     );
   }
 
   // Expired Invitation Screen
   if (isExpired) {
     return (
-      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 p-7 text-center shadow-xs space-y-5">
-        <div className="w-14 h-14 rounded-2xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mx-auto">
-          <Lock className="w-7 h-7" />
+      <section className="synthai-hero-surface rounded-xl flex-1 w-full flex items-center justify-center px-4 pt-24 pb-10 sm:pt-28 sm:pb-14">
+        <div className="w-full max-w-md bg-white/95 backdrop-blur-md rounded-2xl border border-white p-7 sm:p-9 text-center shadow-[0_14px_38px_-16px_rgba(23,23,23,0.12)] space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-xl font-medium tracking-[-0.02em] text-[#171717]">
+              Masa Aktif Undangan Berakhir
+            </h1>
+            <p className="text-[#737373] text-xs mt-2 leading-relaxed">
+              Undangan ini telah kedaluwarsa pada{" "}
+              <strong className="text-[#171717]">
+                {invitationDetails?.expiryDate
+                  ? new Date(invitationDetails.expiryDate).toLocaleDateString("id-ID", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })
+                  : "-"}
+              </strong>
+              . Fitur scanner dinonaktifkan secara otomatis. Hubungi admin untuk perpanjangan.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full py-3 rounded-lg border border-[#171717] bg-white hover:bg-[#F5F5F5] text-[#171717] font-medium text-xs uppercase tracking-[0.06em] cursor-pointer transition-colors"
+          >
+            Keluar dari Scanner
+          </button>
         </div>
-        <div>
-          <h1 className="text-lg font-black text-slate-900">Masa Aktif Undangan Berakhir</h1>
-          <p className="text-slate-600 text-xs mt-2 leading-relaxed">
-            Undangan ini telah kedaluwarsa pada{" "}
-            <strong>
-              {invitationDetails?.expiryDate
-                ? new Date(invitationDetails.expiryDate).toLocaleDateString("id-ID", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })
-                : "-"}
-            </strong>
-            . Fitur scanner dinonaktifkan secara otomatis. Hubungi admin untuk perpanjangan.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm cursor-pointer transition-colors"
-        >
-          Keluar dari Scanner
-        </button>
-      </div>
+      </section>
     );
   }
 
-  // Active Scanner Dashboard (Responsive: Stacked on HP, 2-Column on Laptop)
+  // Active Scanner Dashboard (SynthAI Bento Layout matching Landing Page)
   return (
-    <div className="w-full max-w-5xl space-y-4">
+    <div className="w-full space-y-3 flex-1 flex flex-col">
       {/* Toast Notification */}
       {toast && (
-        <div className="fixed top-4 right-4 left-4 sm:left-auto z-50 flex justify-center sm:justify-end pointer-events-none">
+        <div className="fixed top-20 right-4 left-4 sm:left-auto z-50 flex justify-center sm:justify-end pointer-events-none">
           <div
-            className={`pointer-events-auto flex items-center gap-2 px-4 py-3 rounded-2xl shadow-xl text-xs font-bold border max-w-md ${
+            className={`pointer-events-auto flex items-center gap-2 px-4 py-3 rounded-2xl shadow-xl text-xs font-medium border max-w-md ${
               toast.type === "error"
                 ? "bg-red-600 text-white border-red-700"
-                : "bg-slate-900 text-white border-slate-800"
+                : "bg-black text-white border-neutral-800"
             }`}
           >
             {toast.type === "error" ? (
               <AlertCircle className="w-4 h-4 shrink-0" />
             ) : (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[#D9F99D] shrink-0" />
             )}
             <span>{toast.message}</span>
             <button
@@ -847,457 +860,468 @@ function ScannerContent({
         </div>
       )}
 
-      {/* Event Top Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:px-5 sm:py-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold uppercase">
-              Aktif
-            </span>
-            <span className="text-[11px] font-bold text-slate-500">
-              Hadir: <strong className="text-slate-900">{presentGuests.length}</strong> /{" "}
-              {allGuests.length} Tamu
-            </span>
-          </div>
-          <h1 className="text-sm sm:text-base font-black text-slate-900 truncate mt-1">
-            {eventLabel}
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {activeMode === "qr" && (
-            <button
-              type="button"
-              onClick={handleToggleCamera}
-              disabled={scanStatus === "processing"}
-              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              title="Ganti Kamera Depan / Belakang"
-            >
-              <SwitchCamera className="w-4 h-4" />
-              <span className="hidden sm:inline">
-                {facingMode === "environment" ? "Kamera Belakang" : "Kamera Depan"}
+      {/* Pastel Iridescent Event Hero Bar */}
+      <section className="synthai-hero-surface rounded-xl pt-22 pb-5 sm:pt-24 sm:pb-6 px-4 sm:px-6">
+        <div className="max-w-5xl mx-auto bg-white/85 backdrop-blur-md rounded-2xl border border-white p-4 sm:px-6 sm:py-4 shadow-[0_10px_28px_-14px_rgba(23,23,23,0.08)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#EDF4EA] text-emerald-800 text-[10px] font-medium uppercase tracking-wider">
+                Scanner Aktif
               </span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={async () => {
-              try {
-                await createOrResumeAudioCtx(audioCtxRef);
-              } catch {
-                // ignore
-              }
-              setSoundEnabled((prev) => !prev);
-            }}
-            className={`p-2 rounded-xl border transition-colors cursor-pointer ${
-              soundEnabled
-                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                : "bg-white border-slate-200 text-slate-400"
-            }`}
-            title={soundEnabled ? "Suara Beep Aktif" : "Suara Beep Mati"}
-            aria-label="Toggle suara beep"
-          >
-            {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => loadGuests(resolvedId || invitationId)}
-            className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
-            title="Segarkan daftar tamu"
-            aria-label="Segarkan daftar tamu"
-          >
-            <RefreshCw className={`w-4 h-4 ${isLoadingGuests ? "animate-spin" : ""}`} />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-100 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-            title="Kunci & Keluar Scanner"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Kunci</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main 2-Column Responsive Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* Left: Scanner / Manual Check-in Panel */}
-        <div className="lg:col-span-7 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-4">
-          {/* Mode Switcher: Pindai QR vs Check-in Manual */}
-          <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
-            <button
-              type="button"
-              onClick={() => setActiveMode("qr")}
-              className={`py-2.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                activeMode === "qr"
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <QrCode className="w-4 h-4" /> Pindai QR Code
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveMode("manual")}
-              className={`py-2.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                activeMode === "manual"
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <UserCheck className="w-4 h-4" /> Check-in Manual
-            </button>
+              <span className="text-xs font-medium text-[#737373]">
+                Hadir:{" "}
+                <strong className="text-[#171717] tabular-nums">{presentGuests.length}</strong> /{" "}
+                <span className="tabular-nums">{allGuests.length}</span> Tamu
+              </span>
+            </div>
+            <h1 className="text-base sm:text-xl font-medium tracking-[-0.02em] text-[#171717] truncate mt-1">
+              {eventLabel}
+            </h1>
           </div>
 
-          {activeMode === "qr" ? (
-            <div className="space-y-3">
-              {/* Camera Viewport */}
-              <div className="relative w-full max-w-md mx-auto aspect-square rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 flex items-center justify-center">
-                <div
-                  id={scannerContainerId}
-                  className="w-full h-full [&_video]:object-cover [&_video]:w-full [&_video]:h-full"
-                />
+          <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+            {activeMode === "qr" && (
+              <button
+                type="button"
+                onClick={handleToggleCamera}
+                disabled={scanStatus === "processing"}
+                className="px-3 py-2 rounded-lg bg-[#F5F5F5] hover:bg-neutral-200/80 text-[#171717] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
+                title="Ganti Kamera Depan / Belakang"
+              >
+                <SwitchCamera className="w-4 h-4" />
+                <span className="hidden sm:inline">
+                  {facingMode === "environment" ? "Kamera Belakang" : "Kamera Depan"}
+                </span>
+              </button>
+            )}
 
-                {/* Starting Camera State */}
-                {scanStatus === "starting" && (
-                  <div className="absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center gap-2.5 text-white z-10 p-6">
-                    <Loader2 className="w-8 h-8 animate-spin text-white" />
-                    <span className="text-xs font-bold">Mengaktifkan kamera...</span>
-                  </div>
-                )}
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await createOrResumeAudioCtx(audioCtxRef);
+                } catch {
+                  // ignore
+                }
+                setSoundEnabled((prev) => !prev);
+              }}
+              className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+                soundEnabled
+                  ? "bg-[#EDF4EA] border-emerald-200 text-emerald-700"
+                  : "bg-white border-neutral-200 text-neutral-400"
+              }`}
+              title={soundEnabled ? "Suara Beep Aktif" : "Suara Beep Mati"}
+              aria-label="Toggle suara beep"
+            >
+              {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            </button>
 
-                {/* Clean Viewfinder Reticle when Scanning */}
-                {scanStatus === "scanning" && (
-                  <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
-                    <div className="w-[70%] aspect-square rounded-2xl relative border border-white/30">
-                      <div className="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-4 border-l-4 border-white rounded-tl-xl" />
-                      <div className="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-4 border-r-4 border-white rounded-tr-xl" />
-                      <div className="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-4 border-l-4 border-white rounded-bl-xl" />
-                      <div className="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-4 border-r-4 border-white rounded-br-xl" />
+            <button
+              type="button"
+              onClick={() => loadGuests(resolvedId || invitationId)}
+              className="p-2 rounded-lg bg-white border border-neutral-200 hover:bg-[#F5F5F5] text-[#525252] cursor-pointer transition-colors"
+              title="Segarkan daftar tamu"
+              aria-label="Segarkan daftar tamu"
+            >
+              <RefreshCw className={`w-4 h-4 ${isLoadingGuests ? "animate-spin" : ""}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="px-3 py-2 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-100 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="Kunci & Keluar Scanner"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Kunci</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Main 2-Column Responsive Bento Card */}
+      <section className="bg-white rounded-xl px-4 sm:px-6 py-5 sm:py-7 flex-1">
+        <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left: Scanner / Manual Check-in Panel */}
+          <div className="lg:col-span-7 bg-[#FAFAFA] rounded-2xl border border-neutral-200/80 p-4 sm:p-5 space-y-4">
+            {/* SynthAI Pill Mode Switcher: Pindai QR vs Check-in Manual */}
+            <div className="grid grid-cols-2 gap-1 bg-white p-1 rounded-full border border-neutral-200/80">
+              <button
+                type="button"
+                onClick={() => setActiveMode("qr")}
+                className={`py-2.5 rounded-full text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  activeMode === "qr"
+                    ? "bg-black text-white shadow-xs"
+                    : "text-[#737373] hover:text-[#171717]"
+                }`}
+              >
+                <QrCode className="w-4 h-4" /> Pindai QR Code
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveMode("manual")}
+                className={`py-2.5 rounded-full text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  activeMode === "manual"
+                    ? "bg-black text-white shadow-xs"
+                    : "text-[#737373] hover:text-[#171717]"
+                }`}
+              >
+                <UserCheck className="w-4 h-4" /> Check-in Manual
+              </button>
+            </div>
+
+            {activeMode === "qr" ? (
+              <div className="space-y-3">
+                {/* Camera Viewport */}
+                <div className="relative w-full max-w-md mx-auto aspect-square rounded-2xl overflow-hidden bg-black border border-neutral-200 flex items-center justify-center">
+                  <div
+                    id={scannerContainerId}
+                    className="w-full h-full [&_video]:object-cover [&_video]:w-full [&_video]:h-full"
+                  />
+
+                  {/* Starting Camera State */}
+                  {scanStatus === "starting" && (
+                    <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center gap-2.5 text-white z-10 p-6">
+                      <Loader2 className="w-8 h-8 animate-spin text-white" />
+                      <span className="text-xs font-medium">Mengaktifkan kamera...</span>
                     </div>
-                    <div className="absolute bottom-3.5 bg-slate-950/75 px-3.5 py-1.5 rounded-full text-[11px] font-bold text-white inline-flex items-center gap-1.5 border border-white/15">
-                      <Camera className="w-3.5 h-3.5" /> Arahkan QR Code tamu ke dalam kotak
-                    </div>
-                  </div>
-                )}
+                  )}
 
-                {/* Processing Overlay */}
-                {scanStatus === "processing" && (
-                  <div className="absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center gap-3 z-20 p-6 text-white">
-                    <Loader2 className="w-9 h-9 animate-spin text-white" />
-                    <span className="text-xs font-bold">Memverifikasi data tamu...</span>
-                  </div>
-                )}
-
-                {/* Success Overlay */}
-                {scanStatus === "success" && scannedGuest && (
-                  <div className="absolute inset-0 bg-emerald-600 flex flex-col items-center justify-center p-6 text-white z-20 text-center">
-                    <div className="w-14 h-14 rounded-full bg-white text-emerald-600 flex items-center justify-center mb-3 shadow-md">
-                      <CheckCircle2 className="w-8 h-8" />
+                  {/* Clean Viewfinder Reticle when Scanning */}
+                  {scanStatus === "scanning" && (
+                    <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
+                      <div className="w-[70%] aspect-square rounded-2xl relative border border-white/30">
+                        <div className="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-4 border-l-4 border-white rounded-tl-xl" />
+                        <div className="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-4 border-r-4 border-white rounded-tr-xl" />
+                        <div className="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-4 border-l-4 border-white rounded-bl-xl" />
+                        <div className="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-4 border-r-4 border-white rounded-br-xl" />
+                      </div>
+                      <div className="absolute bottom-3.5 bg-black/75 px-3.5 py-1.5 rounded-full text-[11px] font-medium text-white inline-flex items-center gap-1.5 border border-white/15">
+                        <Camera className="w-3.5 h-3.5" /> Arahkan QR Code tamu ke dalam kotak
+                      </div>
                     </div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-100">
-                      Check-in Berhasil
-                    </p>
-                    <h2 className="text-lg sm:text-xl font-black mt-1 break-words max-w-full">
-                      {scannedGuest.name}
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => startScanning()}
-                      className="mt-5 px-5 py-2.5 rounded-xl bg-white text-emerald-700 hover:bg-emerald-50 font-bold text-xs inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
-                    >
-                      <QrCode className="w-4 h-4" /> Scan Tamu Berikutnya
-                    </button>
-                    <span className="text-[10px] text-emerald-100 mt-2.5">
-                      Otomatis lanjut dalam 3 detik...
-                    </span>
-                  </div>
-                )}
+                  )}
 
-                {/* Duplicate Overlay */}
-                {scanStatus === "duplicate" && duplicateGuest && (
-                  <div className="absolute inset-0 bg-amber-500 flex flex-col items-center justify-center p-6 text-white z-20 text-center">
-                    <div className="w-14 h-14 rounded-full bg-white text-amber-600 flex items-center justify-center mb-3 shadow-md">
-                      <AlertCircle className="w-8 h-8" />
+                  {/* Processing Overlay */}
+                  {scanStatus === "processing" && (
+                    <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center gap-3 z-20 p-6 text-white">
+                      <Loader2 className="w-9 h-9 animate-spin text-white" />
+                      <span className="text-xs font-medium">Memverifikasi data tamu...</span>
                     </div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-amber-50">
-                      Sudah Check-in Sebelumnya
-                    </p>
-                    <h2 className="text-lg sm:text-xl font-black mt-1 break-words max-w-full">
-                      {duplicateGuest.name}
-                    </h2>
-                    {duplicateGuest.checkinTime && (
-                      <p className="text-xs text-amber-50 mt-1 font-semibold">
-                        Tercatat masuk pukul{" "}
-                        {new Date(duplicateGuest.checkinTime).toLocaleTimeString("id-ID", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          second: "2-digit",
-                        })}
+                  )}
+
+                  {/* Success Overlay */}
+                  {scanStatus === "success" && scannedGuest && (
+                    <div className="absolute inset-0 bg-emerald-600 flex flex-col items-center justify-center p-6 text-white z-20 text-center">
+                      <div className="w-14 h-14 rounded-full bg-white text-emerald-600 flex items-center justify-center mb-3 shadow-md">
+                        <CheckCircle2 className="w-8 h-8" />
+                      </div>
+                      <p className="text-xs font-medium uppercase tracking-wider text-emerald-100">
+                        Check-in Berhasil
                       </p>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => startScanning()}
-                      className="mt-5 px-5 py-2.5 rounded-xl bg-white text-amber-700 hover:bg-amber-50 font-bold text-xs inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
-                    >
-                      <QrCode className="w-4 h-4" /> Scan Tamu Berikutnya
-                    </button>
-                  </div>
-                )}
-
-                {/* Error Overlay (Fixed solid red-600 background!) */}
-                {scanStatus === "error" && (
-                  <div className="absolute inset-0 bg-red-600 flex flex-col items-center justify-center p-6 text-white z-20 text-center">
-                    <div className="w-14 h-14 rounded-full bg-white text-red-600 flex items-center justify-center mb-3 shadow-md">
-                      <AlertCircle className="w-8 h-8" />
-                    </div>
-                    <h2 className="text-base font-black uppercase">Pemindaian Gagal</h2>
-                    <p className="text-xs text-red-50 mt-1.5 leading-relaxed max-w-xs">
-                      {scanErrorMsg}
-                    </p>
-                    <div className="flex flex-wrap justify-center gap-2 mt-5">
+                      <h2 className="text-lg sm:text-xl font-semibold mt-1 break-words max-w-full">
+                        {scannedGuest.name}
+                      </h2>
                       <button
                         type="button"
                         onClick={() => startScanning()}
-                        className="px-4 py-2 rounded-xl bg-white text-red-700 hover:bg-red-50 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                        className="mt-5 px-5 py-2.5 rounded-lg bg-white text-emerald-700 hover:bg-emerald-50 font-medium text-xs inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
                       >
-                        <RefreshCw className="w-3.5 h-3.5" /> Ulangi Pindai
+                        <QrCode className="w-4 h-4" /> Scan Tamu Berikutnya
+                      </button>
+                      <span className="text-[10px] text-emerald-100 mt-2.5">
+                        Otomatis lanjut dalam 3 detik...
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Duplicate Overlay */}
+                  {scanStatus === "duplicate" && duplicateGuest && (
+                    <div className="absolute inset-0 bg-amber-500 flex flex-col items-center justify-center p-6 text-white z-20 text-center">
+                      <div className="w-14 h-14 rounded-full bg-white text-amber-600 flex items-center justify-center mb-3 shadow-md">
+                        <AlertCircle className="w-8 h-8" />
+                      </div>
+                      <p className="text-xs font-medium uppercase tracking-wider text-amber-50">
+                        Sudah Check-in Sebelumnya
+                      </p>
+                      <h2 className="text-lg sm:text-xl font-semibold mt-1 break-words max-w-full">
+                        {duplicateGuest.name}
+                      </h2>
+                      {duplicateGuest.checkinTime && (
+                        <p className="text-xs text-amber-50 mt-1 font-medium">
+                          Tercatat masuk pukul{" "}
+                          {new Date(duplicateGuest.checkinTime).toLocaleTimeString("id-ID", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            second: "2-digit",
+                          })}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => startScanning()}
+                        className="mt-5 px-5 py-2.5 rounded-lg bg-white text-amber-700 hover:bg-amber-50 font-medium text-xs inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+                      >
+                        <QrCode className="w-4 h-4" /> Scan Tamu Berikutnya
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Error Overlay */}
+                  {scanStatus === "error" && (
+                    <div className="absolute inset-0 bg-red-600 flex flex-col items-center justify-center p-6 text-white z-20 text-center">
+                      <div className="w-14 h-14 rounded-full bg-white text-red-600 flex items-center justify-center mb-3 shadow-md">
+                        <AlertCircle className="w-8 h-8" />
+                      </div>
+                      <h2 className="text-base font-semibold uppercase">Pemindaian Gagal</h2>
+                      <p className="text-xs text-red-50 mt-1.5 leading-relaxed max-w-xs">
+                        {scanErrorMsg}
+                      </p>
+                      <div className="flex flex-wrap justify-center gap-2 mt-5">
+                        <button
+                          type="button"
+                          onClick={() => startScanning()}
+                          className="px-4 py-2 rounded-lg bg-white text-red-700 hover:bg-red-50 font-medium text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" /> Ulangi Pindai
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveMode("manual")}
+                          className="px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 border border-white/25 text-white font-medium text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <UserCheck className="w-3.5 h-3.5" /> Check-in Manual
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <p className="text-[11px] text-[#737373] text-center">
+                  Tamu lupa membawa QR Code? Beralih ke tab{" "}
+                  <button
+                    type="button"
+                    onClick={() => setActiveMode("manual")}
+                    className="font-medium text-[#171717] underline cursor-pointer"
+                  >
+                    Check-in Manual
+                  </button>{" "}
+                  untuk mencari nama tamu secara cepat.
+                </p>
+              </div>
+            ) : (
+              /* Manual Check-in Mode (for guests without QR / walk-in) */
+              <div className="space-y-4">
+                {/* Walk-in Quick Register */}
+                <form
+                  onSubmit={handleWalkInCheckIn}
+                  className="p-3.5 rounded-xl bg-white border border-neutral-200/80 space-y-2"
+                >
+                  <label className="text-[11px] font-medium text-[#171717] uppercase tracking-[0.08em] flex items-center gap-1.5">
+                    <UserPlus className="w-3.5 h-3.5 text-[#737373]" />
+                    Catat Tamu Langsung (Belum Terdaftar)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Ketik nama tamu walk-in..."
+                      value={walkInName}
+                      onChange={(e) => setWalkInName(e.target.value)}
+                      className="flex-1 min-w-0 px-3.5 py-2.5 rounded-lg border border-neutral-200 bg-[#FAFAFA] focus:bg-white focus:border-[#171717] text-xs text-[#171717] focus:outline-none transition-colors"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isAddingWalkIn || !walkInName.trim()}
+                      className="px-4 py-2.5 rounded-lg bg-black hover:bg-[#404040] disabled:opacity-45 text-white text-xs font-medium inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                    >
+                      {isAddingWalkIn ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      )}
+                      Check-in
+                    </button>
+                  </div>
+                </form>
+
+                {/* Search Registered Guests */}
+                <div className="space-y-2.5">
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <div className="relative flex-1">
+                      <Search className="w-4 h-4 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        placeholder="Cari nama tamu terdaftar..."
+                        value={manualSearch}
+                        onChange={(e) => setManualSearch(e.target.value)}
+                        className="w-full pl-9 pr-8 py-2 rounded-full border border-neutral-200 text-xs bg-white text-[#171717] focus:outline-none focus:border-[#171717] transition-colors"
+                      />
+                      {manualSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setManualSearch("")}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#737373] hover:text-[#171717] cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="inline-flex rounded-full bg-white border border-neutral-200/80 p-0.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setManualFilter("pending")}
+                        className={`px-3 py-1.5 rounded-full text-[11px] font-medium cursor-pointer transition-colors ${
+                          manualFilter === "pending"
+                            ? "bg-black text-white"
+                            : "text-[#737373] hover:text-[#171717]"
+                        }`}
+                      >
+                        Belum Hadir ({allGuests.length - presentGuests.length})
                       </button>
                       <button
                         type="button"
-                        onClick={() => setActiveMode("manual")}
-                        className="px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 border border-white/25 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                        onClick={() => setManualFilter("all")}
+                        className={`px-3 py-1.5 rounded-full text-[11px] font-medium cursor-pointer transition-colors ${
+                          manualFilter === "all"
+                            ? "bg-black text-white"
+                            : "text-[#737373] hover:text-[#171717]"
+                        }`}
                       >
-                        <UserCheck className="w-3.5 h-3.5" /> Check-in Manual
+                        Semua ({allGuests.length})
                       </button>
                     </div>
                   </div>
-                )}
-              </div>
 
-              <p className="text-[11px] text-slate-500 text-center">
-                Tamu lupa membawa QR Code? Beralih ke tab{" "}
-                <button
-                  type="button"
-                  onClick={() => setActiveMode("manual")}
-                  className="font-bold text-slate-900 underline cursor-pointer"
-                >
-                  Check-in Manual
-                </button>{" "}
-                untuk mencari nama tamu secara cepat.
-              </p>
-            </div>
-          ) : (
-            /* Manual Check-in Mode (for guests without QR / walk-in) */
-            <div className="space-y-4">
-              {/* Walk-in Quick Register */}
-              <form
-                onSubmit={handleWalkInCheckIn}
-                className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2"
-              >
-                <label className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                  <UserPlus className="w-3.5 h-3.5 text-slate-500" />
-                  Catat Tamu Langsung (Belum Terdaftar)
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="Ketik nama tamu walk-in..."
-                    value={walkInName}
-                    onChange={(e) => setWalkInName(e.target.value)}
-                    className="flex-1 min-w-0 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-slate-900/10"
-                  />
-                  <button
-                    type="submit"
-                    disabled={isAddingWalkIn || !walkInName.trim()}
-                    className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-45 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-                  >
-                    {isAddingWalkIn ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    )}
-                    Check-in
-                  </button>
-                </div>
-              </form>
+                  {filteredManualGuests.length === 0 ? (
+                    <div className="py-10 text-center bg-white rounded-xl border border-neutral-200/70 text-xs text-[#737373] font-medium">
+                      {allGuests.length === 0
+                        ? "Belum ada daftar tamu terdaftar. Gunakan kotak Tamu Langsung di atas."
+                        : "Tidak ada tamu yang cocok dengan pencarian."}
+                    </div>
+                  ) : (
+                    <div className="max-h-80 overflow-y-auto divide-y divide-neutral-100 border border-neutral-200/80 rounded-xl bg-white">
+                      {filteredManualGuests.map((guest, idx) => (
+                        <div
+                          key={guest.code || idx}
+                          className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-white hover:bg-[#FAFAFA] transition-colors"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-[#171717] truncate">
+                              {guest.name}
+                            </p>
+                            <p className="text-[10px] text-[#737373]">
+                              {guest.present
+                                ? `Hadir pukul ${
+                                    guest.checkinTime
+                                      ? new Date(guest.checkinTime).toLocaleTimeString("id-ID", {
+                                          hour: "2-digit",
+                                          minute: "2-digit",
+                                        })
+                                      : "-"
+                                  }`
+                                : "Belum check-in"}
+                            </p>
+                          </div>
 
-              {/* Search Registered Guests */}
-              <div className="space-y-2.5">
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <div className="relative flex-1">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      placeholder="Cari nama tamu terdaftar..."
-                      value={manualSearch}
-                      onChange={(e) => setManualSearch(e.target.value)}
-                      className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10"
-                    />
-                    {manualSearch && (
-                      <button
-                        type="button"
-                        onClick={() => setManualSearch("")}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="inline-flex rounded-xl bg-slate-100 p-0.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setManualFilter("pending")}
-                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
-                        manualFilter === "pending"
-                          ? "bg-white text-slate-900 shadow-2xs"
-                          : "text-slate-500"
-                      }`}
-                    >
-                      Belum Hadir ({allGuests.length - presentGuests.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setManualFilter("all")}
-                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
-                        manualFilter === "all"
-                          ? "bg-white text-slate-900 shadow-2xs"
-                          : "text-slate-500"
-                      }`}
-                    >
-                      Semua ({allGuests.length})
-                    </button>
-                  </div>
-                </div>
-
-                {filteredManualGuests.length === 0 ? (
-                  <div className="py-10 text-center bg-slate-50 rounded-2xl border border-slate-200/70 text-xs text-slate-500 font-medium">
-                    {allGuests.length === 0
-                      ? "Belum ada daftar tamu terdaftar. Gunakan kotak Tamu Langsung di atas."
-                      : "Tidak ada tamu yang cocok dengan pencarian."}
-                  </div>
-                ) : (
-                  <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 border border-slate-200/80 rounded-2xl">
-                    {filteredManualGuests.map((guest, idx) => (
-                      <div
-                        key={guest.code || idx}
-                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-white hover:bg-slate-50/70"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-slate-900 truncate">{guest.name}</p>
-                          <p className="text-[10px] text-slate-400">
-                            {guest.present
-                              ? `Hadir pukul ${
-                                  guest.checkinTime
-                                    ? new Date(guest.checkinTime).toLocaleTimeString("id-ID", {
-                                        hour: "2-digit",
-                                        minute: "2-digit",
-                                      })
-                                    : "-"
-                                }`
-                              : "Belum check-in"}
-                          </p>
+                          {guest.present ? (
+                            <span className="px-2.5 py-1 rounded-full bg-[#EDF4EA] text-emerald-800 text-[11px] font-medium shrink-0">
+                              Hadir
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleManualCheckIn(guest)}
+                              disabled={checkingInCode === guest.code}
+                              className="px-3 py-1.5 rounded-lg bg-black hover:bg-[#404040] text-white text-[11px] font-medium inline-flex items-center gap-1 shrink-0 disabled:opacity-50 cursor-pointer transition-colors"
+                            >
+                              {checkingInCode === guest.code ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                              )}
+                              Check-in
+                            </button>
+                          )}
                         </div>
-
-                        {guest.present ? (
-                          <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold shrink-0">
-                            Hadir
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => handleManualCheckIn(guest)}
-                            disabled={checkingInCode === guest.code}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0 disabled:opacity-50 cursor-pointer"
-                          >
-                            {checkingInCode === guest.code ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                            )}
-                            Check-in
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-
-        {/* Right: Live Attendance Log */}
-        <div className="lg:col-span-5 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-slate-500" />
-              <h2 className="text-xs sm:text-sm font-black text-slate-900">
-                Log Kehadiran ({presentGuests.length})
-              </h2>
-            </div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase">Terbaru di atas</span>
+            )}
           </div>
 
-          {presentGuests.length > 5 && (
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Cari di log kehadiran..."
-                value={logSearch}
-                onChange={(e) => setLogSearch(e.target.value)}
-                className="w-full pl-8 pr-7 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10"
-              />
-              {logSearch && (
-                <button
-                  type="button"
-                  onClick={() => setLogSearch("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
+          {/* Right: Live Attendance Log */}
+          <div className="lg:col-span-5 bg-[#FAFAFA] rounded-2xl border border-neutral-200/80 p-4 sm:p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="w-8 h-8 rounded-lg bg-[#EBEBFC] text-[#171717] flex items-center justify-center shrink-0">
+                  <Users className="w-4 h-4" />
+                </span>
+                <h2 className="text-sm font-medium text-[#171717]">
+                  Log Kehadiran ({presentGuests.length})
+                </h2>
+              </div>
+              <span className="text-[10px] font-medium text-[#737373] uppercase tracking-wider">
+                Terbaru
+              </span>
             </div>
-          )}
 
-          {filteredLogGuests.length === 0 ? (
-            <div className="py-10 text-center text-slate-400 text-xs font-semibold bg-slate-50 rounded-2xl border border-slate-100">
-              {presentGuests.length === 0
-                ? "Belum ada tamu yang check-in."
-                : "Nama tamu tidak ditemukan di log."}
-            </div>
-          ) : (
-            <div className="max-h-72 lg:max-h-[420px] overflow-y-auto divide-y divide-slate-100 border border-slate-200/70 rounded-2xl">
-              {filteredLogGuests.map((guest, idx) => (
-                <div
-                  key={guest.code || idx}
-                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-white hover:bg-slate-50/70"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-900 truncate">{guest.name}</p>
+            {presentGuests.length > 5 && (
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Cari di log kehadiran..."
+                  value={logSearch}
+                  onChange={(e) => setLogSearch(e.target.value)}
+                  className="w-full pl-8 pr-7 py-2 rounded-full border border-neutral-200 text-xs bg-white text-[#171717] focus:outline-none focus:border-[#171717]"
+                />
+                {logSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setLogSearch("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#737373] hover:text-[#171717] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {filteredLogGuests.length === 0 ? (
+              <div className="py-10 text-center text-[#737373] text-xs font-medium bg-white rounded-xl border border-neutral-200/70">
+                {presentGuests.length === 0
+                  ? "Belum ada tamu yang check-in."
+                  : "Nama tamu tidak ditemukan di log."}
+              </div>
+            ) : (
+              <div className="max-h-72 lg:max-h-[420px] overflow-y-auto divide-y divide-neutral-100 border border-neutral-200/80 rounded-xl bg-white">
+                {filteredLogGuests.map((guest, idx) => (
+                  <div
+                    key={guest.code || idx}
+                    className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-white hover:bg-[#FAFAFA] transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-[#171717] truncate">{guest.name}</p>
+                    </div>
+                    <span className="text-[10px] font-medium font-mono text-emerald-800 bg-[#EDF4EA] px-2.5 py-0.5 rounded-full shrink-0">
+                      {guest.checkinTime
+                        ? new Date(guest.checkinTime).toLocaleTimeString("id-ID", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            second: "2-digit",
+                          })
+                        : "Hadir"}
+                    </span>
                   </div>
-                  <span className="text-[10px] font-extrabold font-mono text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-md shrink-0">
-                    {guest.checkinTime
-                      ? new Date(guest.checkinTime).toLocaleTimeString("id-ID", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          second: "2-digit",
-                        })
-                      : "Hadir"}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
@@ -1325,67 +1349,111 @@ export default function ScannerPage() {
   const isWhiteLabel = Boolean(branding?.isWhiteLabel);
   const brandName = branding?.brandName || "Bintarti";
   const logoUrl = isWhiteLabel ? branding?.logoUrl || "" : "/logo.png";
+  const footerText =
+    branding?.footerText ||
+    `© ${new Date().getFullYear()} ${isWhiteLabel ? brandName : "Bintarti"}. All rights reserved.`;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col">
-      {/* Compact Header */}
-      <header className="w-full bg-white border-b border-slate-200/80">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+    <div className="min-h-screen bg-[#F5F5F5] text-[#171717] flex flex-col">
+      {/* Floating Glass Pill Navbar — Matching Bintarti Landing Page */}
+      <header className="fixed top-3 sm:top-4 inset-x-0 z-40 px-3 sm:px-6 pointer-events-none">
+        <div className="relative pointer-events-auto max-w-5xl mx-auto h-14 sm:h-[60px] px-3 sm:px-4 rounded-2xl sm:rounded-full bg-white/85 backdrop-blur-xl border border-slate-200/85 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.14)] flex items-center justify-between gap-4">
           {isWhiteLabel ? (
-            <div className="flex items-center gap-2">
-              {logoUrl && (
-                <img
-                  src={logoUrl}
-                  alt={brandName}
-                  className="w-7 h-7 rounded-lg object-contain border border-slate-200 p-0.5 bg-white"
-                />
-              )}
-              <span className="text-sm font-black text-slate-900">{brandName} Scanner</span>
+            <div className="flex items-center gap-2.5 pl-0.5">
+              <div className="w-9 h-9 rounded-full overflow-hidden border border-slate-200/90 flex items-center justify-center bg-white p-0.5 shadow-2xs">
+                {logoUrl ? (
+                  <img
+                    src={logoUrl}
+                    alt={brandName}
+                    className="w-full h-full object-contain"
+                  />
+                ) : (
+                  <Store className="w-4 h-4 text-[#171717]" />
+                )}
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[15px] font-semibold tracking-tight text-slate-950 leading-none">
+                  {brandName}
+                </span>
+                <span className="text-[10px] text-slate-500 font-medium mt-0.5">
+                  Scanner Buku Tamu PRO
+                </span>
+              </div>
             </div>
           ) : (
-            <Link href="/" className="flex items-center gap-2">
-              <Image
-                src="/logo.png"
-                alt="Bintarti"
-                width={28}
-                height={28}
-                className="w-7 h-7 rounded-lg object-contain border border-slate-200 p-0.5 bg-white"
-              />
-              <span className="text-sm font-black text-slate-900">Bintarti Scanner</span>
+            <Link href="/" className="flex items-center gap-2.5 pl-0.5">
+              <div className="w-9 h-9 rounded-full overflow-hidden border border-slate-200/90 flex items-center justify-center bg-white p-0.5 shadow-2xs">
+                <Image
+                  src="/logo.png"
+                  alt="Bintarti"
+                  width={36}
+                  height={36}
+                  className="w-full h-full object-contain"
+                  priority
+                />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[15px] font-semibold tracking-tight text-slate-950 leading-none">
+                  Bintarti
+                </span>
+                <span className="text-[10px] text-slate-500 font-medium mt-0.5">
+                  Scanner Buku Tamu PRO
+                </span>
+              </div>
             </Link>
           )}
 
-          {!isWhiteLabel && (
-            <div className="flex items-center gap-4 text-xs font-bold text-slate-600">
+          {!isWhiteLabel ? (
+            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
               <Link
                 href="/cek-undangan"
-                className="hover:text-slate-900 transition-colors"
+                className="px-3 py-1.5 rounded-full hover:bg-slate-100/90 hover:text-slate-950 transition-colors"
               >
                 Panel Undangan
               </Link>
               <Link
                 href="/"
-                className="hover:text-slate-900 transition-colors inline-flex items-center gap-1"
+                className="px-3 py-1.5 rounded-full hover:bg-slate-100/90 hover:text-slate-950 transition-colors inline-flex items-center gap-1"
               >
                 <Home className="w-3.5 h-3.5" /> Beranda
               </Link>
             </div>
+          ) : (
+            <span className="px-3 py-1 rounded-full bg-[#EBEBFC] text-[#171717] text-[11px] font-medium">
+              Scanner PRO
+            </span>
           )}
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
-        <Suspense
-          fallback={
-            <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 p-6 text-center shadow-xs">
-              <BrandedLoader fullScreen={false} delayed className="py-6" />
+      {/* SynthAI Outer Bento Frame */}
+      <div className="p-2.5 sm:p-3 space-y-3 flex-1 flex flex-col">
+        <main className="flex-1 flex flex-col">
+          <Suspense
+            fallback={
+              <section className="synthai-hero-surface rounded-xl flex-1 flex items-center justify-center px-4 pt-24 pb-10">
+                <div className="w-full max-w-md bg-white/95 rounded-2xl border border-white p-6 text-center shadow-[0_14px_38px_-16px_rgba(23,23,23,0.12)]">
+                  <BrandedLoader fullScreen={false} delayed className="py-6" />
+                </div>
+              </section>
+            }
+          >
+            <ScannerContent onBrandingResolved={setBranding} />
+          </Suspense>
+        </main>
+
+        {/* Compact SynthAI Dark Footer Frame (hidden if white-label hides footer) */}
+        {!branding?.hideFooter && (
+          <footer className="bg-black rounded-[22px] px-5 sm:px-8 py-5 text-neutral-400">
+            <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+              <span className="font-medium text-white">
+                {isWhiteLabel ? brandName : "Bintarti Undangan Digital"}
+              </span>
+              <p className="text-neutral-500">{footerText}</p>
             </div>
-          }
-        >
-          <ScannerContent onBrandingResolved={setBranding} />
-        </Suspense>
-      </main>
+          </footer>
+        )}
+      </div>
     </div>
   );
 }

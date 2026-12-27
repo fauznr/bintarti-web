@@ -2,7 +2,6 @@
 
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import { CheckCircle2, AlertCircle, Loader2, Home, Lock, ShieldCheck, Store } from "lucide-react";
 import type { TenantBranding } from "@/utils/branding";
@@ -178,28 +177,33 @@ function CheckinContent({
   };
 
   return (
-    <div className="w-full max-w-md bg-white rounded-3xl border border-slate-100 p-8 md:p-12 text-center shadow-2xl shadow-slate-200/50 flex flex-col items-center justify-center fade-in">
+    <div className="w-full max-w-md bg-white/95 backdrop-blur-md rounded-2xl border border-white p-7 sm:p-10 text-center shadow-[0_14px_38px_-16px_rgba(23,23,23,0.12)] flex flex-col items-center justify-center fade-in">
       {status === "loading" && (
         <BrandedLoader fullScreen={false} label="Memuat data tamu" className="py-6" />
       )}
 
       {status === "pin_required" && guest && (
         <form onSubmit={handleVerifyPin} className="space-y-5 w-full">
-          <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 mx-auto">
-            <Lock className="w-7 h-7" />
+          <div className="w-14 h-14 rounded-2xl bg-[#EBEBFC] text-[#171717] flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-800">Khusus Petugas Penerima Tamu</h3>
-            <p className="text-slate-500 text-xs mt-1 leading-relaxed">
+            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#737373]">
+              Otorisasi Panitia
+            </p>
+            <h3 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-[#171717] mt-1">
+              Khusus Petugas Penerima Tamu
+            </h3>
+            <p className="text-[#737373] text-xs mt-1.5 leading-relaxed">
               Masukkan 4 digit PIN Resepsionis untuk mencatat kehadiran tamu. Tamu tidak perlu melakukan check-in sendiri.
             </p>
           </div>
-          <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl text-center">
-            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Tamu Terdeteksi</p>
-            <p className="text-base font-black text-slate-800 mt-0.5 uppercase">{guest.name}</p>
+          <div className="p-4 bg-[#FAFAFA] border border-neutral-200/80 rounded-xl text-center">
+            <p className="text-[10px] text-[#737373] font-medium uppercase tracking-[0.1em]">Tamu Terdeteksi</p>
+            <p className="text-base font-medium text-[#171717] mt-1 uppercase tracking-tight">{guest.name}</p>
           </div>
           <div className="space-y-2 text-left">
-            <label className="text-xs font-bold text-slate-600 block">PIN Resepsionis (4 Digit)</label>
+            <label className="text-xs font-medium text-[#171717] block">PIN Resepsionis (4 Digit)</label>
             <input
               type="password"
               inputMode="numeric"
@@ -208,16 +212,16 @@ function CheckinContent({
               value={pinInput}
               onChange={(e) => setPinInput(e.target.value)}
               placeholder="••••"
-              className="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-center text-lg font-mono tracking-[0.4em] font-bold"
+              className="w-full px-4 py-3.5 rounded-xl border border-neutral-200 bg-[#FAFAFA] focus:bg-white focus:border-[#171717] focus:ring-4 focus:ring-[#EBEBFC] outline-none text-center text-lg font-mono tracking-[0.4em] font-semibold text-[#171717] transition-all"
             />
             {pinError && (
-              <p className="text-xs text-red-600 font-semibold text-center">{pinError}</p>
+              <p className="text-xs text-red-600 font-medium text-center">{pinError}</p>
             )}
           </div>
           <button
             type="submit"
             disabled={isVerifyingPin || !pinInput.trim()}
-            className="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
+            className="w-full py-3.5 rounded-lg bg-black hover:bg-[#404040] disabled:opacity-45 text-white font-medium text-xs sm:text-sm uppercase tracking-[0.06em] flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             {isVerifyingPin ? (
               <>
@@ -236,31 +240,39 @@ function CheckinContent({
 
       {status === "ready" && guest && (
         <div className="space-y-6 w-full">
-          <div className="w-20 h-20 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-500 mx-auto shadow-inner">
-            <ShieldCheck className="w-10 h-10 text-blue-500" />
+          <div className="w-16 h-16 rounded-2xl bg-[#EBEBFC] text-[#171717] flex items-center justify-center mx-auto">
+            <ShieldCheck className="w-8 h-8" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-800">Konfirmasi Kehadiran</h3>
-            <p className="text-slate-400 text-xs mt-1">Silakan konfirmasi kehadiran tamu berikut</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#737373]">
+              Presensi Digital
+            </p>
+            <h3 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-[#171717] mt-1">
+              Konfirmasi Kehadiran
+            </h3>
+            <p className="text-[#737373] text-xs mt-1">Silakan konfirmasi kehadiran tamu berikut</p>
           </div>
           
-          <div className="p-4 bg-slate-50 border border-slate-100 rounded-2xl text-center">
-            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Nama Tamu</p>
-            <p className="text-lg font-black text-slate-800 mt-1 uppercase">{guest.name}</p>
+          <div className="p-4 bg-[#FAFAFA] border border-neutral-200/80 rounded-xl text-center">
+            <p className="text-[10px] text-[#737373] font-medium uppercase tracking-[0.1em]">Nama Tamu</p>
+            <p className="text-lg font-medium text-[#171717] mt-1 uppercase tracking-tight">{guest.name}</p>
           </div>
 
           <button
             onClick={handleCheckin}
             disabled={isSubmitting}
-            className="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-emerald-300 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-100 hover:shadow-xl transition-all cursor-pointer"
+            className="w-full py-3.5 rounded-lg bg-black hover:bg-[#404040] disabled:opacity-50 text-white font-medium text-xs sm:text-sm uppercase tracking-[0.06em] flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
                 Memproses...
               </>
             ) : (
-              "Konfirmasi Hadir"
+              <>
+                <CheckCircle2 className="w-4 h-4" />
+                Konfirmasi Hadir
+              </>
             )}
           </button>
         </div>
@@ -268,42 +280,47 @@ function CheckinContent({
 
       {status === "success" && guest && (
         <div className="space-y-5 w-full">
-          <div className="w-20 h-20 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-500 mx-auto shadow-inner">
-            <CheckCircle2 className="w-10 h-10" />
+          <div className="w-16 h-16 rounded-2xl bg-[#EDF4EA] text-emerald-700 flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-8 h-8" />
           </div>
           <div>
-            <h3 className="text-2xl font-extrabold text-slate-800">Check-in Berhasil!</h3>
-            <p className="text-slate-400 text-xs mt-1">Selamat Datang di Acara Kami</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-emerald-700">
+              Tercatat di Buku Tamu
+            </p>
+            <h3 className="text-2xl font-medium tracking-[-0.02em] text-[#171717] mt-1">
+              Check-in Berhasil!
+            </h3>
+            <p className="text-[#737373] text-xs mt-1">Selamat Datang di Acara Kami</p>
           </div>
           
-          <div className="p-4 bg-emerald-50/50 border border-emerald-100/50 rounded-2xl">
-            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Nama Tamu</p>
-            <p className="text-lg font-black text-slate-800 mt-1 uppercase">{guest.name}</p>
+          <div className="p-4 bg-[#EDF4EA]/75 border border-emerald-200/60 rounded-xl">
+            <p className="text-[10px] text-[#525252] font-medium uppercase tracking-[0.1em]">Nama Tamu</p>
+            <p className="text-lg font-medium text-[#171717] mt-1 uppercase tracking-tight">{guest.name}</p>
           </div>
 
-          <div className="text-[10px] text-slate-400">
+          <p className="text-[11px] text-[#737373]">
             Kehadiran tamu telah tercatat di database penerima tamu.
-          </div>
+          </p>
         </div>
       )}
 
       {status === "error" && (
         <div className="space-y-5 w-full">
-          <div className="w-20 h-20 rounded-full bg-red-50 border border-red-100 flex items-center justify-center text-red-500 mx-auto">
-            <AlertCircle className="w-10 h-10" />
+          <div className="w-16 h-16 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center text-red-600 mx-auto">
+            <AlertCircle className="w-8 h-8" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-800">Check-in Gagal</h3>
-            <p className="text-red-500 text-xs mt-2 font-semibold bg-red-50 px-3 py-1.5 rounded-lg inline-block border border-red-100">
+            <h3 className="text-xl font-medium tracking-[-0.02em] text-[#171717]">Check-in Gagal</h3>
+            <p className="text-red-600 text-xs mt-2 font-medium bg-red-50 px-3.5 py-2 rounded-xl inline-block border border-red-100">
               {errorMsg}
             </p>
           </div>
-          <p className="text-slate-400 text-xs leading-relaxed max-w-xs mx-auto">
+          <p className="text-[#737373] text-xs leading-relaxed max-w-xs mx-auto">
             Pastikan barcode/QR code yang di-scan berasal dari undangan resmi dan koneksi internet stabil.
           </p>
           <Link
             href="/"
-            className="mt-6 px-5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full py-3 px-5 rounded-lg border border-[#171717] bg-white hover:bg-[#F5F5F5] text-[#171717] font-medium text-xs uppercase tracking-[0.06em] transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             <Home className="w-4 h-4" /> Kembali ke Beranda
           </Link>
@@ -336,34 +353,69 @@ export default function CheckinPage() {
   const isWhiteLabel = Boolean(branding?.isWhiteLabel);
   const brandName = branding?.brandName || "Bintarti";
   const logoUrl = isWhiteLabel ? branding?.logoUrl || "" : "/logo.png";
+  const footerText =
+    branding?.footerText ||
+    `© ${new Date().getFullYear()} ${isWhiteLabel ? brandName : "Bintarti"}. All rights reserved.`;
 
   return (
-    <div className="min-h-screen text-slate-900 font-sans bg-slate-50/50 flex flex-col items-center justify-center p-6">
-      {/* Header Logo */}
-      <div className="flex items-center gap-2 mb-8">
-        {logoUrl ? (
-          <img
-            src={logoUrl}
-            alt={brandName}
-            className="w-8 h-8 rounded-lg bg-white p-0.5 object-contain shadow-sm"
-          />
-        ) : (
-          <div className="w-8 h-8 rounded-lg bg-white p-1.5 flex items-center justify-center shadow-sm border border-slate-200">
-            <Store className="w-4 h-4 text-slate-600" />
-          </div>
-        )}
-        <span className="font-bold tracking-wide bg-gradient-to-r from-primary to-blue-500 bg-clip-text text-transparent font-accent">
-          {isWhiteLabel ? brandName : "Bintarti Undangan Digital"}
-        </span>
-      </div>
+    <div className="min-h-screen bg-[#F5F5F5] text-[#171717] flex flex-col">
+      {/* Floating Glass Pill Navbar — Matching Bintarti Landing Page */}
+      <header className="fixed top-3 sm:top-4 inset-x-0 z-40 px-3 sm:px-6 pointer-events-none">
+        <div className="relative pointer-events-auto max-w-4xl mx-auto h-14 sm:h-[60px] px-3 sm:px-4 rounded-2xl sm:rounded-full bg-white/85 backdrop-blur-xl border border-slate-200/85 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.14)] flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-2.5 shrink-0 pl-0.5">
+            <div className="w-9 h-9 rounded-full overflow-hidden border border-slate-200/90 flex items-center justify-center bg-white p-0.5 shadow-2xs">
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt={brandName}
+                  className="w-full h-full object-contain"
+                />
+              ) : (
+                <Store className="w-4 h-4 text-[#171717]" />
+              )}
+            </div>
+            <div className="flex flex-col">
+              <span className="text-[15px] font-semibold tracking-tight text-slate-950 leading-none">
+                {brandName}
+              </span>
+              <span className="text-[10px] text-slate-500 font-medium mt-0.5">
+                Presensi Buku Tamu
+              </span>
+            </div>
+          </Link>
 
-      <Suspense fallback={
-        <div className="w-full max-w-md bg-white rounded-3xl border border-slate-100 p-8 text-center shadow-xl shadow-slate-200/50">
-          <BrandedLoader fullScreen={false} delayed className="py-6" />
+          <span className="px-3 py-1 rounded-full bg-[#EBEBFC] text-[#171717] text-[11px] font-medium">
+            Check-in QR
+          </span>
         </div>
-      }>
-        <CheckinContent onBrandingResolved={setBranding} />
-      </Suspense>
+      </header>
+
+      {/* SynthAI Outer Bento Frame */}
+      <div className="p-2.5 sm:p-3 space-y-3 flex-1 flex flex-col">
+        <main className="synthai-hero-surface rounded-xl flex-1 flex flex-col items-center justify-center px-4 pt-24 pb-10 sm:pt-28 sm:pb-14">
+          <Suspense
+            fallback={
+              <div className="w-full max-w-md bg-white/95 rounded-2xl border border-white p-8 text-center shadow-[0_14px_38px_-16px_rgba(23,23,23,0.12)]">
+                <BrandedLoader fullScreen={false} delayed className="py-6" />
+              </div>
+            }
+          >
+            <CheckinContent onBrandingResolved={setBranding} />
+          </Suspense>
+        </main>
+
+        {/* Compact SynthAI Dark Footer Frame (hidden if white-label hides footer) */}
+        {!branding?.hideFooter && (
+          <footer className="bg-black rounded-[22px] px-5 sm:px-8 py-5 text-neutral-400">
+            <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+              <span className="font-medium text-white">
+                {isWhiteLabel ? brandName : "Bintarti Undangan Digital"}
+              </span>
+              <p className="text-neutral-500">{footerText}</p>
+            </div>
+          </footer>
+        )}
+      </div>
     </div>
   );
 }
