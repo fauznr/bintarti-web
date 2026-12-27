@@ -74,15 +74,15 @@ export default function Step4ProAndSubmit({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-        <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+      <div className="flex items-center gap-3 border-b border-neutral-100 pb-4">
+        <div className="w-10 h-10 rounded-xl bg-[#EDF4EA] text-[#171717] flex items-center justify-center shrink-0">
           <Gift className="w-4 h-4" />
         </div>
         <div>
-          <h2 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
-            Amplop Digital & Konfirmasi Kirim
+          <h2 className="text-base sm:text-lg font-medium text-[#171717] leading-tight">
+            Amplop Digital &amp; Konfirmasi Kirim
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[#737373] mt-0.5">
             Isi rekening amplop digital (opsional), periksa ringkasan, lalu kirim pesanan.
           </p>
         </div>
@@ -248,12 +248,12 @@ export default function Step4ProAndSubmit({
       )}
 
       {/* Pre-Submit Summary */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-slate-900 text-white space-y-3">
+      <div className="p-5 sm:p-6 rounded-2xl bg-black text-white space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-300">
+          <h3 className="text-xs font-medium uppercase tracking-[0.1em] text-neutral-400">
             {isResellerMode ? "Ringkasan Undangan Klien" : "Ringkasan Pesanan Anda"}
           </h3>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/15 text-slate-200">
+          <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white/15 text-white">
             {activeTab} • {formData.theme}
             {showPackageSelector ? ` • ${isPro ? "PRO" : "Reguler"}` : ""}
           </span>
@@ -261,26 +261,26 @@ export default function Step4ProAndSubmit({
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-1">
           <div>
-            <span className="text-[10px] text-slate-400 block">Nama Acara</span>
-            <span className="font-bold block truncate mt-0.5">{summaryName}</span>
+            <span className="text-[11px] text-neutral-400 block">Nama Acara</span>
+            <span className="font-medium block truncate mt-0.5">{summaryName}</span>
           </div>
           <div>
-            <span className="text-[10px] text-slate-400 block">Tanggal Acara</span>
-            <span className="font-bold block truncate mt-0.5">{summaryDate}</span>
+            <span className="text-[11px] text-neutral-400 block">Tanggal Acara</span>
+            <span className="font-medium block truncate mt-0.5">{summaryDate}</span>
           </div>
           <div>
-            <span className="text-[10px] text-slate-400 block">WhatsApp</span>
-            <span className="font-bold block truncate mt-0.5">{formData.whatsapp || "-"}</span>
+            <span className="text-[11px] text-neutral-400 block">WhatsApp</span>
+            <span className="font-medium block truncate mt-0.5">{formData.whatsapp || "-"}</span>
           </div>
           <div>
-            <span className="text-[10px] text-slate-400 block">
+            <span className="text-[11px] text-neutral-400 block">
               {isStorefrontClientMode && priceInfo
                 ? "Estimasi Harga"
                 : isResellerMode && priceInfo
                 ? "Tarif Modal"
                 : "Foto Terunggah"}
             </span>
-            <span className="font-bold block truncate mt-0.5 text-emerald-300">
+            <span className="font-medium block truncate mt-0.5 text-[#D9F99D]">
               {showPackageSelector && priceInfo
                 ? formatIdr(isPro ? priceInfo.pro : priceInfo.regular)
                 : totalPhotos > 0

@@ -200,15 +200,15 @@ export default function Step2EventDetails({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-        <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+      <div className="flex items-center gap-3 border-b border-neutral-100 pb-4">
+        <div className="w-10 h-10 rounded-xl bg-[#EDF4EA] text-[#171717] flex items-center justify-center shrink-0">
           {isWedding ? <Heart className="w-4 h-4" /> : <Calendar className="w-4 h-4" />}
         </div>
         <div>
-          <h2 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
+          <h2 className="text-base sm:text-lg font-medium text-[#171717] leading-tight">
             {isWedding ? "Data Mempelai & Jadwal Acara" : `Data Utama Acara ${activeTab}`}
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[#737373] mt-0.5">
             {isWedding
               ? `Lengkapi biodata kedua mempelai serta waktu dan lokasi ${weddingCfg?.ceremonyShort} & Resepsi.`
               : `Isi data anak, orang tua, serta jadwal dan lokasi acara ${activeTab}.`}
@@ -220,9 +220,9 @@ export default function Step2EventDetails({
         <div className="space-y-5">
           {/* Wedding 9 / 10 / 11 / 12 Customer Quick Guide Banner */}
           {isEnhancedWedding && (
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/90 text-slate-800 space-y-1.5">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-                <Info className="w-4 h-4 text-slate-700 shrink-0" />
+            <div className="p-4 rounded-2xl bg-[#FAFAFA] border border-neutral-200/80 text-[#171717] space-y-1.5">
+              <p className="text-xs font-medium uppercase tracking-[0.08em] text-[#171717] flex items-center gap-1.5">
+                <Info className="w-4 h-4 text-[#171717] shrink-0" />
                 Panduan Pengisian{" "}
                 {isWedding12
                   ? "Wedding 12 (Velvet Mono Cinema)"

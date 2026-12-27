@@ -37,6 +37,7 @@ import Step1ContactTheme from "./Step1ContactTheme";
 import Step2EventDetails from "./Step2EventDetails";
 import Step3StoryAndMedia from "./Step3StoryAndMedia";
 import Step4ProAndSubmit from "./Step4ProAndSubmit";
+import "../../app/synthai-landing.css";
 
 const TAB_ITEMS: { id: FormTab; label: string; soon?: boolean }[] = [
   { id: "Khitan", label: "Khitan" },
@@ -823,21 +824,27 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col">
+    <div className="synthai-landing min-h-screen bg-[#F5F5F5] text-[#171717] antialiased flex flex-col selection:bg-black selection:text-white">
+      {/* Same DM Sans + Plus Jakarta Sans font family as Landing Page & Admin */}
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      />
+
       {/* Non-blocking Toast */}
       {toast && (
-        <div className="fixed top-4 right-4 left-4 sm:left-auto z-[70] flex justify-center sm:justify-end pointer-events-none">
+        <div className="fixed top-20 right-4 left-4 sm:left-auto z-[70] flex justify-center sm:justify-end pointer-events-none">
           <div
-            className={`pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs font-bold max-w-md ${
+            className={`pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs font-medium max-w-md ${
               toast.type === "error"
                 ? "bg-red-600 text-white border-red-700"
-                : "bg-slate-900 text-white border-slate-800"
+                : "bg-black text-white border-neutral-800"
             }`}
           >
             {toast.type === "error" ? (
               <AlertCircle className="w-4 h-4 shrink-0" />
             ) : (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[#D9F99D] shrink-0" />
             )}
             <span>{toast.message}</span>
             <button
@@ -854,14 +861,14 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
 
       {/* Submitting Overlay */}
       {isSubmitting && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white p-7 rounded-3xl shadow-2xl max-w-sm w-full text-center space-y-4 border border-slate-200">
-            <div className="w-14 h-14 rounded-2xl bg-slate-900 text-white flex items-center justify-center mx-auto">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white p-7 rounded-2xl shadow-2xl max-w-sm w-full text-center space-y-4 border border-neutral-200">
+            <div className="w-14 h-14 rounded-2xl bg-black text-white flex items-center justify-center mx-auto">
               <Loader2 className="w-7 h-7 animate-spin" />
             </div>
             <div>
-              <h3 className="text-base font-black text-slate-900">Mengirim Data Undangan</h3>
-              <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+              <h3 className="text-base font-medium text-[#171717]">Mengirim Data Undangan</h3>
+              <p className="text-xs text-[#737373] mt-1.5 leading-relaxed">
                 Mohon tunggu sebentar, sistem sedang menyimpan data dan mengunggah berkas foto
                 Anda...
               </p>
@@ -870,56 +877,69 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
         </div>
       )}
 
-      {/* Header */}
-      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/80">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl overflow-hidden border border-slate-200 flex items-center justify-center bg-white p-0.5 shrink-0">
+      {/* Floating Glass Pill Navbar — Identical to Bintarti Landing Page */}
+      <header className="fixed top-3 sm:top-4 inset-x-0 z-40 px-3 sm:px-6 pointer-events-none">
+        <div className="relative pointer-events-auto max-w-6xl mx-auto h-14 sm:h-[60px] px-3 sm:px-4 rounded-2xl sm:rounded-full bg-white/85 backdrop-blur-xl border border-slate-200/85 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.14)] flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-2.5 shrink-0 pl-0.5">
+            <div className="w-9 h-9 rounded-full overflow-hidden border border-slate-200/90 flex items-center justify-center bg-white p-0.5 shadow-2xs">
               <Image
                 src="/logo.png"
-                alt="Bintarti"
+                alt="Logo Bintarti"
                 width={36}
                 height={36}
                 className="w-full h-full object-contain"
                 priority
               />
             </div>
-            <div className="leading-tight">
-              <span className="text-base font-black text-slate-900 block">Bintarti</span>
-              <span className="text-[10px] font-bold text-slate-500 block">Undangan Digital</span>
+            <div className="flex flex-col">
+              <span className="text-[15px] font-semibold tracking-tight text-slate-950 leading-none">
+                Bintarti
+              </span>
+              <span className="text-[10px] text-slate-500 font-medium mt-0.5">
+                Undangan Digital
+              </span>
             </div>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-xs font-bold text-slate-600">
+          <nav
+            aria-label="Navigasi formulir"
+            className="hidden md:flex items-center gap-1 lg:gap-1.5 text-xs font-medium text-slate-600"
+          >
             <Link
               href="/"
-              className="hover:text-slate-900 transition-colors inline-flex items-center gap-1"
+              className="px-3 py-1.5 rounded-full hover:bg-slate-100/90 hover:text-slate-950 transition-colors inline-flex items-center gap-1"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Beranda
             </Link>
-            <Link href="/katalog" className="hover:text-slate-900 transition-colors">
+            <Link
+              href="/katalog"
+              className="px-3 py-1.5 rounded-full hover:bg-slate-100/90 hover:text-slate-950 transition-colors"
+            >
               Katalog Tema
             </Link>
-            <Link href="/cek-undangan" className="hover:text-slate-900 transition-colors">
+            <Link
+              href="/cek-undangan"
+              className="px-3 py-1.5 rounded-full hover:bg-slate-100/90 hover:text-slate-950 transition-colors"
+            >
               Cek Undangan
             </Link>
           </nav>
 
-          <div className="hidden md:flex items-center">
+          <div className="hidden md:flex items-center gap-2 shrink-0">
             <a
               href="https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20butuh%20bantuan%20mengisi%20formulir"
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
+              className="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs shadow-xs inline-flex items-center gap-1.5 transition-colors"
             >
-              <Phone className="w-3.5 h-3.5 text-emerald-600" /> Bantuan Admin
+              <Phone className="w-3.5 h-3.5" /> Bantuan Admin
             </a>
           </div>
 
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="md:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="md:hidden p-2 rounded-xl border border-slate-200/90 bg-white/80 text-slate-700 hover:bg-slate-100 cursor-pointer"
             aria-label="Toggle menu navigasi"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -927,25 +947,25 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
         </div>
 
         {mobileMenuOpen && (
-          <div className="md:hidden bg-white border-b border-slate-200 px-4 py-4 space-y-2 shadow-lg">
+          <div className="md:hidden pointer-events-auto max-w-6xl mx-auto mt-2 rounded-2xl bg-white/95 backdrop-blur-xl border border-slate-200/90 px-4 py-4 space-y-1.5 shadow-xl">
             <Link
               href="/"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-50"
+              className="flex items-center gap-2 py-2.5 px-3 rounded-xl text-sm font-medium text-[#171717] hover:bg-[#F5F5F5]"
             >
               <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
             </Link>
             <Link
               href="/katalog"
               onClick={() => setMobileMenuOpen(false)}
-              className="block py-2.5 px-3 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-50"
+              className="block py-2.5 px-3 rounded-xl text-sm font-medium text-[#171717] hover:bg-[#F5F5F5]"
             >
               Lihat Katalog Tema
             </Link>
             <Link
               href="/cek-undangan"
               onClick={() => setMobileMenuOpen(false)}
-              className="block py-2.5 px-3 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-50"
+              className="block py-2.5 px-3 rounded-xl text-sm font-medium text-[#171717] hover:bg-[#F5F5F5]"
             >
               Cek Undangan
             </Link>
@@ -953,7 +973,7 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
               href="https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20butuh%20bantuan%20mengisi%20formulir"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-2"
+              className="mt-2 w-full py-2.5 rounded-xl bg-black text-white font-medium text-xs flex items-center justify-center gap-2"
             >
               <Phone className="w-3.5 h-3.5" /> Tanya Admin via WhatsApp
             </a>
@@ -961,435 +981,475 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
         )}
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        {isLockedSpecialWedding && lockedTheme && SPECIAL_WEDDING_HEADER[lockedTheme] ? (() => {
-          const meta = SPECIAL_WEDDING_HEADER[lockedTheme];
-          return (
-            <section className="mb-6 sm:mb-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-xs p-5 sm:p-6">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
-                <Link
-                  href={meta.demoHref}
-                  target="_blank"
-                  className="relative w-20 h-20 sm:w-28 sm:h-28 rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200/90 bg-slate-100 shrink-0 group block"
-                  aria-label={`Pratinjau ${meta.code}`}
-                >
-                  <Image
-                    src={meta.previewImage}
-                    alt={`${meta.code} — ${meta.title}`}
-                    fill
-                    sizes="(max-width: 640px) 80px, 112px"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
-                    priority
-                  />
-                </Link>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                    <span>Formulir Undangan</span>
-                    <span className="text-slate-300">/</span>
-                    <span className="text-slate-700">{meta.code}</span>
-                    <span
-                      className="inline-flex items-center -space-x-1 ml-1"
-                      aria-hidden="true"
-                    >
-                      {meta.swatches.map((hex) => (
-                        <span
-                          key={hex}
-                          className="w-3 h-3 rounded-full ring-2 ring-white border border-slate-200/80"
-                          style={{ backgroundColor: hex }}
+      {/* SynthAI Outer Bento Frame: p-3 canvas with 12px card rhythm */}
+      <div className="p-2.5 sm:p-3 space-y-3 flex-1 flex flex-col">
+        <main className="flex-1 space-y-3">
+          {/* 1. HERO / HEADER BENTO CARD (Pastel Iridescent Surface matching Landing Page) */}
+          {isLockedSpecialWedding && lockedTheme && SPECIAL_WEDDING_HEADER[lockedTheme] ? (() => {
+            const meta = SPECIAL_WEDDING_HEADER[lockedTheme];
+            return (
+              <section className="synthai-hero-surface rounded-xl pt-24 pb-7 sm:pt-28 sm:pb-9 px-4 sm:px-8">
+                <div className="max-w-4xl mx-auto">
+                  <div className="bg-white/85 backdrop-blur-md rounded-2xl border border-white p-5 sm:p-6 shadow-[0_10px_30px_-14px_rgba(23,23,23,0.08)]">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+                      <Link
+                        href={meta.demoHref}
+                        target="_blank"
+                        className="relative w-20 h-20 sm:w-28 sm:h-28 rounded-xl overflow-hidden border border-neutral-200/80 bg-[#F5F5F5] shrink-0 group block"
+                        aria-label={`Pratinjau ${meta.code}`}
+                      >
+                        <Image
+                          src={meta.previewImage}
+                          alt={`${meta.code} — ${meta.title}`}
+                          fill
+                          sizes="(max-width: 640px) 80px, 112px"
+                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                          priority
                         />
-                      ))}
-                    </span>
+                      </Link>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center flex-wrap gap-2 text-xs font-medium uppercase tracking-[0.12em] text-[#737373]">
+                          <span>Formulir Undangan</span>
+                          <span className="text-neutral-300">/</span>
+                          <span className="text-[#171717]">{meta.code}</span>
+                          <span
+                            className="inline-flex items-center -space-x-1 ml-1"
+                            aria-hidden="true"
+                          >
+                            {meta.swatches.map((hex) => (
+                              <span
+                                key={hex}
+                                className="w-3 h-3 rounded-full ring-2 ring-white border border-neutral-200/80"
+                                style={{ backgroundColor: hex }}
+                              />
+                            ))}
+                          </span>
+                        </div>
+
+                        <h1 className="mt-1.5 text-2xl sm:text-4xl font-medium text-[#171717] leading-[1.1] tracking-[-0.03em]">
+                          <span>{meta.title}</span>
+                          <span className="font-normal text-[#737373] text-lg sm:text-2xl ml-2">
+                            {meta.edition}
+                          </span>
+                        </h1>
+
+                        <p className="mt-2 text-xs sm:text-sm text-[#737373] leading-relaxed max-w-xl">
+                          {meta.summary}
+                        </p>
+                      </div>
+
+                      <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2.5 pt-3.5 sm:pt-0 border-t sm:border-t-0 border-neutral-100 shrink-0">
+                        <Link
+                          href={meta.demoHref}
+                          target="_blank"
+                          className="px-4 py-2.5 rounded-lg bg-black hover:bg-[#404040] text-white font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        >
+                          Lihat Demo <ArrowUpRight className="w-3.5 h-3.5" />
+                        </Link>
+                        <Link
+                          href="/katalog"
+                          className="text-xs font-medium text-[#737373] hover:text-[#171717] transition-colors whitespace-nowrap"
+                        >
+                          Pilih tema lain
+                        </Link>
+                      </div>
+                    </div>
                   </div>
-
-                  <h1 className="mt-1.5 text-2xl sm:text-[32px] font-semibold text-slate-900 leading-[1.12] tracking-tight">
-                    <span>{meta.title}</span>
-                    <span className="font-normal italic text-slate-400 text-lg sm:text-2xl ml-2">
-                      {meta.edition}
-                    </span>
-                  </h1>
-
-                  <p className="mt-2 text-xs sm:text-[13px] text-slate-500 leading-relaxed max-w-xl">
-                    {meta.summary}
-                  </p>
                 </div>
+              </section>
+            );
+          })() : (
+            <section className="synthai-hero-surface rounded-xl pt-24 pb-8 sm:pt-28 sm:pb-10 px-4 sm:px-8">
+              <div className="max-w-4xl mx-auto text-center">
+                <p className="text-xs sm:text-sm font-medium uppercase tracking-[0.14em] text-[#171717]">
+                  Formulir Pemesanan
+                </p>
+                <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-medium tracking-[-0.03em] text-[#171717] mt-2.5 leading-[1.1]">
+                  Isi Data Undangan Digital
+                </h1>
+                <p className="text-[#737373] text-sm sm:text-base max-w-xl mx-auto mt-3 leading-relaxed">
+                  Pilih kategori acara dan tema yang Anda inginkan. Kolom isian menyesuaikan
+                  otomatis dengan tema terpilih dan tersimpan otomatis sebagai draf.
+                </p>
 
-                <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2.5 pt-3.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
-                  <Link
-                    href={meta.demoHref}
-                    target="_blank"
-                    className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                  >
-                    Lihat Demo <ArrowUpRight className="w-3.5 h-3.5" />
-                  </Link>
-                  <Link
-                    href="/katalog"
-                    className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 transition-colors whitespace-nowrap"
-                  >
-                    Pilih tema lain
-                  </Link>
+                {/* SynthAI Pill Category Switcher */}
+                <div className="mt-6 flex justify-center">
+                  <div className="inline-flex max-w-full overflow-x-auto no-scrollbar gap-1 p-1.5 rounded-full bg-white/90 backdrop-blur-md border border-black/8 shadow-xs">
+                    {TAB_ITEMS.map((tab) => {
+                      const isActive = activeTab === tab.id;
+                      const Icon =
+                        tab.id === "Khitan"
+                          ? Baby
+                          : tab.id === "Aqiqah"
+                          ? Users
+                          : tab.id === "Wedding"
+                          ? Heart
+                          : tab.id === "Birthday"
+                          ? Cake
+                          : Palette;
+
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => handleTabChange(tab.id)}
+                          className={`flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full font-medium text-xs sm:text-sm whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+                            isActive
+                              ? "bg-black text-white shadow-xs"
+                              : tab.soon
+                              ? "text-[#A1A1A1] hover:text-[#171717]"
+                              : "text-[#737373] hover:text-[#171717]"
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                          <span>{tab.label}</span>
+                          {tab.soon && (
+                            <span
+                              className={`text-[10px] px-1.5 py-0.2 rounded-full font-medium uppercase ${
+                                isActive ? "bg-white/20 text-white" : "bg-[#F5F5F5] text-[#737373]"
+                              }`}
+                            >
+                              WA
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </section>
-          );
-        })() : (
-          <>
-            {/* Heading */}
-            <div className="text-center mb-6 sm:mb-8">
-              <span className="inline-block px-3 py-1 rounded-full bg-slate-200/70 text-slate-700 text-[11px] font-extrabold uppercase tracking-wider">
-                Formulir Pemesanan
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-2.5 tracking-tight">
-                Isi Data Undangan Digital
-              </h1>
-              <p className="text-slate-500 text-xs sm:text-sm max-w-lg mx-auto mt-1.5 leading-relaxed">
-                Pilih kategori acara dan tema yang Anda inginkan. Kolom isian akan menyesuaikan
-                otomatis dengan tema terpilih dan tersimpan otomatis sebagai draf.
-              </p>
-            </div>
-
-            {/* Category Tabs */}
-            <div className="flex overflow-x-auto sm:justify-center gap-1.5 mb-6 bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-xs no-scrollbar">
-              {TAB_ITEMS.map((tab) => {
-                const isActive = activeTab === tab.id;
-                const Icon =
-                  tab.id === "Khitan"
-                    ? Baby
-                    : tab.id === "Aqiqah"
-                    ? Users
-                    : tab.id === "Wedding"
-                    ? Heart
-                    : tab.id === "Birthday"
-                    ? Cake
-                    : Palette;
-
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => handleTabChange(tab.id)}
-                    className={`flex items-center gap-1.5 px-3.5 sm:px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap transition-all cursor-pointer shrink-0 ${
-                      isActive
-                        ? "bg-slate-900 text-white shadow-xs"
-                        : tab.soon
-                        ? "text-slate-400 hover:bg-slate-50"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    <span>{tab.label}</span>
-                    {tab.soon && (
-                      <span
-                        className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${
-                          isActive ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"
-                        }`}
-                      >
-                        WA
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )}
-
-        {/* Body Card */}
-        <div ref={formCardRef} className="scroll-mt-20">
-          {activeTab === "Custom" ? (
-            <div className="bg-white rounded-3xl border border-slate-200/80 p-8 sm:p-12 text-center shadow-xs max-w-xl mx-auto">
-              <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center mx-auto mb-4">
-                <Palette className="w-7 h-7" />
-              </div>
-              <h2 className="text-lg font-black text-slate-900">Pemesanan Tema Custom</h2>
-              <p className="text-slate-500 text-xs sm:text-sm mt-2 leading-relaxed">
-                Ingin konsep desain khusus di luar katalog? Konsultasikan langsung kebutuhan warna,
-                ilustrasi, dan susunan acara Anda dengan tim kami melalui WhatsApp.
-              </p>
-              <a
-                href="https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20ingin%20konsultasi%20undangan%20digital%20tema%20Custom"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-6 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 transition-colors"
-              >
-                Konsultasi via WhatsApp <ArrowRight className="w-4 h-4" />
-              </a>
-            </div>
-          ) : submitStatus === "success" ? (
-            <div className="bg-white rounded-3xl border border-slate-200/80 p-7 sm:p-10 text-center shadow-xs max-w-xl mx-auto">
-              <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-5">
-                <CheckCircle2 className="w-9 h-9" />
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-                Data Berhasil Dikirim!
-              </h2>
-              <p className="text-slate-500 text-xs sm:text-sm mt-2 leading-relaxed">
-                Terima kasih telah mengisi formulir undangan <strong>{activeTab}</strong> (
-                {formData.theme}). Anda sedang dialihkan ke WhatsApp Admin Bintarti untuk konfirmasi
-                pesanan.
-              </p>
-
-              <div className="mt-6 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-left">
-                <h3 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
-                  Langkah Selanjutnya
-                </h3>
-                <ol className="list-decimal pl-4 mt-2 text-xs text-slate-600 space-y-1.5 leading-relaxed">
-                  <li>Kirim pesan ringkasan data yang otomatis terbuka di WhatsApp.</li>
-                  <li>Lampirkan foto atau video tambahan jika belum sempat diunggah di formulir.</li>
-                  <li>Admin kami akan segera memverifikasi dan memproses undangan Anda.</li>
-                </ol>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-2.5 mt-6">
-                <a
-                  href={waLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors"
-                >
-                  <Send className="w-4 h-4" /> Buka WhatsApp Admin
-                </a>
-                <Link
-                  href={createdInvitationId ? `/cek-undangan/${createdInvitationId}` : "/cek-undangan"}
-                  className="px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors"
-                >
-                  Cek Status Undangan
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearDraftStorage();
-                    setFormData(
-                      buildFreshFormData(activeTab, getDefaultMusicUrl(activeTab, musicCatalog))
-                    );
-                    setPhotos(createInitialPhotos());
-                    setCurrentStep(1);
-                    setSubmitStatus("idle");
-                    setCreatedInvitationId("");
-                    setTurnstileToken("");
-                  }}
-                  className="px-5 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm transition-colors cursor-pointer"
-                >
-                  Buat Pesanan Baru
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
-              {/* Clickable Stepper Header */}
-              <div className="bg-slate-50/80 border-b border-slate-200/70 px-4 py-4 sm:px-8">
-                <div className="grid grid-cols-4 gap-2 max-w-2xl mx-auto">
-                  {stepLabels.map((label, idx) => {
-                    const stepNum = idx + 1;
-                    const isCurrent = currentStep === stepNum;
-                    const isDone = currentStep > stepNum;
-
-                    return (
-                      <button
-                        key={stepNum}
-                        type="button"
-                        onClick={() => handleStepJump(stepNum)}
-                        className="flex flex-col items-center text-center gap-1.5 group cursor-pointer"
-                      >
-                        <div className="flex items-center w-full">
-                          <div
-                            className={`h-0.5 flex-1 ${
-                              idx === 0
-                                ? "opacity-0"
-                                : currentStep >= stepNum
-                                ? "bg-slate-900"
-                                : "bg-slate-200"
-                            }`}
-                          />
-                          <span
-                            className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold border transition-all shrink-0 ${
-                              isCurrent
-                                ? "bg-slate-900 border-slate-900 text-white"
-                                : isDone
-                                ? "bg-emerald-600 border-emerald-600 text-white"
-                                : "bg-white border-slate-300 text-slate-400 group-hover:border-slate-400"
-                            }`}
-                          >
-                            {isDone ? <CheckCircle2 className="w-4 h-4" /> : stepNum}
-                          </span>
-                          <div
-                            className={`h-0.5 flex-1 ${
-                              idx === 3
-                                ? "opacity-0"
-                                : currentStep > stepNum
-                                ? "bg-slate-900"
-                                : "bg-slate-200"
-                            }`}
-                          />
-                        </div>
-                        <span
-                          className={`text-[10px] sm:text-[11px] font-bold leading-tight ${
-                            isCurrent
-                              ? "text-slate-900"
-                              : isDone
-                              ? "text-emerald-700"
-                              : "text-slate-400"
-                          }`}
-                        >
-                          {label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Form Body */}
-              <form onSubmit={handleSubmit} className="p-5 sm:p-8">
-                {/* Honeypot anti-spam field */}
-                <div
-                  className="absolute opacity-0 -z-10 w-0 h-0 overflow-hidden pointer-events-none"
-                  aria-hidden="true"
-                >
-                  <label htmlFor="confirm-email-field">Leave this field empty</label>
-                  <input
-                    id="confirm-email-field"
-                    type="text"
-                    name="email_confirm"
-                    autoComplete="off"
-                    value={emailConfirm}
-                    onChange={(e) => setEmailConfirm(e.target.value)}
-                    tabIndex={-1}
-                  />
-                </div>
-
-                {currentStep === 1 && (
-                  <Step1ContactTheme
-                    activeTab={activeTab}
-                    formData={formData}
-                    errors={errors}
-                    musicCatalog={musicCatalog}
-                    hasSavedDraft={hasSavedDraft}
-                    onInputChange={handleInputChange}
-                    onUpdateFields={handleUpdateFields}
-                    onResetDraft={handleResetDraft}
-                    onNotify={showToast}
-                    lockedTheme={lockedTheme}
-                  />
-                )}
-
-                {currentStep === 2 && (
-                  <Step2EventDetails
-                    activeTab={activeTab}
-                    formData={formData}
-                    errors={errors}
-                    photos={photos}
-                    uploadingKey={uploadingKey}
-                    onInputChange={handleInputChange}
-                    onUpdateFields={handleUpdateFields}
-                    onCopyAkadToResepsi={handleCopyAkadToResepsi}
-                    onScheduleChange={handleScheduleChange}
-                    onAddSchedule={handleAddSchedule}
-                    onRemoveSchedule={handleRemoveSchedule}
-                    onSinglePhotoUpload={handleSinglePhotoUpload}
-                    onRemoveSinglePhoto={handleRemoveSinglePhoto}
-                  />
-                )}
-
-                {currentStep === 3 && (
-                  <Step3StoryAndMedia
-                    activeTab={activeTab}
-                    formData={formData}
-                    photos={photos}
-                    uploadingKey={uploadingKey}
-                    onInputChange={handleInputChange}
-                    onUpdateFields={handleUpdateFields}
-                    onLoveStoryChange={handleLoveStoryChange}
-                    onAddLoveStory={handleAddLoveStory}
-                    onRemoveLoveStory={handleRemoveLoveStory}
-                    onScheduleChange={handleScheduleChange}
-                    onAddSchedule={handleAddSchedule}
-                    onRemoveSchedule={handleRemoveSchedule}
-                    onSinglePhotoUpload={handleSinglePhotoUpload}
-                    onRemoveSinglePhoto={handleRemoveSinglePhoto}
-                    onGalleryUpload={handleGalleryUpload}
-                    onRemoveGalleryPhoto={handleRemoveGalleryPhoto}
-                  />
-                )}
-
-                {currentStep === 4 && (
-                  <Step4ProAndSubmit
-                    activeTab={activeTab}
-                    formData={formData}
-                    photos={photos}
-                    turnstileToken={turnstileToken}
-                    onInputChange={handleInputChange}
-                    onBankAccountChange={handleBankAccountChange}
-                    onTurnstileSuccess={(token) => setTurnstileToken(token)}
-                  />
-                )}
-
-                {/* Step Navigation Footer */}
-                <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-6 mt-8">
-                  {currentStep > 1 ? (
-                    <button
-                      type="button"
-                      onClick={handlePrev}
-                      className="px-4 sm:px-5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <ArrowLeft className="w-4 h-4" /> Kembali
-                    </button>
-                  ) : (
-                    <span className="text-[11px] text-slate-400 font-medium">
-                      Langkah {currentStep} dari 4
-                    </span>
-                  )}
-
-                  {currentStep < 4 ? (
-                    <button
-                      type="button"
-                      onClick={handleNext}
-                      className="px-5 sm:px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      Lanjut <ArrowRight className="w-4 h-4" />
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleSubmit()}
-                      disabled={isSubmitting}
-                      className="px-5 sm:px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" /> Mengirim...
-                        </>
-                      ) : (
-                        <>
-                          Kirim ke WhatsApp <Send className="w-4 h-4" />
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
-              </form>
-            </div>
           )}
-        </div>
-      </main>
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-slate-200/80 py-6 mt-12">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-          <div className="flex items-center gap-2">
-            <Image
-              src="/logo.png"
-              alt="Bintarti"
-              width={24}
-              height={24}
-              className="w-6 h-6 rounded-md object-contain"
-            />
-            <span className="font-bold text-slate-800">Bintarti Undangan Digital</span>
+          {/* 2. FORM BODY BENTO CARD */}
+          <section ref={formCardRef} className="scroll-mt-24 bg-white rounded-xl px-4 sm:px-8 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              {activeTab === "Custom" ? (
+                <div className="bg-[#FAFAFA] rounded-2xl border border-neutral-200/80 p-8 sm:p-12 text-center max-w-xl mx-auto">
+                  <div className="w-14 h-14 rounded-2xl bg-[#EBEBFC] text-[#171717] flex items-center justify-center mx-auto mb-4">
+                    <Palette className="w-6 h-6" />
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-[#171717]">
+                    Pemesanan Tema Custom
+                  </h2>
+                  <p className="text-[#737373] text-sm mt-2 leading-relaxed">
+                    Ingin konsep desain khusus di luar katalog? Konsultasikan langsung kebutuhan warna,
+                    ilustrasi, dan susunan acara Anda dengan tim kami melalui WhatsApp.
+                  </p>
+                  <a
+                    href="https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20ingin%20konsultasi%20undangan%20digital%20tema%20Custom"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-6 px-6 py-3.5 rounded-lg bg-black hover:bg-[#404040] text-white font-medium text-xs sm:text-sm uppercase tracking-[0.06em] inline-flex items-center gap-2 transition-colors"
+                  >
+                    Konsultasi via WhatsApp <ArrowUpRight className="w-4 h-4" />
+                  </a>
+                </div>
+              ) : submitStatus === "success" ? (
+                <div className="bg-[#FAFAFA] rounded-2xl border border-neutral-200/80 p-7 sm:p-10 text-center max-w-xl mx-auto">
+                  <div className="w-16 h-16 rounded-2xl bg-[#EDF4EA] text-[#171717] flex items-center justify-center mx-auto mb-5">
+                    <CheckCircle2 className="w-8 h-8 text-emerald-700" />
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#171717]">
+                    Data Berhasil Dikirim!
+                  </h2>
+                  <p className="text-[#737373] text-sm mt-2 leading-relaxed">
+                    Terima kasih telah mengisi formulir undangan{" "}
+                    <span className="font-medium text-[#171717]">{activeTab}</span> (
+                    {formData.theme}). Anda sedang dialihkan ke WhatsApp Admin Bintarti untuk
+                    konfirmasi pesanan.
+                  </p>
+
+                  <div className="mt-6 p-5 rounded-2xl bg-[#EDF4EA] text-left">
+                    <h3 className="text-xs font-medium text-[#171717] uppercase tracking-[0.1em]">
+                      Langkah Selanjutnya
+                    </h3>
+                    <ol className="list-decimal pl-4 mt-2.5 text-xs sm:text-sm text-[#404040] space-y-1.5 leading-relaxed">
+                      <li>Kirim pesan ringkasan data yang otomatis terbuka di WhatsApp.</li>
+                      <li>
+                        Lampirkan foto atau video tambahan jika belum sempat diunggah di formulir.
+                      </li>
+                      <li>Admin kami akan segera memverifikasi dan memproses undangan Anda.</li>
+                    </ol>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-2.5 mt-6">
+                    <a
+                      href={waLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 px-5 py-3 rounded-lg bg-black hover:bg-[#404040] text-white font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <Send className="w-4 h-4" /> Buka WhatsApp Admin
+                    </a>
+                    <Link
+                      href={
+                        createdInvitationId
+                          ? `/cek-undangan/${createdInvitationId}`
+                          : "/cek-undangan"
+                      }
+                      className="px-5 py-3 rounded-lg bg-white border border-[#171717] hover:bg-[#F5F5F5] text-[#171717] font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center justify-center gap-2 transition-colors"
+                    >
+                      Cek Status
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearDraftStorage();
+                        setFormData(
+                          buildFreshFormData(activeTab, getDefaultMusicUrl(activeTab, musicCatalog))
+                        );
+                        setPhotos(createInitialPhotos());
+                        setCurrentStep(1);
+                        setSubmitStatus("idle");
+                        setCreatedInvitationId("");
+                        setTurnstileToken("");
+                      }}
+                      className="px-5 py-3 rounded-lg border border-neutral-200 bg-white hover:bg-[#F5F5F5] text-[#737373] hover:text-[#171717] font-medium text-xs transition-colors cursor-pointer"
+                    >
+                      Pesanan Baru
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-white rounded-2xl border border-neutral-200/80 overflow-hidden">
+                  {/* SynthAI Clickable Stepper Header */}
+                  <div className="bg-[#FAFAFA] border-b border-neutral-100 px-4 py-5 sm:px-8">
+                    <div className="grid grid-cols-4 gap-2 max-w-2xl mx-auto">
+                      {stepLabels.map((label, idx) => {
+                        const stepNum = idx + 1;
+                        const isCurrent = currentStep === stepNum;
+                        const isDone = currentStep > stepNum;
+
+                        return (
+                          <button
+                            key={stepNum}
+                            type="button"
+                            onClick={() => handleStepJump(stepNum)}
+                            className="flex flex-col items-center text-center gap-2 group cursor-pointer"
+                          >
+                            <div className="flex items-center w-full">
+                              <div
+                                className={`h-[2px] flex-1 transition-colors ${
+                                  idx === 0
+                                    ? "opacity-0"
+                                    : currentStep >= stepNum
+                                    ? "bg-[#171717]"
+                                    : "bg-neutral-200"
+                                }`}
+                              />
+                              <span
+                                className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium border transition-all shrink-0 tabular-nums ${
+                                  isCurrent
+                                    ? "bg-black border-black text-white shadow-sm scale-105"
+                                    : isDone
+                                    ? "bg-[#EDF4EA] border-[#171717]/15 text-[#171717]"
+                                    : "bg-white border-neutral-200 text-[#A1A1A1] synthai-step-shadow group-hover:border-neutral-400"
+                                }`}
+                              >
+                                {isDone ? (
+                                  <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                                ) : (
+                                  `0${stepNum}`
+                                )}
+                              </span>
+                              <div
+                                className={`h-[2px] flex-1 transition-colors ${
+                                  idx === 3
+                                    ? "opacity-0"
+                                    : currentStep > stepNum
+                                    ? "bg-[#171717]"
+                                    : "bg-neutral-200"
+                                }`}
+                              />
+                            </div>
+                            <span
+                              className={`text-[11px] sm:text-xs font-medium leading-tight ${
+                                isCurrent
+                                  ? "text-[#171717]"
+                                  : isDone
+                                  ? "text-[#404040]"
+                                  : "text-[#A1A1A1]"
+                              }`}
+                            >
+                              {label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Form Body */}
+                  <form onSubmit={handleSubmit} className="p-5 sm:p-8">
+                    {/* Honeypot anti-spam field */}
+                    <div
+                      className="absolute opacity-0 -z-10 w-0 h-0 overflow-hidden pointer-events-none"
+                      aria-hidden="true"
+                    >
+                      <label htmlFor="confirm-email-field">Leave this field empty</label>
+                      <input
+                        id="confirm-email-field"
+                        type="text"
+                        name="email_confirm"
+                        autoComplete="off"
+                        value={emailConfirm}
+                        onChange={(e) => setEmailConfirm(e.target.value)}
+                        tabIndex={-1}
+                      />
+                    </div>
+
+                    {currentStep === 1 && (
+                      <Step1ContactTheme
+                        activeTab={activeTab}
+                        formData={formData}
+                        errors={errors}
+                        musicCatalog={musicCatalog}
+                        hasSavedDraft={hasSavedDraft}
+                        onInputChange={handleInputChange}
+                        onUpdateFields={handleUpdateFields}
+                        onResetDraft={handleResetDraft}
+                        onNotify={showToast}
+                        lockedTheme={lockedTheme}
+                      />
+                    )}
+
+                    {currentStep === 2 && (
+                      <Step2EventDetails
+                        activeTab={activeTab}
+                        formData={formData}
+                        errors={errors}
+                        photos={photos}
+                        uploadingKey={uploadingKey}
+                        onInputChange={handleInputChange}
+                        onUpdateFields={handleUpdateFields}
+                        onCopyAkadToResepsi={handleCopyAkadToResepsi}
+                        onScheduleChange={handleScheduleChange}
+                        onAddSchedule={handleAddSchedule}
+                        onRemoveSchedule={handleRemoveSchedule}
+                        onSinglePhotoUpload={handleSinglePhotoUpload}
+                        onRemoveSinglePhoto={handleRemoveSinglePhoto}
+                      />
+                    )}
+
+                    {currentStep === 3 && (
+                      <Step3StoryAndMedia
+                        activeTab={activeTab}
+                        formData={formData}
+                        photos={photos}
+                        uploadingKey={uploadingKey}
+                        onInputChange={handleInputChange}
+                        onUpdateFields={handleUpdateFields}
+                        onLoveStoryChange={handleLoveStoryChange}
+                        onAddLoveStory={handleAddLoveStory}
+                        onRemoveLoveStory={handleRemoveLoveStory}
+                        onScheduleChange={handleScheduleChange}
+                        onAddSchedule={handleAddSchedule}
+                        onRemoveSchedule={handleRemoveSchedule}
+                        onSinglePhotoUpload={handleSinglePhotoUpload}
+                        onRemoveSinglePhoto={handleRemoveSinglePhoto}
+                        onGalleryUpload={handleGalleryUpload}
+                        onRemoveGalleryPhoto={handleRemoveGalleryPhoto}
+                      />
+                    )}
+
+                    {currentStep === 4 && (
+                      <Step4ProAndSubmit
+                        activeTab={activeTab}
+                        formData={formData}
+                        photos={photos}
+                        turnstileToken={turnstileToken}
+                        onInputChange={handleInputChange}
+                        onBankAccountChange={handleBankAccountChange}
+                        onTurnstileSuccess={(token) => setTurnstileToken(token)}
+                      />
+                    )}
+
+                    {/* SynthAI Step Navigation Footer */}
+                    <div className="flex items-center justify-between gap-3 border-t border-neutral-100 pt-6 mt-8">
+                      {currentStep > 1 ? (
+                        <button
+                          type="button"
+                          onClick={handlePrev}
+                          className="px-4 sm:px-5 py-3 rounded-lg border border-[#171717] bg-white hover:bg-[#F5F5F5] text-[#171717] font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <ArrowLeft className="w-3.5 h-3.5" /> Kembali
+                        </button>
+                      ) : (
+                        <span className="text-xs text-[#737373] font-medium">
+                          Langkah {currentStep} dari 4
+                        </span>
+                      )}
+
+                      {currentStep < 4 ? (
+                        <button
+                          type="button"
+                          onClick={handleNext}
+                          className="px-5 sm:px-6 py-3 rounded-lg bg-black hover:bg-[#404040] text-white font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          Lanjut <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleSubmit()}
+                          disabled={isSubmitting}
+                          className="px-5 sm:px-6 py-3 rounded-lg bg-black hover:bg-[#404040] text-white font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+                        >
+                          {isSubmitting ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" /> Mengirim...
+                            </>
+                          ) : (
+                            <>
+                              Kirim ke WhatsApp <Send className="w-3.5 h-3.5" />
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </form>
+                </div>
+              )}
+            </div>
+          </section>
+        </main>
+
+        {/* 3. SYNTHAI DARK BLACK FOOTER FRAME (Matches Landing Page) */}
+        <footer className="bg-black rounded-[22px] px-5 sm:px-8 py-8 text-neutral-400">
+          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg overflow-hidden bg-white p-0.5 flex items-center justify-center">
+                <Image
+                  src="/logo.png"
+                  alt="Bintarti"
+                  width={32}
+                  height={32}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <span className="font-medium text-white text-sm">Bintarti Undangan Digital</span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-5 text-neutral-400">
+              <Link href="/" className="hover:text-white transition-colors">
+                Beranda
+              </Link>
+              <Link href="/katalog" className="hover:text-white transition-colors">
+                Katalog Tema
+              </Link>
+              <Link href="/cek-undangan" className="hover:text-white transition-colors">
+                Cek Undangan
+              </Link>
+            </div>
+
+            <p className="text-neutral-500">
+              &copy; {new Date().getFullYear()} Bintarti. All rights reserved.
+            </p>
           </div>
-          <p>&copy; {new Date().getFullYear()} Bintarti. Seluruh hak cipta dilindungi.</p>
-        </div>
-      </footer>
+        </footer>
+      </div>
     </div>
   );
 }
