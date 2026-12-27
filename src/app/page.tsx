@@ -81,20 +81,6 @@ const mobileLinks = [
   { href: "#faq", label: "FAQ", isHash: true },
 ];
 
-const MARQUEE_ITEMS = [
-  "Undangan Pernikahan",
-  "Walimatul Khitan",
-  "Ulang Tahun",
-  "Tasyakuran Aqiqah",
-  "Panel Kelola Tamu",
-  "Kirim WA Personal",
-  "RSVP Real-Time",
-  "Scanner QR Check-In",
-  "Laporan Kehadiran PDF",
-  "Amplop Digital",
-  "Desain Custom",
-];
-
 const STICKY_PILLARS: StickyPillarItem[] = [
   {
     bg: "bg-[#EDF4EA]",
@@ -394,25 +380,35 @@ export default function Home() {
           </section>
 
           {/* ==============================================================
-              2. MARQUEE TRUST BAR — SynthAI Signature Logos/Capability Strip
+              2. MARQUEE FEATURE BAR — Icon + Title Scrolling Smoothly Left
               ============================================================== */}
           <section className="bg-white rounded-xl py-5 sm:py-7 px-4 sm:px-8">
             <div className="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-8">
-              <p className="text-xs sm:text-sm font-medium text-[#737373] shrink-0 lg:max-w-[210px] leading-snug">
+              <p className="text-xs sm:text-sm font-medium text-[#737373] shrink-0 lg:max-w-[220px] leading-snug">
                 Solusi undangan digital lengkap untuk setiap momen spesial
               </p>
 
               <div className="relative flex-1 overflow-hidden synthai-marquee-mask">
                 <div className="synthai-marquee-track gap-3">
-                  {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
-                    <span
-                      key={`${item}-${idx}`}
-                      className="px-4 py-2 rounded-full bg-[#FAFAFA] border border-neutral-200/80 text-xs sm:text-sm font-medium text-[#171717] whitespace-nowrap inline-flex items-center gap-2"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#171717]/40" />
-                      {item}
-                    </span>
-                  ))}
+                  {[...features, ...features].map((feat, idx) => {
+                    const IconComp = feat.icon;
+                    return (
+                      <div
+                        key={`${feat.title}-${idx}`}
+                        className="pl-2 pr-4 py-2 rounded-full bg-[#FAFAFA] border border-neutral-200/80 text-xs sm:text-sm font-medium text-[#171717] whitespace-nowrap inline-flex items-center gap-2.5 shrink-0"
+                      >
+                        <span className="w-7 h-7 rounded-full bg-white border border-neutral-200/70 text-[#171717] flex items-center justify-center shrink-0">
+                          <IconComp className="w-3.5 h-3.5" />
+                        </span>
+                        <span>{feat.title}</span>
+                        {feat.tag && (
+                          <span className="px-2 py-0.5 rounded-full bg-black text-white text-[9.5px] font-medium uppercase tracking-wider">
+                            {feat.tag}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -470,33 +466,6 @@ export default function Home() {
 
               {/* 3 Sticky Stacking Pastel Cards (#EDF4EA, #EBEBFC, #F7EFF7) — Mobile & Desktop */}
               <StickyFeatureStack pillars={STICKY_PILLARS} />
-
-              {/* Complete 9-Feature Bento Strip */}
-              <div className="pt-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {features.map((feat, idx) => {
-                    const IconComp = feat.icon;
-                    return (
-                      <ScrollReveal key={feat.title} delay={(idx % 3) * 70}>
-                        <div className="h-full bg-[#FAFAFA] hover:bg-white border border-neutral-200/70 rounded-2xl p-6 flex flex-col gap-3 transition-colors">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="w-10 h-10 rounded-xl bg-white border border-neutral-200/80 text-[#171717] flex items-center justify-center">
-                              <IconComp className="w-4 h-4" />
-                            </div>
-                            {feat.tag && (
-                              <span className="px-2.5 py-0.5 rounded-full bg-black text-white text-[10px] font-medium uppercase tracking-wider">
-                                {feat.tag}
-                              </span>
-                            )}
-                          </div>
-                          <h3 className="text-base font-medium text-[#171717] mt-1">{feat.title}</h3>
-                          <p className="text-sm text-[#737373] leading-relaxed">{feat.desc}</p>
-                        </div>
-                      </ScrollReveal>
-                    );
-                  })}
-                </div>
-              </div>
             </div>
           </section>
 
