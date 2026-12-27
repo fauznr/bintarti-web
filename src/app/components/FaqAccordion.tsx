@@ -13,7 +13,7 @@ export default function FaqAccordion({ faqs }: { faqs: FaqItem[] }) {
   const [openId, setOpenId] = useState<number | null>(faqs[0]?.id ?? null);
 
   return (
-    <div className="divide-y divide-slate-200 border-y border-slate-200 bg-white">
+    <div className="divide-y divide-neutral-100 border-y border-neutral-100 bg-white">
       {faqs.map((faq) => {
         const isOpen = openId === faq.id;
         return (
@@ -22,14 +22,16 @@ export default function FaqAccordion({ faqs }: { faqs: FaqItem[] }) {
               type="button"
               onClick={() => setOpenId(isOpen ? null : faq.id)}
               aria-expanded={isOpen}
-              className="w-full py-5 px-1 sm:px-2 flex items-center justify-between gap-4 text-left focus:outline-none cursor-pointer group"
+              className="w-full py-5 sm:py-6 px-1 flex items-center justify-between gap-4 text-left focus:outline-none cursor-pointer group"
             >
-              <span className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-primary transition-colors">
+              <span className="text-base sm:text-lg font-medium text-[#171717] tracking-tight group-hover:opacity-75 transition-opacity">
                 {faq.question}
               </span>
               <span
-                className={`p-1.5 rounded-lg text-slate-500 transition-transform duration-200 shrink-0 ${
-                  isOpen ? "rotate-180 bg-slate-100 text-slate-900" : "group-hover:bg-slate-50"
+                className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-200 shrink-0 ${
+                  isOpen
+                    ? "rotate-180 bg-[#111827] text-white"
+                    : "bg-transparent text-neutral-500 group-hover:bg-neutral-100"
                 }`}
               >
                 <ChevronDown className="w-4 h-4" />
@@ -38,7 +40,7 @@ export default function FaqAccordion({ faqs }: { faqs: FaqItem[] }) {
 
             <div className={`accordion-content ${isOpen ? "open" : ""}`}>
               <div className="accordion-inner">
-                <p className="pb-5 px-1 sm:px-2 text-sm text-slate-600 leading-relaxed max-w-3xl">
+                <p className="pb-6 px-1 text-sm sm:text-base text-[#737373] leading-relaxed max-w-2xl">
                   {faq.answer}
                 </p>
               </div>

@@ -1,0 +1,89 @@
+/* SynthAI-inspired Landing Page Theme — Scoped to .synthai-landing */
+.synthai-landing {
+  --synth-canvas: #f5f5f5;
+  --synth-ink: #171717;
+  --synth-muted: #737373;
+  --synth-soft-green: #edf4ea;
+  --synth-soft-purple: #ebebfc;
+  --synth-soft-pink: #f7eff7;
+  font-family: "DM Sans", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif !important;
+  font-optical-sizing: auto;
+  background-color: #f5f5f5;
+  color: #171717;
+}
+
+.synthai-landing h1,
+.synthai-landing h2,
+.synthai-landing h3,
+.synthai-landing h4,
+.synthai-landing h5,
+.synthai-landing h6,
+.synthai-landing p,
+.synthai-landing a,
+.synthai-landing button,
+.synthai-landing span,
+.synthai-landing li,
+.synthai-landing blockquote {
+  font-family: "DM Sans", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif !important;
+}
+
+/* Pastel iridescent gradient wash matching SynthAI Hero & Closing CTA */
+.synthai-hero-surface {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(ellipse 68% 62% at 88% 18%, rgba(235, 235, 252, 0.92) 0%, rgba(235, 235, 252, 0) 68%),
+    radial-gradient(ellipse 58% 58% at 74% 84%, rgba(247, 239, 247, 0.9) 0%, rgba(247, 239, 247, 0) 66%),
+    radial-gradient(ellipse 56% 52% at 14% 92%, rgba(237, 244, 234, 0.85) 0%, rgba(237, 244, 234, 0) 65%),
+    linear-gradient(135deg, #ffffff 0%, #fafbff 48%, #f8f5fc 100%);
+}
+
+.synthai-cta-surface {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(ellipse 55% 75% at 15% 25%, rgba(237, 244, 234, 0.95) 0%, rgba(237, 244, 234, 0) 70%),
+    radial-gradient(ellipse 55% 75% at 86% 22%, rgba(235, 235, 252, 0.95) 0%, rgba(235, 235, 252, 0) 70%),
+    radial-gradient(ellipse 60% 60% at 52% 95%, rgba(247, 239, 247, 0.92) 0%, rgba(247, 239, 247, 0) 68%),
+    linear-gradient(180deg, #ffffff 0%, #faf9fe 100%);
+}
+
+/* SynthAI Signature Soft Shadows */
+.synthai-step-shadow {
+  box-shadow: 0px 6px 18.6px 0px rgba(208, 208, 208, 0.45);
+}
+
+.synthai-tile-shadow {
+  box-shadow:
+    -6px -5px 5px 0px rgba(0, 0, 0, 0.012),
+    -10.5px 14.5px 11.15px 0px rgba(0, 0, 0, 0.04);
+}
+
+/* Horizontal infinite marquee matching SynthAI client logos bar */
+@keyframes synthaiMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.synthai-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: synthaiMarquee 32s linear infinite;
+}
+
+.synthai-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+.synthai-marquee-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .synthai-marquee-track {
+    animation: none;
+  }
+}
