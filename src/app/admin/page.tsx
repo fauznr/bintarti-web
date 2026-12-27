@@ -75,7 +75,6 @@ import {
   EyeOff,
   FileText,
   Calendar,
-  CalendarClock,
   ShieldAlert,
   Send,
   Store,
@@ -957,7 +956,7 @@ export default function AdminDashboard() {
           onSyncPush={handleSyncAdminPush}
         />
 
-        {/* Main Content Wrapper (Neoxa #F9FAFB canvas) */}
+        {/* Main Content Wrapper (#F5F5F5 canvas) */}
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-[#F5F5F5]">
           {/* Neoxa Top Bar (80px, transparent over canvas, floating white controls) */}
           <header className="h-20 py-4 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-10">

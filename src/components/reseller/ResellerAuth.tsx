@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { AlertCircle, Loader2, Eye, EyeOff, Store, MessageCircle, Home } from "lucide-react";
 import { supabase } from "../../utils/supabase";
 import type { StorefrontConfig } from "../../utils/storefront";
@@ -94,13 +95,12 @@ export default function ResellerAuth({ onAuthSuccess }: ResellerAuthProps) {
 
   return (
     <div className="min-h-screen bg-[#F5F5F5] flex flex-col items-center justify-center p-4 sm:p-6 relative">
-      <button
-        type="button"
-        onClick={() => (window.location.href = "/")}
-        className="absolute top-5 left-5 sm:top-7 sm:left-7 flex items-center gap-2 px-4 h-10 bg-white rounded-xl text-[#737373] hover:text-[#171717] border border-neutral-200 transition-colors text-xs font-medium cursor-pointer"
+      <Link
+        href="/"
+        className="absolute top-5 left-5 sm:top-7 sm:left-7 flex items-center gap-2 px-4 h-10 bg-white rounded-xl text-[#737373] hover:text-[#171717] border border-neutral-200 transition-colors text-xs font-medium"
       >
         <Home className="w-4 h-4 stroke-[1.75]" /> Beranda
-      </button>
+      </Link>
 
       <div className="w-full max-w-[440px] bg-white border border-neutral-200/80 rounded-2xl p-7 sm:p-10 shadow-sm">
         <div className="flex items-center gap-2.5 mb-7">

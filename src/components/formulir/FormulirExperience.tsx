@@ -825,12 +825,6 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
 
   return (
     <div className="synthai-landing min-h-screen bg-[#F5F5F5] text-[#171717] antialiased flex flex-col selection:bg-black selection:text-white">
-      {/* Same DM Sans + Plus Jakarta Sans font family as Landing Page & Admin */}
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-      />
-
       {/* Non-blocking Toast */}
       {toast && (
         <div className="fixed top-20 right-4 left-4 sm:left-auto z-[70] flex justify-center sm:justify-end pointer-events-none">

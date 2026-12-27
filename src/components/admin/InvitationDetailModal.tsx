@@ -337,7 +337,8 @@ export default function InvitationDetailModal({
           try {
             const parsedNotes = JSON.parse(savedRow.notes);
             if (parsedNotes && typeof parsedNotes === "object") {
-              const { adminNoteText: _omit, ...restWd } = parsedNotes;
+              const restWd = { ...parsedNotes };
+              delete restWd.adminNoteText;
               savedWeddingData = restWd;
             }
           } catch {

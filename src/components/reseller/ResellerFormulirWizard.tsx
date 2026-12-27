@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import Link from "next/link";
 import {
   Baby,
   Heart,
@@ -28,7 +27,6 @@ import {
   getDefaultThemeForTab,
   getDefaultMusicUrl,
   compressImageFile,
-  DEFAULT_LOVE_STORY,
 } from "../formulir/config";
 import Step1ContactTheme from "../formulir/Step1ContactTheme";
 import Step2EventDetails from "../formulir/Step2EventDetails";

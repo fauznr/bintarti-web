@@ -29,7 +29,6 @@ import {
   getDefaultThemeForTab,
   getDefaultMusicUrl,
   compressImageFile,
-  DEFAULT_LOVE_STORY,
 } from "../formulir/config";
 import Step1ContactTheme from "../formulir/Step1ContactTheme";
 import Step2EventDetails from "../formulir/Step2EventDetails";

@@ -391,11 +391,6 @@ function SandboxCatalogContent() {
 
   return (
     <div className="neoxa-admin min-h-screen bg-[#F5F5F5] text-gray-800 selection:bg-black selection:text-white">
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-      />
-
       {/* Neoxa Clean Topbar */}
       <header className="sticky top-0 z-40 w-full bg-[#F5F5F5]/90 backdrop-blur-md border-b border-gray-200/70">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">

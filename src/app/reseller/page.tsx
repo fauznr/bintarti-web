@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
-import Link from "next/link";
 import dynamic from "next/dynamic";
 import { supabase } from "../../utils/supabase";
 import ResellerAuth, { type ResellerProfile } from "../../components/reseller/ResellerAuth";
@@ -86,7 +85,6 @@ import {
   Inbox,
   Trash2,
   Edit2,
-  Bell,
   BellRing,
   FileText,
   ChevronLeft,
@@ -630,10 +628,7 @@ export default function ResellerPortalPage() {
   // Stats & Filters
   const currentMonthStr = getCurrentJakartaMonth();
   const stats = useMemo(() => {
-    const nowJakarta = new Date(Date.now() + 7 * 60 * 60 * 1000);
-    const y = nowJakarta.getUTCFullYear();
-    const m = String(nowJakarta.getUTCMonth() + 1).padStart(2, "0");
-    const monthStart = new Date(`${y}-${m}-01T00:00:00+07:00`).getTime();
+    const monthStart = new Date(`${currentMonthStr}-01T00:00:00+07:00`).getTime();
 
     let activeCount = 0;
     let monthOrders = 0;
@@ -657,7 +652,7 @@ export default function ResellerPortalPage() {
       monthOrders,
       monthAmount,
     };
-  }, [activeInvitations, reseller]);
+  }, [activeInvitations, currentMonthStr, reseller]);
 
   const upcomingWeekInvitations = useMemo(() => {
     return activeInvitations

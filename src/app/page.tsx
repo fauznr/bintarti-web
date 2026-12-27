@@ -187,12 +187,6 @@ export default function Home() {
 
   return (
     <div className="synthai-landing min-h-screen bg-[#F5F5F5] text-[#171717] antialiased overflow-x-clip selection:bg-black selection:text-white">
-      {/* Same DM Sans + Plus Jakarta Sans font family as /admin */}
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-      />
-
       {/* Structured Data for Google SEO */}
       <script
         type="application/ld+json"

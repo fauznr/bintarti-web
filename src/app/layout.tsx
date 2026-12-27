@@ -82,6 +82,14 @@ export default function RootLayout({
       lang="id"
       className={`${poppins.variable} ${inter.variable} ${cormorantGaramond.variable} ${raleway.variable} h-full antialiased`}
     >
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        />
+      </head>
       <body className="min-h-full flex flex-col font-sans bg-white text-slate-900 overflow-x-clip">
         {children}
         <PWAPrompt />

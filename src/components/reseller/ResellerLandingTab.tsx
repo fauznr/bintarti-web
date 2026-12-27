@@ -12,7 +12,6 @@ import {
   MessageCircle,
   Palette,
   Save,
-  Sparkles,
   AlertTriangle,
   Star,
   Plus,
