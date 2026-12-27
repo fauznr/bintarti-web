@@ -11,9 +11,7 @@ import {
   Smartphone,
   Sparkles,
   Layers,
-  Users,
   QrCode,
-  Music,
   Send,
   MapPin,
   Wallet,
@@ -37,6 +35,12 @@ import { templates } from "../data/katalog";
 import MobileNavMenu from "./components/MobileNavMenu";
 import FaqAccordion from "./components/FaqAccordion";
 import ThemeShowcase from "./components/ThemeShowcase";
+import {
+  ScrollReveal,
+  StickyFeatureStack,
+  ScrollStepTimeline,
+  type StickyPillarItem,
+} from "./components/LandingScrollEffects";
 import "./synthai-landing.css";
 
 export const metadata: Metadata = {
@@ -91,7 +95,7 @@ const MARQUEE_ITEMS = [
   "Desain Custom",
 ];
 
-const STICKY_PILLARS = [
+const STICKY_PILLARS: StickyPillarItem[] = [
   {
     bg: "bg-[#EDF4EA]",
     eyebrow: "MANAJEMEN TAMU MANDIRI",
@@ -103,7 +107,7 @@ const STICKY_PILLARS = [
       "Pantau status siapa saja yang sudah dikirim",
     ],
     badge: "Termasuk di Paket Regular & PRO",
-    icon: Users,
+    iconKey: "users",
     metricValue: "Unlimited",
     metricLabel: "Link nama tamu personal",
   },
@@ -118,7 +122,7 @@ const STICKY_PILLARS = [
       "Statistik kehadiran real-time & cetak laporan PDF",
     ],
     badge: "Fitur Unggulan Paket PRO",
-    icon: QrCode,
+    iconKey: "qr",
     metricValue: "< 2 Detik",
     metricLabel: "Kecepatan scan per tamu",
   },
@@ -133,7 +137,7 @@ const STICKY_PILLARS = [
       "Revisi data gratis & masa aktif 3 bulan setelah acara",
     ],
     badge: "Selesai 1×24 Jam",
-    icon: Music,
+    iconKey: "music",
     metricValue: "28+ Tema",
     metricLabel: "Siap pilih & custom",
   },
@@ -150,15 +154,6 @@ const INTEGRATION_RIGHT = [
   { label: "YouTube & Musik", icon: Play, tint: "text-rose-600 bg-rose-50" },
   { label: "Laporan PDF", icon: FileText, tint: "text-slate-700 bg-neutral-100" },
 ];
-
-const STEP_BADGE_TINTS = [
-  "bg-[#EBEBFC] text-[#171717]",
-  "bg-[#EDF4EA] text-[#171717]",
-  "bg-[#F7EFF7] text-[#171717]",
-  "bg-[#EBEBFC] text-[#171717]",
-];
-
-const STEP_ICONS = [Compass, Send, Clock, Users];
 
 export default function Home() {
   const weddingThemes = templates.filter((t) => t.category === "Wedding").slice(0, 4);
@@ -530,7 +525,7 @@ export default function Home() {
               ============================================================== */}
           <section id="katalog" className="scroll-mt-24 bg-white rounded-xl px-4 sm:px-8 py-14 lg:py-24">
             <div className="max-w-7xl mx-auto">
-              <div className="max-w-2xl mb-10 sm:mb-12">
+              <ScrollReveal className="max-w-2xl mb-10 sm:mb-12">
                 <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium uppercase tracking-[0.12em] text-[#171717] mb-3.5">
                   <Layers className="w-4 h-4 shrink-0" />
                   <span>Koleksi Desain</span>
@@ -542,13 +537,15 @@ export default function Home() {
                   Setiap desain bisa langsung dicoba sebelum memesan. Tersedia untuk Pernikahan,
                   Khitanan, Ulang Tahun, Aqiqah, hingga permintaan desain custom.
                 </p>
-              </div>
+              </ScrollReveal>
 
-              <ThemeShowcase
-                weddingThemes={weddingThemes}
-                khitanThemes={khitanThemes}
-                birthdayThemes={birthdayThemes}
-              />
+              <ScrollReveal delay={80}>
+                <ThemeShowcase
+                  weddingThemes={weddingThemes}
+                  khitanThemes={khitanThemes}
+                  birthdayThemes={birthdayThemes}
+                />
+              </ScrollReveal>
             </div>
           </section>
 
@@ -558,7 +555,7 @@ export default function Home() {
           <section id="fitur" className="scroll-mt-24 bg-white rounded-xl px-4 sm:px-8 py-14 lg:py-24">
             <div className="max-w-7xl mx-auto space-y-12 lg:space-y-16">
               {/* Centered SynthAI Editorial Mixed-Tone Statement */}
-              <div className="max-w-4xl mx-auto text-center space-y-4">
+              <ScrollReveal className="max-w-4xl mx-auto text-center space-y-4">
                 <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium uppercase tracking-[0.12em] text-[#171717]">
                   <Sparkles className="w-4 h-4 shrink-0" />
                   <span>Fitur Platform</span>
@@ -571,99 +568,33 @@ export default function Home() {
                   <span className="text-[#171717]">scan QR di hari-H</span> — semua rapi dalam
                   satu platform.
                 </h2>
-              </div>
+              </ScrollReveal>
 
-              {/* 3 Sticky Stacking Pastel Cards (#EDF4EA, #EBEBFC, #F7EFF7) */}
-              <div className="space-y-5">
-                {STICKY_PILLARS.map((pillar, index) => {
-                  const IconComp = pillar.icon;
-                  const topOffsets = ["lg:top-24", "lg:top-28", "lg:top-32"];
-                  return (
-                    <div
-                      key={pillar.eyebrow}
-                      className={`${pillar.bg} rounded-2xl p-6 sm:p-10 lg:p-12 lg:sticky ${topOffsets[index]}`}
-                    >
-                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                        <div className="lg:col-span-7 space-y-4">
-                          <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-[#171717]">
-                            <IconComp className="w-4 h-4 shrink-0" />
-                            <span>{pillar.eyebrow}</span>
-                          </div>
-                          <h3 className="text-2xl sm:text-3xl lg:text-[36px] font-medium tracking-[-0.025em] text-[#171717] leading-[1.15]">
-                            {pillar.title}
-                          </h3>
-                          <p className="text-sm sm:text-base text-[#525252] leading-relaxed max-w-xl">
-                            {pillar.desc}
-                          </p>
-                          <ul className="space-y-2.5 pt-2">
-                            {pillar.bullets.map((bullet) => (
-                              <li
-                                key={bullet}
-                                className="flex items-start gap-2.5 text-sm text-[#171717]"
-                              >
-                                <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0 mt-0.5">
-                                  <Check className="w-3 h-3 text-[#171717]" />
-                                </span>
-                                <span>{bullet}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        <div className="lg:col-span-5">
-                          <div className="bg-white/90 rounded-2xl p-6 sm:p-8 border border-white space-y-6">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="w-12 h-12 rounded-xl bg-[#F5F5F5] text-[#171717] flex items-center justify-center">
-                                <IconComp className="w-6 h-6" />
-                              </span>
-                              <span className="px-3 py-1 rounded-full bg-[#FAFAFA] border border-neutral-200/80 text-xs font-medium text-[#171717]">
-                                {pillar.badge}
-                              </span>
-                            </div>
-                            <div className="pt-2 border-t border-neutral-100">
-                              <p className="text-4xl sm:text-5xl font-medium tracking-[-0.03em] text-[#171717]">
-                                {pillar.metricValue}
-                              </p>
-                              <p className="text-sm text-[#737373] mt-1">{pillar.metricLabel}</p>
-                            </div>
-                            <Link
-                              href="/formulir"
-                              className="w-full py-3 px-4 rounded-lg bg-black hover:bg-[#404040] text-white text-xs font-medium uppercase tracking-[0.06em] inline-flex items-center justify-center gap-2 transition-colors"
-                            >
-                              Mulai Pesan Sekarang
-                              <ArrowUpRight className="w-4 h-4" />
-                            </Link>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              {/* 3 Sticky Stacking Pastel Cards (#EDF4EA, #EBEBFC, #F7EFF7) — Mobile & Desktop */}
+              <StickyFeatureStack pillars={STICKY_PILLARS} />
 
               {/* Complete 9-Feature Bento Strip */}
               <div className="pt-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {features.map((feat) => {
+                  {features.map((feat, idx) => {
                     const IconComp = feat.icon;
                     return (
-                      <div
-                        key={feat.title}
-                        className="bg-[#FAFAFA] hover:bg-white border border-neutral-200/70 rounded-2xl p-6 flex flex-col gap-3 transition-colors"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="w-10 h-10 rounded-xl bg-white border border-neutral-200/80 text-[#171717] flex items-center justify-center">
-                            <IconComp className="w-4 h-4" />
+                      <ScrollReveal key={feat.title} delay={(idx % 3) * 70}>
+                        <div className="h-full bg-[#FAFAFA] hover:bg-white border border-neutral-200/70 rounded-2xl p-6 flex flex-col gap-3 transition-colors">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="w-10 h-10 rounded-xl bg-white border border-neutral-200/80 text-[#171717] flex items-center justify-center">
+                              <IconComp className="w-4 h-4" />
+                            </div>
+                            {feat.tag && (
+                              <span className="px-2.5 py-0.5 rounded-full bg-black text-white text-[10px] font-medium uppercase tracking-wider">
+                                {feat.tag}
+                              </span>
+                            )}
                           </div>
-                          {feat.tag && (
-                            <span className="px-2.5 py-0.5 rounded-full bg-black text-white text-[10px] font-medium uppercase tracking-wider">
-                              {feat.tag}
-                            </span>
-                          )}
+                          <h3 className="text-base font-medium text-[#171717] mt-1">{feat.title}</h3>
+                          <p className="text-sm text-[#737373] leading-relaxed">{feat.desc}</p>
                         </div>
-                        <h3 className="text-base font-medium text-[#171717] mt-1">{feat.title}</h3>
-                        <p className="text-sm text-[#737373] leading-relaxed">{feat.desc}</p>
-                      </div>
+                      </ScrollReveal>
                     );
                   })}
                 </div>
@@ -676,7 +607,7 @@ export default function Home() {
               ============================================================== */}
           <section id="paket" className="scroll-mt-24 bg-white rounded-xl px-4 sm:px-8 py-14 lg:py-24">
             <div className="max-w-5xl mx-auto">
-              <div className="text-center max-w-2xl mx-auto mb-12">
+              <ScrollReveal className="text-center max-w-2xl mx-auto mb-12">
                 <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium uppercase tracking-[0.12em] text-[#171717] mb-3.5">
                   <Award className="w-4 h-4 shrink-0" />
                   <span>Pilihan Paket</span>
@@ -688,112 +619,116 @@ export default function Home() {
                   Kedua paket sudah mendapatkan desain penuh, panel kelola tamu mandiri, dan bebas
                   revisi data. Upgrade ke PRO untuk sistem buku tamu QR Code di lokasi acara.
                 </p>
-              </div>
+              </ScrollReveal>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
                 {/* Regular Package */}
-                <div className="bg-[#FAFAFA] rounded-2xl border border-neutral-200 p-7 sm:p-9 flex flex-col justify-between">
-                  <div>
-                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-white border border-neutral-200 text-[#171717] text-xs font-medium uppercase tracking-wider">
-                      Paket Regular
-                    </span>
-                    <h3 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#171717] mt-5">
-                      Undangan Digital Lengkap
-                    </h3>
-                    <p className="text-sm text-[#737373] mt-2 leading-relaxed">
-                      Ideal untuk acara keluarga, syukuran, dan resepsi yang fokus pada penyebaran
-                      undangan rapi lewat WhatsApp.
-                    </p>
+                <ScrollReveal className="h-full">
+                  <div className="h-full bg-[#FAFAFA] rounded-2xl border border-neutral-200 p-7 sm:p-9 flex flex-col justify-between">
+                    <div>
+                      <span className="inline-flex items-center px-3 py-1 rounded-full bg-white border border-neutral-200 text-[#171717] text-xs font-medium uppercase tracking-wider">
+                        Paket Regular
+                      </span>
+                      <h3 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#171717] mt-5">
+                        Undangan Digital Lengkap
+                      </h3>
+                      <p className="text-sm text-[#737373] mt-2 leading-relaxed">
+                        Ideal untuk acara keluarga, syukuran, dan resepsi yang fokus pada penyebaran
+                        undangan rapi lewat WhatsApp.
+                      </p>
 
-                    <ul className="mt-6 pt-6 border-t border-neutral-200/80 space-y-3 text-sm text-[#404040]">
-                      {regularPackageFeatures.map((item) => (
-                        <li key={item} className="flex items-start gap-2.5">
-                          <span className="w-5 h-5 rounded-full bg-white border border-neutral-200 flex items-center justify-center shrink-0 mt-0.5">
-                            <Check className="w-3 h-3 text-[#171717]" />
-                          </span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                      <ul className="mt-6 pt-6 border-t border-neutral-200/80 space-y-3 text-sm text-[#404040]">
+                        {regularPackageFeatures.map((item) => (
+                          <li key={item} className="flex items-start gap-2.5">
+                            <span className="w-5 h-5 rounded-full bg-white border border-neutral-200 flex items-center justify-center shrink-0 mt-0.5">
+                              <Check className="w-3 h-3 text-[#171717]" />
+                            </span>
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
 
-                  <div className="mt-8 pt-6 border-t border-neutral-200/80 flex flex-col sm:flex-row gap-2.5">
-                    <Link
-                      href="/formulir"
-                      className="flex-1 py-3 px-4 rounded-lg bg-black hover:bg-[#404040] text-white font-medium text-xs uppercase tracking-[0.06em] text-center inline-flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      Pesan Formulir <ArrowUpRight className="w-3.5 h-3.5" />
-                    </Link>
-                    <a
-                      href={WA_ORDER_LINK}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 py-3 px-4 rounded-lg border border-[#171717] bg-white hover:bg-[#F5F5F5] text-[#171717] font-medium text-xs uppercase tracking-[0.06em] text-center transition-colors"
-                    >
-                      Tanya via WA
-                    </a>
+                    <div className="mt-8 pt-6 border-t border-neutral-200/80 flex flex-col sm:flex-row gap-2.5">
+                      <Link
+                        href="/formulir"
+                        className="flex-1 py-3 px-4 rounded-lg bg-black hover:bg-[#404040] text-white font-medium text-xs uppercase tracking-[0.06em] text-center inline-flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        Pesan Formulir <ArrowUpRight className="w-3.5 h-3.5" />
+                      </Link>
+                      <a
+                        href={WA_ORDER_LINK}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 py-3 px-4 rounded-lg border border-[#171717] bg-white hover:bg-[#F5F5F5] text-[#171717] font-medium text-xs uppercase tracking-[0.06em] text-center transition-colors"
+                      >
+                        Tanya via WA
+                      </a>
+                    </div>
                   </div>
-                </div>
+                </ScrollReveal>
 
                 {/* PRO Package — SynthAI Featured Black-Framed Accent Card */}
-                <div className="bg-[#EBEBFC]/55 rounded-2xl border-2 border-black p-7 sm:p-9 flex flex-col justify-between relative">
-                  <div>
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="inline-flex items-center px-3 py-1 rounded-full bg-black text-white text-xs font-medium uppercase tracking-wider">
-                        Paket PRO
-                      </span>
-                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white text-[#171717] text-xs font-medium border border-black/10">
-                        <Sparkles className="w-3 h-3" /> Rekomendasi Resepsi
-                      </span>
+                <ScrollReveal delay={100} className="h-full">
+                  <div className="h-full bg-[#EBEBFC]/55 rounded-2xl border-2 border-black p-7 sm:p-9 flex flex-col justify-between relative">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full bg-black text-white text-xs font-medium uppercase tracking-wider">
+                          Paket PRO
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white text-[#171717] text-xs font-medium border border-black/10">
+                          <Sparkles className="w-3 h-3" /> Rekomendasi Resepsi
+                        </span>
+                      </div>
+                      <h3 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#171717] mt-5">
+                        Undangan + Buku Tamu QR Code
+                      </h3>
+                      <p className="text-sm text-[#525252] mt-2 leading-relaxed">
+                        Solusi profesional untuk mencatat kehadiran tamu secara digital di pintu
+                        masuk dengan kamera HP penerima tamu.
+                      </p>
+
+                      <ul className="mt-6 pt-6 border-t border-black/10 space-y-3 text-sm text-[#171717]">
+                        {proPackageFeatures.map((item) => (
+                          <li key={item} className="flex items-start gap-2.5">
+                            <span className="w-5 h-5 rounded-full bg-black text-white flex items-center justify-center shrink-0 mt-0.5">
+                              <Check className="w-3 h-3" />
+                            </span>
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                    <h3 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#171717] mt-5">
-                      Undangan + Buku Tamu QR Code
-                    </h3>
-                    <p className="text-sm text-[#525252] mt-2 leading-relaxed">
-                      Solusi profesional untuk mencatat kehadiran tamu secara digital di pintu
-                      masuk dengan kamera HP penerima tamu.
-                    </p>
 
-                    <ul className="mt-6 pt-6 border-t border-black/10 space-y-3 text-sm text-[#171717]">
-                      {proPackageFeatures.map((item) => (
-                        <li key={item} className="flex items-start gap-2.5">
-                          <span className="w-5 h-5 rounded-full bg-black text-white flex items-center justify-center shrink-0 mt-0.5">
-                            <Check className="w-3 h-3" />
-                          </span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    <div className="mt-8 pt-6 border-t border-black/10 flex flex-col sm:flex-row gap-2.5">
+                      <a
+                        href={WA_PRO_LINK}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 py-3 px-4 rounded-lg bg-black hover:bg-[#404040] text-white font-medium text-xs uppercase tracking-[0.06em] text-center inline-flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        Pesan PRO via WA <ArrowUpRight className="w-3.5 h-3.5" />
+                      </a>
+                      <Link
+                        href="/formulir"
+                        className="flex-1 py-3 px-4 rounded-lg border border-[#171717] bg-white hover:bg-[#F5F5F5] text-[#171717] font-medium text-xs uppercase tracking-[0.06em] text-center transition-colors"
+                      >
+                        Isi Formulir
+                      </Link>
+                    </div>
                   </div>
-
-                  <div className="mt-8 pt-6 border-t border-black/10 flex flex-col sm:flex-row gap-2.5">
-                    <a
-                      href={WA_PRO_LINK}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 py-3 px-4 rounded-lg bg-black hover:bg-[#404040] text-white font-medium text-xs uppercase tracking-[0.06em] text-center inline-flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      Pesan PRO via WA <ArrowUpRight className="w-3.5 h-3.5" />
-                    </a>
-                    <Link
-                      href="/formulir"
-                      className="flex-1 py-3 px-4 rounded-lg border border-[#171717] bg-white hover:bg-[#F5F5F5] text-[#171717] font-medium text-xs uppercase tracking-[0.06em] text-center transition-colors"
-                    >
-                      Isi Formulir
-                    </Link>
-                  </div>
-                </div>
+                </ScrollReveal>
               </div>
             </div>
           </section>
 
           {/* ==============================================================
-              6. HOW TO ORDER — SynthAI 50/50 Sticky Split + Stepper Timeline
+              6. HOW TO ORDER — SynthAI 50/50 Sticky Split + Scroll-Filled Timeline
               ============================================================== */}
           <section id="cara-pesan" className="scroll-mt-24 bg-white rounded-xl px-4 sm:px-8 py-14 lg:py-24">
             <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
               {/* Left Sticky Intro */}
-              <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-5">
+              <ScrollReveal className="lg:col-span-5 lg:sticky lg:top-28 space-y-5">
                 <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium uppercase tracking-[0.12em] text-[#171717]">
                   <Compass className="w-4 h-4 shrink-0" />
                   <span>Alur Pemesanan</span>
@@ -814,41 +749,11 @@ export default function Home() {
                     <ArrowUpRight className="w-4 h-4" />
                   </Link>
                 </div>
-              </div>
+              </ScrollReveal>
 
-              {/* Right Vertical Stepper Timeline */}
-              <div className="lg:col-span-7 relative space-y-4">
-                {/* Vertical Track */}
-                <div
-                  aria-hidden="true"
-                  className="hidden sm:block absolute left-[22px] top-6 bottom-6 w-[2px] bg-[#F1F1F1]"
-                />
-                {orderSteps.map((s, idx) => {
-                  const StepIcon = STEP_ICONS[idx] || Compass;
-                  return (
-                    <div key={s.step} className="relative flex items-start gap-4 sm:gap-6">
-                      {/* SynthAI Circular Stepper Number */}
-                      <div className="relative z-10 w-11 h-11 rounded-full bg-white border border-[#F5F5F5] synthai-step-shadow flex items-center justify-center text-xs font-medium text-[#171717] shrink-0 mt-1 tabular-nums">
-                        {s.step}
-                      </div>
-
-                      {/* SynthAI Neutral-50 Step Card */}
-                      <div className="flex-1 bg-[#FAFAFA] rounded-2xl p-5 sm:p-6 border border-neutral-100 flex items-start justify-between gap-4">
-                        <div className="space-y-1.5">
-                          <h3 className="text-lg font-medium text-[#171717] tracking-tight">
-                            {s.title}
-                          </h3>
-                          <p className="text-sm text-[#737373] leading-relaxed">{s.desc}</p>
-                        </div>
-                        <span
-                          className={`w-10 h-10 rounded-full ${STEP_BADGE_TINTS[idx]} flex items-center justify-center shrink-0`}
-                        >
-                          <StepIcon className="w-4 h-4" />
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
+              {/* Right Scroll-Filled Vertical Stepper Timeline (Mobile & Desktop) */}
+              <div className="lg:col-span-7">
+                <ScrollStepTimeline steps={orderSteps} />
               </div>
             </div>
           </section>
@@ -857,7 +762,7 @@ export default function Home() {
               7. ECOSYSTEM HUB — SynthAI Signature Floating Integration Tiles
               ============================================================== */}
           <section className="bg-white rounded-xl px-4 sm:px-8 py-14 lg:py-24 overflow-hidden">
-            <div className="max-w-7xl mx-auto">
+            <ScrollReveal className="max-w-7xl mx-auto">
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-center">
                 {/* Left Symmetrical Floating Tiles (Desktop) */}
                 <div className="hidden xl:flex xl:col-span-3 flex-col items-center gap-8 relative">
@@ -981,7 +886,7 @@ export default function Home() {
                   })}
                 </div>
               </div>
-            </div>
+            </ScrollReveal>
           </section>
 
           {/* ==============================================================
@@ -989,7 +894,7 @@ export default function Home() {
               ============================================================== */}
           <section id="testimoni" className="bg-white rounded-xl px-4 sm:px-8 py-14 lg:py-24">
             <div className="max-w-7xl mx-auto">
-              <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
+              <ScrollReveal className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
                 <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium uppercase tracking-[0.12em] text-[#171717] mb-3.5">
                   <Star className="w-4 h-4 shrink-0" />
                   <span>Ulasan Klien</span>
@@ -997,97 +902,100 @@ export default function Home() {
                 <h2 className="text-3xl sm:text-4xl lg:text-[48px] font-medium tracking-[-0.03em] text-[#171717] leading-[1.12]">
                   Dipercaya untuk berbagai momen penting
                 </h2>
-              </div>
+              </ScrollReveal>
 
               {/* SynthAI 12-Col Bento Grid */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 {/* Featured Soft-Green Quote Card (8 cols) */}
                 {featuredTestimonial && (
-                  <figure className="lg:col-span-8 bg-[#EDF4EA] rounded-3xl p-7 sm:p-10 lg:p-12 flex flex-col justify-between gap-8">
-                    <div className="space-y-5">
-                      <div className="flex items-center gap-1 text-[#171717]" aria-label="Rating 5 dari 5">
-                        {Array.from({ length: featuredTestimonial.rating }).map((_, i) => (
-                          <Star key={i} className="w-4 h-4 fill-[#171717]" />
-                        ))}
+                  <ScrollReveal className="lg:col-span-8">
+                    <figure className="h-full bg-[#EDF4EA] rounded-3xl p-7 sm:p-10 lg:p-12 flex flex-col justify-between gap-8">
+                      <div className="space-y-5">
+                        <div className="flex items-center gap-1 text-[#171717]" aria-label="Rating 5 dari 5">
+                          {Array.from({ length: featuredTestimonial.rating }).map((_, i) => (
+                            <Star key={i} className="w-4 h-4 fill-[#171717]" />
+                          ))}
+                        </div>
+                        <blockquote className="text-xl sm:text-2xl lg:text-[26px] font-medium tracking-[-0.02em] text-[#171717] leading-[1.35]">
+                          &ldquo;{featuredTestimonial.quote}&rdquo;
+                        </blockquote>
                       </div>
-                      <blockquote className="text-xl sm:text-2xl lg:text-[26px] font-medium tracking-[-0.02em] text-[#171717] leading-[1.35]">
-                        &ldquo;{featuredTestimonial.quote}&rdquo;
-                      </blockquote>
-                    </div>
 
-                    <figcaption className="flex items-center justify-between gap-3 pt-5 border-t border-black/10">
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-12 h-12 rounded-full bg-black text-white text-sm font-medium flex items-center justify-center shrink-0">
-                          {featuredTestimonial.initials}
+                      <figcaption className="flex items-center justify-between gap-3 pt-5 border-t border-black/10">
+                        <div className="flex items-center gap-3.5">
+                          <div className="w-12 h-12 rounded-full bg-black text-white text-sm font-medium flex items-center justify-center shrink-0">
+                            {featuredTestimonial.initials}
+                          </div>
+                          <div>
+                            <p className="text-sm font-medium text-[#171717]">
+                              {featuredTestimonial.name}
+                            </p>
+                            <p className="text-xs text-[#525252]">{featuredTestimonial.role}</p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-sm font-medium text-[#171717]">
-                            {featuredTestimonial.name}
-                          </p>
-                          <p className="text-xs text-[#525252]">{featuredTestimonial.role}</p>
-                        </div>
-                      </div>
-                      <span className="px-3 py-1 rounded-full bg-white text-[#171717] text-xs font-medium">
-                        {featuredTestimonial.event}
-                      </span>
-                    </figcaption>
-                  </figure>
+                        <span className="px-3 py-1 rounded-full bg-white text-[#171717] text-xs font-medium">
+                          {featuredTestimonial.event}
+                        </span>
+                      </figcaption>
+                    </figure>
+                  </ScrollReveal>
                 )}
 
                 {/* Companion Highlight Metric Card (4 cols, Soft Purple) */}
-                <div className="lg:col-span-4 bg-[#EBEBFC] rounded-3xl p-7 sm:p-9 flex flex-col justify-between gap-6">
-                  <div className="space-y-2">
-                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-white text-xs font-medium text-[#171717]">
-                      Kepuasan Klien
-                    </span>
-                    <p className="text-5xl sm:text-6xl font-medium tracking-[-0.03em] text-[#171717] pt-2 tabular-nums">
-                      5.0
-                    </p>
-                    <p className="text-sm text-[#525252] leading-relaxed">
-                      Rata-rata penilaian klien untuk kecepatan pengerjaan, kerapian desain di HP,
-                      dan kemudahan pengelolaan tamu.
-                    </p>
+                <ScrollReveal delay={90} className="lg:col-span-4">
+                  <div className="h-full bg-[#EBEBFC] rounded-3xl p-7 sm:p-9 flex flex-col justify-between gap-6">
+                    <div className="space-y-2">
+                      <span className="inline-flex items-center px-3 py-1 rounded-full bg-white text-xs font-medium text-[#171717]">
+                        Kepuasan Klien
+                      </span>
+                      <p className="text-5xl sm:text-6xl font-medium tracking-[-0.03em] text-[#171717] pt-2 tabular-nums">
+                        5.0
+                      </p>
+                      <p className="text-sm text-[#525252] leading-relaxed">
+                        Rata-rata penilaian klien untuk kecepatan pengerjaan, kerapian desain di HP,
+                        dan kemudahan pengelolaan tamu.
+                      </p>
+                    </div>
+                    <div className="pt-5 border-t border-black/10 flex items-center justify-between text-xs font-medium text-[#171717]">
+                      <span>Bandung &amp; Seluruh Indonesia</span>
+                      <span>1×24 Jam</span>
+                    </div>
                   </div>
-                  <div className="pt-5 border-t border-black/10 flex items-center justify-between text-xs font-medium text-[#171717]">
-                    <span>Bandung &amp; Seluruh Indonesia</span>
-                    <span>1×24 Jam</span>
-                  </div>
-                </div>
+                </ScrollReveal>
 
                 {/* Row 2: Neutral-100 Quote Cards */}
-                {otherTestimonials.map((testi) => (
-                  <figure
-                    key={testi.id}
-                    className="lg:col-span-6 bg-[#F5F5F5] rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6"
-                  >
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-0.5 text-[#171717]" aria-label="Rating 5 dari 5">
-                        {Array.from({ length: testi.rating }).map((_, i) => (
-                          <Star key={i} className="w-3.5 h-3.5 fill-[#171717]" />
-                        ))}
+                {otherTestimonials.map((testi, idx) => (
+                  <ScrollReveal key={testi.id} delay={idx * 90} className="lg:col-span-6">
+                    <figure className="h-full bg-[#F5F5F5] rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-0.5 text-[#171717]" aria-label="Rating 5 dari 5">
+                          {Array.from({ length: testi.rating }).map((_, i) => (
+                            <Star key={i} className="w-3.5 h-3.5 fill-[#171717]" />
+                          ))}
+                        </div>
+                        <blockquote className="text-sm sm:text-base text-[#171717] leading-relaxed">
+                          &ldquo;{testi.quote}&rdquo;
+                        </blockquote>
                       </div>
-                      <blockquote className="text-sm sm:text-base text-[#171717] leading-relaxed">
-                        &ldquo;{testi.quote}&rdquo;
-                      </blockquote>
-                    </div>
 
-                    <figcaption className="flex items-center justify-between gap-3 pt-4 border-t border-black/8">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-11 h-11 rounded-full bg-black text-white text-xs font-medium flex items-center justify-center shrink-0">
-                          {testi.initials}
+                      <figcaption className="flex items-center justify-between gap-3 pt-4 border-t border-black/8">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-11 h-11 rounded-full bg-black text-white text-xs font-medium flex items-center justify-center shrink-0">
+                            {testi.initials}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-[#171717] truncate">
+                              {testi.name}
+                            </p>
+                            <p className="text-xs text-[#737373] truncate">{testi.role}</p>
+                          </div>
                         </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-[#171717] truncate">
-                            {testi.name}
-                          </p>
-                          <p className="text-xs text-[#737373] truncate">{testi.role}</p>
-                        </div>
-                      </div>
-                      <span className="px-3 py-1 rounded-full bg-white text-[#171717] text-xs font-medium shrink-0">
-                        {testi.event}
-                      </span>
-                    </figcaption>
-                  </figure>
+                        <span className="px-3 py-1 rounded-full bg-white text-[#171717] text-xs font-medium shrink-0">
+                          {testi.event}
+                        </span>
+                      </figcaption>
+                    </figure>
+                  </ScrollReveal>
                 ))}
               </div>
             </div>
@@ -1098,7 +1006,7 @@ export default function Home() {
               ============================================================== */}
           <section id="faq" className="scroll-mt-24 bg-white rounded-xl px-4 sm:px-8 py-14 lg:py-24">
             <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-              <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
+              <ScrollReveal className="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
                 <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium uppercase tracking-[0.12em] text-[#171717]">
                   <HelpCircle className="w-4 h-4 shrink-0" />
                   <span>Pertanyaan Umum</span>
@@ -1121,11 +1029,11 @@ export default function Home() {
                     <ArrowUpRight className="w-4 h-4" />
                   </a>
                 </div>
-              </div>
+              </ScrollReveal>
 
-              <div className="lg:col-span-7">
+              <ScrollReveal delay={80} className="lg:col-span-7">
                 <FaqAccordion faqs={faqs} />
-              </div>
+              </ScrollReveal>
             </div>
           </section>
         </main>

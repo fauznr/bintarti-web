@@ -82,7 +82,7 @@ export default function RootLayout({
       lang="id"
       className={`${poppins.variable} ${inter.variable} ${cormorantGaramond.variable} ${raleway.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans bg-white text-slate-900 overflow-x-hidden">
+      <body className="min-h-full flex flex-col font-sans bg-white text-slate-900 overflow-x-clip">
         {children}
         <PWAPrompt />
         <SpeedInsights />
