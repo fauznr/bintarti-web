@@ -456,22 +456,22 @@ export default function ResellerInvoiceModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white w-full sm:max-w-3xl rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden"
+        className="bg-white w-full sm:max-w-3xl rounded-t-2xl sm:rounded-2xl border border-gray-200 shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden"
       >
         {/* Top Modal Header */}
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0 bg-slate-950 text-white">
+        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3 shrink-0 bg-[#171717] text-white">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-              <FileText className="w-4 h-4 text-amber-300" />
+            <div className="w-9 h-9 rounded-xl bg-white/12 flex items-center justify-center shrink-0">
+              <FileText className="w-4 h-4 text-[#EBEBFC]" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-black text-sm truncate">Invoice Bulanan Reseller</h3>
-                <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-white/15 text-slate-100">
+                <h3 className="font-semibold text-sm truncate">Invoice Bulanan Reseller</h3>
+                <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-white/15 text-neutral-200">
                   {invoiceNumber}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-300 truncate">
+              <p className="text-[11px] text-neutral-300 truncate">
                 {invoice.brandName} • Periode {monthLabel}
               </p>
             </div>
@@ -481,9 +481,9 @@ export default function ResellerInvoiceModal({
               <button
                 type="button"
                 onClick={() => setShowPaymentEditor((v) => !v)}
-                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors ${
                   showPaymentEditor
-                    ? "bg-amber-300 text-slate-950"
+                    ? "bg-[#EBEBFC] text-[#171717]"
                     : "bg-white/10 hover:bg-white/20 text-white"
                 }`}
                 title="Atur info rekening tujuan transfer"
@@ -603,40 +603,40 @@ export default function ResellerInvoiceModal({
 
           {/* Invoice Header Summary */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
-              <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
+            <div className="p-4 rounded-xl bg-[#F5F5F5] border border-gray-200/80 space-y-1">
+              <span className="text-[10px] font-medium text-[#737373] uppercase tracking-wider block">
                 Ditagihkan Kepada
               </span>
-              <p className="text-sm font-black text-slate-900">{invoice.brandName}</p>
-              <p className="text-xs text-slate-600">{invoice.ownerName}</p>
-              <p className="text-[11px] font-mono text-slate-500">
+              <p className="text-sm font-semibold text-[#171717]">{invoice.brandName}</p>
+              <p className="text-xs text-[#525252]">{invoice.ownerName}</p>
+              <p className="text-[11px] font-mono text-[#737373]">
                 {invoice.email}
                 {invoice.whatsapp ? ` • ${invoice.whatsapp}` : ""}
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-xs">
+            <div className="p-4 rounded-xl bg-[#F5F5F5] border border-gray-200/80 space-y-1.5 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+                <span className="text-[10px] font-medium text-[#737373] uppercase tracking-wider">
                   Status Invoice
                 </span>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${statusInfo.badgeClass}`}
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium border ${statusInfo.badgeClass}`}
                 >
                   {statusInfo.label}
                 </span>
               </div>
-              <div className="flex justify-between text-slate-600">
+              <div className="flex justify-between text-[#525252]">
                 <span>Tanggal Terbit</span>
-                <strong className="text-slate-900">{issueDateStr}</strong>
+                <strong className="text-[#171717] font-medium">{issueDateStr}</strong>
               </div>
-              <div className="flex justify-between text-slate-600">
+              <div className="flex justify-between text-[#525252]">
                 <span>Jatuh Tempo</span>
-                <strong className="text-slate-900">{formatFullDateId(dueDate)}</strong>
+                <strong className="text-[#171717] font-medium">{formatFullDateId(dueDate)}</strong>
               </div>
-              <div className="flex justify-between text-slate-600">
+              <div className="flex justify-between text-[#525252]">
                 <span>Ringkasan Paket</span>
-                <strong className="text-slate-900">
+                <strong className="text-[#171717] font-medium">
                   {invoice.regularCount} Reguler • {invoice.proCount} PRO
                 </strong>
               </div>
@@ -644,10 +644,10 @@ export default function ResellerInvoiceModal({
           </div>
 
           {/* Itemized Table */}
-          <div className="rounded-2xl border border-slate-200/80 overflow-hidden">
+          <div className="rounded-xl border border-gray-200/80 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-900 text-white text-[10px] uppercase tracking-wider">
+                <thead className="bg-[#171717] text-white text-[10px] uppercase tracking-wider">
                   <tr>
                     <th className="px-3 py-2.5 text-center">#</th>
                     <th className="px-3 py-2.5">Tanggal</th>
@@ -658,24 +658,24 @@ export default function ResellerInvoiceModal({
                     <th className="px-3 py-2.5 text-right">Tarif</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-gray-100">
                   {invoice.invitations.map((inv, idx) => (
-                    <tr key={inv.id} className="hover:bg-slate-50/70">
-                      <td className="px-3 py-2.5 text-center text-slate-400">{idx + 1}</td>
-                      <td className="px-3 py-2.5 text-slate-500 whitespace-nowrap">
+                    <tr key={inv.id} className="hover:bg-[#F5F5F5]/70">
+                      <td className="px-3 py-2.5 text-center text-gray-400">{idx + 1}</td>
+                      <td className="px-3 py-2.5 text-[#737373] whitespace-nowrap">
                         {new Date(inv.createdAt).toLocaleDateString("id-ID", {
                           day: "2-digit",
                           month: "short",
                         })}
                       </td>
-                      <td className="px-3 py-2.5 font-bold text-slate-900">{inv.fullName}</td>
-                      <td className="px-3 py-2.5 text-slate-600">{inv.theme || inv.type}</td>
+                      <td className="px-3 py-2.5 font-medium text-[#171717]">{inv.fullName}</td>
+                      <td className="px-3 py-2.5 text-[#525252]">{inv.theme || inv.type}</td>
                       <td className="px-3 py-2.5 text-center">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
                             inv.isPro
-                              ? "bg-indigo-50 text-indigo-700"
-                              : "bg-slate-100 text-slate-600"
+                              ? "bg-[#EBEBFC] text-[#171717]"
+                              : "bg-[#F5F5F5] text-[#737373]"
                           }`}
                         >
                           {inv.isPro ? "PRO" : "Reg"}
@@ -683,16 +683,16 @@ export default function ResellerInvoiceModal({
                       </td>
                       <td className="px-3 py-2.5 text-center">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
                             inv.billingStatus === "paid"
-                              ? "bg-emerald-50 text-emerald-700"
+                              ? "bg-[#EDF4EA] text-emerald-700"
                               : "bg-amber-50 text-amber-800"
                           }`}
                         >
                           {inv.billingStatus === "paid" ? "Lunas" : "Belum"}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 text-right font-extrabold text-slate-900 whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-right font-semibold text-[#171717] whitespace-nowrap tabular-nums">
                         {formatRupiah(inv.unitPrice)}
                       </td>
                     </tr>
@@ -753,12 +753,12 @@ export default function ResellerInvoiceModal({
         </div>
 
         {/* Sticky Footer Actions */}
-        <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="px-5 py-3.5 border-t border-gray-100 bg-[#F5F5F5] flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handlePrintPdf}
-              className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Printer className="w-3.5 h-3.5" /> Cetak / Simpan PDF
             </button>

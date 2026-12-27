@@ -89,6 +89,9 @@ import {
   Bell,
   BellRing,
   FileText,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUpRight,
 } from "lucide-react";
 
 type ResellerTab = "invitations" | "create" | "landing" | "guestbook" | "recap" | "brand";
@@ -191,6 +194,33 @@ export default function ResellerPortalPage() {
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState<ResellerTab>("invitations");
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setActiveTab("invitations");
+        searchInputRef.current?.focus();
+      }
+      if (e.key === "Escape") {
+        setProfileMenuOpen(false);
+      }
+    };
+    const onMouseDown = (e: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onMouseDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onMouseDown);
+    };
+  }, []);
 
   // Toast
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
@@ -318,7 +348,7 @@ export default function ResellerPortalPage() {
 
   useEffect(() => {
     const handleResize = () => {
-      setIsSidebarOpen(window.innerWidth >= 1024);
+      setIsSidebarOpen(window.innerWidth >= 1280);
     };
     handleResize();
     window.addEventListener("resize", handleResize);
@@ -979,17 +1009,40 @@ export default function ResellerPortalPage() {
   const currentHeader = TAB_HEADERS[activeTab];
   const getTypeBadgeClass = (type: string) => {
     const t = (type || "").toLowerCase();
-    if (t.includes("wedding")) return "bg-slate-900 text-white";
-    if (t === "khitan") return "bg-blue-100 text-blue-800";
-    if (t === "aqiqah") return "bg-emerald-100 text-emerald-800";
-    return "bg-pink-100 text-pink-800";
+    if (t.includes("wedding")) return "bg-[#171717] text-white";
+    if (t === "khitan") return "bg-[#EDF4EA] text-[#171717]";
+    if (t === "aqiqah") return "bg-emerald-50 text-emerald-700";
+    return "bg-[#F7EFF7] text-[#171717]";
   };
 
-  const sidebarContent = (
-    <>
-      <div className="h-16 flex items-center justify-between px-5 border-b border-slate-100 shrink-0">
+  const brandInitials = (reseller.brandName || "RS")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0] || "")
+    .join("")
+    .toUpperCase() || "RS";
+
+  const handleNavTabClick = (tab: ResellerTab) => {
+    setActiveTab(tab);
+    if (typeof window !== "undefined" && window.innerWidth < 1280) {
+      setIsSidebarOpen(false);
+    }
+  };
+
+  const MENU_GROUP: ResellerTab[] = ["invitations", "create", "recap"];
+  const MANAGE_GROUP: ResellerTab[] = ["landing", "guestbook"];
+
+  const renderSidebarContent = (collapsed = false) => (
+    <div className="flex flex-col h-full bg-white">
+      {/* Brand Header (Exact Admin 80px lockup) */}
+      <div
+        className={`h-20 flex items-center justify-between shrink-0 ${
+          collapsed ? "px-4 justify-center" : "px-6"
+        }`}
+      >
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-slate-900 text-white overflow-hidden flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[#EBEBFC] border border-neutral-200/80 text-[#171717] overflow-hidden flex items-center justify-center shrink-0">
             {reseller.logoUrl ? (
               <img
                 src={reseller.logoUrl}
@@ -997,111 +1050,207 @@ export default function ResellerPortalPage() {
                 className="w-full h-full object-contain bg-white p-1"
               />
             ) : (
-              <Store className="w-4 h-4" />
+              <Store className="w-4 h-4 stroke-[1.75]" />
             )}
           </div>
-          <div className="min-w-0">
-            <p className="text-sm font-black text-slate-900 truncate leading-tight">
-              {reseller.brandName}
-            </p>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">
-              Portal Reseller
-            </p>
-          </div>
+          {!collapsed && (
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-base font-semibold text-[#171717] tracking-tight truncate">
+                {reseller.brandName}
+              </span>
+              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-[#EBEBFC] text-[#171717] shrink-0">
+                Reseller
+              </span>
+            </div>
+          )}
         </div>
         <button
           type="button"
           onClick={() => setIsSidebarOpen(false)}
-          className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
+          className="xl:hidden p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 cursor-pointer"
+          aria-label="Tutup menu"
         >
           <X className="w-5 h-5" />
         </button>
       </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setActiveTab(item.id);
-                if (typeof window !== "undefined" && window.innerWidth < 1024) {
-                  setIsSidebarOpen(false);
-                }
-              }}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-                active
-                  ? "bg-slate-900 text-white shadow-sm"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              }`}
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span className="truncate flex-1 text-left">{item.label}</span>
-              {item.id === "invitations" && pendingOrders.length > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black leading-none shrink-0">
-                  {pendingOrders.length}
-                </span>
-              )}
-            </button>
-          );
-        })}
-
-        <div className="pt-4">
-          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
-            <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
-              Tarif Modal Anda
+      {/* Navigation Groups (Exact Admin flat uppercase sections) */}
+      <nav
+        className={`flex-1 overflow-y-auto py-3 space-y-6 ${
+          collapsed ? "px-3" : "px-5"
+        }`}
+      >
+        {/* Group 1: MENU */}
+        <div>
+          {!collapsed && (
+            <p className="px-3 mb-2 text-[11px] font-medium text-gray-400 uppercase tracking-wider">
+              Menu
             </p>
-            <div className="flex justify-between text-xs">
-              <span className="text-slate-500">Reguler</span>
-              <span className="font-bold text-slate-900">
-                {formatRupiah(reseller.priceRegular)}
-              </span>
-            </div>
-            <div className="flex justify-between text-xs">
-              <span className="text-slate-500">PRO</span>
-              <span className="font-bold text-slate-900">{formatRupiah(reseller.pricePro)}</span>
-            </div>
+          )}
+          <div className="space-y-1">
+            {NAV_ITEMS.filter((i) => MENU_GROUP.includes(i.id)).map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleNavTabClick(item.id)}
+                  title={collapsed ? item.label : undefined}
+                  className={`w-full flex items-center ${
+                    collapsed ? "justify-center px-0" : "gap-3 px-3.5"
+                  } h-12 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+                    isActive
+                      ? "bg-[#171717] text-white"
+                      : "text-[#525252] hover:bg-[#171717] hover:text-white"
+                  }`}
+                >
+                  <Icon className="w-5 h-5 stroke-[1.75] shrink-0" />
+                  {!collapsed && (
+                    <span className="truncate flex-1 text-left">{item.label}</span>
+                  )}
+                  {!collapsed && item.id === "invitations" && pendingOrders.length > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-semibold leading-none shrink-0">
+                      {pendingOrders.length}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
-      </nav>
 
-      <div className="p-3 border-t border-slate-100 bg-slate-50/70 shrink-0 space-y-1.5">
-        {pushSupported && (
-          <button
-            type="button"
-            disabled={isSubscribingPush}
-            onClick={handleTogglePush}
-            className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-colors cursor-pointer disabled:opacity-60 ${
-              pushSubscribed
-                ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-700"
-                : "bg-slate-900 hover:bg-slate-800 text-white"
-            }`}
-          >
-            {isSubscribingPush ? (
-              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-            ) : pushSubscribed ? (
-              <BellRing className="w-4 h-4 shrink-0" />
-            ) : (
-              <Bell className="w-4 h-4 shrink-0" />
+        {/* Group 2: KELOLA */}
+        <div>
+          {!collapsed && (
+            <p className="px-3 mb-2 text-[11px] font-medium text-gray-400 uppercase tracking-wider">
+              Kelola
+            </p>
+          )}
+          <div className="space-y-1">
+            {NAV_ITEMS.filter((i) => MANAGE_GROUP.includes(i.id)).map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleNavTabClick(item.id)}
+                  title={collapsed ? item.label : undefined}
+                  className={`w-full flex items-center ${
+                    collapsed ? "justify-center px-0" : "gap-3 px-3.5"
+                  } h-12 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+                    isActive
+                      ? "bg-[#171717] text-white"
+                      : "text-[#525252] hover:bg-[#171717] hover:text-white"
+                  }`}
+                >
+                  <Icon className="w-5 h-5 stroke-[1.75] shrink-0" />
+                  {!collapsed && <span className="truncate">{item.label}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Group 3: PENGATURAN */}
+        <div>
+          {!collapsed && (
+            <p className="px-3 mb-2 text-[11px] font-medium text-gray-400 uppercase tracking-wider">
+              Pengaturan
+            </p>
+          )}
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => handleNavTabClick("brand")}
+              title={collapsed ? "Brand & Akun" : undefined}
+              className={`w-full flex items-center ${
+                collapsed ? "justify-center px-0" : "gap-3 px-3.5"
+              } h-12 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+                activeTab === "brand"
+                  ? "bg-[#171717] text-white"
+                  : "text-[#525252] hover:bg-[#171717] hover:text-white"
+              }`}
+            >
+              <Settings className="w-5 h-5 stroke-[1.75] shrink-0" />
+              {!collapsed && <span className="truncate">Brand &amp; Akun</span>}
+            </button>
+
+            {pushSupported && (
+              <button
+                type="button"
+                disabled={isSubscribingPush}
+                onClick={handleTogglePush}
+                title={collapsed ? (pushSubscribed ? "Notifikasi Aktif" : "Aktifkan Push") : undefined}
+                className={`w-full flex items-center ${
+                  collapsed ? "justify-center px-0" : "justify-between px-3.5"
+                } h-11 rounded-xl text-sm font-medium transition-colors cursor-pointer disabled:opacity-60 text-gray-700 hover:bg-gray-100`}
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  {isSubscribingPush ? (
+                    <Loader2 className="w-5 h-5 animate-spin text-gray-500 shrink-0" />
+                  ) : (
+                    <BellRing
+                      className={`w-5 h-5 stroke-[1.75] shrink-0 ${
+                        pushSubscribed ? "text-emerald-500" : "text-gray-500"
+                      }`}
+                    />
+                  )}
+                  {!collapsed && (
+                    <span className="truncate">
+                      {pushSubscribed ? "Notifikasi Aktif" : "Aktifkan Push"}
+                    </span>
+                  )}
+                </span>
+                {!collapsed && (
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      pushSubscribed ? "bg-emerald-500" : "bg-gray-300"
+                    }`}
+                  />
+                )}
+              </button>
             )}
-            <span className="truncate">
-              {pushSubscribed ? "Notifikasi Aktif" : "Aktifkan Notifikasi"}
-            </span>
-          </button>
+
+            <button
+              type="button"
+              onClick={() => handleForceSignOut()}
+              title={collapsed ? "Keluar" : undefined}
+              className={`w-full flex items-center ${
+                collapsed ? "justify-center px-0" : "gap-3 px-3.5"
+              } h-11 rounded-xl text-sm font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer`}
+            >
+              <LogOut className="w-5 h-5 stroke-[1.75] shrink-0" />
+              {!collapsed && <span className="truncate">Keluar</span>}
+            </button>
+          </div>
+        </div>
+
+        {/* Tarif Modal Summary Card */}
+        {!collapsed && (
+          <div className="pt-1">
+            <div className="p-3.5 rounded-xl bg-[#F5F5F5] border border-neutral-200/80 space-y-1.5">
+              <p className="text-[10px] font-medium text-[#737373] uppercase tracking-wider">
+                Tarif Modal Anda
+              </p>
+              <div className="flex justify-between text-xs">
+                <span className="text-[#737373]">Reguler</span>
+                <span className="font-semibold text-[#171717] tabular-nums">
+                  {formatRupiah(reseller.priceRegular)}
+                </span>
+              </div>
+              <div className="flex justify-between text-xs">
+                <span className="text-[#737373]">PRO</span>
+                <span className="font-semibold text-[#171717] tabular-nums">
+                  {formatRupiah(reseller.pricePro)}
+                </span>
+              </div>
+            </div>
+          </div>
         )}
-        <button
-          type="button"
-          onClick={() => handleForceSignOut()}
-          className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs transition-colors cursor-pointer"
-        >
-          <LogOut className="w-4 h-4 shrink-0" />
-          <span>Keluar</span>
-        </button>
-      </div>
-    </>
+      </nav>
+    </div>
   );
 
   return (
@@ -1109,10 +1258,10 @@ export default function ResellerPortalPage() {
       {toast && (
         <div className="fixed top-4 right-4 left-4 sm:left-auto z-[70] flex justify-center sm:justify-end pointer-events-none">
           <div
-            className={`pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs font-bold max-w-md ${
+            className={`pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs font-medium max-w-md ${
               toast.type === "error"
                 ? "bg-red-600 text-white border-red-700"
-                : "bg-slate-900 text-white border-slate-800"
+                : "bg-[#171717] text-white border-neutral-800"
             }`}
           >
             {toast.type === "error" ? (
@@ -1132,31 +1281,45 @@ export default function ResellerPortalPage() {
         </div>
       )}
 
-      <div className="flex h-[100dvh] bg-slate-50 text-slate-900 font-sans overflow-hidden">
-        {/* Desktop Sidebar */}
+      <div className="flex h-[100dvh] bg-[#F5F5F5] text-[#171717] overflow-hidden">
+        {/* Desktop Collapsible Sidebar (Exact Admin 272px <-> 84px with edge toggle pill) */}
         <aside
-          className={`hidden lg:flex flex-col bg-white border-r border-slate-200/80 z-20 shrink-0 transition-all duration-300 ${
-            isSidebarOpen ? "w-64" : "w-0 overflow-hidden border-r-0"
+          className={`hidden xl:flex flex-col relative bg-white z-20 shrink-0 transition-all duration-300 ${
+            isSidebarOpen ? "w-[272px]" : "w-[84px]"
           }`}
         >
-          <div className="w-64 flex flex-col h-full">{sidebarContent}</div>
+          <button
+            type="button"
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            className="absolute top-7 -right-3 z-30 w-6 h-6 rounded-md border border-neutral-200 bg-white text-[#737373] hover:bg-[#171717] hover:text-white hover:border-[#171717] flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+            title={isSidebarOpen ? "Perkecil sidebar" : "Perluas sidebar"}
+            aria-label={isSidebarOpen ? "Perkecil sidebar" : "Perluas sidebar"}
+          >
+            {isSidebarOpen ? (
+              <ChevronLeft className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronRight className="w-3.5 h-3.5" />
+            )}
+          </button>
+
+          <div className="h-full overflow-hidden">{renderSidebarContent(!isSidebarOpen)}</div>
         </aside>
 
-        {/* Mobile Slide-Over Drawer */}
+        {/* Mobile / Tablet Slide-Over Drawer (< xl) */}
         {isSidebarOpen && (
-          <div className="fixed inset-0 z-40 lg:hidden flex">
+          <div className="fixed inset-0 z-40 xl:hidden flex">
             <div
-              className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
+              className="fixed inset-0 bg-gray-900/35 backdrop-blur-xs transition-opacity"
               onClick={() => setIsSidebarOpen(false)}
             />
-            <aside className="relative w-72 max-w-[85vw] bg-white h-full shadow-2xl flex flex-col z-10">
-              {sidebarContent}
+            <aside className="relative w-[280px] max-w-[85vw] bg-white h-full shadow-2xl flex flex-col z-10">
+              {renderSidebarContent(false)}
             </aside>
           </div>
         )}
 
-        {/* Mobile Bottom Navigation */}
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] px-1 pb-[env(safe-area-inset-bottom)]">
+        {/* Mobile Bottom Navigation (< md, Exact Admin style) */}
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-gray-100 px-1 pb-[env(safe-area-inset-bottom)]">
           <div className="grid grid-cols-6 h-16 items-center">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -1166,19 +1329,23 @@ export default function ResellerPortalPage() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl cursor-pointer min-w-0 ${
-                    active ? "text-primary" : "text-slate-500"
+                  className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-colors cursor-pointer min-w-0 ${
+                    active ? "text-[#171717]" : "text-[#737373] hover:text-[#171717]"
                   }`}
                 >
-                  <div className={`relative p-1 rounded-lg ${active ? "bg-primary/10" : ""}`}>
-                    <Icon className="w-4 h-4" />
+                  <div
+                    className={`relative p-1.5 rounded-lg transition-colors ${
+                      active ? "bg-[#EBEBFC]" : ""
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 stroke-[1.9]" />
                     {item.id === "invitations" && pendingOrders.length > 0 && (
-                      <span className="absolute -top-1 -right-1.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-amber-500 text-white text-[8px] font-black flex items-center justify-center leading-none">
+                      <span className="absolute -top-0.5 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-amber-500 text-white text-[8px] font-semibold flex items-center justify-center leading-none">
                         {pendingOrders.length}
                       </span>
                     )}
                   </div>
-                  <span className="text-[9px] font-bold leading-none truncate max-w-full px-0.5">
+                  <span className="text-[9px] font-medium leading-none truncate max-w-full px-0.5">
                     {item.shortLabel}
                   </span>
                 </button>
@@ -1187,28 +1354,52 @@ export default function ResellerPortalPage() {
           </div>
         </nav>
 
-        {/* Main Content */}
-        <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-          <header className="h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/80 flex items-center justify-between px-4 sm:px-6 lg:px-8 shrink-0 gap-3">
-            <div className="flex items-center gap-3 min-w-0">
+        {/* Main Content Wrapper (Exact Admin #F5F5F5 canvas + floating top bar) */}
+        <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-[#F5F5F5]">
+          <header className="h-20 py-4 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-10">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <button
                 type="button"
                 onClick={() => setIsSidebarOpen((p) => !p)}
-                className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer shrink-0"
+                className="xl:hidden w-11 h-11 sm:w-12 sm:h-12 rounded-lg bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                aria-label="Buka/tutup sidebar"
               >
-                <Menu className="w-5 h-5" />
+                <Menu className="w-5 h-5 stroke-[1.75]" />
               </button>
-              <div className="min-w-0">
-                <h1 className="text-base sm:text-lg font-black text-slate-900 truncate leading-tight">
-                  {currentHeader.title}
-                </h1>
-                <p className="text-[11px] font-medium text-slate-500 truncate hidden sm:block">
-                  {currentHeader.subtitle}
-                </p>
+
+              {/* Global Search Box (Exact Admin Ctrl K style) */}
+              <div className="hidden sm:flex items-center gap-2.5 w-full max-w-[340px] h-12 bg-white rounded-lg px-4 border border-transparent focus-within:border-[#171717] transition-colors">
+                <Search className="w-5 h-5 text-gray-500 stroke-[1.75] shrink-0" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  placeholder="Cari nama klien, tema, WA..."
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (activeTab !== "invitations") setActiveTab("invitations");
+                  }}
+                  className="flex-1 min-w-0 bg-transparent text-sm text-[#171717] placeholder:text-gray-400 focus:outline-none"
+                />
+                {searchQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
+                    aria-label="Hapus pencarian"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <kbd className="px-2 py-1 rounded-lg border border-gray-200 text-[11px] font-medium text-gray-400 shrink-0 select-none">
+                    Ctrl K
+                  </kbd>
+                )}
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            {/* Right Floating Controls: Notification Bell + Profile Pill (Exact Admin match) */}
+            <div className="flex items-center gap-2.5 shrink-0">
               <ResellerNotificationBell
                 reseller={reseller}
                 pendingOrders={pendingOrders}
@@ -1232,87 +1423,196 @@ export default function ResellerPortalPage() {
                 onTogglePush={handleTogglePush}
               />
 
-              {activeTab === "invitations" && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      fetchInvitations();
-                      fetchResellerProfileSilent();
-                    }}
-                    className="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 bg-white cursor-pointer inline-flex items-center gap-1.5 text-xs font-bold"
-                  >
-                    <RefreshCw className={`w-4 h-4 ${isLoadingData ? "animate-spin" : ""}`} />
-                    <span className="hidden sm:inline">Segarkan</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("create")}
-                    className="px-3 sm:px-4 py-2 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-xs shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span className="hidden sm:inline">Buat Undangan</span>
-                    <span className="sm:hidden">Buat</span>
-                  </button>
-                </>
-              )}
+              {/* Profile Menu Pill */}
+              <div ref={profileMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setProfileMenuOpen((prev) => !prev)}
+                  className="bg-white rounded-lg p-1.5 pr-2.5 flex items-center gap-2.5 hover:bg-gray-50 transition-colors cursor-pointer"
+                >
+                  <div className="w-9 h-9 rounded-lg bg-[#EBEBFC] text-[#171717] font-semibold text-xs flex items-center justify-center overflow-hidden shrink-0">
+                    {reseller.logoUrl ? (
+                      <img
+                        src={reseller.logoUrl}
+                        alt={reseller.brandName}
+                        className="w-full h-full object-contain bg-white p-0.5"
+                      />
+                    ) : (
+                      brandInitials
+                    )}
+                  </div>
+                  <div className="text-left min-w-0 max-w-[120px] sm:max-w-[160px] hidden sm:block">
+                    <p className="text-sm font-medium text-[#171717] truncate leading-tight">
+                      {reseller.brandName}
+                    </p>
+                    <p className="text-xs text-[#737373] truncate leading-tight mt-0.5">
+                      {reseller.email}
+                    </p>
+                  </div>
+                  <ChevronDown className="w-4 h-4 text-gray-500 shrink-0" />
+                </button>
+
+                {profileMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl border border-gray-100 shadow-lg py-1.5 z-50">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        setActiveTab("brand");
+                      }}
+                      className="w-full px-3.5 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <Settings className="w-4 h-4 text-gray-500" />
+                      Brand &amp; Akun
+                    </button>
+                    {pushSupported && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          handleTogglePush();
+                        }}
+                        className="w-full px-3.5 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2.5 cursor-pointer"
+                      >
+                        <BellRing className="w-4 h-4 text-[#171717]" />
+                        {pushSubscribed ? "Nonaktifkan Push" : "Aktifkan Push"}
+                      </button>
+                    )}
+                    <div className="my-1 border-t border-gray-100" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        handleForceSignOut();
+                      }}
+                      className="w-full px-3.5 py-2.5 text-left text-sm font-medium text-red-600 hover:bg-red-50 flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Keluar
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </header>
 
-          <main className="flex-1 overflow-y-auto px-4 py-5 sm:p-6 lg:p-8 pb-24 md:pb-8">
-            <div className="max-w-7xl mx-auto space-y-5">
+          {/* Scrollable Main Area (Exact Admin 24px padding + tight bento rhythm) */}
+          <main className="flex-1 overflow-y-auto px-4 sm:px-6 pb-24 md:pb-8">
+            <div className="max-w-[1380px] mx-auto space-y-4">
+              {/* Page Title Row (Exact Admin match) */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div>
+                  <h1 className="text-2xl font-medium text-[#171717] tracking-tight leading-tight">
+                    {currentHeader.title}
+                  </h1>
+                  <p className="text-xs text-[#737373] mt-1">{currentHeader.subtitle}</p>
+                </div>
+
+                {activeTab === "invitations" && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        fetchInvitations();
+                        fetchResellerProfileSilent();
+                      }}
+                      className="h-10 px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs sm:text-sm font-medium transition-colors inline-flex items-center gap-2 cursor-pointer"
+                      title="Segarkan data"
+                    >
+                      <RefreshCw className={`w-4 h-4 ${isLoadingData ? "animate-spin" : ""}`} />
+                      <span className="hidden sm:inline">Segarkan</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("create")}
+                      className="h-10 px-4 rounded-xl bg-[#171717] hover:bg-[#404040] text-white font-medium text-xs sm:text-sm transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Buat Undangan</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
               {/* TAB: INVITATIONS */}
               {activeTab === "invitations" && (
-                <>
-                  {/* Stats Cards */}
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                    <div className="bg-white p-4 rounded-2xl border border-slate-200/80">
-                      <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
-                        Total Undangan
-                      </span>
-                      <p className="text-2xl font-black text-slate-900 mt-1">{stats.total}</p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">{stats.active} aktif</p>
-                    </div>
+                <div className="space-y-3">
+                  {/* ROW 1: 4 Neoxa KPI Stat Cards (Exact Admin Bento Geometry) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={resetFilters}
+                      className={`text-left neoxa-card p-5 transition-all cursor-pointer ${
+                        !hasActiveFilter ? "ring-1 ring-[#171717]/25" : "hover:bg-white"
+                      }`}
+                    >
+                      <p className="text-sm text-gray-700 mb-5">Total Undangan</p>
+                      <h3 className="text-4xl font-medium text-[#171717] mb-2.5 tabular-nums">
+                        {stats.total.toLocaleString("id-ID")}
+                      </h3>
+                      <div className="flex items-center gap-1.5 text-xs">
+                        <span className="inline-flex items-center gap-0.5 text-green-600 font-medium">
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                          {stats.active} aktif
+                        </span>
+                        <span className="text-gray-400">dari semua undangan</span>
+                      </div>
+                    </button>
+
                     <button
                       type="button"
                       onClick={() =>
                         setExpiryFilter((p) => (p === "upcoming7d" ? "all" : "upcoming7d"))
                       }
-                      className={`text-left bg-white p-4 rounded-2xl border transition-all cursor-pointer ${
+                      className={`text-left neoxa-card p-5 transition-all cursor-pointer ${
                         expiryFilter === "upcoming7d"
-                          ? "border-indigo-500 ring-2 ring-indigo-500/15"
-                          : "border-slate-200/80 hover:border-indigo-200"
+                          ? "ring-2 ring-[#171717]/35"
+                          : "hover:bg-white"
                       }`}
                     >
-                      <span className="text-[10px] font-extrabold text-indigo-500 uppercase tracking-wider">
-                        Acara 7 Hari Ke Depan
-                      </span>
-                      <p className="text-2xl font-black text-indigo-700 mt-1">
-                        {upcomingWeekInvitations.length}
-                      </p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">Klik untuk filter H-7</p>
+                      <p className="text-sm text-gray-700 mb-5">Acara 7 Hari Ke Depan</p>
+                      <h3 className="text-4xl font-medium text-[#171717] mb-2.5 tabular-nums">
+                        {upcomingWeekInvitations.length.toLocaleString("id-ID")}
+                      </h3>
+                      <div className="flex items-center gap-1.5 text-xs">
+                        <span className="inline-flex items-center gap-0.5 text-[#171717] font-medium">
+                          Filter H-7
+                        </span>
+                        <span className="text-gray-400">· klik untuk sorot</span>
+                      </div>
                     </button>
-                    <div className="bg-white p-4 rounded-2xl border border-slate-200/80">
-                      <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+
+                    <div className="neoxa-card p-5">
+                      <p className="text-sm text-gray-700 mb-5">
                         Order {formatMonthLabel(currentMonthStr)}
-                      </span>
-                      <p className="text-2xl font-black text-primary mt-1">{stats.monthOrders}</p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">Langsung aktif</p>
+                      </p>
+                      <h3 className="text-4xl font-medium text-[#171717] mb-2.5 tabular-nums">
+                        {stats.monthOrders.toLocaleString("id-ID")}
+                      </h3>
+                      <div className="flex items-center gap-1.5 text-xs">
+                        <span className="inline-flex items-center gap-0.5 text-green-600 font-medium">
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                          Langsung aktif
+                        </span>
+                        <span className="text-gray-400">bulan berjalan</span>
+                      </div>
                     </div>
+
                     <button
                       type="button"
                       onClick={() => setActiveTab("recap")}
-                      className="text-left bg-white p-4 rounded-2xl border border-slate-200/80 hover:border-slate-300 transition-colors cursor-pointer"
+                      className="text-left neoxa-card p-5 hover:bg-white transition-all cursor-pointer"
                     >
-                      <span className="text-[10px] font-extrabold text-amber-600 uppercase tracking-wider">
-                        Rekap Bulan Ini
-                      </span>
-                      <p className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
+                      <p className="text-sm text-gray-700 mb-5">Rekap Bulan Ini</p>
+                      <h3 className="text-3xl sm:text-4xl font-medium text-[#171717] mb-2.5 tabular-nums truncate">
                         {formatRupiah(stats.monthAmount)}
-                      </p>
-                      <p className="text-[11px] text-primary font-semibold mt-0.5">
-                        Lihat rincian rekap →
-                      </p>
+                      </h3>
+                      <div className="flex items-center gap-1.5 text-xs">
+                        <span className="inline-flex items-center gap-0.5 text-[#171717] font-medium">
+                          Lihat rincian rekap
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
                     </button>
                   </div>
 
@@ -1449,44 +1749,44 @@ export default function ResellerPortalPage() {
 
                   {/* Upcoming 7 Days Spotlight */}
                   {upcomingWeekInvitations.length > 0 && (
-                    <div className="bg-white rounded-2xl border border-indigo-200/80 overflow-hidden shadow-xs">
+                    <div className="neoxa-card overflow-hidden">
                       <button
                         type="button"
                         onClick={() => setIsUpcomingExpanded((p) => !p)}
-                        className="w-full px-4 py-3 flex items-center justify-between gap-2 bg-indigo-50/70 hover:bg-indigo-50 cursor-pointer text-left"
+                        className="w-full px-5 py-3.5 flex items-center justify-between gap-2 bg-[#EBEBFC]/60 hover:bg-[#EBEBFC] cursor-pointer text-left transition-colors"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <CalendarClock className="w-4 h-4 text-indigo-600 shrink-0" />
-                          <span className="text-xs font-black text-indigo-950 truncate">
+                          <CalendarClock className="w-4 h-4 text-[#171717] shrink-0" />
+                          <span className="text-xs font-semibold text-[#171717] truncate">
                             Acara Klien Aktif dalam 7 Hari Ke Depan ({upcomingWeekInvitations.length})
                           </span>
                         </div>
                         {isUpcomingExpanded ? (
-                          <ChevronUp className="w-4 h-4 text-indigo-500 shrink-0" />
+                          <ChevronUp className="w-4 h-4 text-[#737373] shrink-0" />
                         ) : (
-                          <ChevronDown className="w-4 h-4 text-indigo-500 shrink-0" />
+                          <ChevronDown className="w-4 h-4 text-[#737373] shrink-0" />
                         )}
                       </button>
                       {isUpcomingExpanded && (
-                        <div className="divide-y divide-slate-100">
+                        <div className="divide-y divide-gray-100">
                           {upcomingWeekInvitations.slice(0, 5).map(({ item, upcoming }) => (
                             <div
                               key={item.id}
-                              className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs"
+                              className="px-5 py-3 flex items-center justify-between gap-2 text-xs"
                             >
                               <div className="min-w-0">
                                 <button
                                   type="button"
                                   onClick={() => setSelectedInvitation(item)}
-                                  className="font-bold text-slate-900 hover:text-primary truncate block cursor-pointer"
+                                  className="font-medium text-[#171717] hover:underline truncate block cursor-pointer"
                                 >
                                   {item.fullName}
                                 </button>
-                                <span className="text-[11px] text-slate-500">
+                                <span className="text-[11px] text-[#737373]">
                                   {formatFriendlyDate(upcoming.dateStr)} • {item.theme || item.type}
                                 </span>
                               </div>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#EBEBFC] text-[#171717] shrink-0">
                                 {upcoming.label}
                               </span>
                             </div>
@@ -1497,21 +1797,21 @@ export default function ResellerPortalPage() {
                   )}
 
                   {/* Search & Filter */}
-                  <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-3">
+                  <div className="neoxa-card p-3.5 sm:p-4 space-y-3 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-3">
                     <div className="relative flex-1 lg:max-w-sm">
-                      <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         placeholder="Cari nama klien, tema, WA, atau ID..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-10 pr-9 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-slate-50/50 focus:bg-white"
+                        className="neoxa-focus w-full pl-10 pr-9 py-2.5 text-xs rounded-xl border border-gray-200 bg-white text-[#171717]"
                       />
                       {searchQuery && (
                         <button
                           type="button"
                           onClick={() => setSearchQuery("")}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-[#171717] cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -1521,7 +1821,7 @@ export default function ResellerPortalPage() {
                       <select
                         value={typeFilter}
                         onChange={(e) => setTypeFilter(e.target.value)}
-                        className="px-3 py-2.5 text-xs rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 cursor-pointer"
+                        className="h-9 px-3 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#171717] bg-white font-medium text-gray-700 cursor-pointer"
                       >
                         <option value="all">Semua Acara</option>
                         <option value="wedding">Wedding</option>
@@ -1532,7 +1832,7 @@ export default function ResellerPortalPage() {
                       <select
                         value={expiryFilter}
                         onChange={(e) => setExpiryFilter(e.target.value)}
-                        className="px-3 py-2.5 text-xs rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 cursor-pointer"
+                        className="h-9 px-3 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#171717] bg-white font-medium text-gray-700 cursor-pointer"
                       >
                         <option value="all">Semua Masa Aktif</option>
                         <option value="active">Aktif</option>
@@ -1543,7 +1843,7 @@ export default function ResellerPortalPage() {
                         <button
                           type="button"
                           onClick={resetFilters}
-                          className="col-span-2 sm:col-span-1 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="col-span-2 sm:col-span-1 h-9 px-3 rounded-lg bg-[#F5F5F5] hover:bg-gray-200 text-[#171717] text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <RotateCcw className="w-3.5 h-3.5" /> Reset
                         </button>
@@ -1553,21 +1853,21 @@ export default function ResellerPortalPage() {
 
                   {/* Invitation List */}
                   {isLoadingData && invitations.length === 0 ? (
-                    <div className="bg-white rounded-3xl border border-slate-200/80 py-14 flex flex-col items-center justify-center text-slate-400 gap-2">
-                      <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                      <span className="text-xs font-semibold">Memuat undangan klien...</span>
+                    <div className="neoxa-card py-14 flex flex-col items-center justify-center text-gray-400 gap-2">
+                      <Loader2 className="w-6 h-6 animate-spin text-[#171717]" />
+                      <span className="text-xs font-medium">Memuat undangan klien...</span>
                     </div>
                   ) : paginatedInvitations.length === 0 ? (
-                    <div className="bg-white rounded-3xl border border-slate-200/80 py-14 px-6 text-center">
-                      <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                    <div className="neoxa-card py-14 px-6 text-center">
+                      <div className="w-12 h-12 rounded-xl bg-[#EBEBFC] text-[#171717] flex items-center justify-center mx-auto mb-3">
                         <LayoutTemplate className="w-6 h-6" />
                       </div>
-                      <p className="text-sm font-bold text-slate-800">
+                      <p className="text-sm font-medium text-[#171717]">
                         {invitations.length === 0
                           ? "Belum ada undangan klien"
                           : "Undangan tidak ditemukan"}
                       </p>
-                      <p className="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
+                      <p className="text-xs text-[#737373] mt-1 max-w-xs mx-auto">
                         {invitations.length === 0
                           ? "Klik tombol Buat Undangan untuk membuat undangan pertama klien Anda."
                           : "Coba ubah filter atau kata kunci pencarian."}
@@ -1576,7 +1876,7 @@ export default function ResellerPortalPage() {
                         <button
                           type="button"
                           onClick={() => setActiveTab("create")}
-                          className="mt-4 px-4 py-2.5 rounded-xl bg-primary hover:bg-blue-600 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          className="mt-4 px-4 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                         >
                           <Plus className="w-4 h-4" /> Buat Undangan Pertama
                         </button>
@@ -1585,23 +1885,23 @@ export default function ResellerPortalPage() {
                   ) : (
                     <>
                       {/* Mobile Card View (< lg) */}
-                      <div className="lg:hidden space-y-3">
+                      <div className="lg:hidden space-y-2.5">
                         {paginatedInvitations.map((item) => {
                           const expired = isInvitationExpired(item.expiryDate);
                           const effectiveDate = getEffectiveEventDate(item);
                           return (
                             <div
                               key={item.id}
-                              className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-3 shadow-xs"
+                              className="neoxa-card p-4 space-y-3"
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0 space-y-1">
                                   <div className="flex items-center gap-1.5 flex-wrap">
-                                    <h3 className="font-black text-slate-900 text-sm">
+                                    <h3 className="font-semibold text-[#171717] text-sm">
                                       {item.fullName}
                                     </h3>
                                     <span
-                                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase inline-flex items-center gap-1 ${getTypeBadgeClass(
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-medium uppercase inline-flex items-center gap-1 ${getTypeBadgeClass(
                                         item.type
                                       )}`}
                                     >
@@ -1611,26 +1911,26 @@ export default function ResellerPortalPage() {
                                       {item.type}
                                     </span>
                                     <span
-                                      className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase border ${
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-medium uppercase border ${
                                         item.isPro
-                                          ? "bg-amber-50 text-amber-800 border-amber-200"
-                                          : "bg-slate-100 text-slate-600 border-slate-200"
+                                          ? "bg-[#EBEBFC] text-[#171717] border-neutral-200"
+                                          : "bg-[#F5F5F5] text-[#737373] border-gray-200"
                                       }`}
                                     >
                                       {item.isPro ? "PRO" : "Reguler"}
                                     </span>
                                   </div>
-                                  <p className="text-[11px] text-slate-500">
-                                    <Palette className="w-3 h-3 inline mr-1 text-slate-400" />
+                                  <p className="text-[11px] text-[#737373]">
+                                    <Palette className="w-3 h-3 inline mr-1 text-gray-400" />
                                     {item.theme || "Default"}
                                     {effectiveDate ? ` • ${formatFriendlyDate(effectiveDate)}` : ""}
                                   </p>
                                 </div>
                                 <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase shrink-0 ${
+                                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium uppercase shrink-0 ${
                                     expired
-                                      ? "bg-red-50 text-red-700"
-                                      : "bg-emerald-50 text-emerald-700"
+                                      ? "bg-red-50 text-red-600"
+                                      : "bg-[#EDF4EA] text-emerald-700"
                                   }`}
                                 >
                                   {expired ? "Expired" : "Aktif"}
@@ -1641,24 +1941,24 @@ export default function ResellerPortalPage() {
                                 <button
                                   type="button"
                                   onClick={() => setSelectedInvitation(item)}
-                                  className="py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                  className="py-2 rounded-xl bg-[#171717] hover:bg-[#404040] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                                 >
                                   <Eye className="w-3.5 h-3.5" /> Edit Detail
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleSendWhatsAppToClient(item)}
-                                  className="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                                  className="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                                 >
                                   <Send className="w-3.5 h-3.5" /> Kirim WA Klien
                                 </button>
                               </div>
 
-                              <div className="grid grid-cols-4 gap-1.5 pt-1 border-t border-slate-100">
+                              <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-gray-100">
                                 <button
                                   type="button"
                                   onClick={() => handleCopyLink(item)}
-                                  className="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                                  className="py-1.5 rounded-lg bg-[#F5F5F5] hover:bg-gray-200/70 text-[#171717] text-[10px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer"
                                 >
                                   {copiedId === item.id ? (
                                     <Check className="w-3 h-3 text-emerald-600" />
@@ -1671,7 +1971,7 @@ export default function ResellerPortalPage() {
                                   href={rewriteUrlToOrigin(item.linkUndangan, resellerOrigin, `/${item.id}`)}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold inline-flex items-center justify-center gap-1"
+                                  className="py-1.5 rounded-lg bg-[#F5F5F5] hover:bg-gray-200/70 text-[#171717] text-[10px] font-medium inline-flex items-center justify-center gap-1"
                                 >
                                   <ExternalLink className="w-3 h-3" /> Buka
                                 </a>
@@ -1679,7 +1979,7 @@ export default function ResellerPortalPage() {
                                   href={`${resellerOrigin}/cek-undangan/${item.id}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold inline-flex items-center justify-center gap-1"
+                                  className="py-1.5 rounded-lg bg-[#F5F5F5] hover:bg-gray-200/70 text-[#171717] text-[10px] font-medium inline-flex items-center justify-center gap-1"
                                 >
                                   <Users className="w-3 h-3" /> Tamu
                                 </a>
@@ -1687,7 +1987,7 @@ export default function ResellerPortalPage() {
                                   type="button"
                                   onClick={() => handleDownloadCover(item)}
                                   disabled={downloadingId === item.id}
-                                  className="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                                  className="py-1.5 rounded-lg bg-[#F5F5F5] hover:bg-gray-200/70 text-[#171717] text-[10px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
                                 >
                                   {downloadingId === item.id ? (
                                     <Loader2 className="w-3 h-3 animate-spin" />
@@ -1703,53 +2003,53 @@ export default function ResellerPortalPage() {
                       </div>
 
                       {/* Desktop Table (lg+) */}
-                      <div className="hidden lg:block bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+                      <div className="hidden lg:block neoxa-card overflow-hidden">
                         <div className="overflow-x-auto">
                           <table className="w-full text-left text-xs">
-                            <thead className="bg-slate-50 border-b border-slate-100 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
+                            <thead className="bg-[#F5F5F5]/70 border-b border-gray-100 text-[11px] font-medium text-[#737373] uppercase tracking-wider">
                               <tr>
-                                <th className="px-5 py-3.5">Klien & Tema</th>
+                                <th className="px-5 py-3.5">Klien &amp; Tema</th>
                                 <th className="px-4 py-3.5">Tanggal Acara</th>
-                                <th className="px-4 py-3.5">Paket & Rekap</th>
+                                <th className="px-4 py-3.5">Paket &amp; Rekap</th>
                                 <th className="px-5 py-3.5 text-right">Aksi Cepat</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody className="divide-y divide-gray-100">
                               {paginatedInvitations.map((item) => {
                                 const expired = isInvitationExpired(item.expiryDate);
                                 const effectiveDate = getEffectiveEventDate(item);
                                 return (
                                   <tr
                                     key={item.id}
-                                    className="hover:bg-slate-50/70 transition-colors"
+                                    className="hover:bg-[#F5F5F5]/60 transition-colors"
                                   >
                                     <td className="px-5 py-3.5">
                                       <div className="flex items-center gap-1.5 flex-wrap">
                                         <button
                                           type="button"
                                           onClick={() => setSelectedInvitation(item)}
-                                          className="font-extrabold text-slate-900 text-sm hover:text-primary cursor-pointer text-left"
+                                          className="font-semibold text-[#171717] text-sm hover:underline cursor-pointer text-left"
                                         >
                                           {item.fullName}
                                         </button>
                                         <span
-                                          className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${getTypeBadgeClass(
+                                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium uppercase ${getTypeBadgeClass(
                                             item.type
                                           )}`}
                                         >
                                           {item.type}
                                         </span>
                                         <span
-                                          className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${
+                                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium uppercase ${
                                             expired
-                                              ? "bg-red-100 text-red-700"
-                                              : "bg-emerald-100 text-emerald-700"
+                                              ? "bg-red-50 text-red-600"
+                                              : "bg-[#EDF4EA] text-emerald-700"
                                           }`}
                                         >
                                           {expired ? "Expired" : "Aktif"}
                                         </span>
                                       </div>
-                                      <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-1">
+                                      <div className="flex items-center gap-2 text-[11px] text-[#737373] mt-1">
                                         <span>{item.theme || "Default"}</span>
                                         <span>•</span>
                                         <span className="inline-flex items-center gap-1">
@@ -1758,11 +2058,11 @@ export default function ResellerPortalPage() {
                                       </div>
                                     </td>
                                     <td className="px-4 py-3.5">
-                                      <p className="font-bold text-slate-800">
+                                      <p className="font-medium text-[#171717]">
                                         {effectiveDate ? formatFriendlyDate(effectiveDate) : "—"}
                                       </p>
                                       {item.eventTime && (
-                                        <p className="text-[11px] text-slate-400">
+                                        <p className="text-[11px] text-[#737373]">
                                           {formatFriendlyTime(item.eventTime)}
                                         </p>
                                       )}
@@ -1770,15 +2070,15 @@ export default function ResellerPortalPage() {
                                     <td className="px-4 py-3.5">
                                       <div className="flex items-center gap-1.5">
                                         <span
-                                          className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${
+                                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium uppercase ${
                                             item.isPro
-                                              ? "bg-amber-50 text-amber-800 border border-amber-200"
-                                              : "bg-slate-100 text-slate-600"
+                                              ? "bg-[#EBEBFC] text-[#171717]"
+                                              : "bg-[#F5F5F5] text-[#737373]"
                                           }`}
                                         >
                                           {item.isPro ? "PRO" : "Reguler"}
                                         </span>
-                                        <span className="font-bold text-slate-800">
+                                        <span className="font-semibold text-[#171717] tabular-nums">
                                           {formatRupiah(
                                             item.resellerUnitPrice ||
                                               (item.isPro
@@ -1788,7 +2088,7 @@ export default function ResellerPortalPage() {
                                         </span>
                                       </div>
                                       <span
-                                        className={`text-[10px] font-bold block mt-0.5 ${
+                                        className={`text-[11px] font-medium block mt-0.5 ${
                                           item.resellerBillingStatus === "paid"
                                             ? "text-emerald-600"
                                             : "text-amber-600"
@@ -1804,7 +2104,7 @@ export default function ResellerPortalPage() {
                                         <button
                                           type="button"
                                           onClick={() => handleCopyLink(item)}
-                                          className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+                                          className="p-2 rounded-lg text-gray-500 hover:text-[#171717] hover:bg-[#F5F5F5] cursor-pointer"
                                           title="Salin link undangan"
                                         >
                                           {copiedId === item.id ? (
@@ -1821,7 +2121,7 @@ export default function ResellerPortalPage() {
                                           )}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                                          className="p-2 rounded-lg text-gray-500 hover:text-[#171717] hover:bg-[#F5F5F5]"
                                           title="Buka undangan"
                                         >
                                           <ExternalLink className="w-4 h-4" />
@@ -1830,7 +2130,7 @@ export default function ResellerPortalPage() {
                                           href={`${resellerOrigin}/cek-undangan/${item.id}`}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          className="p-2 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-blue-50"
+                                          className="p-2 rounded-lg text-gray-500 hover:text-[#171717] hover:bg-[#EBEBFC]"
                                           title="Panel Kelola Tamu"
                                         >
                                           <Users className="w-4 h-4" />
@@ -1839,7 +2139,7 @@ export default function ResellerPortalPage() {
                                           type="button"
                                           onClick={() => handleDownloadCover(item)}
                                           disabled={downloadingId === item.id}
-                                          className="p-2 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer disabled:opacity-50"
+                                          className="p-2 rounded-lg text-gray-500 hover:text-[#171717] hover:bg-[#EBEBFC] cursor-pointer disabled:opacity-50"
                                           title="Download Cover JPG"
                                         >
                                           {downloadingId === item.id ? (
@@ -1851,7 +2151,7 @@ export default function ResellerPortalPage() {
                                         <button
                                           type="button"
                                           onClick={() => handleSendWhatsAppToClient(item)}
-                                          className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold inline-flex items-center gap-1 cursor-pointer"
+                                          className="px-2.5 py-1.5 rounded-lg bg-[#EDF4EA] hover:bg-emerald-100 text-emerald-700 font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
                                           title="Kirim link ke WA klien"
                                         >
                                           <Send className="w-3.5 h-3.5" /> WA
@@ -1859,7 +2159,7 @@ export default function ResellerPortalPage() {
                                         <button
                                           type="button"
                                           onClick={() => setSelectedInvitation(item)}
-                                          className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+                                          className="px-3.5 py-1.5 rounded-lg bg-[#171717] hover:bg-[#404040] text-white font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
                                         >
                                           <Eye className="w-3.5 h-3.5" /> Edit
                                         </button>
@@ -1874,16 +2174,17 @@ export default function ResellerPortalPage() {
                       </div>
 
                       {totalPages > 1 && (
-                        <div className="bg-white rounded-2xl border border-slate-200/80 px-4 py-3 flex items-center justify-between text-xs">
-                          <span className="text-slate-500">
-                            Halaman <strong>{currentPage}</strong> dari <strong>{totalPages}</strong>
+                        <div className="neoxa-card px-4 py-3 flex items-center justify-between text-xs">
+                          <span className="text-[#737373]">
+                            Halaman <strong className="text-[#171717]">{currentPage}</strong> dari{" "}
+                            <strong className="text-[#171717]">{totalPages}</strong>
                           </span>
                           <div className="flex gap-1.5">
                             <button
                               type="button"
                               disabled={currentPage === 1}
                               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white disabled:opacity-40 font-bold cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-[#F5F5F5] disabled:opacity-40 font-medium cursor-pointer"
                             >
                               Sebelumnya
                             </button>
@@ -1891,7 +2192,7 @@ export default function ResellerPortalPage() {
                               type="button"
                               disabled={currentPage === totalPages}
                               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white disabled:opacity-40 font-bold cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-[#F5F5F5] disabled:opacity-40 font-medium cursor-pointer"
                             >
                               Selanjutnya
                             </button>
@@ -1900,7 +2201,7 @@ export default function ResellerPortalPage() {
                       )}
                     </>
                   )}
-                </>
+                </div>
               )}
 
               {/* TAB: CREATE (Official /formulir 4-step wizard) */}
@@ -1940,19 +2241,19 @@ export default function ResellerPortalPage() {
 
               {/* TAB: RECAP */}
               {activeTab === "recap" && (
-                <div className="space-y-4">
-                  <div className="bg-white p-4 rounded-2xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-3">
+                  <div className="neoxa-card p-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <input
                         type="month"
                         value={selectedMonth}
                         onChange={(e) => setSelectedMonth(e.target.value)}
-                        className="px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-800 cursor-pointer"
+                        className="neoxa-focus px-3 py-2 text-xs font-medium rounded-xl border border-gray-200 bg-white text-[#171717] cursor-pointer"
                       />
                       <button
                         type="button"
                         onClick={() => fetchRecap(selectedMonth)}
-                        className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
+                        className="p-2 rounded-xl border border-gray-200 hover:bg-[#F5F5F5] text-gray-600 cursor-pointer"
                       >
                         <RefreshCw className={`w-4 h-4 ${isLoadingRecap ? "animate-spin" : ""}`} />
                       </button>
@@ -1962,7 +2263,7 @@ export default function ResellerPortalPage() {
                         <button
                           type="button"
                           onClick={() => setShowInvoiceModal(true)}
-                          className="px-4 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          className="px-4 py-2 rounded-xl bg-[#EBEBFC] hover:bg-[#DFDFFA] text-[#171717] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                         >
                           <FileText className="w-4 h-4" /> Lihat / Cetak Invoice
                         </button>
@@ -1970,7 +2271,7 @@ export default function ResellerPortalPage() {
                       <button
                         type="button"
                         onClick={handleExportRecapCsv}
-                        className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 rounded-xl bg-[#171717] hover:bg-[#404040] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <Download className="w-4 h-4" /> Ekspor CSV
                       </button>
@@ -1978,90 +2279,86 @@ export default function ResellerPortalPage() {
                   </div>
 
                   {recapData && (
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                      <div className="bg-white p-4 rounded-2xl border border-slate-200/80">
-                        <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5">
+                      <div className="neoxa-card p-5">
+                        <p className="text-sm text-gray-700 mb-4">
                           Total Order ({formatMonthLabel(recapData.month)})
-                        </span>
-                        <p className="text-2xl font-black text-slate-900 mt-1">
+                        </p>
+                        <p className="text-3xl sm:text-4xl font-medium text-[#171717] tabular-nums">
                           {recapData.summary.totalOrders}
                         </p>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
+                        <p className="text-xs text-[#737373] mt-2">
                           {recapData.summary.regularCount} Reguler • {recapData.summary.proCount}{" "}
                           PRO
                         </p>
                       </div>
-                      <div className="bg-white p-4 rounded-2xl border border-slate-200/80">
-                        <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
-                          Total Tagihan
-                        </span>
-                        <p className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
+                      <div className="bg-[#171717] text-white rounded-xl border-2 border-[#171717] p-5">
+                        <p className="text-sm text-white/80 mb-4">Total Tagihan</p>
+                        <p className="text-2xl sm:text-3xl font-medium tabular-nums">
                           {formatRupiah(recapData.summary.totalAmount)}
                         </p>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
+                        <p className="text-xs text-white/70 mt-2">
                           Reg {formatRupiah(recapData.pricing.priceRegular)} / PRO{" "}
                           {formatRupiah(recapData.pricing.pricePro)}
                         </p>
                       </div>
-                      <div className="bg-white p-4 rounded-2xl border border-emerald-200/80">
-                        <span className="text-[10px] font-extrabold text-emerald-600 uppercase tracking-wider">
-                          Sudah Lunas
-                        </span>
-                        <p className="text-xl sm:text-2xl font-black text-emerald-700 mt-1">
+                      <div className="neoxa-card p-5">
+                        <p className="text-sm text-gray-700 mb-4">Sudah Lunas</p>
+                        <p className="text-2xl sm:text-3xl font-medium text-emerald-600 tabular-nums">
                           {formatRupiah(recapData.summary.paidAmount)}
                         </p>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                          {recapData.summary.paidCount} undangan
+                        <p className="text-xs text-[#737373] mt-2">
+                          {recapData.summary.paidCount} undangan lunas
                         </p>
                       </div>
-                      <div className="bg-white p-4 rounded-2xl border border-amber-200/80">
-                        <span className="text-[10px] font-extrabold text-amber-600 uppercase tracking-wider">
-                          Belum Dibayar
-                        </span>
-                        <p className="text-xl sm:text-2xl font-black text-amber-600 mt-1">
+                      <div className="neoxa-card p-5">
+                        <p className="text-sm text-gray-700 mb-4">Belum Dibayar</p>
+                        <p className="text-2xl sm:text-3xl font-medium text-amber-600 tabular-nums">
                           {formatRupiah(recapData.summary.unpaidAmount)}
                         </p>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                          {recapData.summary.unpaidCount} undangan
+                        <p className="text-xs text-[#737373] mt-2">
+                          {recapData.summary.unpaidCount} undangan menunggu
                         </p>
                       </div>
                     </div>
                   )}
 
                   {isLoadingRecap ? (
-                    <div className="bg-white rounded-3xl border border-slate-200/80 py-14 flex flex-col items-center justify-center text-slate-400 gap-2">
-                      <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                      <span className="text-xs font-semibold">Memuat rekap bulanan...</span>
+                    <div className="neoxa-card py-14 flex flex-col items-center justify-center text-gray-400 gap-2">
+                      <Loader2 className="w-6 h-6 animate-spin text-[#171717]" />
+                      <span className="text-xs font-medium">Memuat rekap bulanan...</span>
                     </div>
                   ) : !recapData || recapData.items.length === 0 ? (
-                    <div className="bg-white rounded-3xl border border-slate-200/80 py-14 px-6 text-center">
-                      <p className="text-sm font-bold text-slate-800">
+                    <div className="neoxa-card py-14 px-6 text-center">
+                      <p className="text-sm font-medium text-[#171717]">
                         Belum ada undangan pada {formatMonthLabel(selectedMonth)}
                       </p>
-                      <p className="text-xs text-slate-500 mt-1">
+                      <p className="text-xs text-[#737373] mt-1">
                         Undangan yang Anda buat akan otomatis masuk ke rekap bulan berjalan.
                       </p>
                     </div>
                   ) : (
-                    <div className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden divide-y divide-slate-100">
+                    <div className="neoxa-card overflow-hidden divide-y divide-gray-100">
                       {recapData.items.map((item) => (
                         <div
                           key={item.id}
-                          className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                          className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-[#F5F5F5]/60 transition-colors"
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-bold text-slate-900">{item.fullName}</span>
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">
+                              <span className="font-semibold text-[#171717] text-sm">
+                                {item.fullName}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-full bg-[#F5F5F5] text-[#737373] text-[10px] font-medium">
                                 {item.theme || item.type}
                               </span>
                               {item.isPro && (
-                                <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-extrabold">
+                                <span className="px-2 py-0.5 rounded-full bg-[#EBEBFC] text-[#171717] text-[10px] font-medium">
                                   PRO
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
+                            <p className="text-[11px] text-[#737373] mt-0.5">
                               {new Date(item.createdAt).toLocaleDateString("id-ID", {
                                 day: "numeric",
                                 month: "short",
@@ -2070,13 +2367,13 @@ export default function ResellerPortalPage() {
                             </p>
                           </div>
                           <div className="flex items-center justify-between sm:justify-end gap-3">
-                            <span className="font-extrabold text-slate-800">
+                            <span className="font-semibold text-[#171717] tabular-nums">
                               {formatRupiah(item.unitPrice)}
                             </span>
                             <span
-                              className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold inline-flex items-center gap-1 ${
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-medium inline-flex items-center gap-1 ${
                                 item.billingStatus === "paid"
-                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                  ? "bg-[#EDF4EA] text-emerald-700"
                                   : "bg-amber-50 text-amber-800 border border-amber-200"
                               }`}
                             >
@@ -2100,16 +2397,16 @@ export default function ResellerPortalPage() {
 
               {/* TAB: BRAND & ACCOUNT */}
               {activeTab === "brand" && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                   <form
                     onSubmit={handleSaveBrand}
-                    className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 space-y-4 shadow-xs"
+                    className="neoxa-card p-5 sm:p-6 space-y-4"
                   >
                     <div>
-                      <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
-                        <Store className="w-4 h-4 text-primary" /> Branding White-Label
+                      <h2 className="text-base font-medium text-[#171717] flex items-center gap-2">
+                        <Store className="w-4 h-4 text-[#171717]" /> Branding White-Label
                       </h2>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-xs text-[#737373] mt-0.5">
                         Nama brand, logo, dan footer ini akan tampil pada seluruh undangan klien
                         Anda.
                       </p>
@@ -2117,7 +2414,7 @@ export default function ResellerPortalPage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <div>
-                        <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                        <label className="text-xs font-medium text-gray-700 block mb-1.5">
                           Nama Brand / Toko *
                         </label>
                         <input
@@ -2127,11 +2424,11 @@ export default function ResellerPortalPage() {
                           onChange={(e) =>
                             setBrandForm((p) => ({ ...p, brandName: e.target.value }))
                           }
-                          className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs"
+                          className="neoxa-focus w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-xs text-[#171717]"
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                        <label className="text-xs font-medium text-gray-700 block mb-1.5">
                           Nama Pemilik *
                         </label>
                         <input
@@ -2141,25 +2438,25 @@ export default function ResellerPortalPage() {
                           onChange={(e) =>
                             setBrandForm((p) => ({ ...p, ownerName: e.target.value }))
                           }
-                          className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs"
+                          className="neoxa-focus w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-xs text-[#171717]"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                      <label className="text-xs font-medium text-gray-700 block mb-1.5">
                         No. WhatsApp Bisnis
                       </label>
                       <input
                         type="text"
                         value={brandForm.whatsapp}
                         onChange={(e) => setBrandForm((p) => ({ ...p, whatsapp: e.target.value }))}
-                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs"
+                        className="neoxa-focus w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-xs text-[#171717]"
                       />
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                      <label className="text-xs font-medium text-gray-700 block mb-1.5">
                         Logo Brand
                       </label>
                       <div className="flex items-center gap-2">
@@ -2168,7 +2465,7 @@ export default function ResellerPortalPage() {
                           value={brandForm.logoUrl}
                           onChange={(e) => setBrandForm((p) => ({ ...p, logoUrl: e.target.value }))}
                           placeholder="https://... atau unggah"
-                          className="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 text-xs"
+                          className="neoxa-focus flex-1 px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-xs text-[#171717]"
                         />
                         <input
                           type="file"
@@ -2180,7 +2477,7 @@ export default function ResellerPortalPage() {
                         />
                         <label
                           htmlFor="reseller-self-logo"
-                          className="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                          className="px-3.5 py-2.5 rounded-xl bg-[#EBEBFC] hover:bg-[#DFDFFA] text-[#171717] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                         >
                           <Camera className="w-3.5 h-3.5" />
                           {isCompressingLogo ? "..." : "Unggah"}
@@ -2189,7 +2486,7 @@ export default function ResellerPortalPage() {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                      <label className="text-xs font-medium text-gray-700 block mb-1.5">
                         Teks Footer Undangan
                       </label>
                       <input
@@ -2199,7 +2496,7 @@ export default function ResellerPortalPage() {
                           setBrandForm((p) => ({ ...p, footerText: e.target.value }))
                         }
                         placeholder={`© 2026 ${brandForm.brandName || "Brand Anda"}. All rights reserved.`}
-                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs"
+                        className="neoxa-focus w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-xs text-[#171717]"
                       />
                     </div>
 
@@ -2210,20 +2507,20 @@ export default function ResellerPortalPage() {
                         onChange={(e) =>
                           setBrandForm((p) => ({ ...p, hideBrandFooter: e.target.checked }))
                         }
-                        className="w-4 h-4 rounded accent-slate-900"
+                        className="w-4 h-4 rounded accent-[#171717]"
                       />
-                      <span className="text-xs font-semibold text-slate-700">
+                      <span className="text-xs font-medium text-gray-700">
                         Sembunyikan footer brand di halaman undangan klien
                       </span>
                     </label>
 
                     {/* Live Footer Preview */}
-                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-center space-y-2">
-                      <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
+                    <div className="p-4 rounded-xl bg-[#F5F5F5] border border-gray-200/80 text-center space-y-2">
+                      <span className="text-[10px] font-medium text-[#737373] uppercase tracking-wider block">
                         Pratinjau Footer Undangan
                       </span>
                       {brandForm.hideBrandFooter ? (
-                        <p className="text-xs text-slate-400 italic">
+                        <p className="text-xs text-[#737373] italic">
                           Footer disembunyikan (tampilan polos tanpa nama brand)
                         </p>
                       ) : (
@@ -2235,7 +2532,7 @@ export default function ResellerPortalPage() {
                               className="h-7 w-auto object-contain"
                             />
                           )}
-                          <p className="text-[11px] text-slate-600 font-medium">
+                          <p className="text-[11px] text-[#525252] font-medium">
                             {brandForm.footerText.trim() ||
                               `© 2026 ${brandForm.brandName || "Brand Anda"}. All rights reserved.`}
                           </p>
@@ -2246,7 +2543,7 @@ export default function ResellerPortalPage() {
                     <button
                       type="submit"
                       disabled={isSavingBrand}
-                      className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full sm:w-auto px-5 h-11 rounded-xl bg-[#171717] hover:bg-[#404040] disabled:opacity-50 text-white text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
                     >
                       {isSavingBrand ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -2260,19 +2557,19 @@ export default function ResellerPortalPage() {
                   {/* Password Change Card */}
                   <form
                     onSubmit={handleUpdatePassword}
-                    className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 space-y-4 shadow-xs h-fit"
+                    className="neoxa-card p-5 sm:p-6 space-y-4 h-fit"
                   >
                     <div>
-                      <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
-                        <Lock className="w-4 h-4 text-primary" /> Keamanan Kata Sandi
+                      <h2 className="text-base font-medium text-[#171717] flex items-center gap-2">
+                        <Lock className="w-4 h-4 text-[#171717]" /> Keamanan Kata Sandi
                       </h2>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Email login: <span className="font-mono font-bold">{reseller.email}</span>
+                      <p className="text-xs text-[#737373] mt-0.5">
+                        Email login: <span className="font-mono font-medium text-[#171717]">{reseller.email}</span>
                       </p>
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                      <label className="text-xs font-medium text-gray-700 block mb-1.5">
                         Kata Sandi Baru
                       </label>
                       <div className="relative">
@@ -2281,12 +2578,12 @@ export default function ResellerPortalPage() {
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
                           placeholder="Minimal 6 karakter"
-                          className="w-full pl-3 pr-10 py-2.5 rounded-xl border border-slate-200 text-xs"
+                          className="neoxa-focus w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-gray-200 bg-white text-xs text-[#171717]"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword((p) => !p)}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 cursor-pointer"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#171717] cursor-pointer"
                         >
                           {showPassword ? (
                             <EyeOff className="w-4 h-4" />
@@ -2298,7 +2595,7 @@ export default function ResellerPortalPage() {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                      <label className="text-xs font-medium text-gray-700 block mb-1.5">
                         Konfirmasi Kata Sandi Baru
                       </label>
                       <input
@@ -2306,14 +2603,14 @@ export default function ResellerPortalPage() {
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Ketik ulang kata sandi baru"
-                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs"
+                        className="neoxa-focus w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-xs text-[#171717]"
                       />
                     </div>
 
                     <button
                       type="submit"
                       disabled={isUpdatingPassword || !newPassword}
-                      className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-primary hover:bg-blue-600 disabled:bg-blue-300 text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full sm:w-auto px-5 h-11 rounded-xl bg-[#171717] hover:bg-[#404040] disabled:opacity-50 text-white text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
                     >
                       {isUpdatingPassword ? (
                         <Loader2 className="w-4 h-4 animate-spin" />

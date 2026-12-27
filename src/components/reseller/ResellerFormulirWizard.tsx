@@ -605,20 +605,20 @@ export default function ResellerFormulirWizard({
     const waText = `Halo *${namaKlien}*! 👋\n\nUndangan digital untuk acara *${createdInvitation.fullName}* sudah *SELESAI* dan aktif! 🎉\n\nLink Undangan:\n🔗 ${invLink}\n\nPanel Kelola Daftar Tamu & Ucapan:\n🔗 ${manageLink}${proMsg}\n\nTerima kasih telah mempercayakan undangan digital Anda kepada *${brandName}*! 🙏`;
 
     return (
-      <div ref={formCardRef} className="max-w-2xl mx-auto bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 sm:p-8 text-center space-y-5">
-        <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+      <div ref={formCardRef} className="max-w-2xl mx-auto neoxa-card p-6 sm:p-8 text-center space-y-5">
+        <div className="w-14 h-14 rounded-2xl bg-[#EDF4EA] text-emerald-700 flex items-center justify-center mx-auto">
           <CheckCircle2 className="w-8 h-8" />
         </div>
         <div>
-          <h2 className="text-xl font-black text-slate-900">Undangan Langsung Aktif!</h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Undangan <strong>{createdInvitation.fullName}</strong> ({createdInvitation.theme || createdInvitation.type}) sudah terbit dan otomatis tercatat di Rekap Bulanan.
+          <h2 className="text-xl font-semibold text-[#171717]">Undangan Langsung Aktif!</h2>
+          <p className="text-xs sm:text-sm text-[#737373] mt-1">
+            Undangan <strong className="text-[#171717]">{createdInvitation.fullName}</strong> ({createdInvitation.theme || createdInvitation.type}) sudah terbit dan otomatis tercatat di Rekap Bulanan.
           </p>
         </div>
 
-        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-left space-y-2.5 text-xs">
+        <div className="bg-[#F5F5F5] border border-gray-200/80 rounded-xl p-4 text-left space-y-2.5 text-xs">
           <div>
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase block">
+            <span className="text-[10px] font-medium text-[#737373] uppercase block">
               Link Undangan
             </span>
             <div className="flex items-center gap-2 mt-1">
@@ -626,7 +626,7 @@ export default function ResellerFormulirWizard({
                 type="text"
                 readOnly
                 value={invLink}
-                className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-[11px] text-slate-700"
+                className="flex-1 px-3 py-2 rounded-xl border border-gray-200 bg-white font-mono text-[11px] text-[#171717]"
               />
               <button
                 type="button"
@@ -636,7 +636,7 @@ export default function ResellerFormulirWizard({
                   onNotify("Link undangan berhasil disalin.", "success");
                   setTimeout(() => setCopiedLink(false), 1800);
                 }}
-                className="px-3 py-2 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="px-3 py-2 rounded-xl bg-[#171717] hover:bg-[#404040] text-white font-medium inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
               >
                 {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 {copiedLink ? "Tersalin" : "Salin"}
@@ -644,8 +644,8 @@ export default function ResellerFormulirWizard({
             </div>
           </div>
           {createdInvitation.isPro && (
-            <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 font-semibold">
-              PIN Scanner PRO: <span className="font-mono font-black">{createdInvitation.receptionistPin}</span>
+            <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 font-medium">
+              PIN Scanner PRO: <span className="font-mono font-semibold">{createdInvitation.receptionistPin}</span>
             </p>
           )}
         </div>
@@ -655,7 +655,7 @@ export default function ResellerFormulirWizard({
             href={getWhatsAppLink(createdInvitation.whatsapp, waText)}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-1.5"
+            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs inline-flex items-center gap-1.5 transition-colors"
           >
             <Send className="w-4 h-4" /> Kirim Link ke WA Klien
           </a>
@@ -663,7 +663,7 @@ export default function ResellerFormulirWizard({
             href={invLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5"
+            className="px-4 py-2.5 rounded-xl bg-[#F5F5F5] hover:bg-gray-200/80 text-[#171717] font-medium text-xs inline-flex items-center gap-1.5 transition-colors"
           >
             <ExternalLink className="w-4 h-4" /> Buka Undangan
           </a>
@@ -671,24 +671,24 @@ export default function ResellerFormulirWizard({
             href={manageLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5"
+            className="px-4 py-2.5 rounded-xl bg-[#F5F5F5] hover:bg-gray-200/80 text-[#171717] font-medium text-xs inline-flex items-center gap-1.5 transition-colors"
           >
             <Users className="w-4 h-4" /> Panel Kelola Tamu
           </a>
         </div>
 
-        <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row justify-center gap-2">
+        <div className="pt-3 border-t border-gray-100 flex flex-col sm:flex-row justify-center gap-2">
           <button
             type="button"
             onClick={onBackToList}
-            className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs cursor-pointer"
+            className="px-4 py-2.5 rounded-xl border border-gray-200 hover:bg-[#F5F5F5] text-[#171717] font-medium text-xs cursor-pointer transition-colors"
           >
             Kembali ke Daftar Undangan
           </button>
           <button
             type="button"
             onClick={handleStartAnother}
-            className="px-4 py-2.5 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] text-white font-medium text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
           >
             <Plus className="w-4 h-4" /> Buat Undangan Lainnya
           </button>
@@ -698,18 +698,18 @@ export default function ResellerFormulirWizard({
   }
 
   return (
-    <div ref={formCardRef} className="max-w-4xl mx-auto space-y-5">
-      {/* Top Category Switcher (Adopts Official /formulir) */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs p-3.5 sm:p-5 space-y-4">
+    <div ref={formCardRef} className="max-w-4xl mx-auto space-y-3">
+      {/* Top Category Switcher (Harmonized with Admin Neoxa Cards) */}
+      <div className="neoxa-card p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={onBackToList}
-            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-[#F5F5F5] hover:bg-gray-200/80 text-[#171717] font-medium text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke Daftar
           </button>
-          <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+          <span className="text-[11px] font-medium text-[#171717] bg-[#EDF4EA] px-3 py-1 rounded-full">
             Otomatis Aktif • White-Label {brandName}
           </span>
         </div>
@@ -724,10 +724,10 @@ export default function ResellerFormulirWizard({
                 key={t.id}
                 type="button"
                 onClick={() => handleTabChange(t.id)}
-                className={`py-2.5 px-3 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-2 transition-all cursor-pointer border ${
+                className={`py-2.5 px-3 rounded-xl font-medium text-xs inline-flex items-center justify-center gap-2 transition-all cursor-pointer border ${
                   active
-                    ? "bg-slate-900 text-white border-slate-900 shadow-xs"
-                    : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                    ? "bg-[#171717] text-white border-[#171717]"
+                    : "bg-[#F5F5F5] text-[#525252] border-gray-200/80 hover:bg-gray-200/70 hover:text-[#171717]"
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -749,24 +749,24 @@ export default function ResellerFormulirWizard({
                 onClick={() => handleStepJump(s.num)}
                 className={`p-2 sm:p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
                   isActive
-                    ? "bg-primary/10 border-primary text-primary"
+                    ? "bg-[#EBEBFC] border-[#171717] text-[#171717]"
                     : isDone
-                    ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                    : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
+                    ? "bg-[#EDF4EA] border-emerald-200 text-[#171717]"
+                    : "bg-[#F5F5F5] border-gray-200/80 text-[#737373] hover:bg-gray-200/60"
                 }`}
               >
                 <span
-                  className={`w-6 h-6 rounded-lg text-[11px] font-black flex items-center justify-center shrink-0 ${
+                  className={`w-6 h-6 rounded-lg text-[11px] font-semibold flex items-center justify-center shrink-0 tabular-nums ${
                     isActive
-                      ? "bg-primary text-white"
+                      ? "bg-[#171717] text-white"
                       : isDone
                       ? "bg-emerald-600 text-white"
-                      : "bg-white border border-slate-200 text-slate-500"
+                      : "bg-white border border-gray-200 text-[#737373]"
                   }`}
                 >
                   {isDone ? "✓" : s.num}
                 </span>
-                <span className="text-[11px] font-bold leading-tight truncate hidden sm:inline">
+                <span className="text-[11px] font-medium leading-tight truncate hidden sm:inline">
                   {s.title}
                 </span>
               </button>
@@ -778,7 +778,7 @@ export default function ResellerFormulirWizard({
       {/* Main Step Card */}
       <form
         onSubmit={(e) => e.preventDefault()}
-        className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs p-5 sm:p-7 space-y-6"
+        className="neoxa-card p-5 sm:p-7 space-y-6"
       >
         {currentStep === 1 && (
           <Step1ContactTheme
@@ -851,12 +851,12 @@ export default function ResellerFormulirWizard({
         )}
 
         {/* Navigation Footer */}
-        <div className="pt-5 border-t border-slate-100 flex items-center justify-between gap-3">
+        <div className="pt-5 border-t border-gray-100 flex items-center justify-between gap-3">
           {currentStep > 1 ? (
             <button
               type="button"
               onClick={handlePrev}
-              className="px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-3 rounded-xl border border-gray-200 hover:bg-[#F5F5F5] text-[#171717] font-medium text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <ArrowLeft className="w-4 h-4" /> Sebelumnya
             </button>
@@ -869,7 +869,7 @@ export default function ResellerFormulirWizard({
               key="next-step-btn"
               type="button"
               onClick={handleNext}
-              className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="px-6 py-3 rounded-xl bg-[#171717] hover:bg-[#404040] text-white font-medium text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               Langkah Selanjutnya <ArrowRight className="w-4 h-4" />
             </button>
@@ -879,7 +879,7 @@ export default function ResellerFormulirWizard({
               type="button"
               onClick={() => handleSubmit()}
               disabled={isSubmitting || Boolean(uploadingKey)}
-              className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white font-bold text-xs inline-flex items-center gap-2 cursor-pointer shadow-xs"
+              className="px-6 py-3 rounded-xl bg-[#171717] hover:bg-[#404040] disabled:opacity-50 text-white font-medium text-xs inline-flex items-center gap-2 cursor-pointer transition-colors"
             >
               {isSubmitting ? (
                 <>

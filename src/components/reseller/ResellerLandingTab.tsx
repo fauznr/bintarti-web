@@ -244,27 +244,27 @@ export default function ResellerLandingTab({
   if (!hasAddonPlan || !reseller.landingActive || expired) {
     const addonPlans = LANDING_PLANS.filter((p) => p.id !== "standard");
     return (
-      <div className="space-y-5">
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-7 shadow-xs">
+      <div className="space-y-3">
+        <div className="neoxa-card p-5 sm:p-7">
           <div className="flex items-start gap-3.5">
             <div
-              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+              className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
                 expired
                   ? "bg-amber-50 text-amber-700 border border-amber-200"
-                  : "bg-slate-900 text-white"
+                  : "bg-[#EBEBFC] text-[#171717]"
               }`}
             >
               {expired ? <AlertTriangle className="w-5 h-5" /> : <Globe className="w-5 h-5" />}
             </div>
             <div>
-              <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${planBadge.className}`}>
+              <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-medium uppercase ${planBadge.className}`}>
                 {expired
                   ? "Masa Aktif Berakhir"
                   : hasAddonPlan
                   ? "Menunggu Aktivasi Admin"
                   : "Paket Saat Ini: Reseller Standar"}
               </span>
-              <h2 className="text-base sm:text-lg font-black text-slate-900 mt-1.5">
+              <h2 className="text-base sm:text-lg font-medium text-[#171717] mt-1.5">
                 {expired
                   ? "Masa Aktif Landing Page Anda Telah Berakhir"
                   : hasAddonPlan
@@ -287,14 +287,14 @@ export default function ResellerLandingTab({
             const isDomain = plan.id === "landing_domain";
             const waText = `Halo Admin, saya dari akun Reseller *${reseller.brandName}* (${reseller.email}). Saya ingin mengaktifkan *${plan.label}*. Boleh info cara pembayarannya?`;
             return (
-              <div
-                key={plan.id}
-                className={`rounded-3xl border p-6 flex flex-col justify-between gap-5 ${
-                  isDomain
-                    ? "bg-slate-950 text-white border-slate-900 shadow-md"
-                    : "bg-white text-slate-900 border-slate-200/80 shadow-xs"
-                }`}
-              >
+                <div
+                  key={plan.id}
+                  className={`rounded-2xl border p-6 flex flex-col justify-between gap-5 ${
+                    isDomain
+                      ? "bg-[#171717] text-white border-[#171717]"
+                      : "neoxa-card text-[#171717]"
+                  }`}
+                >
                 <div>
                   <span
                     className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
@@ -365,22 +365,22 @@ export default function ResellerLandingTab({
   return (
     <div className="space-y-5">
       {/* Live Links & Status Banner */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="neoxa-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${planBadge.className}`}>
+              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium uppercase ${planBadge.className}`}>
                 {planBadge.label}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-medium uppercase bg-[#EDF4EA] text-emerald-700 inline-flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3" /> {isLive ? "Aktif & Online" : "Siap Disimpan"}
               </span>
             </div>
-            <h2 className="text-base font-black text-slate-900 mt-1.5">
+            <h2 className="text-base font-medium text-[#171717] mt-1.5">
               Tautan Website Katalog {reseller.brandName}
             </h2>
-            <p className="text-[11px] text-slate-500">
-              Masa aktif: <strong>{formatExpiryDate(reseller.landingExpiresAt)}</strong>
+            <p className="text-[11px] text-[#737373]">
+              Masa aktif: <strong className="text-[#171717]">{formatExpiryDate(reseller.landingExpiresAt)}</strong>
             </p>
           </div>
 
@@ -389,7 +389,7 @@ export default function ResellerLandingTab({
               href={primaryStoreUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0"
+              className="px-4 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" /> Buka Landing Page
             </a>
@@ -537,12 +537,12 @@ export default function ResellerLandingTab({
       {/* Main Editor Form */}
       <form onSubmit={handleSave} className="space-y-5">
         {/* 3 Theme Selector Cards */}
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="neoxa-card p-5 sm:p-6 space-y-4">
           <div>
-            <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
-              <Palette className="w-4 h-4 text-primary" /> Pilih 1 dari 3 Tema Landing Page
+            <h3 className="text-sm sm:text-base font-medium text-[#171717] flex items-center gap-2">
+              <Palette className="w-4 h-4 text-[#171717]" /> Pilih 1 dari 3 Tema Landing Page
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#737373] mt-0.5">
               Anda dapat mengganti tampilan website katalog kapan saja sesuai karakter target pasar
               Anda.
             </p>
@@ -555,10 +555,10 @@ export default function ResellerLandingTab({
                 <div
                   key={theme.id}
                   onClick={() => setForm((p) => ({ ...p, landingTheme: theme.id }))}
-                  className={`rounded-2xl border p-4 cursor-pointer transition-all flex flex-col justify-between gap-3 ${
+                  className={`rounded-xl border p-4 cursor-pointer transition-all flex flex-col justify-between gap-3 ${
                     selected
-                      ? "border-slate-900 ring-2 ring-slate-900/15 bg-slate-50/70"
-                      : "border-slate-200 hover:border-slate-300 bg-white"
+                      ? "border-[#171717] ring-4 ring-[#EBEBFC] bg-[#F5F5F5]/60"
+                      : "border-gray-200 hover:border-neutral-400 bg-white"
                   }`}
                 >
                   <div>
@@ -626,15 +626,15 @@ export default function ResellerLandingTab({
         </div>
 
         {/* Storefront Content & Retail Pricing */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {/* Content Settings */}
-          <div className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="neoxa-card p-5 sm:p-6 space-y-4">
             <div>
-              <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-primary" /> Konten & Identitas Toko
+              <h3 className="text-sm sm:text-base font-medium text-[#171717] flex items-center gap-2">
+                <Globe className="w-4 h-4 text-[#171717]" /> Konten &amp; Identitas Toko
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Nama brand, logo, dan nomor WhatsApp otomatis mengikuti tab Brand & Akun.
+              <p className="text-xs text-[#737373] mt-0.5">
+                Nama brand, logo, dan nomor WhatsApp otomatis mengikuti tab Brand &amp; Akun.
               </p>
             </div>
 
@@ -711,13 +711,13 @@ export default function ResellerLandingTab({
           </div>
 
           {/* Retail Pricing Card */}
-          <div className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-5">
+          <div className="neoxa-card p-5 sm:p-6 flex flex-col justify-between gap-5">
             <div className="space-y-4">
               <div>
-                <h3 className="text-sm sm:text-base font-black text-slate-900">
+                <h3 className="text-sm sm:text-base font-medium text-[#171717]">
                   Harga Jual ke Pelanggan Anda
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-[#737373] mt-0.5">
                   Harga ini yang akan tampil di Landing Page Anda. Tarif modal reseller tidak pernah
                   terlihat oleh pelanggan.
                 </p>
@@ -915,12 +915,12 @@ export default function ResellerLandingTab({
               </div>
 
               {reseller.landingPlan === "landing_subdomain" && (
-                <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 flex items-center justify-between gap-3">
+                <div className="p-3.5 rounded-xl bg-[#EBEBFC]/70 border border-neutral-200 flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
-                      <Lock className="w-3.5 h-3.5 text-indigo-600" /> Ingin pakai domain sendiri?
+                    <p className="text-xs font-medium text-[#171717] flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 text-[#171717]" /> Ingin pakai domain sendiri?
                     </p>
-                    <p className="text-[11px] text-indigo-800/80 mt-0.5">
+                    <p className="text-[11px] text-[#525252] mt-0.5">
                       Upgrade ke Paket 3 (LP + Custom Domain) agar tampil di namabrand.com.
                     </p>
                   </div>
@@ -931,7 +931,7 @@ export default function ResellerLandingTab({
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shrink-0"
+                    className="px-3.5 py-2 rounded-xl bg-[#171717] hover:bg-[#404040] text-white text-[11px] font-medium shrink-0 transition-colors"
                   >
                     Upgrade
                   </a>
@@ -942,7 +942,7 @@ export default function ResellerLandingTab({
         </div>
 
         {/* Testimonials Editor */}
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="neoxa-card p-5 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
@@ -1101,18 +1101,18 @@ export default function ResellerLandingTab({
         </div>
 
         {/* FAQ Editor */}
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="neoxa-card p-5 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
-                  <HelpCircle className="w-4 h-4 text-primary" /> FAQ (Pertanyaan Umum)
+                <h3 className="text-sm sm:text-base font-medium text-[#171717] flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4 text-[#171717]" /> FAQ (Pertanyaan Umum)
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-slate-100 text-slate-600">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#EBEBFC] text-[#171717]">
                   {hasCustomFaqs ? "Kustom" : "Bawaan"}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#737373] mt-0.5">
                 Sesuaikan jawaban seputar lama pengerjaan, revisi, atau cara bayar sesuai kebijakan
                 toko Anda.
               </p>
@@ -1203,15 +1203,15 @@ export default function ResellerLandingTab({
         </div>
 
         {/* Sticky-style Bottom Save Action Bar */}
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-xs text-slate-500">
+        <div className="neoxa-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-xs text-[#737373]">
             Perubahan tema, harga paket, testimoni, dan FAQ akan langsung tampil di website katalog
             Anda setelah disimpan.
           </p>
           <button
             type="submit"
             disabled={isSaving}
-            className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+            className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#171717] hover:bg-[#404040] disabled:opacity-50 text-white text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 transition-colors"
           >
             {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             {isSaving ? "Menyimpan Perubahan..." : "Simpan Pengaturan Landing Page"}

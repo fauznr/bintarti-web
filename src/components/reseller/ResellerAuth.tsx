@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, Loader2, Eye, EyeOff, Store, MessageCircle } from "lucide-react";
+import { AlertCircle, Loader2, Eye, EyeOff, Store, MessageCircle, Home } from "lucide-react";
 import { supabase } from "../../utils/supabase";
 import type { StorefrontConfig } from "../../utils/storefront";
 import { getWhatsAppLink } from "../admin/types";
@@ -93,22 +93,39 @@ export default function ResellerAuth({ onAuthSuccess }: ResellerAuthProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 sm:p-6 font-sans">
-      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-xl p-6 sm:p-9 flex flex-col items-center">
-        <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shadow-sm mb-4">
-          <Store className="w-6 h-6" />
+    <div className="min-h-screen bg-[#F5F5F5] flex flex-col items-center justify-center p-4 sm:p-6 relative">
+      <button
+        type="button"
+        onClick={() => (window.location.href = "/")}
+        className="absolute top-5 left-5 sm:top-7 sm:left-7 flex items-center gap-2 px-4 h-10 bg-white rounded-xl text-[#737373] hover:text-[#171717] border border-neutral-200 transition-colors text-xs font-medium cursor-pointer"
+      >
+        <Home className="w-4 h-4 stroke-[1.75]" /> Beranda
+      </button>
+
+      <div className="w-full max-w-[440px] bg-white border border-neutral-200/80 rounded-2xl p-7 sm:p-10 shadow-sm">
+        <div className="flex items-center gap-2.5 mb-7">
+          <div className="w-10 h-10 rounded-xl bg-[#EBEBFC] text-[#171717] flex items-center justify-center">
+            <Store className="w-5 h-5 stroke-[1.75]" />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-lg font-semibold text-[#171717] tracking-tight">Bintarti</span>
+            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-[#EBEBFC] text-[#171717]">
+              Reseller
+            </span>
+          </div>
         </div>
-        <h1 className="text-xl font-black text-slate-900 font-accent text-center">
+
+        <h1 className="text-3xl font-semibold text-[#171717] tracking-tight">
           Portal Mitra Reseller
         </h1>
-        <p className="text-slate-500 text-xs mt-1 text-center max-w-xs leading-relaxed">
-          Masuk menggunakan akun yang diberikan oleh Admin untuk membuat dan mengelola undangan
-          klien Anda.
+        <p className="text-[#737373] text-sm mt-1.5 leading-relaxed">
+          Masuk menggunakan akun yang diberikan Admin untuk membuat dan mengelola undangan klien
+          Anda.
         </p>
 
         <form onSubmit={handleLogin} className="w-full mt-7 space-y-4">
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1.5">
+            <label className="block text-xs font-medium text-gray-700 mb-1.5">
               Email Reseller
             </label>
             <input
@@ -116,28 +133,26 @@ export default function ResellerAuth({ onAuthSuccess }: ResellerAuthProps) {
               placeholder="email@tokoanda.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm bg-white"
+              className="neoxa-focus w-full h-12 px-4 rounded-xl border border-gray-200 text-sm bg-white text-[#171717] placeholder:text-gray-400 transition-all"
               autoFocus
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1.5">
-              Kata Sandi
-            </label>
+            <label className="block text-xs font-medium text-gray-700 mb-1.5">Kata Sandi</label>
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
                 placeholder="Masukkan kata sandi"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm bg-white"
+                className="neoxa-focus w-full h-12 pl-4 pr-11 rounded-xl border border-gray-200 text-sm bg-white text-[#171717] placeholder:text-gray-400 transition-all"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
-                aria-label="Lihat kata sandi"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-[#171717] cursor-pointer"
+                aria-label={showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -145,7 +160,7 @@ export default function ResellerAuth({ onAuthSuccess }: ResellerAuthProps) {
           </div>
 
           {authError && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-100 text-red-600 text-xs font-semibold flex items-start gap-2">
+            <div className="p-3 rounded-xl bg-red-50 border border-red-100 text-red-600 text-xs font-medium flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{authError}</span>
             </div>
@@ -154,15 +169,15 @@ export default function ResellerAuth({ onAuthSuccess }: ResellerAuthProps) {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 text-white font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full h-12 rounded-xl bg-black hover:bg-[#404040] disabled:opacity-60 text-white font-medium text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer mt-2"
           >
             {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
             {isLoading ? "Memeriksa Akun..." : "Masuk ke Portal Reseller"}
           </button>
         </form>
 
-        <div className="w-full mt-6 pt-5 border-t border-slate-100 text-center space-y-2">
-          <p className="text-[11px] text-slate-500">
+        <div className="w-full mt-6 pt-5 border-t border-gray-100 text-center space-y-2">
+          <p className="text-xs text-[#737373]">
             Belum memiliki akun reseller atau lupa kata sandi?
           </p>
           <a
@@ -172,9 +187,9 @@ export default function ResellerAuth({ onAuthSuccess }: ResellerAuthProps) {
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171717] hover:underline"
           >
-            <MessageCircle className="w-3.5 h-3.5" /> Hubungi Admin via WhatsApp
+            <MessageCircle className="w-3.5 h-3.5 text-emerald-600" /> Hubungi Admin via WhatsApp
           </a>
         </div>
       </div>

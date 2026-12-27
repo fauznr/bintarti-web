@@ -335,44 +335,42 @@ export default function ResellerNotificationBell({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={`relative p-2 rounded-xl border transition-colors cursor-pointer ${
+        className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
           open
-            ? "bg-slate-900 border-slate-900 text-white"
-            : "bg-white border-slate-200 hover:bg-slate-50 text-slate-600"
+            ? "bg-[#171717] text-white"
+            : "bg-white hover:bg-[#F5F5F5] text-[#525252]"
         }`}
         aria-label="Notifikasi"
         title="Notifikasi"
       >
         {unreadCount > 0 ? (
-          <BellRing className="w-4 h-4" />
+          <BellRing className={`w-5 h-5 stroke-[1.75] ${open ? "text-white" : "text-[#171717]"}`} />
         ) : (
-          <Bell className="w-4 h-4" />
+          <Bell className="w-5 h-5 stroke-[1.75]" />
         )}
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-black flex items-center justify-center ring-2 ring-white leading-none">
-            {unreadCount > 9 ? "9+" : unreadCount}
-          </span>
+          <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white" />
         )}
       </button>
 
       {open && (
-        <div className="fixed sm:absolute right-3 sm:right-0 top-[4.25rem] sm:top-full sm:mt-2 w-[calc(100vw-1.5rem)] sm:w-96 max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 overflow-hidden">
+        <div className="fixed sm:absolute right-3 sm:right-0 top-[4.75rem] sm:top-full sm:mt-2 w-[calc(100vw-1.5rem)] sm:w-96 max-w-md bg-white rounded-xl border border-gray-100 shadow-lg z-50 overflow-hidden">
           {/* Header */}
-          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
+          <div className="px-4 py-3.5 border-b border-gray-100 flex items-center justify-between gap-2 bg-white">
             <div className="flex items-center gap-2">
-              <h3 className="text-xs font-black text-slate-900">Notifikasi</h3>
+              <h3 className="text-sm font-medium text-[#171717]">Notifikasi</h3>
               {unreadCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold">
+                <span className="px-2 py-0.5 rounded-full bg-[#EBEBFC] text-[#171717] text-[11px] font-medium">
                   {unreadCount} baru
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               {unreadCount > 0 && (
                 <button
                   type="button"
                   onClick={markAllAsRead}
-                  className="text-[11px] font-bold text-slate-500 hover:text-slate-900 inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-200/60 cursor-pointer"
+                  className="text-[11px] font-medium text-[#737373] hover:text-[#171717] inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-[#F5F5F5] cursor-pointer"
                 >
                   <CheckCheck className="w-3.5 h-3.5" /> Tandai dibaca
                 </button>
@@ -380,25 +378,25 @@ export default function ResellerNotificationBell({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 cursor-pointer sm:hidden"
+                className="p-1 rounded-lg text-gray-400 hover:text-[#171717] hover:bg-[#F5F5F5] cursor-pointer"
                 aria-label="Tutup notifikasi"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
           {/* Push & Sound Controls */}
-          <div className="px-4 py-2.5 border-b border-slate-100 bg-white flex items-center justify-between gap-2">
+          <div className="px-4 py-2.5 border-b border-gray-100 bg-white flex items-center justify-between gap-2">
             {pushSupported ? (
               <button
                 type="button"
                 disabled={isSubscribingPush}
                 onClick={onTogglePush}
-                className={`flex-1 px-3 py-1.5 rounded-xl text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 ${
+                className={`flex-1 px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 border ${
                   pushSubscribed
-                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
-                    : "bg-slate-900 text-white hover:bg-slate-800"
+                    ? "bg-[#EDF4EA] text-[#171717] border-emerald-200 hover:bg-emerald-100"
+                    : "bg-[#171717] text-white border-[#171717] hover:bg-[#404040]"
                 }`}
               >
                 {isSubscribingPush ? (
@@ -411,7 +409,7 @@ export default function ResellerNotificationBell({
                 {pushSubscribed ? "Notif HP/Browser Aktif" : "Aktifkan Notif HP/Browser"}
               </button>
             ) : (
-              <span className="text-[11px] text-slate-500 font-medium">
+              <span className="text-[11px] text-[#737373] font-medium">
                 Notifikasi langsung aktif di dashboard
               </span>
             )}
@@ -419,10 +417,10 @@ export default function ResellerNotificationBell({
             <button
               type="button"
               onClick={onToggleSound}
-              className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors ${
+              className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors ${
                 soundEnabled
-                  ? "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
-                  : "bg-white border-slate-200 text-slate-400 hover:text-slate-600"
+                  ? "bg-[#F5F5F5] border-gray-200 text-[#171717] hover:bg-gray-200/70"
+                  : "bg-white border-gray-200 text-gray-400 hover:text-[#171717]"
               }`}
               title={soundEnabled ? "Suara notifikasi aktif" : "Suara notifikasi mati"}
             >
