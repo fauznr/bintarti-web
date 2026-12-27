@@ -167,20 +167,28 @@
   animation-delay: 1.5s;
 }
 
-/* Smooth bottom fade mask for half-cropped 3D iPhones */
+/* Seamless bottom fade mask — reaches full 0% transparency early so zero edge line ever shows */
 .synthai-phone-crop-mask {
+  overflow-x: visible;
+  overflow-y: clip;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
   -webkit-mask-image: linear-gradient(
     to bottom,
     #000000 0%,
-    #000000 58%,
-    rgba(0, 0, 0, 0.55) 80%,
+    #000000 44%,
+    rgba(0, 0, 0, 0.72) 62%,
+    rgba(0, 0, 0, 0.22) 78%,
+    rgba(0, 0, 0, 0) 90%,
     rgba(0, 0, 0, 0) 100%
   );
   mask-image: linear-gradient(
     to bottom,
     #000000 0%,
-    #000000 58%,
-    rgba(0, 0, 0, 0.55) 80%,
+    #000000 44%,
+    rgba(0, 0, 0, 0.72) 62%,
+    rgba(0, 0, 0, 0.22) 78%,
+    rgba(0, 0, 0, 0) 90%,
     rgba(0, 0, 0, 0) 100%
   );
 }

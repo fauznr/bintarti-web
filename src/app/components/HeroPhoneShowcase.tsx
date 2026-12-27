@@ -98,61 +98,33 @@ export default function HeroPhoneShowcase() {
       onMouseLeave={handleMouseLeave}
       className="relative flex flex-col items-center select-none"
     >
-      {/* Photorealistic Dual 3D iPhone Stage (Half-cropped with smooth bottom fade) */}
-      <div className="relative w-full max-w-[540px] h-[350px] sm:h-[430px] flex items-start justify-center">
+      {/* Photorealistic Dual 3D iPhone Stage (Half-cropped with seamless bottom fade) */}
+      <div className="relative w-full max-w-[560px] h-[360px] sm:h-[450px] flex items-start justify-center">
         {/* Soft Ambient Glow Aura */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-6 top-4 bottom-8 rounded-full bg-[radial-gradient(circle_at_55%_42%,rgba(111,101,232,0.16),rgba(237,244,234,0.32)_46%,transparent_72%)] blur-2xl"
+          className="pointer-events-none absolute inset-x-4 top-2 bottom-10 rounded-full bg-[radial-gradient(circle_at_55%_42%,rgba(111,101,232,0.14),rgba(237,244,234,0.28)_48%,transparent_72%)] blur-2xl"
         />
 
-        {/* Orbital Arc Rings behind the phones */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 560 440"
-          fill="none"
-          className="pointer-events-none absolute inset-0 w-full h-full opacity-75"
-        >
-          <ellipse
-            cx="285"
-            cy="235"
-            rx="246"
-            ry="142"
-            transform="rotate(-14 285 235)"
-            stroke="rgba(23,23,23,0.09)"
-            strokeWidth="1.2"
-          />
-          <ellipse
-            cx="285"
-            cy="235"
-            rx="192"
-            ry="108"
-            transform="rotate(11 285 235)"
-            stroke="rgba(111,101,232,0.16)"
-            strokeWidth="1.1"
-            strokeDasharray="5 7"
-          />
-        </svg>
-
-        {/* Masked Half-Crop Container — Smooth Gradient Dissolve into Hero Backdrop */}
-        <div className="synthai-phone-crop-mask relative w-full h-full overflow-hidden flex items-start justify-center pt-3 sm:pt-4">
+        {/* Masked Half-Crop Container with generous side/top padding so shadows never clip */}
+        <div className="synthai-phone-crop-mask relative w-full h-full flex items-start justify-center pt-5 sm:pt-6 px-6 sm:px-10">
           {/* BACK LEFT REAL 3D IPHONE — Panel Tamu & E-Pass QR */}
           <div
-            className="absolute left-2 sm:left-7 top-12 sm:top-16 z-10 transition-transform duration-300 ease-out will-change-transform"
+            className="absolute left-5 sm:left-11 top-14 sm:top-18 z-10 transition-transform duration-300 ease-out will-change-transform"
             style={{
               transform: `perspective(1200px) translate3d(${-tilt.x * 0.75}px, ${
                 backParallaxY - tilt.y * 0.65
               }px, 0) rotateY(${tilt.x * 0.28}deg) rotateX(${tilt.y * 0.22}deg)`,
             }}
           >
-            <div className="synthai-phone-float-back relative w-[198px] sm:w-[254px] aspect-[426/1012]">
+            <div className="synthai-phone-float-back relative w-[192px] sm:w-[248px] aspect-[426/1012]">
               <Image
                 src="/hero/phone-panel-tamu.webp"
                 alt="Tampilan Panel Tamu & E-Pass QR Bintarti di iPhone"
                 fill
                 quality={90}
-                sizes="(max-width: 640px) 200px, 260px"
-                className="object-contain object-top drop-shadow-[0_24px_38px_rgba(15,23,42,0.3)]"
+                sizes="(max-width: 640px) 196px, 254px"
+                className="object-contain object-top drop-shadow-[0_18px_28px_rgba(15,23,42,0.22)]"
               />
             </div>
           </div>
@@ -169,7 +141,7 @@ export default function HeroPhoneShowcase() {
             <Link
               href={activeVariant.href}
               aria-label={`Buka demo live ${activeVariant.label} (${activeVariant.couple})`}
-              className="synthai-phone-float-front group relative block w-[224px] sm:w-[288px] aspect-[424/1026] cursor-pointer"
+              className="synthai-phone-float-front group relative block w-[218px] sm:w-[282px] aspect-[424/1026] cursor-pointer"
             >
               {FRONT_VARIANTS.map((variant, idx) => {
                 const isCurrent = idx === activeIndex;
@@ -189,8 +161,8 @@ export default function HeroPhoneShowcase() {
                       priority={idx === 0}
                       fetchPriority={idx === 0 ? "high" : undefined}
                       quality={92}
-                      sizes="(max-width: 640px) 230px, 295px"
-                      className="object-contain object-top drop-shadow-[-18px_28px_44px_rgba(15,23,42,0.4)] group-hover:scale-[1.015] transition-transform duration-500"
+                      sizes="(max-width: 640px) 224px, 290px"
+                      className="object-contain object-top drop-shadow-[-14px_20px_30px_rgba(15,23,42,0.3)] group-hover:scale-[1.015] transition-transform duration-500"
                     />
                   </div>
                 );
@@ -200,7 +172,7 @@ export default function HeroPhoneShowcase() {
         </div>
 
         {/* Floating Live Micro-Chip (Top Right — Desktop) */}
-        <div className="synthai-chip-float hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/92 backdrop-blur-md border border-white shadow-[0_14px_30px_-10px_rgba(15,23,42,0.16)] absolute top-6 right-0 z-30">
+        <div className="synthai-chip-float hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/92 backdrop-blur-md border border-white shadow-[0_14px_30px_-10px_rgba(15,23,42,0.16)] absolute top-8 right-1 z-30">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
@@ -212,7 +184,7 @@ export default function HeroPhoneShowcase() {
         </div>
 
         {/* Floating Live Micro-Chip (Bottom Left — Desktop) */}
-        <div className="synthai-chip-float-delayed hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/92 backdrop-blur-md border border-white shadow-[0_14px_30px_-10px_rgba(15,23,42,0.16)] absolute bottom-8 left-0 z-30">
+        <div className="synthai-chip-float-delayed hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/92 backdrop-blur-md border border-white shadow-[0_14px_30px_-10px_rgba(15,23,42,0.16)] absolute bottom-12 left-1 z-30">
           <span className="w-6 h-6 rounded-lg bg-[#EBEBFC] text-[#6F65E8] flex items-center justify-center">
             <QrCode className="w-3.5 h-3.5" />
           </span>
@@ -224,7 +196,7 @@ export default function HeroPhoneShowcase() {
       </div>
 
       {/* Interactive Theme Switcher + Direct Demo Link */}
-      <div className="-mt-2 sm:-mt-3 relative z-30 flex flex-wrap items-center justify-center gap-2">
+      <div className="-mt-4 sm:-mt-5 relative z-30 flex flex-wrap items-center justify-center gap-2">
         <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/90 backdrop-blur-md border border-black/8 shadow-xs">
           {FRONT_VARIANTS.map((variant, idx) => {
             const active = idx === activeIndex;
