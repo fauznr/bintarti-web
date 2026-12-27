@@ -1,0 +1,54 @@
+/* Neoxa-inspired Admin Theme — Scoped strictly to /admin */
+.neoxa-admin {
+  --color-primary: #6f65e8;
+  --color-primary-light: #bdb8f4;
+  --neoxa-primary: #6f65e8;
+  --neoxa-primary-hover: #5e54d8;
+  --neoxa-primary-ring: #eeecff;
+  --neoxa-canvas: #f9fafb;
+  font-family: "DM Sans", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif !important;
+  font-optical-sizing: auto;
+  background-color: #f9fafb;
+  color: #1f2937;
+}
+
+.neoxa-admin h1,
+.neoxa-admin h2,
+.neoxa-admin h3,
+.neoxa-admin h4,
+.neoxa-admin h5,
+.neoxa-admin h6,
+.neoxa-admin button,
+.neoxa-admin input,
+.neoxa-admin select,
+.neoxa-admin textarea {
+  font-family: "DM Sans", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif !important;
+}
+
+.neoxa-card {
+  background-color: rgba(255, 255, 255, 0.86);
+  border: 2px solid #ffffff;
+  border-radius: 0.75rem;
+}
+
+.neoxa-focus:focus,
+.neoxa-focus:focus-within {
+  border-color: #6f65e8;
+  box-shadow: 0 0 0 4px #eeecff;
+  outline: none;
+}
+
+.neoxa-admin ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.neoxa-admin ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.neoxa-admin ::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.35);
+  border-radius: 9999px;
+}
+.neoxa-admin ::-webkit-scrollbar-thumb:hover {
+  background: rgba(111, 101, 232, 0.45);
+}

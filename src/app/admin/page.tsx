@@ -12,6 +12,7 @@ import AdminNotificationBell, {
   subscribeAdminPush,
   unsubscribeAdminPush,
 } from "../../components/admin/AdminNotificationBell";
+import NeoxaOverviewWidgets from "../../components/admin/NeoxaOverviewWidgets";
 import BrandedLoader from "../../components/BrandedLoader";
 
 const MediaManager = dynamic(() => import("../../components/admin/MediaManager"), { ssr: false });
@@ -78,11 +79,16 @@ import {
   ShieldAlert,
   Send,
   Store,
+  SlidersHorizontal,
+  ArrowUpRight,
+  ArrowDownRight,
+  LogOut,
+  BellRing,
 } from "lucide-react";
 
 const TAB_HEADERS: Record<AdminTab, { title: string; subtitle: string }> = {
   dashboard: {
-    title: "Manajemen Undangan",
+    title: "Dashboard",
     subtitle: "Kelola pesanan, status pengerjaan, dan tautan undangan klien",
   },
   resellers: {
@@ -113,9 +119,14 @@ const TAB_HEADERS: Record<AdminTab, { title: string; subtitle: string }> = {
 
 export default function AdminDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [adminEmail, setAdminEmail] = useState("admin@bintarti.store");
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [activeAdminTab, setActiveAdminTab] = useState<AdminTab>("dashboard");
+  const [showFilters, setShowFilters] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
 
   // Toast notification state
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
@@ -155,7 +166,6 @@ export default function AdminDashboard() {
   const [expandedLinksId, setExpandedLinksId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const downloadCleanupRef = useRef<(() => void) | null>(null);
-  const [isUpcomingExpanded, setIsUpcomingExpanded] = useState(true);
 
   // Modals
   const [selectedInvitation, setSelectedInvitation] = useState<AdminInvitation | null>(null);
@@ -288,7 +298,7 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth < 1024) {
+      if (window.innerWidth < 1280) {
         setIsSidebarOpen(false);
       } else {
         setIsSidebarOpen(true);
@@ -297,6 +307,31 @@ export default function AdminDashboard() {
     handleResize();
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // Neoxa Ctrl+K / Cmd+K quick search shortcut & click-outside for profile menu
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setActiveAdminTab("dashboard");
+        searchInputRef.current?.focus();
+      }
+      if (e.key === "Escape") {
+        setProfileMenuOpen(false);
+      }
+    };
+    const onMouseDown = (e: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onMouseDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onMouseDown);
+    };
   }, []);
 
   const loadMusicCatalog = useCallback(async () => {
@@ -435,6 +470,7 @@ export default function AdminDashboard() {
       if (!active) return;
       if (session && !isResellerSession(session)) {
         setIsAuthenticated(true);
+        if (session.user?.email) setAdminEmail(session.user.email);
         fetchInvitations();
       }
       setIsLoadingAuth(false);
@@ -450,6 +486,7 @@ export default function AdminDashboard() {
         setInvitations([]);
       } else if (event === "SIGNED_IN") {
         setIsAuthenticated(true);
+        if (session.user?.email) setAdminEmail(session.user.email);
       }
     });
 
@@ -906,7 +943,7 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <div className="flex h-[100dvh] bg-slate-50 text-slate-900 font-sans overflow-hidden">
+      <div className="flex h-[100dvh] bg-[#F9FAFB] text-gray-800 overflow-hidden">
         {/* Sidebar + Mobile Drawer + Mobile Bottom Nav */}
         <AdminSidebar
           isSidebarOpen={isSidebarOpen}
@@ -920,31 +957,55 @@ export default function AdminDashboard() {
           onSyncPush={handleSyncAdminPush}
         />
 
-        {/* Main Content Wrapper */}
-        <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-50">
-          {/* Top Bar */}
-          <header className="h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/80 flex items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-10 shrink-0 gap-3">
-            <div className="flex items-center gap-3 min-w-0">
+        {/* Main Content Wrapper (Neoxa #F9FAFB canvas) */}
+        <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-[#F9FAFB]">
+          {/* Neoxa Top Bar (80px, transparent over canvas, floating white controls) */}
+          <header className="h-20 py-4 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-10">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              {/* Mobile/Tablet Hamburger Button */}
               <button
                 type="button"
                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-colors cursor-pointer shrink-0"
+                className="xl:hidden w-11 h-11 sm:w-12 sm:h-12 rounded-lg bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 title="Toggle Menu"
                 aria-label="Buka/tutup sidebar"
               >
-                <Menu className="w-5 h-5" />
+                <Menu className="w-5 h-5 stroke-[1.75]" />
               </button>
-              <div className="min-w-0">
-                <h1 className="text-base sm:text-lg font-black text-slate-900 truncate leading-tight">
-                  {currentHeader.title}
-                </h1>
-                <p className="text-[11px] font-medium text-slate-500 truncate hidden sm:block">
-                  {currentHeader.subtitle}
-                </p>
+
+              {/* Neoxa Global Search Box (Ctrl K) */}
+              <div className="hidden sm:flex items-center gap-2.5 w-full max-w-[340px] h-12 bg-white rounded-lg px-4 border border-transparent focus-within:border-[#6F65E8] transition-colors">
+                <Search className="w-5 h-5 text-gray-500 stroke-[1.75] shrink-0" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  placeholder="Cari nama, tema, WA, Shopee..."
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (activeAdminTab !== "dashboard") setActiveAdminTab("dashboard");
+                  }}
+                  className="flex-1 min-w-0 bg-transparent text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none"
+                />
+                {searchQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
+                    aria-label="Hapus pencarian"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <kbd className="px-2 py-1 rounded-lg border border-gray-200 text-[11px] font-medium text-gray-400 shrink-0 select-none">
+                    Ctrl K
+                  </kbd>
+                )}
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            {/* Right Floating Controls: Notification Bell + Neoxa Admin Profile Pill */}
+            <div className="flex items-center gap-2.5 shrink-0">
               <AdminNotificationBell
                 invitations={invitations}
                 onSelectInvitation={(inv) => {
@@ -964,48 +1025,120 @@ export default function AdminDashboard() {
                 isTestingPush={isTestingPush}
               />
 
-              {activeAdminTab === "dashboard" && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => fetchInvitations()}
-                    className="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition-colors bg-white cursor-pointer inline-flex items-center gap-1.5 text-xs font-bold"
-                    title="Segarkan data"
-                  >
-                    <RefreshCw className={`w-4 h-4 ${isLoadingData ? "animate-spin" : ""}`} />
-                    <span className="hidden sm:inline">Segarkan</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsCreateModalOpen(true)}
-                    className="px-3 sm:px-4 py-2 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-xs transition-colors shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span className="hidden sm:inline">Buat Undangan</span>
-                    <span className="sm:hidden">Buat</span>
-                  </button>
-                </>
-              )}
+              {/* Neoxa User Profile Menu */}
+              <div ref={profileMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setProfileMenuOpen((prev) => !prev)}
+                  className="bg-white rounded-lg p-1.5 pr-2.5 flex items-center gap-2.5 hover:bg-gray-50 transition-colors cursor-pointer"
+                >
+                  <div className="w-9 h-9 rounded-lg bg-[#EEECFF] text-[#6F65E8] font-semibold text-xs flex items-center justify-center shrink-0">
+                    BA
+                  </div>
+                  <div className="text-left min-w-0 max-w-[130px] sm:max-w-[160px]">
+                    <p className="text-sm font-medium text-gray-700 truncate leading-tight">
+                      Admin Bintarti
+                    </p>
+                    <p className="text-xs text-gray-500 truncate leading-tight mt-0.5">
+                      {adminEmail}
+                    </p>
+                  </div>
+                  <ChevronDown className="w-4 h-4 text-gray-500 shrink-0" />
+                </button>
+
+                {profileMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl border border-gray-100 shadow-lg py-1.5 z-50">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        setActiveAdminTab("settings");
+                      }}
+                      className="w-full px-3.5 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <Lock className="w-4 h-4 text-gray-500" />
+                      Keamanan Akun
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        handleSyncAdminPush();
+                      }}
+                      className="w-full px-3.5 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <BellRing className="w-4 h-4 text-[#6F65E8]" />
+                      {pushSubscribed ? "Sinkronkan Push" : "Aktifkan Push"}
+                    </button>
+                    <div className="my-1 border-t border-gray-100" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        handleLogout();
+                      }}
+                      className="w-full px-3.5 py-2.5 text-left text-sm font-medium text-red-600 hover:bg-red-50 flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Keluar
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </header>
 
-          {/* Scrollable Main Area (with extra bottom padding on mobile for bottom nav) */}
-          <main className="flex-1 overflow-y-auto px-4 py-5 sm:p-6 lg:p-8 pb-24 md:pb-8">
-            <div className="max-w-7xl mx-auto space-y-5">
+          {/* Scrollable Main Area (Neoxa 24px padding + tight 6px bento rhythm) */}
+          <main className="flex-1 overflow-y-auto px-4 sm:px-6 pb-24 md:pb-8">
+            <div className="max-w-[1380px] mx-auto space-y-4">
+              {/* Neoxa Page Title Row */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div>
+                  <h1 className="text-2xl font-medium text-gray-800 tracking-tight leading-tight">
+                    {currentHeader.title}
+                  </h1>
+                  {activeAdminTab !== "dashboard" && (
+                    <p className="text-xs text-gray-500 mt-1">{currentHeader.subtitle}</p>
+                  )}
+                </div>
+
+                {activeAdminTab === "dashboard" && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => fetchInvitations()}
+                      className="h-10 px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs sm:text-sm font-medium transition-colors inline-flex items-center gap-2 cursor-pointer"
+                      title="Segarkan data"
+                    >
+                      <RefreshCw className={`w-4 h-4 ${isLoadingData ? "animate-spin" : ""}`} />
+                      <span className="hidden sm:inline">Segarkan</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsCreateModalOpen(true)}
+                      className="h-10 px-4 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs sm:text-sm transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Buat Undangan</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
               {/* TAB: SETTINGS */}
               {activeAdminTab === "settings" && (
-                <div className="max-w-xl mx-auto bg-white rounded-3xl border border-slate-200/80 shadow-xs p-5 sm:p-8">
-                  <h2 className="text-lg font-black text-slate-900 mb-1.5 flex items-center gap-2">
-                    <Lock className="w-5 h-5 text-primary" /> Pengaturan Akun Keamanan
+                <div className="max-w-xl neoxa-card p-6 sm:p-8">
+                  <h2 className="text-lg font-medium text-gray-800 mb-1 flex items-center gap-2">
+                    <Lock className="w-5 h-5 text-[#6F65E8]" /> Pengaturan Akun Keamanan
                   </h2>
-                  <p className="text-xs sm:text-sm text-slate-500 mb-6 pb-5 border-b border-slate-100">
+                  <p className="text-xs sm:text-sm text-gray-500 mb-6 pb-5 border-b border-gray-100">
                     Perbarui kata sandi akun admin Anda. Gunakan minimal 6 karakter kombinasi huruf
                     dan angka.
                   </p>
 
                   <form onSubmit={handleUpdatePassword} className="space-y-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      <label className="block text-xs font-medium text-gray-700 mb-1.5">
                         Kata Sandi Baru
                       </label>
                       <div className="relative">
@@ -1014,12 +1147,12 @@ export default function AdminDashboard() {
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
                           placeholder="Minimal 6 karakter"
-                          className="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                          className="neoxa-focus w-full h-11 pl-4 pr-11 rounded-xl border border-gray-200 text-sm bg-white"
                         />
                         <button
                           type="button"
                           onClick={() => setShowNewPassword((prev) => !prev)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
                           aria-label="Lihat kata sandi"
                         >
                           {showNewPassword ? (
@@ -1032,7 +1165,7 @@ export default function AdminDashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      <label className="block text-xs font-medium text-gray-700 mb-1.5">
                         Konfirmasi Kata Sandi Baru
                       </label>
                       <input
@@ -1040,16 +1173,16 @@ export default function AdminDashboard() {
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Ketik ulang kata sandi baru"
-                        className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                        className="neoxa-focus w-full h-11 px-4 rounded-xl border border-gray-200 text-sm bg-white"
                       />
                     </div>
 
                     {settingsMsg && (
                       <div
-                        className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+                        className={`p-3 rounded-xl text-xs font-medium flex items-center gap-2 ${
                           settingsMsg.type === "error"
                             ? "bg-red-50 text-red-600 border border-red-100"
-                            : "bg-emerald-50 text-emerald-700 border border-emerald-100"
+                            : "bg-green-50 text-green-700 border border-green-100"
                         }`}
                       >
                         {settingsMsg.type === "error" ? (
@@ -1064,7 +1197,7 @@ export default function AdminDashboard() {
                     <button
                       type="submit"
                       disabled={isUpdatingPassword || !newPassword}
-                      className="w-full sm:w-auto px-6 py-3 rounded-xl bg-primary hover:bg-blue-600 disabled:bg-blue-300 text-white font-bold text-sm shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full sm:w-auto px-5 h-11 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] disabled:opacity-50 text-white font-medium text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
                     >
                       {isUpdatingPassword ? (
                         <>
@@ -1094,64 +1227,29 @@ export default function AdminDashboard() {
                 />
               )}
 
-              {/* TAB: DASHBOARD */}
+              {/* TAB: DASHBOARD (EXACT NEOXA BENTO ARCHITECTURE) */}
               {activeAdminTab === "dashboard" && (
-                <>
-                  {/* Clickable Compact Statistics Cards */}
-                  <div className="grid grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3.5">
+                <div className="space-y-1.5">
+                  {/* ROW 1: 4 Neoxa KPI Stat Cards (gap-1.5, bg-white/85 border-2 border-white) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5">
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className={`text-left bg-white p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer ${
-                        !hasActiveFilter
-                          ? "border-slate-900 ring-1 ring-slate-900/10 shadow-sm"
-                          : "border-slate-200/80 hover:border-slate-300"
+                      className={`text-left neoxa-card p-5 transition-all cursor-pointer ${
+                        !hasActiveFilter ? "ring-1 ring-[#6F65E8]/35" : "hover:bg-white"
                       }`}
                     >
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">
-                        Total
-                      </span>
-                      <p className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
-                        {stats.total}
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpiryFilter((prev) => (prev === "active" ? "all" : "active"))
-                      }
-                      className={`text-left bg-white p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer ${
-                        expiryFilter === "active"
-                          ? "border-emerald-500 ring-2 ring-emerald-500/15 shadow-sm"
-                          : "border-slate-200/80 hover:border-emerald-200"
-                      }`}
-                    >
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">
-                        Aktif
-                      </span>
-                      <p className="text-xl sm:text-2xl font-black text-emerald-600 mt-1">
-                        {stats.active}
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpiryFilter((prev) => (prev === "expired" ? "all" : "expired"))
-                      }
-                      className={`text-left bg-white p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer ${
-                        expiryFilter === "expired"
-                          ? "border-red-500 ring-2 ring-red-500/15 shadow-sm"
-                          : "border-slate-200/80 hover:border-red-200"
-                      }`}
-                    >
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">
-                        Expired
-                      </span>
-                      <p className="text-xl sm:text-2xl font-black text-red-600 mt-1">
-                        {stats.expired}
-                      </p>
+                      <p className="text-sm text-gray-700 mb-5">Total Undangan</p>
+                      <h3 className="text-4xl font-medium text-gray-800 mb-2.5 tabular-nums">
+                        {stats.total.toLocaleString("id-ID")}
+                      </h3>
+                      <div className="flex items-center gap-1.5 text-xs">
+                        <span className="inline-flex items-center gap-0.5 text-green-500 font-medium">
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                          {stats.active} aktif
+                        </span>
+                        <span className="text-gray-400">dari semua pesanan</span>
+                      </div>
                     </button>
 
                     <button
@@ -1159,37 +1257,22 @@ export default function AdminDashboard() {
                       onClick={() =>
                         setStatusFilter((prev) => (prev === "diproses" ? "all" : "diproses"))
                       }
-                      className={`text-left bg-white p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer ${
-                        statusFilter === "diproses"
-                          ? "border-blue-500 ring-2 ring-blue-500/15 shadow-sm"
-                          : "border-slate-200/80 hover:border-blue-200"
+                      className={`text-left neoxa-card p-5 transition-all cursor-pointer ${
+                        statusFilter === "diproses" || statusFilter === "revisi"
+                          ? "ring-2 ring-[#6F65E8]/40"
+                          : "hover:bg-white"
                       }`}
                     >
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">
-                        Diproses
-                      </span>
-                      <p className="text-xl sm:text-2xl font-black text-blue-600 mt-1">
-                        {stats.processed}
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setStatusFilter((prev) => (prev === "revisi" ? "all" : "revisi"))
-                      }
-                      className={`text-left bg-white p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer ${
-                        statusFilter === "revisi"
-                          ? "border-amber-500 ring-2 ring-amber-500/15 shadow-sm"
-                          : "border-slate-200/80 hover:border-amber-200"
-                      }`}
-                    >
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">
-                        Revisi
-                      </span>
-                      <p className="text-xl sm:text-2xl font-black text-amber-600 mt-1">
-                        {stats.revised}
-                      </p>
+                      <p className="text-sm text-gray-700 mb-5">Perlu Diproses</p>
+                      <h3 className="text-4xl font-medium text-gray-800 mb-2.5 tabular-nums">
+                        {(stats.processed + stats.revised).toLocaleString("id-ID")}
+                      </h3>
+                      <div className="flex items-center gap-1.5 text-xs">
+                        <span className="inline-flex items-center gap-0.5 text-[#6F65E8] font-medium">
+                          {stats.processed} baru
+                        </span>
+                        <span className="text-gray-400">· {stats.revised} revisi</span>
+                      </div>
                     </button>
 
                     <button
@@ -1197,275 +1280,169 @@ export default function AdminDashboard() {
                       onClick={() =>
                         setStatusFilter((prev) => (prev === "selesai" ? "all" : "selesai"))
                       }
-                      className={`text-left bg-white p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer ${
+                      className={`text-left neoxa-card p-5 transition-all cursor-pointer ${
                         statusFilter === "selesai"
-                          ? "border-emerald-600 ring-2 ring-emerald-600/15 shadow-sm"
-                          : "border-slate-200/80 hover:border-emerald-200"
+                          ? "ring-2 ring-green-500/35"
+                          : "hover:bg-white"
                       }`}
                     >
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">
-                        Selesai
-                      </span>
-                      <p className="text-xl sm:text-2xl font-black text-emerald-700 mt-1">
-                        {stats.completed}
-                      </p>
+                      <p className="text-sm text-gray-700 mb-5">Undangan Selesai</p>
+                      <h3 className="text-4xl font-medium text-gray-800 mb-2.5 tabular-nums">
+                        {stats.completed.toLocaleString("id-ID")}
+                      </h3>
+                      <div className="flex items-center gap-1.5 text-xs">
+                        <span className="inline-flex items-center gap-0.5 text-green-500 font-medium">
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                          {stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0}%
+                        </span>
+                        <span className="text-gray-400">tingkat penyelesaian</span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpiryFilter((prev) => (prev === "expired" ? "all" : "expired"))
+                      }
+                      className={`text-left neoxa-card p-5 transition-all cursor-pointer ${
+                        expiryFilter === "expired"
+                          ? "ring-2 ring-red-500/35"
+                          : "hover:bg-white"
+                      }`}
+                    >
+                      <p className="text-sm text-gray-700 mb-5">Kedaluwarsa</p>
+                      <h3 className="text-4xl font-medium text-gray-800 mb-2.5 tabular-nums">
+                        {stats.expired.toLocaleString("id-ID")}
+                      </h3>
+                      <div className="flex items-center gap-1.5 text-xs">
+                        <span className="inline-flex items-center gap-0.5 text-red-500 font-medium">
+                          <ArrowDownRight className="w-3.5 h-3.5" />
+                          {stats.total > 0 ? Math.round((stats.expired / stats.total) * 100) : 0}%
+                        </span>
+                        <span className="text-gray-400">masa aktif berakhir</span>
+                      </div>
                     </button>
                   </div>
 
-                  {/* Upcoming Active Invitations (Next 7 Days) */}
-                  <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-                    <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/70">
-                      <button
-                        type="button"
-                        onClick={() => setIsUpcomingExpanded((prev) => !prev)}
-                        className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
-                      >
-                        <div
-                          className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                            upcomingWeekInvitations.length > 0
-                              ? "bg-indigo-600 text-white"
-                              : "bg-slate-200/80 text-slate-500"
-                          }`}
-                        >
-                          <CalendarClock className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h2 className="text-xs sm:text-sm font-black text-slate-900">
-                              Acara 7 Hari Ke Depan
-                            </h2>
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                                upcomingWeekInvitations.length > 0
-                                  ? "bg-indigo-100 text-indigo-700"
-                                  : "bg-slate-200 text-slate-600"
-                              }`}
-                            >
-                              {upcomingWeekInvitations.length} Undangan Aktif
-                            </span>
-                            {(() => {
-                              const pendingUpcoming = upcomingWeekInvitations.filter(
-                                (u) => (u.item.status || "").toLowerCase() !== "selesai"
-                              ).length;
-                              if (pendingUpcoming === 0) return null;
-                              return (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">
-                                  {pendingUpcoming} Belum Selesai
-                                </span>
-                              );
-                            })()}
-                          </div>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
-                            {upcomingWeekInvitations.length > 0
-                              ? "Daftar undangan aktif yang jadwal acaranya berlangsung hari ini hingga 7 hari ke depan."
-                              : "Tidak ada acara undangan aktif dalam 7 hari ke depan."}
-                          </p>
-                        </div>
-                      </button>
-
-                      {upcomingWeekInvitations.length > 0 && (
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpiryFilter((prev) =>
-                                prev === "upcoming7d" ? "all" : "upcoming7d"
-                              )
-                            }
-                            className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-colors cursor-pointer ${
-                              expiryFilter === "upcoming7d"
-                                ? "bg-indigo-600 border-indigo-600 text-white"
-                                : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                            }`}
-                          >
-                            {expiryFilter === "upcoming7d" ? "Menampilkan 7 Hari" : "Filter Daftar"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setIsUpcomingExpanded((prev) => !prev)}
-                            className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-900 cursor-pointer"
-                            aria-label="Tampilkan atau sembunyikan daftar acara 7 hari ke depan"
-                          >
-                            {isUpcomingExpanded ? (
-                              <ChevronUp className="w-4 h-4" />
-                            ) : (
-                              <ChevronDown className="w-4 h-4" />
-                            )}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    {upcomingWeekInvitations.length > 0 && isUpcomingExpanded && (
-                      <div className="p-3 sm:p-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
-                        {upcomingWeekInvitations.map(({ item, upcoming }) => {
-                          const statusLower = (item.status || "").toLowerCase();
-                          return (
-                            <div
-                              key={item.id}
-                              className="flex items-center justify-between gap-2.5 p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white transition-colors"
-                            >
-                              <div className="min-w-0 space-y-1">
-                                <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span
-                                    className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold border shrink-0 ${getCountdownBadgeClass(
-                                      upcoming.daysUntil
-                                    )}`}
-                                  >
-                                    {upcoming.label}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => setSelectedInvitation(item)}
-                                    className="font-extrabold text-xs text-slate-900 hover:text-primary truncate text-left cursor-pointer"
-                                  >
-                                    {item.fullName}
-                                  </button>
-                                </div>
-
-                                <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-500">
-                                  <span className="font-semibold text-slate-700">
-                                    {formatFriendlyDate(upcoming.dateStr)}
-                                  </span>
-                                  {upcoming.eventKind && (
-                                    <span className="text-[10px] font-bold text-slate-500">
-                                      ({upcoming.eventKind})
-                                    </span>
-                                  )}
-                                  <span
-                                    className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${getStatusBadgeClass(
-                                      item.status
-                                    )}`}
-                                  >
-                                    {item.status || "Diproses"}
-                                  </span>
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-1 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedInvitation(item)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold cursor-pointer"
-                                  title="Buka detail undangan"
-                                >
-                                  Detail
-                                </button>
-                                {item.whatsapp && (
-                                  <a
-                                    href={getWhatsAppLink(
-                                      item.whatsapp,
-                                      statusLower === "selesai"
-                                        ? `Halo ${item.fullName}, mengingatkan bahwa acara Anda akan berlangsung pada ${formatFriendlyDate(
-                                            upcoming.dateStr
-                                          )}. Semoga persiapan berjalan lancar!`
-                                        : undefined
-                                    )}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="p-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100"
-                                    title="Hubungi klien via WhatsApp"
-                                  >
-                                    <Phone className="w-3.5 h-3.5" />
-                                  </a>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
+                  {/* ROW 2: Neoxa 8/4 Asymmetric Bento (Area Chart + Radial Gauge + Upcoming/Recent Feed) */}
+                  <NeoxaOverviewWidgets
+                    invitations={invitations}
+                    upcomingWeekInvitations={upcomingWeekInvitations}
+                    onSelectInvitation={(inv) => setSelectedInvitation(inv)}
+                    onFilterUpcoming={() =>
+                      setExpiryFilter((prev) => (prev === "upcoming7d" ? "all" : "upcoming7d"))
+                    }
+                    isFilteringUpcoming={expiryFilter === "upcoming7d"}
+                  />
 
                   {/* Unsaved Changes Reminder */}
                   {unsavedCount > 0 && (
-                    <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs font-bold">
+                    <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs font-medium">
                       <span className="flex items-center gap-2">
                         <Clock className="w-4 h-4 text-amber-600 shrink-0" />
                         Ada {unsavedCount} undangan yang diubah tetapi belum disimpan. Klik tombol
-                        Simpan pada baris/kartu terkait.
+                        Simpan pada baris terkait.
                       </span>
                     </div>
                   )}
 
-                  {/* Search & Filter Toolbar */}
-                  <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-3">
-                    <div className="relative flex-1 lg:max-w-sm">
-                      <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        placeholder="Cari nama, tema, WA, Shopee, atau ID..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-10 pr-9 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-slate-50/50 focus:bg-white transition-colors"
-                      />
-                      {searchQuery && (
+                  {/* ROW 3: Neoxa Orders Table Header + Collapsible Filter Strip */}
+                  <div className="neoxa-card overflow-hidden">
+                    <div className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 border-b border-gray-100">
+                      <div className="flex items-center gap-2.5">
+                        <h2 className="text-lg font-medium text-gray-800">
+                          Riwayat Pesanan Undangan
+                        </h2>
+                        <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-xs font-medium">
+                          {filteredInvitations.length}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {/* Mobile Quick Search */}
+                        <div className="sm:hidden relative w-40">
+                          <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="text"
+                            placeholder="Cari..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="w-full h-10 pl-8 pr-3 text-xs rounded-xl border border-gray-200 bg-white focus:outline-none focus:border-[#6F65E8]"
+                          />
+                        </div>
+
+                        {hasActiveFilter && (
+                          <button
+                            type="button"
+                            onClick={resetFilters}
+                            className="h-10 px-3 rounded-xl bg-[#EEECFF] hover:bg-[#E2DEFF] text-[#6F65E8] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" /> Reset
+                          </button>
+                        )}
+
                         <button
                           type="button"
-                          onClick={() => setSearchQuery("")}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
-                          aria-label="Hapus pencarian"
+                          onClick={() => setShowFilters((prev) => !prev)}
+                          className={`h-10 px-4 rounded-xl border text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                            showFilters || hasActiveFilter
+                              ? "border-[#6F65E8] bg-[#EEECFF] text-[#6F65E8]"
+                              : "border-gray-300 bg-white hover:bg-gray-50 text-gray-700"
+                          }`}
                         >
-                          <X className="w-3.5 h-3.5" />
+                          <SlidersHorizontal className="w-4 h-4" />
+                          <span>Filter</span>
                         </button>
-                      )}
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
-                      <select
-                        value={sourceFilter}
-                        onChange={(e) => setSourceFilter(e.target.value as any)}
-                        className="px-2.5 sm:px-3 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white font-semibold text-slate-700 cursor-pointer"
-                      >
-                        <option value="all">Semua Sumber</option>
-                        <option value="direct">Langsung Bintarti</option>
-                        <option value="reseller">Dari Reseller</option>
-                      </select>
-
-                      <select
-                        value={typeFilter}
-                        onChange={(e) => setTypeFilter(e.target.value)}
-                        className="px-2.5 sm:px-3 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white font-semibold text-slate-700 cursor-pointer"
-                      >
-                        <option value="all">Semua Acara</option>
-                        <option value="wedding">Wedding</option>
-                        <option value="khitan">Khitan</option>
-                        <option value="aqiqah">Aqiqah</option>
-                        <option value="birthday">Birthday</option>
-                      </select>
-
-                      <select
-                        value={expiryFilter}
-                        onChange={(e) => setExpiryFilter(e.target.value)}
-                        className="px-2.5 sm:px-3 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white font-semibold text-slate-700 cursor-pointer"
-                      >
-                        <option value="all">Masa Aktif</option>
-                        <option value="active">Aktif</option>
-                        <option value="upcoming7d">Acara 7 Hari Ke Depan</option>
-                        <option value="expired">Kedaluwarsa</option>
-                      </select>
-
-                      <select
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                        className="px-2.5 sm:px-3 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white font-semibold text-slate-700 cursor-pointer"
-                      >
-                        <option value="all">Semua Status</option>
-                        <option value="diproses">Diproses</option>
-                        <option value="revisi">Revisi</option>
-                        <option value="selesai">Selesai</option>
-                      </select>
-
-                      {hasActiveFilter && (
-                        <button
-                          type="button"
-                          onClick={resetFilters}
-                          className="col-span-3 sm:col-span-1 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    {(showFilters || hasActiveFilter) && (
+                      <div className="px-4 sm:px-5 py-3.5 bg-gray-50/70 border-b border-gray-100 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+                        <select
+                          value={sourceFilter}
+                          onChange={(e) => setSourceFilter(e.target.value as any)}
+                          className="h-9 px-3 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#6F65E8] bg-white font-medium text-gray-700 cursor-pointer"
                         >
-                          <RotateCcw className="w-3.5 h-3.5" /> Reset ({filteredInvitations.length})
-                        </button>
-                      )}
-                    </div>
+                          <option value="all">Semua Sumber</option>
+                          <option value="direct">Langsung Bintarti</option>
+                          <option value="reseller">Dari Reseller</option>
+                        </select>
+
+                        <select
+                          value={typeFilter}
+                          onChange={(e) => setTypeFilter(e.target.value)}
+                          className="h-9 px-3 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#6F65E8] bg-white font-medium text-gray-700 cursor-pointer"
+                        >
+                          <option value="all">Semua Acara</option>
+                          <option value="wedding">Wedding</option>
+                          <option value="khitan">Khitan</option>
+                          <option value="aqiqah">Aqiqah</option>
+                          <option value="birthday">Birthday</option>
+                        </select>
+
+                        <select
+                          value={expiryFilter}
+                          onChange={(e) => setExpiryFilter(e.target.value)}
+                          className="h-9 px-3 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#6F65E8] bg-white font-medium text-gray-700 cursor-pointer"
+                        >
+                          <option value="all">Masa Aktif</option>
+                          <option value="active">Aktif</option>
+                          <option value="upcoming7d">Acara 7 Hari Ke Depan</option>
+                          <option value="expired">Kedaluwarsa</option>
+                        </select>
+
+                        <select
+                          value={statusFilter}
+                          onChange={(e) => setStatusFilter(e.target.value)}
+                          className="h-9 px-3 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#6F65E8] bg-white font-medium text-gray-700 cursor-pointer"
+                        >
+                          <option value="all">Semua Status</option>
+                          <option value="diproses">Diproses</option>
+                          <option value="revisi">Revisi</option>
+                          <option value="selesai">Selesai</option>
+                        </select>
+                      </div>
+                    )}
                   </div>
 
                   {/* Loading / Empty State */}
@@ -1843,20 +1820,20 @@ export default function AdminDashboard() {
                       </div>
 
                       {/* ===================================================== */}
-                      {/* DESKTOP / LAPTOP TABLE VIEW (lg+)                     */}
+                      {/* DESKTOP / LAPTOP TABLE VIEW (lg+, Neoxa style)        */}
                       {/* ===================================================== */}
-                      <div className="hidden lg:block bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+                      <div className="hidden lg:block neoxa-card overflow-hidden">
                         <div className="overflow-x-auto">
                           <table className="w-full border-collapse text-left">
                             <thead>
-                              <tr className="bg-slate-50 border-b border-slate-200/80 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
-                                <th className="px-5 py-3.5 w-[30%]">Undangan & Klien</th>
-                                <th className="px-4 py-3.5 w-[16%]">Status & Paket</th>
-                                <th className="px-4 py-3.5 w-[32%]">Link Preview & Tamu</th>
-                                <th className="px-5 py-3.5 text-right w-[22%]">Aksi</th>
+                              <tr className="border-b border-gray-100 text-xs font-medium text-gray-500">
+                                <th className="px-6 py-3.5 w-[31%] font-medium">Klien & Undangan</th>
+                                <th className="px-4 py-3.5 w-[16%] font-medium">Status & Paket</th>
+                                <th className="px-4 py-3.5 w-[31%] font-medium">Link Preview & Tamu</th>
+                                <th className="px-6 py-3.5 text-right w-[22%] font-medium">Aksi</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 text-xs">
+                            <tbody className="divide-y divide-gray-100 text-sm">
                               {paginatedInvitations.map((item) => {
                                 const id = item.id;
                                 const edits = editedRows[id] || {};
@@ -2097,7 +2074,7 @@ export default function AdminDashboard() {
                                           <button
                                             type="button"
                                             onClick={() => setSelectedInvitation(item)}
-                                            className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                            className="px-3.5 py-1.5 rounded-lg bg-[#6F65E8] hover:bg-[#5E54D8] text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                                             title="Lihat & Edit Detail Undangan"
                                           >
                                             <Eye className="w-3.5 h-3.5" /> Detail
@@ -2172,12 +2149,12 @@ export default function AdminDashboard() {
                         </div>
                       </div>
 
-                      {/* Shared Pagination Controls */}
+                      {/* Shared Pagination Controls (Neoxa style) */}
                       {totalPages > 1 && (
-                        <div className="bg-white rounded-2xl border border-slate-200/80 px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
-                          <div className="text-xs text-slate-500 font-medium">
+                        <div className="neoxa-card px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+                          <div className="text-xs text-gray-500">
                             Menampilkan{" "}
-                            <span className="font-bold text-slate-800">
+                            <span className="font-medium text-gray-800">
                               {Math.min(
                                 filteredInvitations.length,
                                 (currentPage - 1) * itemsPerPage + 1
@@ -2185,7 +2162,7 @@ export default function AdminDashboard() {
                               –{Math.min(filteredInvitations.length, currentPage * itemsPerPage)}
                             </span>{" "}
                             dari{" "}
-                            <span className="font-bold text-slate-800">
+                            <span className="font-medium text-gray-800">
                               {filteredInvitations.length}
                             </span>{" "}
                             undangan
@@ -2196,7 +2173,7 @@ export default function AdminDashboard() {
                               type="button"
                               onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                               disabled={currentPage === 1}
-                              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed text-xs font-bold text-slate-700 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:bg-gray-50 disabled:text-gray-300 disabled:cursor-not-allowed text-xs font-medium text-gray-700 cursor-pointer"
                             >
                               Sebelumnya
                             </button>
@@ -2209,7 +2186,7 @@ export default function AdminDashboard() {
                               if (!isNearCurrent && !isEnd) {
                                 if (pageNum === 2 || pageNum === totalPages - 1) {
                                   return (
-                                    <span key={pageNum} className="px-1 text-slate-400 font-bold">
+                                    <span key={pageNum} className="px-1 text-gray-400">
                                       …
                                     </span>
                                   );
@@ -2222,10 +2199,10 @@ export default function AdminDashboard() {
                                   key={pageNum}
                                   type="button"
                                   onClick={() => setCurrentPage(pageNum)}
-                                  className={`w-8 h-8 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center ${
+                                  className={`w-8 h-8 rounded-lg border text-xs font-medium transition-all cursor-pointer flex items-center justify-center ${
                                     currentPage === pageNum
-                                      ? "bg-slate-900 border-slate-900 text-white"
-                                      : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                                      ? "bg-[#6F65E8] border-[#6F65E8] text-white"
+                                      : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50"
                                   }`}
                                 >
                                   {pageNum}
@@ -2239,7 +2216,7 @@ export default function AdminDashboard() {
                                 setCurrentPage((prev) => Math.min(totalPages, prev + 1))
                               }
                               disabled={currentPage === totalPages}
-                              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed text-xs font-bold text-slate-700 cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:bg-gray-50 disabled:text-gray-300 disabled:cursor-not-allowed text-xs font-medium text-gray-700 cursor-pointer"
                             >
                               Selanjutnya
                             </button>
@@ -2248,7 +2225,7 @@ export default function AdminDashboard() {
                       )}
                     </>
                   )}
-                </>
+                </div>
               )}
             </div>
           </main>

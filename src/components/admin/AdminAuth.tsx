@@ -74,32 +74,36 @@ export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 sm:p-6 font-sans relative">
+    <div className="min-h-screen bg-[#F9FAFB] flex flex-col items-center justify-center p-4 sm:p-6 relative">
       <button
         type="button"
         onClick={() => (window.location.href = "/")}
-        className="absolute top-4 left-4 sm:top-6 sm:left-6 flex items-center gap-2 px-3.5 py-2 bg-white rounded-xl text-slate-600 hover:text-slate-900 shadow-xs border border-slate-200 transition-colors text-xs font-bold cursor-pointer"
+        className="absolute top-5 left-5 sm:top-7 sm:left-7 flex items-center gap-2 px-4 h-10 bg-white rounded-xl text-gray-600 hover:text-gray-900 border border-gray-200 transition-colors text-xs font-medium cursor-pointer"
       >
-        <Home className="w-4 h-4" /> Beranda
+        <Home className="w-4 h-4 stroke-[1.75]" /> Beranda
       </button>
 
-      <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-xl p-6 sm:p-9 flex flex-col items-center">
-        <div className="w-12 h-12 rounded-xl overflow-hidden shadow-sm border border-slate-100 flex items-center justify-center bg-white p-1 mb-4">
-          <Image
-            src="/logo.png"
-            alt="Bintarti Logo"
-            width={48}
-            height={48}
-            className="w-full h-full object-contain"
-          />
+      <div className="w-full max-w-[440px] bg-white/90 border-2 border-white rounded-2xl p-7 sm:p-10 shadow-sm">
+        <div className="flex items-center gap-2.5 mb-7">
+          <div className="w-10 h-10 rounded-xl bg-[#EEECFF] flex items-center justify-center p-1.5">
+            <Image
+              src="/logo.png"
+              alt="Bintarti Logo"
+              width={36}
+              height={36}
+              className="w-full h-full object-contain"
+            />
+          </div>
+          <span className="text-lg font-semibold text-gray-800 tracking-tight">Bintarti</span>
         </div>
-        <h2 className="text-xl font-black text-slate-900 font-accent text-center">
-          {isResetMode ? "Lupa Kata Sandi" : "Bintarti Admin"}
-        </h2>
-        <p className="text-slate-500 text-xs mt-1 text-center max-w-xs leading-relaxed">
+
+        <h1 className="text-3xl font-semibold text-gray-800 tracking-tight">
+          {isResetMode ? "Reset Kata Sandi" : "Masuk Admin"}
+        </h1>
+        <p className="text-gray-500 text-sm mt-1.5 leading-relaxed">
           {isResetMode
             ? "Masukkan email admin untuk menerima tautan reset kata sandi."
-            : "Masuk menggunakan akun admin untuk mengelola undangan dan pesanan."}
+            : "Kelola undangan digital, pesanan klien, reseller, dan aset media."}
         </p>
 
         <form
@@ -107,36 +111,32 @@ export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
           className="w-full mt-7 space-y-4"
         >
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1.5">
-              Email Admin
-            </label>
+            <label className="block text-xs font-medium text-gray-700 mb-1.5">Email Admin</label>
             <input
               type="email"
               placeholder="admin@bintarti.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm bg-white"
+              className="neoxa-focus w-full h-12 px-4 rounded-xl border border-gray-200 text-sm bg-white text-gray-800 placeholder:text-gray-400 transition-all"
               autoFocus
             />
           </div>
 
           {!isResetMode && (
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1.5">
-                Kata Sandi
-              </label>
+              <label className="block text-xs font-medium text-gray-700 mb-1.5">Kata Sandi</label>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
                   placeholder="Masukkan kata sandi"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm bg-white"
+                  className="neoxa-focus w-full h-12 pl-4 pr-11 rounded-xl border border-gray-200 text-sm bg-white text-gray-800 placeholder:text-gray-400 transition-all"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-700 cursor-pointer"
                   aria-label={showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -146,14 +146,14 @@ export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
           )}
 
           {authError && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-100 text-red-600 text-xs font-semibold flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-red-50 border border-red-100 text-red-600 text-xs font-medium flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{authError}</span>
             </div>
           )}
 
           {authSuccess && (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 text-xs font-semibold flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-green-50 border border-green-100 text-green-700 text-xs font-medium flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{authSuccess}</span>
             </div>
@@ -162,29 +162,29 @@ export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3 rounded-xl bg-primary hover:bg-blue-600 disabled:bg-blue-400 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full h-12 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] disabled:opacity-60 text-white font-medium text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer mt-2"
           >
             {isLoading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Memproses...
+                {isResetMode ? "Mengirim..." : "Memeriksa..."}
               </>
             ) : isResetMode ? (
               "Kirim Tautan Reset"
             ) : (
-              "Masuk Dasbor Admin"
+              "Masuk ke Dashboard"
             )}
           </button>
 
-          <div className="flex justify-center pt-1">
+          <div className="pt-2 text-center">
             <button
               type="button"
               onClick={() => {
-                setIsResetMode(!isResetMode);
+                setIsResetMode((prev) => !prev);
                 setAuthError("");
                 setAuthSuccess("");
               }}
-              className="text-xs text-slate-500 hover:text-primary transition-colors font-semibold cursor-pointer"
+              className="text-xs font-medium text-[#6F65E8] hover:underline cursor-pointer"
             >
               {isResetMode ? "Kembali ke Halaman Login" : "Lupa kata sandi?"}
             </button>

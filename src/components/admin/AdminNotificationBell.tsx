@@ -383,36 +383,32 @@ export default function AdminNotificationBell({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className={`relative p-2 rounded-xl border transition-colors cursor-pointer ${
+        className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
           open
-            ? "bg-slate-900 text-white border-slate-900"
-            : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"
+            ? "bg-[#6F65E8] text-white"
+            : "bg-white hover:bg-gray-100 text-gray-600"
         }`}
         title="Notifikasi Admin"
         aria-label="Buka notifikasi admin"
       >
         {hasHighUnread ? (
-          <BellRing className="w-4 h-4 text-amber-500" />
+          <BellRing className={`w-5 h-5 stroke-[1.75] ${open ? "text-white" : "text-gray-700"}`} />
         ) : (
-          <Bell className="w-4 h-4" />
+          <Bell className="w-5 h-5 stroke-[1.75]" />
         )}
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center ring-2 ring-white">
-            {unreadCount > 9 ? "9+" : unreadCount}
-          </span>
+          <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white" />
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-96 max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 overflow-hidden">
+        <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-96 max-w-md bg-white rounded-xl border border-gray-100 shadow-lg z-50 overflow-hidden">
           {/* Header */}
-          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
+          <div className="px-4 py-3.5 border-b border-gray-100 flex items-center justify-between gap-2 bg-white">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                Notifikasi Admin
-              </span>
+              <span className="text-sm font-medium text-gray-800">Notifikasi</span>
               {unreadCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold">
+                <span className="px-2 py-0.5 rounded-full bg-[#EEECFF] text-[#6F65E8] text-[11px] font-medium">
                   {unreadCount} baru
                 </span>
               )}
@@ -485,10 +481,10 @@ export default function AdminNotificationBell({
                   type="button"
                   onClick={onSyncPush}
                   disabled={isSubscribingPush}
-                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 border transition-colors cursor-pointer disabled:opacity-50 ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 border transition-colors cursor-pointer disabled:opacity-50 ${
                     pushSubscribed
                       ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
-                      : "bg-slate-900 text-white border-slate-900 hover:bg-slate-800"
+                      : "bg-[#6F65E8] text-white border-[#6F65E8] hover:bg-[#5E54D8]"
                   }`}
                 >
                   {isSubscribingPush ? (
