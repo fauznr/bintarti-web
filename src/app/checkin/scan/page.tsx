@@ -744,13 +744,16 @@ function ScannerContent({
               </p>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2 text-left">
+              <label className="text-xs font-medium text-[#171717] block text-center">
+                PIN Resepsionis (4 Digit)
+              </label>
               <input
                 type="password"
                 inputMode="numeric"
                 pattern="[0-9]*"
                 autoComplete="one-time-code"
-                placeholder="Masukkan PIN (4 digit)"
+                placeholder="Masukkan 4 digit PIN"
                 maxLength={6}
                 value={pin}
                 disabled={isSubmittingPin}
@@ -758,7 +761,11 @@ function ScannerContent({
                   setPin(e.target.value);
                   if (pinErrorMsg) setPinErrorMsg(null);
                 }}
-                className={`w-full px-4 py-3.5 rounded-xl border text-center font-semibold text-xl tracking-[0.35em] focus:outline-none focus:ring-4 bg-[#FAFAFA] focus:bg-white transition-all ${
+                className={`w-full h-13 px-4 rounded-xl border text-center focus:outline-none focus:ring-4 bg-[#FAFAFA] focus:bg-white transition-all placeholder:text-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-neutral-400 ${
+                  pin
+                    ? "font-semibold text-xl tracking-[0.35em]"
+                    : "font-normal text-sm tracking-normal"
+                } ${
                   pinErrorMsg
                     ? "border-red-400 focus:ring-red-100 text-red-700"
                     : "border-neutral-200 focus:ring-[#EBEBFC] focus:border-[#171717] text-[#171717]"

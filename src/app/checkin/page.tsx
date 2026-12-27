@@ -203,7 +203,7 @@ function CheckinContent({
             <p className="text-base font-medium text-[#171717] mt-1 uppercase tracking-tight">{guest.name}</p>
           </div>
           <div className="space-y-2 text-left">
-            <label className="text-xs font-medium text-[#171717] block">PIN Resepsionis (4 Digit)</label>
+            <label className="text-xs font-medium text-[#171717] block text-center">PIN Resepsionis (4 Digit)</label>
             <input
               type="password"
               inputMode="numeric"
@@ -211,8 +211,12 @@ function CheckinContent({
               required
               value={pinInput}
               onChange={(e) => setPinInput(e.target.value)}
-              placeholder="••••"
-              className="w-full px-4 py-3.5 rounded-xl border border-neutral-200 bg-[#FAFAFA] focus:bg-white focus:border-[#171717] focus:ring-4 focus:ring-[#EBEBFC] outline-none text-center text-lg font-mono tracking-[0.4em] font-semibold text-[#171717] transition-all"
+              placeholder="Masukkan 4 digit PIN"
+              className={`w-full h-13 px-4 rounded-xl border border-neutral-200 bg-[#FAFAFA] focus:bg-white focus:border-[#171717] focus:ring-4 focus:ring-[#EBEBFC] outline-none text-center text-[#171717] transition-all placeholder:text-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-neutral-400 ${
+                pinInput
+                  ? "text-xl font-semibold tracking-[0.35em]"
+                  : "text-sm font-normal tracking-normal"
+              }`}
             />
             {pinError && (
               <p className="text-xs text-red-600 font-medium text-center">{pinError}</p>
