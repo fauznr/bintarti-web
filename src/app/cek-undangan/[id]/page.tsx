@@ -16,7 +16,6 @@ import {
   Copy,
   Check,
   ExternalLink,
-  Loader2,
   Menu,
   X,
   FileSearch,
@@ -585,20 +584,20 @@ export default function KelolaUndangan() {
     const s = (status || "").toLowerCase();
     if (s === "selesai") {
       return {
-        cls: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        cls: "bg-[#EDF4EA] text-emerald-700 border-emerald-200/80",
         icon: <CheckCircle2 className="w-3.5 h-3.5" />,
         label: "Selesai",
       };
     }
     if (s === "revisi") {
       return {
-        cls: "bg-amber-50 text-amber-700 border-amber-200",
+        cls: "bg-amber-50 text-amber-800 border-amber-200",
         icon: <RefreshCw className="w-3.5 h-3.5" />,
         label: "Revisi",
       };
     }
     return {
-      cls: "bg-blue-50 text-blue-700 border-blue-200",
+      cls: "bg-[#EBEBFC] text-[#171717] border-neutral-200",
       icon: <Clock className="w-3.5 h-3.5" />,
       label: "Diproses",
     };
@@ -627,15 +626,15 @@ export default function KelolaUndangan() {
     ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col">
+    <div className="min-h-screen bg-[#F5F5F5] text-[#171717] flex flex-col">
       {/* Toast Notification */}
       {toast && (
         <div className="fixed top-4 right-4 left-4 sm:left-auto z-[70] flex justify-center sm:justify-end pointer-events-none">
           <div
-            className={`pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs font-semibold max-w-md ${
+            className={`pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs font-medium max-w-md ${
               toast.type === "error"
                 ? "bg-red-600 text-white border-red-700"
-                : "bg-slate-900 text-white border-slate-800"
+                : "bg-[#171717] text-white border-neutral-800"
             }`}
           >
             {toast.type === "error" ? (
@@ -656,13 +655,13 @@ export default function KelolaUndangan() {
         </div>
       )}
 
-      {/* Navbar */}
-      <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/80">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      {/* Clean Topbar matching Admin / Sandbox-Tema */}
+      <header className="sticky top-0 z-40 w-full bg-[#F5F5F5]/90 backdrop-blur-md border-b border-gray-200/70">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">
           {isWhiteLabel ? (
             <div className="flex items-center gap-2.5">
               {brandLogoUrl && (
-                <div className="w-9 h-9 rounded-xl overflow-hidden border border-slate-200/80 flex items-center justify-center bg-white p-0.5">
+                <div className="w-9 h-9 rounded-xl overflow-hidden border border-neutral-200/80 flex items-center justify-center bg-white p-1">
                   <img
                     src={brandLogoUrl}
                     alt={brandName}
@@ -671,17 +670,17 @@ export default function KelolaUndangan() {
                 </div>
               )}
               <div className="flex flex-col">
-                <span className="text-base font-black tracking-tight text-slate-900 font-accent leading-none">
+                <span className="text-base font-semibold tracking-tight text-[#171717] leading-none">
                   {brandName}
                 </span>
-                <span className="text-[10px] text-slate-500 font-semibold mt-0.5">
+                <span className="text-[11px] text-[#737373] font-normal mt-0.5">
                   Panel Kelola Undangan
                 </span>
               </div>
             </div>
           ) : (
             <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl overflow-hidden border border-slate-200/80 flex items-center justify-center bg-white p-0.5">
+              <div className="w-9 h-9 rounded-xl overflow-hidden border border-neutral-200/80 flex items-center justify-center bg-white p-1">
                 <Image
                   src="/logo.png"
                   alt="Bintarti Logo"
@@ -692,10 +691,15 @@ export default function KelolaUndangan() {
                 />
               </div>
               <div className="flex flex-col">
-                <span className="text-base font-black tracking-tight text-slate-900 font-accent leading-none">
-                  Bintarti
-                </span>
-                <span className="text-[10px] text-slate-500 font-semibold mt-0.5">
+                <div className="flex items-center gap-2">
+                  <span className="text-base font-semibold tracking-tight text-[#171717] leading-none">
+                    Bintarti
+                  </span>
+                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-[#EBEBFC] text-[#171717]">
+                    Klien
+                  </span>
+                </div>
+                <span className="text-[11px] text-[#737373] font-normal mt-0.5">
                   Panel Kelola Undangan
                 </span>
               </div>
@@ -703,17 +707,23 @@ export default function KelolaUndangan() {
           )}
 
           {!isWhiteLabel && (
-            <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-600">
+            <nav className="hidden md:flex items-center gap-1.5 text-xs font-medium text-[#525252]">
               <Link
                 href="/cek-undangan"
-                className="hover:text-slate-900 transition-colors inline-flex items-center gap-1"
+                className="px-3.5 py-2 rounded-xl hover:bg-white hover:text-[#171717] transition-colors inline-flex items-center gap-1.5"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Pencarian
               </Link>
-              <Link href="/katalog" className="hover:text-slate-900 transition-colors">
+              <Link
+                href="/katalog"
+                className="px-3.5 py-2 rounded-xl hover:bg-white hover:text-[#171717] transition-colors"
+              >
                 Katalog
               </Link>
-              <Link href="/formulir" className="hover:text-slate-900 transition-colors">
+              <Link
+                href="/formulir"
+                className="px-3.5 py-2 rounded-xl hover:bg-white hover:text-[#171717] transition-colors"
+              >
                 Formulir
               </Link>
             </nav>
@@ -725,7 +735,7 @@ export default function KelolaUndangan() {
                 href={supportWaHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors inline-flex items-center gap-1.5"
+                className="px-3.5 h-10 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-[#171717] font-medium text-xs transition-colors inline-flex items-center gap-1.5"
               >
                 <Phone className="w-3.5 h-3.5 text-emerald-600" /> Bantuan Admin
               </a>
@@ -736,7 +746,7 @@ export default function KelolaUndangan() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="md:hidden p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 cursor-pointer"
+              className="md:hidden w-10 h-10 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-[#171717] flex items-center justify-center cursor-pointer"
               aria-label="Menu navigasi"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -746,27 +756,27 @@ export default function KelolaUndangan() {
 
         {/* Mobile Menu Dropdown */}
         {mobileMenuOpen && (
-          <div className="md:hidden absolute top-16 left-0 w-full bg-white border-b border-slate-200 shadow-lg px-4 py-4 flex flex-col gap-2 z-50 text-sm">
+          <div className="md:hidden absolute top-16 left-0 w-full bg-white border-b border-gray-200 shadow-lg px-4 py-4 flex flex-col gap-1.5 z-50 text-sm">
             {!isWhiteLabel && (
               <>
                 <Link
                   href="/cek-undangan"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-3 py-2.5 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                  className="px-3 py-2.5 rounded-xl font-medium text-[#171717] hover:bg-[#F5F5F5] flex items-center gap-2"
                 >
                   <ArrowLeft className="w-4 h-4" /> Kembali ke Pencarian
                 </Link>
                 <Link
                   href="/katalog"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-3 py-2.5 rounded-xl font-semibold text-slate-700 hover:bg-slate-50"
+                  className="px-3 py-2.5 rounded-xl font-medium text-[#171717] hover:bg-[#F5F5F5]"
                 >
                   Katalog Tema
                 </Link>
                 <Link
                   href="/formulir"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-3 py-2.5 rounded-xl font-semibold text-slate-700 hover:bg-slate-50"
+                  className="px-3 py-2.5 rounded-xl font-medium text-[#171717] hover:bg-[#F5F5F5]"
                 >
                   Formulir Pemesanan
                 </Link>
@@ -777,7 +787,7 @@ export default function KelolaUndangan() {
                 href={supportWaHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-1 py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-xs text-center flex items-center justify-center gap-2"
+                className="mt-1 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] text-white font-medium text-xs text-center flex items-center justify-center gap-2"
               >
                 <Phone className="w-3.5 h-3.5" /> Hubungi Admin via WA
               </a>
@@ -787,28 +797,28 @@ export default function KelolaUndangan() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 pb-24 md:pb-12">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7 pb-24 md:pb-12">
         {/* Loading State */}
         {isLoadingDetails && (
-          <div className="bg-white rounded-2xl border border-slate-200/80">
+          <div className="neoxa-card">
             <BrandedLoader fullScreen={false} label="Memuat detail undangan" />
           </div>
         )}
 
         {/* Not Found State */}
         {!isLoadingDetails && !result && (
-          <div className="max-w-md mx-auto bg-white rounded-2xl border border-slate-200/80 p-8 text-center flex flex-col items-center">
-            <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mb-4 border border-red-100">
+          <div className="max-w-md mx-auto neoxa-card p-8 text-center flex flex-col items-center">
+            <div className="w-12 h-12 rounded-xl bg-red-50 text-red-600 flex items-center justify-center mb-4 border border-red-100">
               <AlertCircle className="w-6 h-6" />
             </div>
-            <h2 className="text-base font-bold text-slate-900">Undangan Tidak Ditemukan</h2>
-            <p className="text-slate-500 text-xs mt-1.5 leading-relaxed">
+            <h2 className="text-base font-semibold text-[#171717]">Undangan Tidak Ditemukan</h2>
+            <p className="text-[#737373] text-xs mt-1.5 leading-relaxed">
               Tautan tidak valid atau data undangan tidak ditemukan. Silakan lakukan pencarian ulang
               melalui halaman Cek Undangan.
             </p>
             <Link
               href="/cek-undangan"
-              className="mt-5 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs inline-flex items-center gap-2 transition-colors"
+              className="mt-5 px-5 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] text-white font-medium text-xs inline-flex items-center gap-2 transition-colors"
             >
               <FileSearch className="w-4 h-4" /> Cari Ulang Undangan
             </Link>
@@ -817,13 +827,13 @@ export default function KelolaUndangan() {
 
         {/* Loaded Dashboard */}
         {!isLoadingDetails && result && (
-          <div className="space-y-5">
+          <div className="space-y-3">
             {/* Expired Notice */}
             {isExpired && (
-              <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-2xl flex items-start gap-3">
+              <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-xl flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-red-600" />
                 <div>
-                  <p className="font-bold text-xs sm:text-sm">
+                  <p className="font-semibold text-xs sm:text-sm">
                     Masa Aktif Undangan Telah Kedaluwarsa
                   </p>
                   <p className="text-xs text-red-700 mt-0.5 leading-relaxed">
@@ -845,7 +855,7 @@ export default function KelolaUndangan() {
             )}
 
             {/* Compact Invitation Summary Header */}
-            <section className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+            <section className="neoxa-card overflow-hidden">
               <div className="p-4 sm:p-6 space-y-4">
                 {/* Title + Status + Refresh */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -853,8 +863,8 @@ export default function KelolaUndangan() {
                     <div
                       className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
                         result.source?.toLowerCase().includes("wedding")
-                          ? "bg-slate-900 text-white"
-                          : "bg-slate-100 text-slate-700"
+                          ? "bg-[#171717] text-white"
+                          : "bg-[#EBEBFC] text-[#171717]"
                       }`}
                     >
                       {result.source?.toLowerCase().includes("wedding") ? (
@@ -865,16 +875,16 @@ export default function KelolaUndangan() {
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h1 className="text-base sm:text-xl font-black text-slate-900 truncate">
+                        <h1 className="text-base sm:text-xl font-semibold text-[#171717] tracking-tight truncate">
                           {result.namaAnak || "—"}
                         </h1>
                         {result.isPro && (
-                          <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold uppercase">
+                          <span className="px-2 py-0.5 rounded-full bg-[#EBEBFC] text-[#171717] text-[10px] font-medium uppercase">
                             PRO
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-500 mt-0.5 truncate">
+                      <p className="text-xs text-[#737373] mt-0.5 truncate">
                         Undangan {result.source} · Tema {result.tema || "—"}
                       </p>
                     </div>
@@ -882,7 +892,7 @@ export default function KelolaUndangan() {
 
                   <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border ${
                         getStatusBadge(result.status).cls
                       }`}
                     >
@@ -899,7 +909,7 @@ export default function KelolaUndangan() {
                         loadGuests(invitationId, true);
                         loadComments(invitationId, true);
                       }}
-                      className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold"
+                      className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-white border border-gray-200 text-[#525252] hover:bg-[#F5F5F5] hover:text-[#171717] transition-colors cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium"
                       title="Muat ulang data terbaru"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
@@ -909,21 +919,21 @@ export default function KelolaUndangan() {
                 </div>
 
                 {/* Compact Event Metadata Strip */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-slate-100 text-xs">
-                  <div className="flex items-center gap-2 text-slate-600 bg-slate-50 px-3 py-2 rounded-xl">
-                    <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-3 border-t border-gray-100 text-xs">
+                  <div className="flex items-center gap-2 text-[#525252] bg-[#F5F5F5] px-3 py-2.5 rounded-xl">
+                    <Calendar className="w-3.5 h-3.5 text-[#737373] shrink-0" />
                     <span className="truncate font-medium">
                       {formatFriendlyDate(result.tanggalAcara)}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-slate-600 bg-slate-50 px-3 py-2 rounded-xl">
-                    <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <div className="flex items-center gap-2 text-[#525252] bg-[#F5F5F5] px-3 py-2.5 rounded-xl">
+                    <Clock className="w-3.5 h-3.5 text-[#737373] shrink-0" />
                     <span className="truncate font-medium">
                       {formatFriendlyTime(result.waktuAcara)}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-slate-600 bg-slate-50 px-3 py-2 rounded-xl">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <div className="flex items-center gap-2 text-[#525252] bg-[#F5F5F5] px-3 py-2.5 rounded-xl">
+                    <MapPin className="w-3.5 h-3.5 text-[#737373] shrink-0" />
                     <span className="truncate font-medium">{result.tempatAcara || "—"}</span>
                   </div>
                 </div>
@@ -931,11 +941,11 @@ export default function KelolaUndangan() {
                 {/* Preview Link Bar or Pending Notice */}
                 {isCompleted && result.linkUndangan ? (
                   <div className="pt-1 flex flex-col sm:flex-row sm:items-center gap-2">
-                    <div className="flex-1 min-w-0 flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0">
+                    <div className="flex-1 min-w-0 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[#F5F5F5] border border-gray-200/80">
+                      <span className="text-[10px] font-medium text-[#737373] uppercase tracking-wider shrink-0">
                         Preview
                       </span>
-                      <span className="text-xs text-slate-700 font-mono truncate">
+                      <span className="text-xs text-[#171717] font-mono truncate">
                         {result.linkUndangan}
                       </span>
                     </div>
@@ -943,10 +953,10 @@ export default function KelolaUndangan() {
                       <button
                         type="button"
                         onClick={() => copyToClipboard(result.linkUndangan, "link-preview")}
-                        className={`flex-1 sm:flex-none px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                        className={`flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                           copiedField === "link-preview"
-                            ? "bg-slate-900 border-slate-900 text-white"
-                            : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                            ? "bg-[#171717] border-[#171717] text-white"
+                            : "bg-white border-gray-200 text-[#171717] hover:bg-[#F5F5F5]"
                         }`}
                       >
                         {copiedField === "link-preview" ? (
@@ -963,7 +973,7 @@ export default function KelolaUndangan() {
                         href={result.linkUndangan}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                        className="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <ExternalLink className="w-3.5 h-3.5" /> Buka Undangan
                       </a>
@@ -986,9 +996,9 @@ export default function KelolaUndangan() {
 
             {/* Workspace Tabs & Panels (visible once invitation is Selesai & linkTamu exists) */}
             {isCompleted && result.linkTamu && (
-              <div className="space-y-5">
+              <div className="space-y-3">
                 {/* Desktop / Tablet Segmented Tab Bar (md+) */}
-                <div className="hidden md:flex items-center justify-between gap-4 bg-white p-1.5 rounded-2xl border border-slate-200/80">
+                <div className="hidden md:flex items-center justify-between gap-4 neoxa-card p-1.5">
                   <div className="flex items-center gap-1">
                     {navTabs.map((tab) => {
                       const Icon = tab.icon;
@@ -998,20 +1008,20 @@ export default function KelolaUndangan() {
                           key={tab.id}
                           type="button"
                           onClick={() => setActiveTab(tab.id)}
-                          className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                          className={`px-3.5 py-2 rounded-lg text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer ${
                             active
-                              ? "bg-slate-900 text-white"
-                              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                              ? "bg-[#171717] text-white"
+                              : "text-[#525252] hover:bg-[#F5F5F5] hover:text-[#171717]"
                           }`}
                         >
-                          <Icon className="w-4 h-4" />
+                          <Icon className="w-4 h-4 stroke-[1.75]" />
                           <span>{tab.label}</span>
                           {tab.count !== undefined && (
                             <span
-                              className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                              className={`px-1.5 py-0.5 rounded-md text-[10px] font-medium tabular-nums ${
                                 active
                                   ? "bg-white/15 text-white"
-                                  : "bg-slate-100 text-slate-600"
+                                  : "bg-[#F5F5F5] text-[#737373]"
                               }`}
                             >
                               {tab.count}
@@ -1027,12 +1037,12 @@ export default function KelolaUndangan() {
                       type="button"
                       disabled={isExpired}
                       onClick={result.isPro ? handlePrintPdf : () => setShowUpgradeModal(true)}
-                      className="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="px-3.5 py-2 rounded-lg border border-gray-200 bg-white hover:bg-[#F5F5F5] disabled:opacity-50 disabled:cursor-not-allowed text-[#171717] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                     >
                       {result.isPro ? (
                         <Download className="w-3.5 h-3.5" />
                       ) : (
-                        <Lock className="w-3.5 h-3.5 text-slate-400" />
+                        <Lock className="w-3.5 h-3.5 text-gray-400" />
                       )}
                       Laporan PDF
                     </button>
@@ -1109,9 +1119,9 @@ export default function KelolaUndangan() {
         )}
       </main>
 
-      {/* Mobile Sticky Bottom Tab Bar (< md, shown when workspace is active) */}
+      {/* Mobile Sticky Bottom Tab Bar (< md, Exact Admin / Reseller bottom nav style) */}
       {!isLoadingDetails && result && isCompleted && result.linkTamu && (
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] px-1 pb-[env(safe-area-inset-bottom)]">
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-gray-100 px-1 pb-[env(safe-area-inset-bottom)]">
           <div className="grid grid-cols-5 h-16 items-center">
             {navTabs.map((tab) => {
               const Icon = tab.icon;
@@ -1122,17 +1132,17 @@ export default function KelolaUndangan() {
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-colors cursor-pointer relative ${
-                    active ? "text-slate-900" : "text-slate-400 hover:text-slate-700"
+                    active ? "text-[#171717]" : "text-[#737373] hover:text-[#171717]"
                   }`}
                 >
                   <div
-                    className={`p-1 rounded-lg transition-colors ${
-                      active ? "bg-slate-900 text-white" : ""
+                    className={`p-1.5 rounded-lg transition-colors ${
+                      active ? "bg-[#EBEBFC]" : ""
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon className="w-4 h-4 stroke-[1.9]" />
                   </div>
-                  <span className="text-[10px] font-bold leading-none">{tab.shortLabel}</span>
+                  <span className="text-[10px] font-medium leading-none">{tab.shortLabel}</span>
                 </button>
               );
             })}
@@ -1142,8 +1152,8 @@ export default function KelolaUndangan() {
 
       {/* Footer (desktop & non-active mobile) */}
       {!hideBrandFooter && (
-        <footer className="hidden md:block bg-white border-t border-slate-200/80 py-6 mt-auto">
-          <div className="max-w-6xl mx-auto px-6 flex items-center justify-between text-xs text-slate-500">
+        <footer className="hidden md:block bg-white border-t border-gray-200/70 py-6 mt-auto">
+          <div className="max-w-6xl mx-auto px-6 flex items-center justify-between text-xs text-[#737373]">
             <div className="flex items-center gap-2">
               {brandLogoUrl && (
                 <img
@@ -1152,7 +1162,7 @@ export default function KelolaUndangan() {
                   className="h-6 w-auto max-w-[100px] rounded object-contain"
                 />
               )}
-              <span className="font-bold text-slate-800">{brandName} Undangan Digital</span>
+              <span className="font-medium text-[#171717]">{brandName} Undangan Digital</span>
             </div>
             <p>{brandFooterText}</p>
           </div>

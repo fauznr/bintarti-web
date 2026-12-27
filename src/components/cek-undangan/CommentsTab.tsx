@@ -57,22 +57,22 @@ export default function CommentsTab({
   }, [comments, searchQuery, rsvpFilter]);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+    <div className="neoxa-card overflow-hidden">
       {/* Header */}
-      <div className="p-4 sm:p-5 border-b border-slate-100 space-y-3">
+      <div className="p-4 sm:p-5 border-b border-gray-100 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm sm:text-base font-bold text-slate-900">
-              Ucapan & Konfirmasi Kehadiran ({comments.length})
+            <h3 className="text-sm sm:text-base font-medium text-[#171717]">
+              Ucapan &amp; Konfirmasi Kehadiran ({comments.length})
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#737373] mt-0.5">
               Pesan doa restu dan RSVP yang dikirim tamu melalui halaman undangan.
             </p>
           </div>
           <button
             type="button"
             onClick={onRefresh}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-[#F5F5F5] text-[#525252] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
             <span className="hidden sm:inline">Segarkan</span>
@@ -93,10 +93,10 @@ export default function CommentsTab({
                   key={tab.id}
                   type="button"
                   onClick={() => setRsvpFilter(tab.id)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     rsvpFilter === tab.id
-                      ? "bg-slate-900 text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      ? "bg-[#171717] text-white"
+                      : "bg-[#F5F5F5] text-[#525252] hover:bg-gray-200/70"
                   }`}
                 >
                   {tab.label}
@@ -105,19 +105,19 @@ export default function CommentsTab({
             </div>
 
             <div className="relative sm:w-64">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Cari pengirim atau isi ucapan..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 bg-slate-50/60 focus:bg-white"
+                className="neoxa-focus w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-gray-200 bg-white text-[#171717]"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#171717] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -129,92 +129,89 @@ export default function CommentsTab({
 
       {/* Body */}
       {isLoading && comments.length === 0 ? (
-        <div className="py-16 flex flex-col items-center justify-center text-slate-400 gap-2">
-          <Loader2 className="w-6 h-6 animate-spin text-slate-600" />
+        <div className="py-16 flex flex-col items-center justify-center text-gray-400 gap-2">
+          <Loader2 className="w-6 h-6 animate-spin text-[#171717]" />
           <span className="text-xs font-medium">Memuat ucapan tamu...</span>
         </div>
       ) : filtered.length === 0 ? (
         <div className="py-16 px-6 text-center flex flex-col items-center">
-          <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+          <div className="w-12 h-12 rounded-xl bg-[#EBEBFC] text-[#171717] flex items-center justify-center mb-3">
             <MessageSquare className="w-6 h-6" />
           </div>
-          <p className="text-sm font-bold text-slate-800">
+          <p className="text-sm font-medium text-[#171717]">
             {comments.length === 0 ? "Belum ada ucapan dari tamu" : "Ucapan tidak ditemukan"}
           </p>
-          <p className="text-xs text-slate-500 mt-1 max-w-xs leading-relaxed">
+          <p className="text-xs text-[#737373] mt-1 max-w-xs leading-relaxed">
             {comments.length === 0
               ? "Ucapan dan konfirmasi kehadiran yang dikirim tamu lewat undangan Anda akan tampil otomatis di sini."
               : "Coba ubah filter atau kata kunci pencarian Anda."}
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-slate-100">
-          {filtered.map((c) => {
-            const statusLower = (c.rsvp_status || "").toLowerCase();
-            return (
-              <div key={c.id} className="p-4 sm:px-5 flex gap-3 hover:bg-slate-50/40 transition-colors">
-                <div className="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center font-bold text-xs shrink-0 select-none">
-                  {c.name ? c.name.charAt(0).toUpperCase() : "?"}
-                </div>
-
-                <div className="flex-1 min-w-0 space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-xs sm:text-sm font-bold text-slate-900 truncate">
-                        {c.name || "Tamu"}
-                      </span>
-                      {c.rsvp_status && (
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${
-                            classifyCommentRsvp(c.rsvp_status) === "hadir"
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                              : classifyCommentRsvp(c.rsvp_status) === "tidak_hadir"
-                              ? "bg-rose-50 text-rose-700 border-rose-200"
-                              : "bg-slate-100 text-slate-600 border-slate-200"
-                          }`}
-                        >
-                          {c.rsvp_status}
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-[11px] text-slate-400">
-                      {new Date(c.created_at).toLocaleDateString("id-ID", {
-                        day: "numeric",
-                        month: "short",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                  </div>
-
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed break-words">
-                    {c.comment}
-                  </p>
-                </div>
-
-                <div className="shrink-0">
-                  <button
-                    type="button"
-                    disabled={deletingId === c.id}
-                    onClick={async () => {
-                      setDeletingId(c.id);
-                      await onDeleteComment(c.id);
-                      setDeletingId(null);
-                    }}
-                    className="p-1.5 rounded-lg border border-slate-200 text-slate-400 hover:text-red-600 hover:bg-red-50 hover:border-red-200 transition-colors cursor-pointer disabled:opacity-50"
-                    title="Hapus ucapan"
-                    aria-label="Hapus ucapan"
-                  >
-                    {deletingId === c.id ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Trash2 className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
+        <div className="divide-y divide-gray-100">
+          {filtered.map((c) => (
+            <div key={c.id} className="p-4 sm:px-5 flex gap-3 hover:bg-[#F5F5F5]/50 transition-colors">
+              <div className="w-9 h-9 rounded-full bg-[#EBEBFC] text-[#171717] flex items-center justify-center font-semibold text-xs shrink-0 select-none">
+                {c.name ? c.name.charAt(0).toUpperCase() : "?"}
               </div>
-            );
-          })}
+
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-xs sm:text-sm font-semibold text-[#171717] truncate">
+                      {c.name || "Tamu"}
+                    </span>
+                    {c.rsvp_status && (
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-medium border shrink-0 ${
+                          classifyCommentRsvp(c.rsvp_status) === "hadir"
+                            ? "bg-[#EDF4EA] text-emerald-700 border-emerald-200/80"
+                            : classifyCommentRsvp(c.rsvp_status) === "tidak_hadir"
+                            ? "bg-rose-50 text-rose-700 border-rose-200"
+                            : "bg-[#F5F5F5] text-[#525252] border-gray-200"
+                        }`}
+                      >
+                        {c.rsvp_status}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[11px] text-[#737373]">
+                    {new Date(c.created_at).toLocaleDateString("id-ID", {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                </div>
+
+                <p className="text-xs sm:text-sm text-[#525252] leading-relaxed break-words">
+                  {c.comment}
+                </p>
+              </div>
+
+              <div className="shrink-0">
+                <button
+                  type="button"
+                  disabled={deletingId === c.id}
+                  onClick={async () => {
+                    setDeletingId(c.id);
+                    await onDeleteComment(c.id);
+                    setDeletingId(null);
+                  }}
+                  className="p-1.5 rounded-lg border border-gray-200 text-gray-400 hover:text-red-600 hover:bg-red-50 hover:border-red-200 transition-colors cursor-pointer disabled:opacity-50"
+                  title="Hapus ucapan"
+                  aria-label="Hapus ucapan"
+                >
+                  {deletingId === c.id ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Trash2 className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </div>

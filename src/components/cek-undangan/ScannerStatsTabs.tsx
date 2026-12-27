@@ -92,18 +92,18 @@ export function ScannerTab({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+    <div className="space-y-3">
+      <div className="neoxa-card p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-gray-100">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <QrCode className="w-5 h-5 text-slate-800" />
-              <h3 className="text-base font-bold text-slate-900">Scanner Penerima Tamu</h3>
-              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold uppercase tracking-wider">
+              <QrCode className="w-5 h-5 text-[#171717]" />
+              <h3 className="text-base font-medium text-[#171717]">Scanner Penerima Tamu</h3>
+              <span className="px-2 py-0.5 rounded-full bg-[#EBEBFC] text-[#171717] text-[10px] font-medium uppercase tracking-wider">
                 PRO
               </span>
             </div>
-            <p className="text-xs text-slate-500 max-w-xl leading-relaxed">
+            <p className="text-xs text-[#737373] max-w-xl leading-relaxed">
               Pindai QR Code tamu langsung dari kamera HP petugas penerima tamu di pintu masuk tanpa
               perlu menginstal aplikasi tambahan.
             </p>
@@ -114,7 +114,7 @@ export function ScannerTab({
               <button
                 type="button"
                 disabled
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 font-semibold text-xs inline-flex items-center justify-center gap-2 cursor-not-allowed"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#F5F5F5] text-gray-400 border border-gray-200 font-medium text-xs inline-flex items-center justify-center gap-2 cursor-not-allowed"
               >
                 <Lock className="w-4 h-4" /> Dinonaktifkan (Expired)
               </button>
@@ -122,7 +122,7 @@ export function ScannerTab({
               <button
                 type="button"
                 onClick={onOpenUpgrade}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] text-white font-medium text-xs inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <Lock className="w-3.5 h-3.5" /> Aktifkan Fitur PRO
               </button>
@@ -130,7 +130,7 @@ export function ScannerTab({
               <Link
                 href={`/checkin/scan?id=${invitationId}`}
                 target="_blank"
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs inline-flex items-center justify-center gap-2 transition-colors"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <Camera className="w-4 h-4" /> Buka Kamera Scanner
               </Link>
@@ -139,7 +139,7 @@ export function ScannerTab({
         </div>
 
         {/* Credentials Box */}
-        <div className="relative rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 overflow-hidden">
+        <div className="relative rounded-xl border border-gray-200/80 bg-[#F5F5F5] p-4 sm:p-5 overflow-hidden">
           <div
             className={`grid grid-cols-1 md:grid-cols-12 gap-4 items-end ${
               isLocked ? "blur-[3px] select-none pointer-events-none opacity-60" : ""
@@ -317,11 +317,11 @@ export function StatsTab({
   );
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 space-y-6 relative overflow-hidden">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+    <div className="neoxa-card p-5 sm:p-6 space-y-6 relative overflow-hidden">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100">
         <div>
-          <h3 className="text-base font-bold text-slate-900">Statistik Kehadiran & Pengiriman</h3>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h3 className="text-base font-medium text-[#171717]">Statistik Kehadiran &amp; Pengiriman</h3>
+          <p className="text-xs text-[#737373] mt-0.5">
             Pantau rasio kehadiran dan progres pengiriman undangan secara langsung.
           </p>
         </div>
@@ -331,12 +331,12 @@ export function StatsTab({
             type="button"
             disabled={isExpired}
             onClick={result.isPro ? onPrintPdf : onOpenUpgrade}
-            className="self-start sm:self-auto px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="self-start sm:self-auto px-3.5 py-2 rounded-xl border border-gray-200 bg-white hover:bg-[#F5F5F5] disabled:opacity-50 disabled:cursor-not-allowed text-[#171717] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             {result.isPro ? (
               <Download className="w-3.5 h-3.5" />
             ) : (
-              <Lock className="w-3.5 h-3.5 text-slate-400" />
+              <Lock className="w-3.5 h-3.5 text-gray-400" />
             )}
             Cetak Laporan PDF {!result.isPro && "(PRO)"}
           </button>
@@ -351,27 +351,27 @@ export function StatsTab({
         }
       >
         {/* Top Metrics */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
-            <div className="flex items-center justify-between text-slate-500">
-              <span className="text-xs font-semibold">Total Tamu</span>
-              <Users className="w-4 h-4 text-slate-400" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="p-4 rounded-xl bg-[#F5F5F5] border border-gray-200/70 space-y-2">
+            <div className="flex items-center justify-between text-[#737373]">
+              <span className="text-xs font-medium">Total Tamu</span>
+              <Users className="w-4 h-4 text-[#171717]" />
             </div>
-            <p className="text-2xl font-black text-slate-900">
-              {totalGuests} <span className="text-xs font-medium text-slate-500">tamu</span>
+            <p className="text-2xl font-medium text-[#171717] tabular-nums">
+              {totalGuests} <span className="text-xs font-normal text-[#737373]">tamu</span>
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
-            <div className="flex items-center justify-between text-slate-500">
-              <span className="text-xs font-semibold">Sudah Hadir</span>
+          <div className="p-4 rounded-xl bg-[#F5F5F5] border border-gray-200/70 space-y-2">
+            <div className="flex items-center justify-between text-[#737373]">
+              <span className="text-xs font-medium">Sudah Hadir</span>
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
             </div>
-            <p className="text-2xl font-black text-slate-900">
+            <p className="text-2xl font-medium text-[#171717] tabular-nums">
               {presentGuests}{" "}
-              <span className="text-xs font-semibold text-emerald-600">({presentPercent}%)</span>
+              <span className="text-xs font-medium text-emerald-600">({presentPercent}%)</span>
             </p>
-            <div className="w-full bg-slate-200/80 h-1.5 rounded-full overflow-hidden">
+            <div className="w-full bg-gray-200/80 h-1.5 rounded-full overflow-hidden">
               <div
                 className="bg-emerald-600 h-full rounded-full transition-all duration-500"
                 style={{ width: `${presentPercent}%` }}
@@ -379,18 +379,18 @@ export function StatsTab({
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
-            <div className="flex items-center justify-between text-slate-500">
-              <span className="text-xs font-semibold">WA Terkirim</span>
-              <Send className="w-4 h-4 text-blue-600" />
+          <div className="p-4 rounded-xl bg-[#F5F5F5] border border-gray-200/70 space-y-2">
+            <div className="flex items-center justify-between text-[#737373]">
+              <span className="text-xs font-medium">WA Terkirim</span>
+              <Send className="w-4 h-4 text-[#171717]" />
             </div>
-            <p className="text-2xl font-black text-slate-900">
+            <p className="text-2xl font-medium text-[#171717] tabular-nums">
               {sentGuests}{" "}
-              <span className="text-xs font-semibold text-blue-600">({sentPercent}%)</span>
+              <span className="text-xs font-medium text-[#171717]">({sentPercent}%)</span>
             </p>
-            <div className="w-full bg-slate-200/80 h-1.5 rounded-full overflow-hidden">
+            <div className="w-full bg-gray-200/80 h-1.5 rounded-full overflow-hidden">
               <div
-                className="bg-blue-600 h-full rounded-full transition-all duration-500"
+                className="bg-[#171717] h-full rounded-full transition-all duration-500"
                 style={{ width: `${sentPercent}%` }}
               />
             </div>
@@ -455,7 +455,7 @@ export function StatsTab({
                     cx="40"
                     cy="40"
                     r="36"
-                    className="text-blue-600 transition-all duration-500"
+                    className="text-[#171717] transition-all duration-500"
                     strokeWidth="7"
                     strokeDasharray={svgCircumference}
                     strokeDashoffset={sentStrokeOffset}
@@ -464,7 +464,7 @@ export function StatsTab({
                     fill="transparent"
                   />
                 </svg>
-                <span className="absolute text-lg font-black text-slate-900">{sentPercent}%</span>
+                <span className="absolute text-lg font-medium text-[#171717] tabular-nums">{sentPercent}%</span>
               </div>
               <div className="flex gap-3 mt-3 text-[11px] text-slate-500">
                 <span>Terkirim: {sentGuests}</span>
@@ -578,13 +578,13 @@ export function AttendanceLogTab({
   const totalPresent = guests.filter((g) => g.present).length;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 space-y-4 relative overflow-hidden">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+    <div className="neoxa-card p-5 sm:p-6 space-y-4 relative overflow-hidden">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100">
         <div>
-          <h3 className="text-base font-bold text-slate-900">
+          <h3 className="text-base font-medium text-[#171717]">
             Log Kehadiran Tamu ({totalPresent})
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[#737373] mt-0.5">
             Daftar lengkap seluruh tamu yang sudah dikonfirmasi hadir di lokasi acara.
           </p>
         </div>
@@ -592,13 +592,13 @@ export function AttendanceLogTab({
         <div className="flex items-center gap-2">
           {totalPresent > 0 && result.isPro && (
             <div className="relative flex-1 sm:w-56">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Cari tamu hadir..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-900/10 bg-slate-50/60 focus:bg-white"
+                className="neoxa-focus w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-gray-200 bg-white text-[#171717]"
               />
               {searchQuery && (
                 <button
@@ -721,20 +721,22 @@ export function UpgradeProModal({ invitationId, branding, onClose }: UpgradeProM
       onClick={onClose}
     >
       <div
-        className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden"
+        className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl border border-gray-200 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-gray-100 bg-[#F5F5F5] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-slate-900" />
-            <h3 className="font-bold text-slate-900 text-base">
+            <div className="w-8 h-8 rounded-lg bg-[#EBEBFC] text-[#171717] flex items-center justify-center">
+              <ShieldCheck className="w-4 h-4" />
+            </div>
+            <h3 className="font-semibold text-[#171717] text-sm sm:text-base">
               Upgrade ke Paket PRO {isWhiteLabel ? `(${brandName})` : "Bintarti"}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
+            className="p-1.5 rounded-lg hover:bg-gray-200/70 text-[#525252] cursor-pointer"
             aria-label="Tutup"
           >
             <X className="w-4 h-4" />
@@ -742,12 +744,12 @@ export function UpgradeProModal({ invitationId, branding, onClose }: UpgradeProM
         </div>
 
         <div className="p-6 space-y-4">
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <p className="text-xs text-[#525252] leading-relaxed">
             Aktifkan paket PRO untuk membuka fitur buku tamu digital dan pelaporan lengkap pada hari
             acara Anda:
           </p>
 
-          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/70 space-y-2.5 text-xs text-slate-700">
+          <div className="bg-[#F5F5F5] p-4 rounded-xl border border-gray-200/70 space-y-2.5 text-xs text-[#525252]">
             {[
               {
                 title: "Scanner Penerima Tamu",
@@ -769,14 +771,14 @@ export function UpgradeProModal({ invitationId, branding, onClose }: UpgradeProM
               <div key={feat.title} className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                 <span>
-                  <strong className="text-slate-900">{feat.title}:</strong> {feat.desc}
+                  <strong className="text-[#171717] font-medium">{feat.title}:</strong> {feat.desc}
                 </span>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <div className="px-6 py-4 border-t border-gray-100 bg-[#F5F5F5] flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           {normalizedWa && (
             <a
               href={`https://wa.me/${normalizedWa}?text=${encodeURIComponent(
@@ -784,7 +786,7 @@ export function UpgradeProModal({ invitationId, branding, onClose }: UpgradeProM
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs text-center transition-colors inline-flex items-center justify-center gap-2"
+              className="flex-1 px-4 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] text-white font-medium text-xs text-center transition-colors inline-flex items-center justify-center gap-2"
             >
               <Phone className="w-4 h-4" /> Hubungi Admin via WA
             </a>
@@ -792,7 +794,7 @@ export function UpgradeProModal({ invitationId, branding, onClose }: UpgradeProM
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs transition-colors cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-100 text-[#525252] font-medium text-xs transition-colors cursor-pointer"
           >
             Nanti Saja
           </button>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import AdminPWARegister from "@/components/AdminPWARegister";
 import { getBrandingForHost } from "@/utils/branding";
+import "../admin/neoxa-admin.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const host = (await headers()).get("host");
@@ -23,9 +24,9 @@ export default function CekUndanganLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
+    <div className="neoxa-admin min-h-screen bg-[#F5F5F5] text-[#171717] antialiased selection:bg-black selection:text-white">
       <AdminPWARegister />
       {children}
-    </>
+    </div>
   );
 }
