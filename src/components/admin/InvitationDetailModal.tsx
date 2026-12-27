@@ -475,25 +475,25 @@ export default function InvitationDetailModal({
   ];
 
   const inputClass =
-    "w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white text-slate-800 text-xs font-medium";
-  const labelClass = "text-[11px] font-bold text-slate-500 block mb-1";
+    "w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#6F65E8] focus:ring-4 focus:ring-[#EEECFF] bg-white text-gray-800 text-xs font-medium transition-all";
+  const labelClass = "text-xs font-medium text-gray-600 block mb-1";
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-gray-900/45 backdrop-blur-xs sm:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white w-full sm:max-w-3xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col max-h-[92dvh] sm:max-h-[88vh] overflow-hidden"
+        className="bg-white w-full sm:max-w-3xl rounded-t-2xl sm:rounded-2xl shadow-2xl border border-gray-100 flex flex-col max-h-[92dvh] sm:max-h-[88vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80 shrink-0 gap-3">
+        <div className="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-[#F9FAFB] shrink-0 gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                 isWedding
-                  ? "bg-slate-900 text-white"
+                  ? "bg-[#EEECFF] text-[#6F65E8]"
                   : invitation.type === "Khitan"
                   ? "bg-blue-50 text-blue-600"
                   : invitation.type === "Aqiqah"
@@ -505,18 +505,18 @@ export default function InvitationDetailModal({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-black text-slate-900 text-sm sm:text-base truncate">
+                <h3 className="font-semibold text-gray-800 text-sm sm:text-base truncate">
                   {invitation.fullName}
                 </h3>
                 {isDetailsDirty && (
-                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-medium shrink-0">
                     Belum disimpan
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-slate-500 font-medium truncate">
+              <p className="text-xs text-gray-500 font-normal truncate">
                 {invitation.type} • {activeTheme || "Tanpa Tema"} •{" "}
-                <span className="font-mono text-slate-400">{invitation.id}</span>
+                <span className="font-mono text-gray-400">{invitation.id}</span>
               </p>
             </div>
           </div>
@@ -524,7 +524,7 @@ export default function InvitationDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl hover:bg-slate-200 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-xl hover:bg-gray-200/70 text-gray-500 hover:text-gray-800 transition-colors cursor-pointer shrink-0"
             aria-label="Tutup"
           >
             <X className="w-5 h-5" />
@@ -532,7 +532,7 @@ export default function InvitationDetailModal({
         </div>
 
         {/* Section Tabs */}
-        <div className="px-4 sm:px-6 pt-3 pb-0 border-b border-slate-100 bg-white shrink-0 overflow-x-auto no-scrollbar">
+        <div className="px-4 sm:px-6 pt-3 pb-0 border-b border-gray-100 bg-white shrink-0 overflow-x-auto no-scrollbar">
           <div className="flex gap-1.5 min-w-max">
             {tabs.map((t) => {
               const Icon = t.icon;
@@ -542,10 +542,10 @@ export default function InvitationDetailModal({
                   key={t.id}
                   type="button"
                   onClick={() => setActiveTab(t.id)}
-                  className={`flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                     active
-                      ? "border-primary text-primary"
-                      : "border-transparent text-slate-500 hover:text-slate-800"
+                      ? "border-[#6F65E8] text-[#6F65E8]"
+                      : "border-transparent text-gray-500 hover:text-gray-800"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -2380,7 +2380,7 @@ export default function InvitationDetailModal({
                       type="button"
                       onClick={handleSaveNote}
                       disabled={isSavingNote || adminNote.trim() === (invitation.notes || "").trim()}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 bg-[#6F65E8] hover:bg-[#5E54D8] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white font-medium text-xs rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
                     >
                       {isSavingNote ? (
                         <>
@@ -2402,7 +2402,7 @@ export default function InvitationDetailModal({
         </div>
 
         {/* Responsive Modal Footer */}
-        <div className="px-4 sm:px-6 py-3.5 border-t border-slate-100 bg-slate-50/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 border-t border-gray-100 bg-[#F9FAFB] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
           {/* Quick Links */}
           <div className="flex flex-wrap items-center gap-1.5">
             {!isResellerMode &&
@@ -2410,7 +2410,7 @@ export default function InvitationDetailModal({
               <Link
                 href={`/sandbox-tema/${invitation.id}?admin=true`}
                 target="_blank"
-                className="px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 font-bold text-xs transition-colors inline-flex items-center gap-1.5"
+                className="px-3 py-2 rounded-xl bg-[#EEECFF] hover:bg-[#e3e0ff] text-[#6F65E8] font-medium text-xs transition-colors inline-flex items-center gap-1.5"
               >
                 <Palette className="w-3.5 h-3.5" /> Desain Visual
               </Link>
@@ -2419,7 +2419,7 @@ export default function InvitationDetailModal({
               href={manageUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-colors inline-flex items-center gap-1.5"
+              className="px-3 py-2 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-medium text-xs transition-colors inline-flex items-center gap-1.5"
             >
               <Users className="w-3.5 h-3.5" /> Kelola Tamu
             </a>
@@ -2428,7 +2428,7 @@ export default function InvitationDetailModal({
                 href={invitationPublicUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-colors inline-flex items-center gap-1.5"
+                className="px-3 py-2 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-medium text-xs transition-colors inline-flex items-center gap-1.5"
               >
                 <ExternalLink className="w-3.5 h-3.5" /> Preview
               </a>
@@ -2440,7 +2440,7 @@ export default function InvitationDetailModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
+              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-medium text-xs transition-colors cursor-pointer"
             >
               Tutup
             </button>
@@ -2448,7 +2448,7 @@ export default function InvitationDetailModal({
               type="button"
               onClick={handleSaveDetails}
               disabled={isSavingDetails}
-              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white font-bold text-xs transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] disabled:opacity-50 text-white font-medium text-xs transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               {isSavingDetails ? (
                 <>

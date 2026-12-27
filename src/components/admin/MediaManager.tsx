@@ -654,9 +654,9 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[320px] text-slate-400 gap-2.5">
-        <Loader2 className="w-7 h-7 animate-spin text-primary" />
-        <span className="text-xs font-semibold">Memuat folder media...</span>
+      <div className="flex flex-col items-center justify-center min-h-[320px] text-gray-400 gap-2.5">
+        <Loader2 className="w-7 h-7 animate-spin text-[#6F65E8]" />
+        <span className="text-xs font-medium">Memuat folder media...</span>
       </div>
     );
   }
@@ -668,22 +668,22 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
   return (
     <div className="space-y-4">
       {!selectedFolder ? (
-        <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div className="neoxa-card overflow-hidden">
           {/* Top Switcher + Search + Refresh */}
-          <div className="p-4 sm:p-5 border-b border-slate-100 space-y-3.5 bg-slate-50/60">
+          <div className="p-4 sm:p-5 border-b border-gray-100 space-y-3.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               {/* Segmented Switch: Customer vs Default */}
-              <div className="inline-grid grid-cols-2 p-1 rounded-xl bg-slate-200/70 w-full sm:w-auto">
+              <div className="inline-grid grid-cols-2 p-1 rounded-xl bg-gray-100/80 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => {
                     setSourceTab("customer");
                     setCategoryTab("all");
                   }}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                     sourceTab === "customer"
-                      ? "bg-white text-slate-900 shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
+                      ? "bg-[#6F65E8] text-white"
+                      : "text-gray-500 hover:text-gray-800"
                   }`}
                 >
                   Undangan Klien ({customerFolders.length})
@@ -694,19 +694,19 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                     setSourceTab("default");
                     setCategoryTab("all");
                   }}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                     sourceTab === "default"
-                      ? "bg-white text-slate-900 shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
+                      ? "bg-[#6F65E8] text-white"
+                      : "text-gray-500 hover:text-gray-800"
                   }`}
                 >
                   Tema Bawaan ({defaultFolders.length})
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <div className="relative flex-1 sm:w-64">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     placeholder={
@@ -716,13 +716,13 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                     }
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white"
+                    className="w-full pl-9 pr-8 py-2 rounded-xl border border-gray-200 text-xs text-gray-800 placeholder:text-gray-400 neoxa-focus bg-white"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer"
                       aria-label="Hapus pencarian"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -734,7 +734,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                   type="button"
                   disabled={isScanningOrphans}
                   onClick={() => handleScanOrphans(true)}
-                  className="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 disabled:opacity-50 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                  className="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200/80 text-amber-800 disabled:opacity-50 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                   title="Pindai folder/foto di Supabase Storage yang undangannya sudah dihapus"
                 >
                   {isScanningOrphans ? (
@@ -758,7 +758,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                   type="button"
                   disabled={isConvertingWebp}
                   onClick={handleConvertAllToWebp}
-                  className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                  className="px-3.5 py-2 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                   title="Konversi semua foto lama di Storage ke format WebP dan perbarui link otomatis"
                 >
                   {isConvertingWebp ? (
@@ -770,8 +770,8 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                     {isConvertingWebp
                       ? "Mengonversi..."
                       : webpScan && webpScan.pendingCount > 0
-                      ? `Konversi ke WebP (${webpScan.pendingCount})`
-                      : "Konversi Semua ke WebP"}
+                      ? `Konversi WebP (${webpScan.pendingCount})`
+                      : "Konversi ke WebP"}
                   </span>
                   <span className="sm:hidden">WebP</span>
                 </button>
@@ -783,7 +783,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                     fetchInvitations();
                     fetchWebpScan();
                   }}
-                  className="p-2 sm:px-3 sm:py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="p-2 sm:px-3 sm:py-2 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                   title="Segarkan folder"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
@@ -802,18 +802,18 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                       key={tab.id}
                       type="button"
                       onClick={() => setCategoryTab(tab.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                         categoryTab === tab.id
-                          ? "bg-slate-900 text-white"
-                          : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
+                          ? "bg-[#6F65E8] text-white"
+                          : "bg-gray-100/80 text-gray-600 hover:bg-gray-200/70"
                       }`}
                     >
                       <span>{tab.label}</span>
                       <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded-md ${
+                        className={`text-[11px] px-1.5 py-0.2 rounded-full ${
                           categoryTab === tab.id
                             ? "bg-white/20 text-white"
-                            : "bg-slate-100 text-slate-500"
+                            : "bg-white text-gray-500"
                         }`}
                       >
                         {count}
@@ -823,14 +823,14 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                 })}
               </div>
 
-              <div className="flex items-center gap-2 text-[11px]">
-                <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-700">
+              <div className="flex items-center gap-2 text-xs">
+                <span className="px-2.5 py-1 rounded-lg bg-[#EEECFF] font-medium text-[#6F65E8] tabular-nums">
                   Total: {formatBytes(totalFilteredBytes)}
                 </span>
                 <button
                   type="button"
                   onClick={() => setSortBy((s) => (s === "size" ? "name" : "size"))}
-                  className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold text-slate-600 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-white border border-gray-200 hover:bg-gray-50 font-medium text-gray-600 cursor-pointer transition-colors"
                   title="Ubah urutan folder"
                 >
                   Urut: {sortBy === "size" ? "Terbesar" : "Nama A-Z"}
@@ -843,15 +843,15 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
               <div
                 className={`rounded-xl border px-3.5 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
                   webpProgress && !webpProgress.done
-                    ? "bg-blue-50 border-blue-200 text-blue-900"
+                    ? "bg-[#EEECFF]/60 border-[#BDB8F4] text-[#4C43B8]"
                     : webpScan && webpScan.pendingCount === 0
-                    ? "bg-emerald-50 border-emerald-200 text-emerald-900"
-                    : "bg-amber-50 border-amber-200 text-amber-900"
+                    ? "bg-emerald-50/80 border-emerald-200/80 text-emerald-900"
+                    : "bg-amber-50/80 border-amber-200/80 text-amber-900"
                 }`}
               >
                 <div className="flex items-center gap-2">
                   {isConvertingWebp ? (
-                    <Loader2 className="w-4 h-4 animate-spin shrink-0 text-blue-600" />
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0 text-[#6F65E8]" />
                   ) : (
                     <Sparkles className="w-4 h-4 shrink-0" />
                   )}
@@ -881,7 +881,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                       <>
                         Ditemukan <strong>{webpScan.pendingCount} foto</strong> dari total{" "}
                         {webpScan.totalImages} media yang belum berformat WebP asli. Klik{" "}
-                        <strong>Konversi ke WebP</strong> untuk mengoptimalkan semuanya otomatis.
+                        <strong>Konversi WebP</strong> untuk mengoptimalkan semuanya otomatis.
                       </>
                     ) : null}
                   </span>
@@ -892,10 +892,10 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
             {/* Orphan Media Scanner & 1-Click Cleaner Panel */}
             {showOrphanPanel && orphanScan && (
               <div
-                className={`rounded-2xl border overflow-hidden ${
+                className={`rounded-xl border overflow-hidden ${
                   orphanScan.orphanCount === 0
-                    ? "bg-emerald-50/80 border-emerald-200"
-                    : "bg-amber-50/70 border-amber-200"
+                    ? "bg-emerald-50/80 border-emerald-200/80"
+                    : "bg-amber-50/70 border-amber-200/80"
                 }`}
               >
                 <div className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -906,12 +906,12 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                       <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                     )}
                     <div className="min-w-0">
-                      <p className="text-xs sm:text-sm font-black text-slate-900">
+                      <p className="text-xs sm:text-sm font-medium text-gray-800">
                         {orphanScan.orphanCount === 0
                           ? "Storage Bersih — Tidak Ada Orphan Media"
                           : `Ditemukan ${orphanScan.orphanCount} Folder Orphan (${orphanScan.totalOrphanFiles} file • ${formatBytes(orphanScan.totalOrphanBytes)})`}
                       </p>
-                      <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                      <p className="text-xs text-gray-600 mt-0.5 leading-relaxed">
                         {orphanScan.orphanCount === 0
                           ? `Seluruh ${orphanScan.scannedFolders} folder di Supabase Storage terhubung dengan undangan, reseller, atau tema bawaan yang aktif.`
                           : `${orphanScan.protectedFolders} folder aktif aman terlindungi. Folder di bawah sudah tidak memiliki undangan/reseller di database dan aman dibersihkan.`}
@@ -925,7 +925,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                         <button
                           type="button"
                           onClick={handleToggleAllOrphans}
-                          className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-amber-200 text-slate-700 text-[11px] font-bold cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-gray-50 border border-amber-200 text-gray-700 text-xs font-medium cursor-pointer"
                         >
                           {selectedOrphanFolders.size === orphanScan.orphans.length
                             ? "Batal Pilih"
@@ -935,7 +935,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                           type="button"
                           disabled={isCleaningOrphans || selectedOrphanStats.count === 0}
                           onClick={handleCleanSelectedOrphans}
-                          className="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white text-[11px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                          className="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           {isCleaningOrphans ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -953,7 +953,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                     <button
                       type="button"
                       onClick={() => setShowOrphanPanel(false)}
-                      className="p-1.5 rounded-lg bg-white/80 hover:bg-white text-slate-500 border border-slate-200/80 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white/80 hover:bg-white text-gray-500 border border-gray-200/80 cursor-pointer"
                       title="Tutup panel orphan"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -962,7 +962,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                 </div>
 
                 {orphanScan.orphans.length > 0 && (
-                  <div className="border-t border-amber-200/80 bg-white/90 max-h-72 overflow-y-auto divide-y divide-slate-100">
+                  <div className="border-t border-amber-200/70 bg-white/95 max-h-72 overflow-y-auto divide-y divide-gray-100">
                     {orphanScan.orphans.map((item) => {
                       const checked = selectedOrphanFolders.has(item.folder);
                       return (
@@ -974,13 +974,13 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                             <button
                               type="button"
                               onClick={() => handleToggleOrphanFolder(item.folder)}
-                              className="text-slate-700 hover:text-slate-900 shrink-0 cursor-pointer"
+                              className="text-gray-700 hover:text-gray-900 shrink-0 cursor-pointer"
                               aria-label={`Pilih folder ${item.folder}`}
                             >
                               {checked ? (
                                 <CheckSquare className="w-4 h-4 text-red-600" />
                               ) : (
-                                <Square className="w-4 h-4 text-slate-400" />
+                                <Square className="w-4 h-4 text-gray-400" />
                               )}
                             </button>
 
@@ -992,7 +992,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                                     key={idx}
                                     src={url}
                                     alt=""
-                                    className="w-7 h-7 rounded-lg object-cover border border-white shadow-2xs bg-slate-100"
+                                    className="w-7 h-7 rounded-lg object-cover border border-white bg-gray-100"
                                   />
                                 ))}
                               </div>
@@ -1000,14 +1000,14 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
 
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="font-mono text-xs font-bold text-slate-900 truncate max-w-[200px] sm:max-w-xs">
+                                <span className="font-mono text-xs font-medium text-gray-800 truncate max-w-[200px] sm:max-w-xs">
                                   {item.folder}
                                 </span>
-                                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-extrabold shrink-0">
+                                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-medium shrink-0">
                                   {item.reason}
                                 </span>
                               </div>
-                              <p className="text-[11px] text-slate-500">
+                              <p className="text-[11px] text-gray-500">
                                 {item.fileCount} file • <strong>{formatBytes(item.totalBytes)}</strong>
                                 {item.lastModified
                                   ? ` • Terakhir: ${new Date(item.lastModified).toLocaleDateString("id-ID", {
@@ -1023,7 +1023,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                           <button
                             type="button"
                             onClick={() => handleSelectFolder(item.folder)}
-                            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold shrink-0 cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium shrink-0 cursor-pointer"
                           >
                             Lihat
                           </button>
@@ -1039,16 +1039,16 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
           {/* Folder List */}
           {paginatedFolders.length === 0 ? (
             <div className="p-12 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <div className="w-12 h-12 rounded-xl bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center mx-auto mb-3">
                 <FolderOpen className="w-6 h-6" />
               </div>
-              <p className="text-sm font-bold text-slate-800">Folder tidak ditemukan</p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-sm font-medium text-gray-800">Folder tidak ditemukan</p>
+              <p className="text-xs text-gray-500 mt-1">
                 Coba ganti kategori atau ubah kata kunci pencarian.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-gray-100">
               {paginatedFolders.map((folder) => {
                 const matchedInv = invById.get(folder.name);
                 const cat = getCategory(folder.name, isDefaultSource);
@@ -1057,35 +1057,35 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                 return (
                   <div
                     key={folder.name}
-                    className="flex items-center justify-between p-3.5 sm:px-5 sm:py-3.5 hover:bg-slate-50/80 transition-colors gap-3"
+                    className="flex items-center justify-between p-3.5 sm:px-5 sm:py-3.5 hover:bg-gray-50/70 transition-colors gap-3"
                   >
                     <button
                       type="button"
                       onClick={() => handleSelectFolder(folder.name)}
                       className="flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer"
                     >
-                      <div className="w-10 h-10 bg-blue-50 border border-blue-100 text-blue-600 rounded-xl flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 bg-[#EEECFF] text-[#6F65E8] rounded-xl flex items-center justify-center shrink-0">
                         <FolderOpen className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <p className="font-bold text-slate-900 text-xs sm:text-sm truncate">
+                          <p className="font-medium text-gray-800 text-xs sm:text-sm truncate">
                             {matchedInv?.fullName || folder.name}
                           </p>
-                          <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0 hidden sm:inline-block">
+                          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 shrink-0 hidden sm:inline-block">
                             {cat}
                           </span>
                           {orphanFolderSet.has(folder.name) && (
-                            <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">
+                            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 shrink-0">
                               Orphan
                             </span>
                           )}
                         </div>
                         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                          <p className="text-[11px] text-slate-400 font-mono truncate max-w-[200px] sm:max-w-xs">
+                          <p className="text-[11px] text-gray-400 font-mono truncate max-w-[200px] sm:max-w-xs">
                             {folder.name}
                           </p>
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 shrink-0">
+                          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 shrink-0 tabular-nums">
                             {formatBytes(folder.totalBytes)} • {folder.fileCount ?? 0} file
                           </span>
                         </div>
@@ -1096,7 +1096,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                       <button
                         type="button"
                         onClick={() => handleSelectFolder(folder.name)}
-                        className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer hidden sm:inline-flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-xl bg-[#EEECFF] hover:bg-[#e3e0ff] text-[#6F65E8] text-xs font-medium cursor-pointer hidden sm:inline-flex items-center gap-1 transition-colors"
                       >
                         Buka <ChevronRight className="w-3.5 h-3.5" />
                       </button>
@@ -1107,7 +1107,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                           handleDeleteFolder(folder.name);
                         }}
                         disabled={isDeletingThis}
-                        className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
+                        className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
                         title="Hapus Folder"
                         aria-label={`Hapus folder ${folder.name}`}
                       >
@@ -1120,7 +1120,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                       <button
                         type="button"
                         onClick={() => handleSelectFolder(folder.name)}
-                        className="sm:hidden p-2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        className="sm:hidden p-2 text-gray-400 hover:text-gray-700 cursor-pointer"
                         aria-label="Buka folder"
                       >
                         <ChevronRight className="w-4 h-4" />
@@ -1134,8 +1134,8 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 bg-slate-50/70 border-t border-slate-100">
-              <span className="text-xs text-slate-500 font-semibold">
+            <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-t border-gray-100">
+              <span className="text-xs text-gray-500 font-medium">
                 Hal. {safePage} / {totalPages} ({filteredFolders.length} folder)
               </span>
               <div className="flex items-center gap-2">
@@ -1143,7 +1143,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={safePage === 1}
-                  className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700 disabled:opacity-40 cursor-pointer"
+                  className="px-3.5 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 rounded-xl text-xs font-medium text-gray-700 disabled:opacity-40 cursor-pointer transition-colors"
                 >
                   Sebelumnya
                 </button>
@@ -1151,7 +1151,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={safePage === totalPages}
-                  className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-bold text-slate-700 disabled:opacity-40 cursor-pointer"
+                  className="px-3.5 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 rounded-xl text-xs font-medium text-gray-700 disabled:opacity-40 cursor-pointer transition-colors"
                 >
                   Berikutnya
                 </button>
@@ -1161,9 +1161,9 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
         </div>
       ) : (
         /* Folder Detail View */
-        <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div className="neoxa-card overflow-hidden">
           {/* Folder Header */}
-          <div className="p-4 sm:p-5 border-b border-slate-100 bg-slate-50/60 space-y-3">
+          <div className="p-4 sm:p-5 border-b border-gray-100 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <button
                 type="button"
@@ -1171,7 +1171,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                   setSelectedFolder(null);
                   setPreviewIndex(null);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-xs font-medium text-gray-700 cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Kembali
               </button>
@@ -1180,7 +1180,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                 <button
                   type="button"
                   onClick={() => fetchFiles(selectedFolder)}
-                  className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isLoadingFiles ? "animate-spin" : ""}`} />
                   <span className="hidden sm:inline">Segarkan</span>
@@ -1189,7 +1189,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                   type="button"
                   onClick={() => handleDeleteFolder(selectedFolder)}
                   disabled={deletingPath === `folder_${selectedFolder}`}
-                  className="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-100 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {deletingPath === `folder_${selectedFolder}` ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1203,32 +1203,32 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="font-black text-sm sm:text-base text-slate-900 flex items-center gap-2 truncate">
-                  <FolderOpen className="w-4 h-4 text-blue-600 shrink-0" />
+                <h3 className="font-medium text-base text-gray-800 flex items-center gap-2 truncate">
+                  <FolderOpen className="w-4 h-4 text-[#6F65E8] shrink-0" />
                   <span className="truncate">
                     {selectedFolderInv?.fullName || selectedFolder}
                   </span>
                 </h3>
-                <p className="text-[11px] text-slate-500 font-mono truncate mt-0.5">
+                <p className="text-xs text-gray-500 font-mono truncate mt-0.5">
                   {selectedFolder} • {files.length} file • {formatBytes(totalSelectedFolderBytes)}
                 </p>
               </div>
 
               {files.length > 4 && (
                 <div className="relative w-full sm:w-56">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     placeholder="Filter nama file..."
                     value={fileSearch}
                     onChange={(e) => setFileSearch(e.target.value)}
-                    className="w-full pl-8 pr-7 py-1.5 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full pl-8 pr-7 py-1.5 rounded-xl border border-gray-200 text-xs bg-white neoxa-focus"
                   />
                   {fileSearch && (
                     <button
                       type="button"
                       onClick={() => setFileSearch("")}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -1241,17 +1241,17 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
           {/* File Grid */}
           <div className="p-4 sm:p-5">
             {isLoadingFiles ? (
-              <div className="flex flex-col items-center justify-center py-14 text-slate-400 gap-2">
-                <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                <span className="text-xs font-semibold">Memuat daftar gambar...</span>
+              <div className="flex flex-col items-center justify-center py-14 text-gray-400 gap-2">
+                <Loader2 className="w-6 h-6 animate-spin text-[#6F65E8]" />
+                <span className="text-xs font-medium">Memuat daftar gambar...</span>
               </div>
             ) : filteredFiles.length === 0 ? (
-              <div className="p-10 text-center text-slate-500 border-2 border-dashed border-slate-200 rounded-2xl text-xs font-medium">
-                <ImageIcon className="w-7 h-7 text-slate-300 mx-auto mb-2" />
+              <div className="p-10 text-center text-gray-500 border-2 border-dashed border-gray-200 rounded-xl text-xs font-medium">
+                <ImageIcon className="w-7 h-7 text-gray-300 mx-auto mb-2" />
                 {files.length === 0 ? "Folder ini kosong." : "Tidak ada file yang cocok."}
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                 {filteredFiles.map((file, idx) => {
                   const isCopied = copiedUrl === file.publicUrl;
                   const isDeletingFile = deletingPath === `${file.folderPath}/${file.name}`;
@@ -1259,12 +1259,12 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                   return (
                     <div
                       key={file.name}
-                      className="group bg-white rounded-2xl overflow-hidden border border-slate-200/90 flex flex-col shadow-2xs"
+                      className="group bg-white rounded-xl overflow-hidden border border-gray-100 hover:border-[#BDB8F4] transition-colors flex flex-col"
                     >
                       <button
                         type="button"
                         onClick={() => setPreviewIndex(idx)}
-                        className="relative aspect-square bg-slate-100 w-full overflow-hidden cursor-pointer block"
+                        className="relative aspect-square bg-gray-100 w-full overflow-hidden cursor-pointer block"
                         title="Klik untuk perbesar"
                       >
                         <Image
@@ -1274,21 +1274,21 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                           className="object-cover transition-transform duration-300 group-hover:scale-105"
                           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                         />
-                        <span className="absolute top-2 right-2 p-1.5 rounded-lg bg-slate-900/65 text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                        <span className="absolute top-2 right-2 p-1.5 rounded-lg bg-gray-900/65 text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                           <Maximize2 className="w-3.5 h-3.5" />
                         </span>
                       </button>
 
-                      <div className="p-2.5 border-t border-slate-100 space-y-2">
+                      <div className="p-2.5 border-t border-gray-100 space-y-2">
                         <div>
                           <p
-                            className="text-slate-700 text-[11px] font-semibold truncate"
+                            className="text-gray-700 text-xs font-medium truncate"
                             title={file.name}
                           >
                             {file.name}
                           </p>
                           {typeof file.size === "number" && file.size > 0 && (
-                            <p className="text-[10px] font-semibold text-slate-400 mt-0.5">
+                            <p className="text-[11px] font-normal text-gray-400 mt-0.5 tabular-nums">
                               {formatBytes(file.size)}
                             </p>
                           )}
@@ -1297,10 +1297,10 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                           <button
                             type="button"
                             onClick={() => handleCopyUrl(file.publicUrl)}
-                            className={`py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center transition-colors cursor-pointer ${
+                            className={`py-1.5 rounded-lg text-xs font-medium flex items-center justify-center transition-colors cursor-pointer ${
                               isCopied
                                 ? "bg-emerald-600 text-white"
-                                : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                                : "bg-gray-100 hover:bg-gray-200 text-gray-700"
                             }`}
                             title="Salin URL gambar"
                           >
@@ -1314,7 +1314,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                             href={file.publicUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 text-[11px] font-bold flex items-center justify-center transition-colors"
+                            className="py-1.5 bg-[#EEECFF] hover:bg-[#e3e0ff] rounded-lg text-[#6F65E8] text-xs font-medium flex items-center justify-center transition-colors"
                             title="Buka di tab baru"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
@@ -1323,7 +1323,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                             type="button"
                             onClick={() => handleDeleteFile(file)}
                             disabled={isDeletingFile}
-                            className="py-1.5 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white rounded-lg text-[11px] font-bold flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer"
+                            className="py-1.5 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white rounded-lg text-xs font-medium flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer"
                             title="Hapus gambar"
                           >
                             {isDeletingFile ? (
@@ -1346,33 +1346,33 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
       {/* Lightbox Modal for Image Preview */}
       {previewFile && previewIndex !== null && (
         <div
-          className="fixed inset-0 z-[65] bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-[65] bg-gray-900/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
           onClick={() => setPreviewIndex(null)}
         >
           <div
-            className="bg-white rounded-2xl sm:rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[90dvh]"
+            className="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl border border-gray-100 flex flex-col max-h-[90dvh]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-3">
+            <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-black text-slate-900 truncate">
+                <p className="text-xs sm:text-sm font-medium text-gray-800 truncate">
                   {previewFile.name}
                 </p>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-gray-400">
                   {previewIndex + 1} dari {filteredFiles.length} gambar
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewIndex(null)}
-                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer shrink-0"
+                className="p-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 cursor-pointer shrink-0 transition-colors"
                 aria-label="Tutup pratinjau"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="relative bg-slate-900 flex-1 min-h-[260px] sm:min-h-[420px] flex items-center justify-center overflow-hidden">
+            <div className="relative bg-gray-900 flex-1 min-h-[260px] sm:min-h-[420px] flex items-center justify-center overflow-hidden">
               <Image
                 src={previewFile.publicUrl}
                 alt={previewFile.name}
@@ -1390,7 +1390,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                         (previewIndex - 1 + filteredFiles.length) % filteredFiles.length
                       )
                     }
-                    className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-lg cursor-pointer"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/90 hover:bg-white text-gray-900 shadow-lg cursor-pointer"
                     aria-label="Gambar sebelumnya"
                   >
                     <ChevronLeft className="w-4 h-4" />
@@ -1398,7 +1398,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                   <button
                     type="button"
                     onClick={() => setPreviewIndex((previewIndex + 1) % filteredFiles.length)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-lg cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/90 hover:bg-white text-gray-900 shadow-lg cursor-pointer"
                     aria-label="Gambar berikutnya"
                   >
                     <ChevronRight className="w-4 h-4" />
@@ -1407,12 +1407,12 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
               )}
             </div>
 
-            <div className="p-3.5 sm:p-4 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div className="p-3.5 sm:p-4 bg-white border-t border-gray-100 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 flex-1 sm:flex-none">
                 <button
                   type="button"
                   onClick={() => handleCopyUrl(previewFile.publicUrl)}
-                  className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   {copiedUrl === previewFile.publicUrl ? (
                     <>
@@ -1428,7 +1428,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                   href={previewFile.publicUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                 >
                   <ExternalLink className="w-3.5 h-3.5" /> Buka Asli
                 </a>
@@ -1438,7 +1438,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                 type="button"
                 onClick={() => handleDeleteFile(previewFile)}
                 disabled={deletingPath === `${previewFile.folderPath}/${previewFile.name}`}
-                className="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-100 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" /> Hapus
               </button>

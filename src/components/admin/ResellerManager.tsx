@@ -728,19 +728,19 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
   };
 
   const inputClass =
-    "w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-xs bg-white text-slate-800";
+    "w-full px-3 py-2.5 rounded-xl border border-gray-200 neoxa-focus text-xs bg-white text-gray-800";
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Sub-Tab Switcher */}
-      <div className="bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-xs inline-flex gap-1 w-full sm:w-auto">
+      <div className="neoxa-card p-1 inline-flex gap-1 w-full sm:w-auto">
         <button
           type="button"
           onClick={() => setSubTab("accounts")}
-          className={`flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold transition-all inline-flex items-center justify-center gap-2 cursor-pointer ${
+          className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-medium transition-all inline-flex items-center justify-center gap-2 cursor-pointer ${
             subTab === "accounts"
-              ? "bg-slate-900 text-white shadow-xs"
-              : "text-slate-600 hover:bg-slate-100"
+              ? "bg-[#6F65E8] text-white"
+              : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
           }`}
         >
           <Store className="w-4 h-4" />
@@ -749,10 +749,10 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
         <button
           type="button"
           onClick={() => setSubTab("recap")}
-          className={`flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold transition-all inline-flex items-center justify-center gap-2 cursor-pointer ${
+          className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-medium transition-all inline-flex items-center justify-center gap-2 cursor-pointer ${
             subTab === "recap"
-              ? "bg-slate-900 text-white shadow-xs"
-              : "text-slate-600 hover:bg-slate-100"
+              ? "bg-[#6F65E8] text-white"
+              : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
           }`}
         >
           <ReceiptText className="w-4 h-4" />
@@ -764,59 +764,59 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
       {/* SUB-TAB 1: AKUN RESELLER                                         */}
       {/* ================================================================ */}
       {subTab === "accounts" && (
-        <div className="space-y-4">
-          {/* Stats Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-4">
-              <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+        <div className="space-y-3">
+          {/* Neoxa KPI Strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 sm:gap-2">
+            <div className="neoxa-card p-5">
+              <span className="text-sm font-normal text-gray-500">
                 Total Reseller
               </span>
-              <p className="text-2xl font-black text-slate-900 mt-1">{accountStats.total}</p>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-3xl font-medium text-gray-800 mt-2 tabular-nums">{accountStats.total}</p>
+              <p className="text-xs text-gray-400 mt-1">
                 {accountStats.active} aktif • {accountStats.suspended} nonaktif
               </p>
             </div>
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-4">
-              <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+            <div className="neoxa-card p-5">
+              <span className="text-sm font-normal text-gray-500">
                 Order Bulan Ini
               </span>
-              <p className="text-2xl font-black text-primary mt-1">
+              <p className="text-3xl font-medium text-[#6F65E8] mt-2 tabular-nums">
                 {accountStats.totalMonthOrders}
               </p>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-xs text-gray-400 mt-1">
                 Periode {formatMonthLabel(getCurrentJakartaMonth())}
               </p>
             </div>
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-4 col-span-2">
-              <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+            <div className="neoxa-card p-5 col-span-2">
+              <span className="text-sm font-normal text-gray-500">
                 Total Tagihan Belum Lunas (Semua Periode)
               </span>
-              <p className="text-2xl font-black text-amber-600 mt-1">
+              <p className="text-3xl font-medium text-amber-600 mt-2 tabular-nums">
                 {formatRupiah(accountStats.totalUnpaidAmount)}
               </p>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-xs text-gray-400 mt-1">
                 Buka tab Rekap Tagihan Bulanan untuk menandai pelunasan
               </p>
             </div>
           </div>
 
           {/* Toolbar */}
-          <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="neoxa-card p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">
               <div className="relative flex-1 sm:max-w-xs">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari brand, pemilik, email, WA..."
-                  className="w-full pl-9 pr-8 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-slate-50/50 focus:bg-white"
+                  className="w-full pl-9 pr-8 py-2.5 text-xs rounded-xl border border-gray-200 neoxa-focus bg-white text-gray-800 placeholder:text-gray-400"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -826,7 +826,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as any)}
-                className="px-3 py-2.5 text-xs rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 cursor-pointer"
+                className="px-3.5 py-2.5 text-xs rounded-xl border border-gray-200 bg-white font-medium text-gray-700 cursor-pointer neoxa-focus"
               >
                 <option value="all">Semua Status</option>
                 <option value="active">Aktif</option>
@@ -838,7 +838,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               <button
                 type="button"
                 onClick={fetchResellers}
-                className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 cursor-pointer"
+                className="p-2.5 rounded-xl bg-white hover:bg-gray-50 border border-gray-200 text-gray-600 cursor-pointer transition-colors"
                 title="Segarkan daftar"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoadingAccounts ? "animate-spin" : ""}`} />
@@ -846,7 +846,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Plus className="w-4 h-4" /> Tambah Reseller
               </button>
@@ -855,19 +855,19 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
 
           {/* Account List */}
           {isLoadingAccounts ? (
-            <div className="bg-white rounded-3xl border border-slate-200/80 py-14 flex flex-col items-center justify-center text-slate-400 gap-2">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-              <span className="text-xs font-semibold">Memuat akun reseller...</span>
+            <div className="neoxa-card py-14 flex flex-col items-center justify-center text-gray-400 gap-2">
+              <Loader2 className="w-6 h-6 animate-spin text-[#6F65E8]" />
+              <span className="text-xs font-medium">Memuat akun reseller...</span>
             </div>
           ) : filteredResellers.length === 0 ? (
-            <div className="bg-white rounded-3xl border border-slate-200/80 py-14 px-6 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <div className="neoxa-card py-14 px-6 text-center">
+              <div className="w-12 h-12 rounded-xl bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center mx-auto mb-3">
                 <Store className="w-6 h-6" />
               </div>
-              <p className="text-sm font-bold text-slate-800">
+              <p className="text-sm font-medium text-gray-800">
                 {resellers.length === 0 ? "Belum ada akun reseller" : "Reseller tidak ditemukan"}
               </p>
-              <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+              <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto">
                 {resellers.length === 0
                   ? "Klik Tambah Reseller untuk membuatkan akun login, mengatur tarif modal, dan mengaktifkan branding white-label."
                   : "Coba ubah kata kunci pencarian atau filter status."}
@@ -876,7 +876,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
           ) : (
             <>
               {/* Mobile Cards (< lg) */}
-              <div className="lg:hidden space-y-3">
+              <div className="lg:hidden space-y-2.5">
                 {filteredResellers.map((r) => {
                   const isBusy = busyResellerId === r.id;
                   const planBadge = getLandingPlanBadge(r.landingPlan);
@@ -885,11 +885,11 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                   return (
                     <div
                       key={r.id}
-                      className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-3 shadow-xs"
+                      className="neoxa-card p-4 space-y-3"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-gray-50 border border-gray-200 overflow-hidden flex items-center justify-center shrink-0">
                             {r.logoUrl ? (
                               <img
                                 src={r.logoUrl}
@@ -897,19 +897,19 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                 className="w-full h-full object-contain p-1"
                               />
                             ) : (
-                              <Store className="w-4 h-4 text-slate-400" />
+                              <Store className="w-4 h-4 text-[#6F65E8]" />
                             )}
                           </div>
                           <div className="min-w-0">
-                            <p className="font-black text-slate-900 text-sm truncate">
+                            <p className="font-medium text-gray-800 text-sm truncate">
                               {r.brandName}
                             </p>
-                            <p className="text-[11px] text-slate-500 truncate">
+                            <p className="text-xs text-gray-500 truncate">
                               {r.ownerName} • {r.email}
                             </p>
                             <div className="flex items-center gap-1.5 flex-wrap mt-1">
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${planBadge.className}`}
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${planBadge.className}`}
                               >
                                 {planBadge.label}
                               </span>
@@ -918,7 +918,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                   href={getResellerBaseOrigin(r)}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-[10px] font-bold text-primary hover:underline inline-flex items-center gap-0.5"
+                                  className="text-[11px] font-medium text-[#6F65E8] hover:underline inline-flex items-center gap-0.5"
                                 >
                                   {(r.landingPlan === "landing_domain" && r.customDomain && r.customDomainVerified
                                     ? r.customDomain
@@ -927,7 +927,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                 </a>
                               )}
                               {r.landingPlan !== "standard" && expiredStorefront && (
-                                <span className="text-[9px] font-bold text-red-600">
+                                <span className="text-[10px] font-medium text-red-600">
                                   (LP Expired)
                                 </span>
                               )}
@@ -935,32 +935,32 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                           </div>
                         </div>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase shrink-0 ${
+                          className={`px-2.5 py-0.5 rounded-full text-xs font-medium shrink-0 ${
                             r.status === "active"
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-red-50 text-red-700 border border-red-200"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-red-50 text-red-700"
                           }`}
                         >
                           {r.status === "active" ? "Aktif" : "Nonaktif"}
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 bg-slate-50 rounded-xl p-2.5 text-[11px]">
+                      <div className="grid grid-cols-2 gap-2 bg-[#F9FAFB] rounded-xl p-3 text-xs border border-gray-100">
                         <div>
-                          <span className="text-slate-400 font-bold block">Tarif Modal</span>
-                          <span className="font-bold text-slate-800">
+                          <span className="text-gray-400 font-normal block">Tarif Modal</span>
+                          <span className="font-medium text-gray-800 tabular-nums">
                             Reg {formatRupiah(r.priceRegular)}
                           </span>
-                          <span className="text-slate-500 block">
+                          <span className="text-gray-500 block tabular-nums">
                             PRO {formatRupiah(r.pricePro)}
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 font-bold block">Order & Tagihan</span>
-                          <span className="font-bold text-slate-800">
+                          <span className="text-gray-400 font-normal block">Order & Tagihan</span>
+                          <span className="font-medium text-gray-800">
                             {r.stats?.monthOrders || 0} bln ini ({r.stats?.totalOrders || 0} total)
                           </span>
-                          <span className="font-bold text-amber-600 block">
+                          <span className="font-medium text-amber-600 block tabular-nums">
                             Belum lunas: {formatRupiah(r.stats?.unpaidAmount || 0)}
                           </span>
                         </div>
@@ -970,7 +970,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                         <button
                           type="button"
                           onClick={() => openEditModal(r)}
-                          className="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                          className="py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
                         >
                           <Edit2 className="w-3.5 h-3.5" /> Edit
                         </button>
@@ -980,7 +980,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                             setResetTarget(r);
                             setResetPasswordVal(generateSecurePassword(10));
                           }}
-                          className="py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                          className="py-2 rounded-xl bg-[#EEECFF] hover:bg-[#e3e0ff] text-[#6F65E8] text-xs font-medium inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
                         >
                           <KeyRound className="w-3.5 h-3.5" /> Sandi
                         </button>
@@ -988,7 +988,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleToggleStatus(r)}
-                          className={`py-2 rounded-xl text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 ${
+                          className={`py-2 rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 transition-colors ${
                             r.status === "active"
                               ? "bg-amber-50 hover:bg-amber-100 text-amber-700"
                               : "bg-emerald-50 hover:bg-emerald-100 text-emerald-700"
@@ -1008,7 +1008,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleDeleteReseller(r)}
-                          className="py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                          className="py-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-xs font-medium inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" /> Hapus
                         </button>
@@ -1019,30 +1019,30 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               </div>
 
               {/* Desktop Table (lg+) */}
-              <div className="hidden lg:block bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+              <div className="hidden lg:block neoxa-card overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 border-b border-slate-100 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b border-gray-100 text-xs font-medium text-gray-500">
                       <tr>
-                        <th className="px-5 py-3.5">Brand & Pemilik</th>
-                        <th className="px-4 py-3.5">Kontak</th>
-                        <th className="px-4 py-3.5">Tarif Modal</th>
-                        <th className="px-4 py-3.5">Aktivitas & Tagihan</th>
-                        <th className="px-4 py-3.5">Status</th>
-                        <th className="px-5 py-3.5 text-right">Aksi</th>
+                        <th className="px-5 py-3.5 font-medium">Brand & Pemilik</th>
+                        <th className="px-4 py-3.5 font-medium">Kontak</th>
+                        <th className="px-4 py-3.5 font-medium">Tarif Modal</th>
+                        <th className="px-4 py-3.5 font-medium">Aktivitas & Tagihan</th>
+                        <th className="px-4 py-3.5 font-medium">Status</th>
+                        <th className="px-5 py-3.5 text-right font-medium">Aksi</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-gray-100 text-xs">
                       {filteredResellers.map((r) => {
                         const isBusy = busyResellerId === r.id;
                         const planBadge = getLandingPlanBadge(r.landingPlan);
                         const liveStorefront = isStorefrontLive(r);
                         const expiredStorefront = isLandingExpired(r.landingExpiresAt);
                         return (
-                          <tr key={r.id} className="hover:bg-slate-50/70 transition-colors">
+                          <tr key={r.id} className="hover:bg-gray-50/60 transition-colors">
                             <td className="px-5 py-3.5">
                               <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+                                <div className="w-9 h-9 rounded-xl bg-gray-50 border border-gray-200 overflow-hidden flex items-center justify-center shrink-0">
                                   {r.logoUrl ? (
                                     <img
                                       src={r.logoUrl}
@@ -1050,25 +1050,25 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                       className="w-full h-full object-contain p-1"
                                     />
                                   ) : (
-                                    <Store className="w-4 h-4 text-slate-400" />
+                                    <Store className="w-4 h-4 text-[#6F65E8]" />
                                   )}
                                 </div>
                                 <div>
                                   <div className="flex items-center gap-1.5 flex-wrap">
-                                    <p className="font-bold text-slate-900">{r.brandName}</p>
+                                    <p className="font-medium text-gray-800 text-sm">{r.brandName}</p>
                                     <span
-                                      className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${planBadge.className}`}
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${planBadge.className}`}
                                     >
                                       {planBadge.label}
                                     </span>
                                   </div>
-                                  <p className="text-[11px] text-slate-500">{r.ownerName}</p>
+                                  <p className="text-xs text-gray-500">{r.ownerName}</p>
                                   {liveStorefront && r.landingSlug ? (
                                     <a
                                       href={getResellerBaseOrigin(r)}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-[10px] font-mono text-primary hover:underline inline-flex items-center gap-0.5 mt-0.5"
+                                      className="text-[11px] font-mono text-[#6F65E8] hover:underline inline-flex items-center gap-0.5 mt-0.5"
                                     >
                                       <Globe className="w-2.5 h-2.5" />
                                       {r.landingPlan === "landing_domain" &&
@@ -1079,7 +1079,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                       <ExternalLink className="w-2.5 h-2.5" />
                                     </a>
                                   ) : r.landingPlan !== "standard" ? (
-                                    <span className="text-[10px] font-semibold text-amber-600 block mt-0.5">
+                                    <span className="text-[11px] font-medium text-amber-600 block mt-0.5">
                                       {expiredStorefront
                                         ? "Landing Page kedaluwarsa"
                                         : "Landing Page nonaktif"}
@@ -1089,33 +1089,33 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                               </div>
                             </td>
                             <td className="px-4 py-3.5">
-                              <p className="font-mono text-[11px] text-slate-700">{r.email}</p>
+                              <p className="font-mono text-xs text-gray-700">{r.email}</p>
                               {r.whatsapp && (
                                 <a
                                   href={getWhatsAppLink(r.whatsapp)}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-[11px] text-emerald-700 hover:underline font-semibold"
+                                  className="text-xs text-emerald-700 hover:underline font-medium"
                                 >
                                   WA: {r.whatsapp}
                                 </a>
                               )}
                             </td>
-                            <td className="px-4 py-3.5">
-                              <p className="font-bold text-slate-800">
+                            <td className="px-4 py-3.5 tabular-nums">
+                              <p className="font-medium text-gray-800">
                                 Reguler: {formatRupiah(r.priceRegular)}
                               </p>
-                              <p className="text-[11px] text-slate-500">
+                              <p className="text-xs text-gray-500">
                                 PRO: {formatRupiah(r.pricePro)}
                               </p>
                             </td>
-                            <td className="px-4 py-3.5">
-                              <p className="font-bold text-slate-800">
+                            <td className="px-4 py-3.5 tabular-nums">
+                              <p className="font-medium text-gray-800">
                                 {r.stats?.monthOrders || 0} bln ini • {r.stats?.totalOrders || 0}{" "}
                                 total
                               </p>
                               <p
-                                className={`text-[11px] font-bold ${
+                                className={`text-xs font-medium ${
                                   (r.stats?.unpaidAmount || 0) > 0
                                     ? "text-amber-600"
                                     : "text-emerald-600"
@@ -1128,10 +1128,10 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                             </td>
                             <td className="px-4 py-3.5">
                               <span
-                                className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase ${
+                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                                   r.status === "active"
-                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                    : "bg-red-50 text-red-700 border border-red-200"
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : "bg-red-50 text-red-700"
                                 }`}
                               >
                                 {r.status === "active" ? "Aktif" : "Nonaktif"}
@@ -1142,7 +1142,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                 <button
                                   type="button"
                                   onClick={() => openEditModal(r)}
-                                  className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+                                  className="p-2 rounded-xl text-gray-500 hover:text-[#6F65E8] hover:bg-[#EEECFF] cursor-pointer transition-colors"
                                   title="Edit reseller"
                                 >
                                   <Edit2 className="w-4 h-4" />
@@ -1153,7 +1153,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                     setResetTarget(r);
                                     setResetPasswordVal(generateSecurePassword(10));
                                   }}
-                                  className="p-2 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-blue-50 cursor-pointer"
+                                  className="p-2 rounded-xl text-gray-500 hover:text-[#6F65E8] hover:bg-[#EEECFF] cursor-pointer transition-colors"
                                   title="Reset kata sandi"
                                 >
                                   <KeyRound className="w-4 h-4" />
@@ -1162,9 +1162,9 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => handleToggleStatus(r)}
-                                  className={`p-2 rounded-xl cursor-pointer disabled:opacity-50 ${
+                                  className={`p-2 rounded-xl cursor-pointer disabled:opacity-50 transition-colors ${
                                     r.status === "active"
-                                      ? "text-slate-500 hover:text-amber-600 hover:bg-amber-50"
+                                      ? "text-gray-500 hover:text-amber-600 hover:bg-amber-50"
                                       : "text-emerald-600 hover:bg-emerald-50"
                                   }`}
                                   title={
@@ -1183,7 +1183,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => handleDeleteReseller(r)}
-                                  className="p-2 rounded-xl text-slate-500 hover:text-red-600 hover:bg-red-50 cursor-pointer disabled:opacity-50"
+                                  className="p-2 rounded-xl text-gray-500 hover:text-red-600 hover:bg-red-50 cursor-pointer disabled:opacity-50 transition-colors"
                                   title="Hapus akun reseller"
                                 >
                                   <Trash2 className="w-4 h-4" />
@@ -1206,20 +1206,20 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
       {/* SUB-TAB 2: REKAP TAGIHAN BULANAN                                 */}
       {/* ================================================================ */}
       {subTab === "recap" && (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {/* Filter Bar */}
-          <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="neoxa-card p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <input
                 type="month"
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                className="px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-800 cursor-pointer"
+                className="px-3.5 py-2 text-xs font-medium rounded-xl border border-gray-200 bg-white text-gray-800 cursor-pointer neoxa-focus"
               />
               <select
                 value={recapResellerFilter}
                 onChange={(e) => setRecapResellerFilter(e.target.value)}
-                className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 cursor-pointer"
+                className="px-3.5 py-2 text-xs font-medium rounded-xl border border-gray-200 bg-white text-gray-700 cursor-pointer neoxa-focus"
               >
                 <option value="all">Semua Reseller</option>
                 {resellers.map((r) => (
@@ -1234,7 +1234,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               <button
                 type="button"
                 onClick={() => fetchRecap(selectedMonth, recapResellerFilter)}
-                className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 cursor-pointer"
+                className="p-2.5 rounded-xl bg-white hover:bg-gray-50 border border-gray-200 text-gray-600 cursor-pointer transition-colors"
                 title="Segarkan rekap"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoadingRecap ? "animate-spin" : ""}`} />
@@ -1242,7 +1242,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               <button
                 type="button"
                 onClick={handleExportRecapCsv}
-                className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Download className="w-4 h-4" /> Ekspor CSV
               </button>
@@ -1251,46 +1251,46 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
 
           {/* Monthly Summary Cards */}
           {recapData && (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-4">
-                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 sm:gap-2">
+              <div className="neoxa-card p-5">
+                <span className="text-sm font-normal text-gray-500">
                   Total Order ({formatMonthLabel(recapData.month)})
                 </span>
-                <p className="text-2xl font-black text-slate-900 mt-1">
+                <p className="text-3xl font-medium text-gray-800 mt-2 tabular-nums">
                   {recapData.summary.totalOrders}
                 </p>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-xs text-gray-400 mt-1">
                   {recapData.summary.regularCount} Reguler • {recapData.summary.proCount} PRO
                 </p>
               </div>
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-4">
-                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+              <div className="neoxa-card p-5">
+                <span className="text-sm font-normal text-gray-500">
                   Total Tagihan
                 </span>
-                <p className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
+                <p className="text-2xl sm:text-3xl font-medium text-gray-800 mt-2 tabular-nums">
                   {formatRupiah(recapData.summary.totalAmount)}
                 </p>
-                <p className="text-[11px] text-slate-500 mt-0.5">Akumulasi bulan dipilih</p>
+                <p className="text-xs text-gray-400 mt-1">Akumulasi bulan dipilih</p>
               </div>
-              <div className="bg-white rounded-2xl border border-emerald-200/80 p-4">
-                <span className="text-[10px] font-extrabold text-emerald-600 uppercase tracking-wider">
+              <div className="neoxa-card p-5">
+                <span className="text-sm font-normal text-emerald-600">
                   Sudah Lunas
                 </span>
-                <p className="text-xl sm:text-2xl font-black text-emerald-700 mt-1">
+                <p className="text-2xl sm:text-3xl font-medium text-emerald-600 mt-2 tabular-nums">
                   {formatRupiah(recapData.summary.paidAmount)}
                 </p>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-xs text-gray-400 mt-1">
                   {recapData.summary.paidCount} undangan lunas
                 </p>
               </div>
-              <div className="bg-white rounded-2xl border border-amber-200/80 p-4">
-                <span className="text-[10px] font-extrabold text-amber-600 uppercase tracking-wider">
+              <div className="neoxa-card p-5">
+                <span className="text-sm font-normal text-amber-600">
                   Belum Dibayar
                 </span>
-                <p className="text-xl sm:text-2xl font-black text-amber-600 mt-1">
+                <p className="text-2xl sm:text-3xl font-medium text-amber-600 mt-2 tabular-nums">
                   {formatRupiah(recapData.summary.unpaidAmount)}
                 </p>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-xs text-gray-400 mt-1">
                   {recapData.summary.unpaidCount} undangan menunggu bayar
                 </p>
               </div>
@@ -1299,24 +1299,24 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
 
           {/* Recap Groups by Reseller */}
           {isLoadingRecap ? (
-            <div className="bg-white rounded-3xl border border-slate-200/80 py-14 flex flex-col items-center justify-center text-slate-400 gap-2">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-              <span className="text-xs font-semibold">Memuat rekap tagihan bulanan...</span>
+            <div className="neoxa-card py-14 flex flex-col items-center justify-center text-gray-400 gap-2">
+              <Loader2 className="w-6 h-6 animate-spin text-[#6F65E8]" />
+              <span className="text-xs font-medium">Memuat rekap tagihan bulanan...</span>
             </div>
           ) : !recapData || recapData.byReseller.length === 0 ? (
-            <div className="bg-white rounded-3xl border border-slate-200/80 py-14 px-6 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <div className="neoxa-card py-14 px-6 text-center">
+              <div className="w-12 h-12 rounded-xl bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center mx-auto mb-3">
                 <ReceiptText className="w-6 h-6" />
               </div>
-              <p className="text-sm font-bold text-slate-800">
+              <p className="text-sm font-medium text-gray-800">
                 Belum ada order reseller pada {formatMonthLabel(selectedMonth)}
               </p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-gray-500 mt-1">
                 Setiap undangan yang dibuat oleh reseller akan tercatat otomatis di sini.
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {recapData.byReseller.map((group) => {
                 const isExpanded = expandedGroups[group.resellerId] ?? true;
                 const allPaid = group.unpaidCount === 0;
@@ -1325,9 +1325,9 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                 return (
                   <div
                     key={group.resellerId}
-                    className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden"
+                    className="neoxa-card overflow-hidden"
                   >
-                    <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50/70 border-b border-slate-100">
+                    <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[#F9FAFB]/70 border-b border-gray-100">
                       <button
                         type="button"
                         onClick={() =>
@@ -1338,36 +1338,36 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                         }
                         className="flex items-center gap-3 text-left cursor-pointer min-w-0"
                       >
-                        <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-xl bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center shrink-0">
                           <Store className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="font-black text-slate-900 text-sm truncate">
+                            <h3 className="font-medium text-gray-800 text-sm truncate">
                               {group.brandName}
                             </h3>
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                              className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
                                 allPaid
-                                  ? "bg-emerald-100 text-emerald-700"
-                                  : "bg-amber-100 text-amber-800"
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : "bg-amber-50 text-amber-700"
                               }`}
                             >
                               {allPaid ? "Lunas Semua" : `${group.unpaidCount} Belum Lunas`}
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-xs text-gray-500 mt-0.5 tabular-nums">
                             {group.totalOrders} undangan ({group.regularCount} Reguler,{" "}
                             {group.proCount} PRO) • Total{" "}
-                            <span className="font-bold text-slate-800">
+                            <span className="font-medium text-gray-800">
                               {formatRupiah(group.totalAmount)}
                             </span>
                           </p>
                         </div>
                         {isExpanded ? (
-                          <ChevronUp className="w-4 h-4 text-slate-400 shrink-0 ml-1" />
+                          <ChevronUp className="w-4 h-4 text-gray-400 shrink-0 ml-1" />
                         ) : (
-                          <ChevronDown className="w-4 h-4 text-slate-400 shrink-0 ml-1" />
+                          <ChevronDown className="w-4 h-4 text-gray-400 shrink-0 ml-1" />
                         )}
                       </button>
 
@@ -1375,7 +1375,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                         <button
                           type="button"
                           onClick={() => setInvoiceResellerId(group.resellerId)}
-                          className="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          className="px-3 py-2 rounded-xl bg-[#EEECFF] hover:bg-[#e3e0ff] text-[#6F65E8] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                         >
                           <FileText className="w-3.5 h-3.5" /> Invoice PDF
                         </button>
@@ -1383,7 +1383,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                           <button
                             type="button"
                             onClick={() => handleSendRecapWhatsApp(group)}
-                            className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                            className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                           >
                             <Send className="w-3.5 h-3.5" /> Kirim Rekap WA
                           </button>
@@ -1392,10 +1392,10 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                           type="button"
                           disabled={isBulkBusy}
                           onClick={() => handleBulkBilling(group, allPaid ? "unpaid" : "paid")}
-                          className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
+                          className={`px-3.5 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors ${
                             allPaid
-                              ? "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                              : "bg-slate-900 hover:bg-slate-800 text-white"
+                              ? "bg-white border border-gray-200 hover:bg-gray-50 text-gray-700"
+                              : "bg-[#6F65E8] hover:bg-[#5E54D8] text-white"
                           }`}
                         >
                           {isBulkBusy ? (
@@ -1409,30 +1409,30 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                     </div>
 
                     {isExpanded && (
-                      <div className="divide-y divide-slate-100">
+                      <div className="divide-y divide-gray-100">
                         {group.invitations.map((inv) => {
                           const isPaid = inv.billingStatus === "paid";
                           const isItemBusy = updatingBillingKey === inv.id;
                           return (
                             <div
                               key={inv.id}
-                              className="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50/50"
+                              className="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-gray-50/50 transition-colors"
                             >
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="font-bold text-slate-900 truncate">
+                                  <span className="font-medium text-gray-800 truncate">
                                     {inv.fullName}
                                   </span>
-                                  <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">
+                                  <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[11px] font-medium">
                                     {inv.theme || inv.type}
                                   </span>
                                   {inv.isPro && (
-                                    <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-extrabold">
+                                    <span className="px-2 py-0.5 rounded-full bg-[#EEECFF] text-[#6F65E8] text-[11px] font-medium">
                                       PRO
                                     </span>
                                   )}
                                 </div>
-                                <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                                <div className="flex items-center gap-2 text-[11px] text-gray-400 mt-0.5">
                                   <span>
                                     {new Date(inv.createdAt).toLocaleDateString("id-ID", {
                                       day: "numeric",
@@ -1445,7 +1445,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                     href={inv.linkUndangan}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-primary hover:underline inline-flex items-center gap-0.5 font-mono"
+                                    className="text-[#6F65E8] hover:underline inline-flex items-center gap-0.5 font-mono"
                                   >
                                     {inv.id}
                                     <ExternalLink className="w-2.5 h-2.5" />
@@ -1454,17 +1454,17 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                               </div>
 
                               <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                                <span className="font-extrabold text-slate-800">
+                                <span className="font-medium text-gray-800 tabular-nums">
                                   {formatRupiah(inv.unitPrice)}
                                 </span>
                                 <button
                                   type="button"
                                   disabled={isItemBusy}
                                   onClick={() => handleToggleItemBilling(inv)}
-                                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 ${
+                                  className={`px-2.5 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 transition-colors ${
                                     isPaid
-                                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
-                                      : "bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100"
+                                      ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                      : "bg-amber-50 text-amber-700 hover:bg-amber-100"
                                   }`}
                                 >
                                   {isItemBusy ? (
@@ -1495,20 +1495,20 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
       {/* ================================================================ */}
       {isFormOpen && (
         <div
-          className="fixed inset-0 z-[65] bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[65] bg-gray-900/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => !isSavingForm && setIsFormOpen(false)}
         >
           <form
             onSubmit={handleSaveForm}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden"
+            className="bg-white w-full sm:max-w-xl rounded-t-2xl sm:rounded-2xl border border-gray-100 shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between shrink-0">
               <div>
-                <h3 className="font-black text-slate-900 text-sm sm:text-base">
+                <h3 className="font-semibold text-gray-800 text-base">
                   {editingReseller ? "Edit Akun Reseller" : "Tambah Akun Reseller Baru"}
                 </h3>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-gray-500">
                   {editingReseller
                     ? "Perbarui tarif modal, info kontak, dan branding white-label."
                     : "Admin mendaftarkan akun secara manual dan menyerahkan login ke reseller."}
@@ -1517,7 +1517,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               <button
                 type="button"
                 onClick={() => setIsFormOpen(false)}
-                className="p-1.5 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-900 cursor-pointer"
+                className="p-1.5 rounded-xl bg-gray-100 text-gray-500 hover:text-gray-800 cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1526,7 +1526,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
             <div className="p-5 overflow-y-auto space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-medium text-gray-600 block mb-1">
                     Nama Brand / Toko *
                   </label>
                   <input
@@ -1539,7 +1539,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-medium text-gray-600 block mb-1">
                     Nama Pemilik *
                   </label>
                   <input
@@ -1555,7 +1555,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-medium text-gray-600 block mb-1">
                     Email Login Reseller *
                   </label>
                   <input
@@ -1565,11 +1565,11 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                     value={formData.email}
                     onChange={(e) => setFormData((p) => ({ ...p, email: e.target.value }))}
                     placeholder="reseller@email.com"
-                    className={`${inputClass} disabled:bg-slate-100 disabled:text-slate-500`}
+                    className={`${inputClass} disabled:bg-gray-100 disabled:text-gray-500`}
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-medium text-gray-600 block mb-1">
                     Nomor WhatsApp Bisnis
                   </label>
                   <input
@@ -1585,7 +1585,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               {!editingReseller && (
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-[11px] font-bold text-slate-600">
+                    <label className="text-xs font-medium text-gray-600">
                       Kata Sandi Awal *
                     </label>
                     <button
@@ -1593,7 +1593,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                       onClick={() =>
                         setFormData((p) => ({ ...p, password: generateSecurePassword(10) }))
                       }
-                      className="text-[11px] font-bold text-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-medium text-[#6F65E8] hover:underline inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Sparkles className="w-3 h-3" /> Acak Sandi
                     </button>
@@ -1611,7 +1611,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -1623,9 +1623,9 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <div className="grid grid-cols-2 gap-3.5 p-3.5 rounded-xl bg-[#F9FAFB] border border-gray-100">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-medium text-gray-600 block mb-1">
                     Tarif Modal Reguler (Rp)
                   </label>
                   <input
@@ -1638,7 +1638,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-medium text-gray-600 block mb-1">
                     Tarif Modal PRO (Rp)
                   </label>
                   <input
@@ -1653,13 +1653,13 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               </div>
 
               {/* White-Label Light Settings */}
-              <div className="space-y-3 pt-2 border-t border-slate-100">
-                <p className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">
+              <div className="space-y-3 pt-2 border-t border-gray-100">
+                <p className="text-xs font-medium text-gray-500">
                   White-Label Ringan (Footer & Logo)
                 </p>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-medium text-gray-600 block mb-1">
                     Logo Brand (Opsional)
                   </label>
                   <div className="flex items-center gap-2">
@@ -1680,7 +1680,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                     />
                     <label
                       htmlFor="reseller-logo-upload"
-                      className="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="px-3 py-2.5 rounded-xl bg-[#EEECFF] hover:bg-[#e3e0ff] text-[#6F65E8] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                     >
                       <Camera className="w-3.5 h-3.5" />
                       {isCompressingLogo ? "..." : "Unggah"}
@@ -1689,7 +1689,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-medium text-gray-600 block mb-1">
                     Teks Footer Undangan (Opsional)
                   </label>
                   <input
@@ -1708,15 +1708,15 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                     onChange={(e) =>
                       setFormData((p) => ({ ...p, hideBrandFooter: e.target.checked }))
                     }
-                    className="w-4 h-4 rounded accent-slate-900"
+                    className="w-4 h-4 rounded accent-[#6F65E8]"
                   />
-                  <span className="text-xs font-semibold text-slate-700">
+                  <span className="text-xs font-medium text-gray-700">
                     Sembunyikan footer brand di bagian bawah undangan
                   </span>
                 </label>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                  <label className="text-xs font-medium text-gray-600 block mb-1">
                     Catatan Internal Admin (Tidak dilihat reseller)
                   </label>
                   <textarea
@@ -1730,12 +1730,12 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               </div>
 
               {/* Add-On Landing Page Package Controls (Admin Only) */}
-              <div className="space-y-3 pt-3 border-t border-slate-100">
+              <div className="space-y-3 pt-3 border-t border-gray-100">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                    <Globe className="w-3.5 h-3.5 text-primary" /> Paket Add-On Landing Page
+                  <p className="text-xs font-medium text-gray-700 flex items-center gap-1.5">
+                    <Globe className="w-3.5 h-3.5 text-[#6F65E8]" /> Paket Add-On Landing Page
                   </p>
-                  <span className="text-[10px] font-semibold text-slate-400">Kontrol Admin</span>
+                  <span className="text-[11px] font-normal text-gray-400">Kontrol Admin</span>
                 </div>
 
                 <div className="grid grid-cols-1 gap-2">
@@ -1765,30 +1765,30 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                 : p.landingExpiresAt,
                           }));
                         }}
-                        className={`text-left p-3 rounded-2xl border transition-all cursor-pointer ${
+                        className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
                           selected
-                            ? "border-slate-900 bg-slate-50 ring-1 ring-slate-900/20"
-                            : "border-slate-200 hover:border-slate-300 bg-white"
+                            ? "border-[#6F65E8] bg-[#EEECFF]/40 ring-4 ring-[#EEECFF]"
+                            : "border-gray-200 hover:border-[#BDB8F4] bg-white"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-slate-900">
+                          <span className="text-xs font-medium text-gray-800">
                             {plan.label}
                           </span>
-                          <span className="text-[10px] font-bold text-slate-500 shrink-0">
+                          <span className="text-[11px] font-medium text-gray-500 shrink-0">
                             {plan.recommendedPrice}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-500 mt-0.5">{plan.tagline}</p>
+                        <p className="text-xs text-gray-500 mt-0.5">{plan.tagline}</p>
                       </button>
                     );
                   })}
                 </div>
 
                 {formData.landingPlan !== "standard" && (
-                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                  <div className="p-3.5 rounded-xl bg-[#F9FAFB] border border-gray-100 space-y-3">
                     <label className="flex items-center justify-between gap-2 cursor-pointer select-none">
-                      <span className="text-xs font-bold text-slate-800">
+                      <span className="text-xs font-medium text-gray-800">
                         Aktifkan Website Landing Page
                       </span>
                       <input
@@ -1797,14 +1797,14 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                         onChange={(e) =>
                           setFormData((p) => ({ ...p, landingActive: e.target.checked }))
                         }
-                        className="w-4 h-4 rounded accent-slate-900"
+                        className="w-4 h-4 rounded accent-[#6F65E8]"
                       />
                     </label>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <div className="flex items-center justify-between mb-1">
-                          <label className="text-[11px] font-bold text-slate-600">
+                          <label className="text-xs font-medium text-gray-600">
                             Slug Toko / Subdomain *
                           </label>
                           <button
@@ -1815,7 +1815,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                 landingSlug: slugifyBrandName(p.brandName),
                               }))
                             }
-                            className="text-[10px] font-bold text-primary hover:underline cursor-pointer"
+                            className="text-[11px] font-medium text-[#6F65E8] hover:underline cursor-pointer"
                           >
                             Isi Otomatis
                           </button>
@@ -1835,7 +1835,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                           className={`${inputClass} font-mono`}
                         />
                         {formData.landingSlug && (
-                          <p className="text-[10px] text-slate-500 mt-1 font-mono truncate">
+                          <p className="text-[11px] text-gray-500 mt-1 font-mono truncate">
                             bintarti.store/toko/{formData.landingSlug}
                           </p>
                         )}
@@ -1843,7 +1843,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
 
                       <div>
                         <div className="flex items-center justify-between mb-1">
-                          <label className="text-[11px] font-bold text-slate-600">
+                          <label className="text-xs font-medium text-gray-600">
                             Masa Aktif Hingga
                           </label>
                           <button
@@ -1854,7 +1854,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                 landingExpiresAt: addOneYearDateInput(p.landingExpiresAt),
                               }))
                             }
-                            className="text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                            className="text-[11px] font-medium text-emerald-700 hover:underline cursor-pointer"
                           >
                             +1 Tahun
                           </button>
@@ -1871,7 +1871,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                      <label className="text-xs font-medium text-gray-600 block mb-1">
                         Tema Default Landing Page
                       </label>
                       <select
@@ -1893,9 +1893,9 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                     </div>
 
                     {formData.landingPlan === "landing_domain" && (
-                      <div className="pt-2 border-t border-slate-200/80 space-y-2.5">
+                      <div className="pt-2 border-t border-gray-200/80 space-y-2.5">
                         <div>
-                          <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                          <label className="text-xs font-medium text-gray-600 block mb-1">
                             Custom Domain Reseller
                           </label>
                           <input
@@ -1919,19 +1919,19 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                 customDomainVerified: e.target.checked,
                               }))
                             }
-                            className="w-4 h-4 rounded accent-slate-900"
+                            className="w-4 h-4 rounded accent-[#6F65E8]"
                           />
-                          <span className="text-[11px] font-semibold text-slate-700">
+                          <span className="text-xs font-medium text-gray-700">
                             Domain sudah ditambahkan & terverifikasi di Vercel
                           </span>
                         </label>
 
-                        <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-[10px] text-slate-500 leading-relaxed">
-                          <strong className="text-slate-700 block mb-0.5">
+                        <div className="p-2.5 rounded-xl bg-white border border-gray-200 text-[11px] text-gray-500 leading-relaxed">
+                          <strong className="text-gray-700 block mb-0.5">
                             Panduan DNS Custom Domain:
                           </strong>
-                          Arahkan DNS domain ke <code className="font-mono text-slate-800">A @ → 76.76.21.21</code> atau{" "}
-                          <code className="font-mono text-slate-800">CNAME → cname.vercel-dns.com</code>, lalu tambahkan domain tersebut di Vercel → Settings → Domains.
+                          Arahkan DNS domain ke <code className="font-mono text-gray-800">A @ → 76.76.21.21</code> atau{" "}
+                          <code className="font-mono text-gray-800">CNAME → cname.vercel-dns.com</code>, lalu tambahkan domain tersebut di Vercel → Settings → Domains.
                         </div>
                       </div>
                     )}
@@ -1940,18 +1940,18 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               </div>
             </div>
 
-            <div className="px-5 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2 shrink-0">
+            <div className="px-5 py-4 bg-[#F9FAFB] border-t border-gray-100 flex items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsFormOpen(false)}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-xs font-medium cursor-pointer transition-colors"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={isSavingForm}
-                className="px-5 py-2.5 rounded-xl bg-primary hover:bg-blue-600 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors"
               >
                 {isSavingForm && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {isSavingForm
@@ -1970,36 +1970,36 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
       {/* ================================================================ */}
       {resetTarget && (
         <div
-          className="fixed inset-0 z-[65] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-[65] bg-gray-900/45 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => !isResettingPw && setResetTarget(null)}
         >
           <form
             onSubmit={handleConfirmResetPassword}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white w-full max-w-md rounded-3xl border border-slate-200 shadow-2xl overflow-hidden"
+            className="bg-white w-full max-w-md rounded-2xl border border-gray-100 shadow-2xl overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-black text-slate-900 text-sm">Reset Kata Sandi Reseller</h3>
+            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+              <h3 className="font-semibold text-gray-800 text-sm">Reset Kata Sandi Reseller</h3>
               <button
                 type="button"
                 onClick={() => setResetTarget(null)}
-                className="p-1.5 rounded-xl bg-slate-100 text-slate-500 cursor-pointer"
+                className="p-1.5 rounded-xl bg-gray-100 text-gray-500 hover:text-gray-800 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-5 space-y-3">
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-gray-600">
                 Atur kata sandi baru untuk <strong>{resetTarget.brandName}</strong> (
                 <span className="font-mono">{resetTarget.email}</span>).
               </p>
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] font-bold text-slate-600">Kata Sandi Baru</label>
+                  <label className="text-xs font-medium text-gray-600">Kata Sandi Baru</label>
                   <button
                     type="button"
                     onClick={() => setResetPasswordVal(generateSecurePassword(10))}
-                    className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
+                    className="text-xs font-medium text-[#6F65E8] hover:underline cursor-pointer"
                   >
                     Acak Sandi
                   </button>
@@ -2014,18 +2014,18 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                 />
               </div>
             </div>
-            <div className="px-5 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+            <div className="px-5 py-4 bg-[#F9FAFB] border-t border-gray-100 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setResetTarget(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-gray-200 bg-white text-gray-600 text-xs font-medium cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={isResettingPw}
-                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
               >
                 {isResettingPw && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Simpan Sandi Baru
@@ -2040,17 +2040,17 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
       {/* ================================================================ */}
       {handoverInfo && (
         <div
-          className="fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-[70] bg-gray-900/45 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setHandoverInfo(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white w-full max-w-md rounded-3xl border border-slate-200 shadow-2xl overflow-hidden"
+            className="bg-white w-full max-w-md rounded-2xl border border-gray-100 shadow-2xl overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-emerald-50/70">
+            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-emerald-50/70">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                <h3 className="font-black text-slate-900 text-sm">
+                <h3 className="font-semibold text-gray-800 text-sm">
                   {handoverInfo.isReset
                     ? "Kata Sandi Berhasil Direset"
                     : "Akun Reseller Siap Diberikan"}
@@ -2059,31 +2059,31 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               <button
                 type="button"
                 onClick={() => setHandoverInfo(null)}
-                className="p-1.5 rounded-xl bg-white text-slate-500 cursor-pointer"
+                className="p-1.5 rounded-xl bg-white text-gray-500 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-5 space-y-3 text-xs">
-              <p className="text-slate-600">
+              <p className="text-gray-600">
                 Simpan atau kirimkan informasi login berikut kepada{" "}
                 <strong>{handoverInfo.ownerName}</strong> ({handoverInfo.brandName}). Kata sandi
                 tidak ditampilkan lagi setelah jendela ini ditutup.
               </p>
 
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2 font-mono text-[11px]">
+              <div className="bg-[#F9FAFB] border border-gray-200 rounded-xl p-3.5 space-y-2 font-mono text-xs">
                 <div className="flex justify-between gap-2">
-                  <span className="text-slate-400">Portal</span>
-                  <span className="font-bold text-slate-800">bintarti.store/reseller</span>
+                  <span className="text-gray-400">Portal</span>
+                  <span className="font-medium text-gray-800">bintarti.store/reseller</span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-slate-400">Email</span>
-                  <span className="font-bold text-slate-800">{handoverInfo.email}</span>
+                  <span className="text-gray-400">Email</span>
+                  <span className="font-medium text-gray-800">{handoverInfo.email}</span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-slate-400">Sandi</span>
-                  <span className="font-bold text-emerald-700">{handoverInfo.password}</span>
+                  <span className="text-gray-400">Sandi</span>
+                  <span className="font-medium text-emerald-700">{handoverInfo.password}</span>
                 </div>
               </div>
 
@@ -2091,7 +2091,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                 <button
                   type="button"
                   onClick={handleCopyHandover}
-                  className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 py-2.5 rounded-xl bg-[#EEECFF] hover:bg-[#e3e0ff] text-[#6F65E8] font-medium text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   {copiedHandover ? (
                     <>
@@ -2111,7 +2111,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <Send className="w-4 h-4" /> Kirim via WA
                   </a>

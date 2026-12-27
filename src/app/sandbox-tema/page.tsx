@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import BrandedLoader from "@/components/BrandedLoader";
+import "../admin/neoxa-admin.css";
 import { 
   Palette, 
   Sparkles, 
@@ -13,8 +14,7 @@ import {
   ExternalLink, 
   Search, 
   Menu, 
-  X,
-  Cake
+  X
 } from "lucide-react";
 
 interface SandboxTheme {
@@ -382,54 +382,73 @@ function SandboxCatalogContent() {
     return matchesCategory && matchesSearch;
   });
 
+  const countsByTab = {
+    Wedding: sandboxThemes.filter((t) => t.type === "Wedding").length,
+    Khitan: sandboxThemes.filter((t) => t.type === "Khitan").length,
+    Aqiqah: sandboxThemes.filter((t) => t.type === "Aqiqah").length,
+    Birthday: sandboxThemes.filter((t) => t.type === "Birthday").length,
+  };
+
   return (
-    <div className="min-h-screen text-slate-900 font-sans selection:bg-primary/20 selection:text-primary bg-white">
-      {/* Navbar */}
-      <header className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b border-slate-200/80 transition-all duration-300">
-        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+    <div className="neoxa-admin min-h-screen bg-[#F9FAFB] text-gray-800 selection:bg-[#EEECFF] selection:text-[#6F65E8]">
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      />
+
+      {/* Neoxa Clean Topbar */}
+      <header className="sticky top-0 z-40 w-full bg-[#F9FAFB]/90 backdrop-blur-md border-b border-gray-200/70">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">
           {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-10 h-10 rounded-xl overflow-hidden group-hover:scale-105 transition-transform duration-300 shadow-md border border-slate-100 flex items-center justify-center bg-white p-0.5">
+          <Link href={isAdmin ? "/admin" : "/"} className="flex items-center gap-2.5 group">
+            <div className="w-10 h-10 rounded-xl overflow-hidden border border-gray-200 flex items-center justify-center bg-white p-1">
               <Image src="/logo.png" alt="Bintarti Logo" width={40} height={40} className="w-full h-full object-contain" priority />
             </div>
             <div className="flex flex-col">
-              <span className="text-xl font-bold tracking-wide bg-gradient-to-r from-primary to-blue-500 bg-clip-text text-transparent font-accent">
+              <span className="text-base font-semibold tracking-tight text-gray-900 leading-tight">
                 Bintarti
               </span>
-              <span className="text-[10px] text-slate-800 font-bold -mt-1">
-                Undangan Digital
+              <span className="text-[11px] text-gray-500 font-normal">
+                {isAdmin ? "Desain Global Admin" : "Sandbox Tema"}
               </span>
             </div>
           </Link>
 
           {/* Desktop Nav Links */}
-          <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-800">
-            <Link href="/" className="hover:text-primary transition-colors flex items-center gap-1">
-              <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
+          <nav className="hidden md:flex items-center gap-1 text-sm font-medium text-gray-600">
+            <Link
+              href={isAdmin ? "/admin" : "/"}
+              className="px-3.5 py-2 rounded-xl hover:bg-white hover:text-[#6F65E8] transition-colors inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              {isAdmin ? "Kembali ke Dashboard Admin" : "Kembali ke Beranda"}
             </Link>
-            <Link href="/katalog" className="hover:text-primary transition-colors">
+            <Link href="/katalog" className="px-3.5 py-2 rounded-xl hover:bg-white hover:text-[#6F65E8] transition-colors">
               Katalog Resmi
             </Link>
-            <Link href="/formulir" className="hover:text-primary transition-colors">
+            <Link href="/formulir" className="px-3.5 py-2 rounded-xl hover:bg-white hover:text-[#6F65E8] transition-colors">
               Formulir
             </Link>
-            <Link href="/cek-undangan" className="hover:text-primary transition-colors">
+            <Link href="/cek-undangan" className="px-3.5 py-2 rounded-xl hover:bg-white hover:text-[#6F65E8] transition-colors">
               Cek Undangan
             </Link>
           </nav>
 
-          {/* Right Actions */}
-          <div className="hidden md:flex items-center gap-4">
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 font-semibold text-xs shrink-0">
-              <Sparkles className="w-3.5 h-3.5 animate-pulse" /> Lingkungan Sandbox
+          {/* Right Badge */}
+          <div className="hidden md:flex items-center gap-2.5">
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#EEECFF] text-[#6F65E8] font-medium text-xs shrink-0">
+              <Sparkles className="w-3.5 h-3.5" />
+              {isAdmin ? "Mode Editor Admin" : "Lingkungan Sandbox"}
             </div>
           </div>
 
-          {/* Mobile Actions Menu button */}
-          <div className="flex items-center gap-3 md:hidden">
-            <button 
+          {/* Mobile Menu Button */}
+          <div className="flex items-center gap-2 md:hidden">
+            <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 transition-colors"
+              className="p-2 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 transition-colors cursor-pointer"
+              aria-label="Menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -438,28 +457,29 @@ function SandboxCatalogContent() {
 
         {/* Mobile menu drawer */}
         {mobileMenuOpen && (
-          <div className="mobile-menu-enter md:hidden absolute top-20 left-0 w-full bg-white/95 backdrop-blur-lg border-b border-slate-200 shadow-xl py-6 px-6 flex flex-col gap-4 z-50">
-            <Link 
-              href="/" 
-              className="text-slate-800 font-bold py-2 border-b border-slate-200 flex items-center gap-2"
+          <div className="md:hidden absolute top-16 left-0 w-full bg-white border-b border-gray-200 shadow-lg py-4 px-5 flex flex-col gap-1 z-50">
+            <Link
+              href={isAdmin ? "/admin" : "/"}
+              className="text-gray-800 font-medium text-sm py-2.5 px-3 rounded-xl hover:bg-[#EEECFF] hover:text-[#6F65E8] flex items-center gap-2"
             >
-              <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
+              <ArrowLeft className="w-4 h-4" />
+              {isAdmin ? "Kembali ke Dashboard Admin" : "Kembali ke Beranda"}
             </Link>
-            <Link 
-              href="/katalog" 
-              className="text-slate-800 font-bold py-2 border-b border-slate-200"
+            <Link
+              href="/katalog"
+              className="text-gray-700 font-medium text-sm py-2.5 px-3 rounded-xl hover:bg-gray-50"
             >
               Katalog Resmi
             </Link>
-            <Link 
-              href="/formulir" 
-              className="text-slate-800 font-bold py-2 border-b border-slate-200"
+            <Link
+              href="/formulir"
+              className="text-gray-700 font-medium text-sm py-2.5 px-3 rounded-xl hover:bg-gray-50"
             >
               Formulir
             </Link>
-            <Link 
-              href="/cek-undangan" 
-              className="text-slate-800 font-bold py-2 border-b border-slate-200"
+            <Link
+              href="/cek-undangan"
+              className="text-gray-700 font-medium text-sm py-2.5 px-3 rounded-xl hover:bg-gray-50"
             >
               Cek Undangan
             </Link>
@@ -467,75 +487,109 @@ function SandboxCatalogContent() {
         )}
       </header>
 
-      <main id="main-content">
-        {/* Hero Section */}
-        <section className="py-12 bg-slate-50 border-b border-slate-200">
-          <div className="max-w-7xl mx-auto px-6 text-center">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-blue-700 font-accent text-xs font-semibold mb-4 tracking-wider uppercase">
+      <main id="main-content" className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+        {/* Neoxa Header Bento Card */}
+        <section className="neoxa-card p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEECFF] text-[#6F65E8] text-xs font-medium">
               <Palette className="w-3.5 h-3.5" />
-              Developer Sandbox
+              {isAdmin ? "Visual Theme Studio" : "Developer Sandbox"}
             </span>
-            <h1 className="text-3xl md:text-5xl font-extrabold text-slate-900 tracking-tight mb-4 font-accent">
-              🧪 Sandbox Tema Bintarti
+            <h1 className="text-2xl sm:text-3xl font-medium text-gray-800 tracking-tight">
+              {isAdmin ? "Desain Global & Sandbox Tema" : "Sandbox Tema Bintarti"}
             </h1>
-            <p className="text-base md:text-lg text-slate-600 max-w-2xl mx-auto font-sans">
-              Area pengujian terisolasi untuk tema-tema undangan digital Next.js. Semua data tamu, rsvp, dan form komentar di sandbox menggunakan mock data lokal secara interaktif.
+            <p className="text-sm text-gray-500 max-w-2xl">
+              {isAdmin
+                ? "Pilih tema di bawah untuk membuka pratinjau langsung atau menyunting tata letak, tipografi, dan gaya visual secara global."
+                : "Area pengujian terisolasi untuk tema-tema undangan digital Next.js. Semua data tamu, RSVP, dan ucapan menggunakan mock data lokal."}
             </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="bg-[#F9FAFB] border border-gray-100 rounded-xl px-4 py-3 text-center min-w-[92px]">
+              <p className="text-2xl font-medium text-gray-800 tabular-nums">{sandboxThemes.length}</p>
+              <p className="text-xs text-gray-500">Total Tema</p>
+            </div>
+            <div className="bg-[#EEECFF]/60 border border-[#BDB8F4]/50 rounded-xl px-4 py-3 text-center min-w-[92px]">
+              <p className="text-2xl font-medium text-[#6F65E8] tabular-nums">{filteredThemes.length}</p>
+              <p className="text-xs text-[#6F65E8]">Ditampilkan</p>
+            </div>
           </div>
         </section>
 
-        {/* Filter & Grid Showcase Section */}
-        <section className="py-12 max-w-7xl mx-auto px-6">
-          {/* Search & Tabs Controls */}
-          <div className="flex flex-col lg:flex-row gap-6 justify-between items-center mb-12 border-b border-slate-200 pb-8">
-            {/* Tabs selector */}
-            <div className="flex flex-wrap gap-2.5 justify-center lg:justify-start">
-              {(["Wedding", "Khitan", "Aqiqah", "Birthday"] as const).map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`px-5 py-2.5 rounded-xl font-bold text-sm transition-all duration-300 border cursor-pointer ${
-                    activeTab === tab 
-                      ? "bg-primary border-primary text-white shadow-md shadow-primary/20 scale-[1.02]" 
-                      : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100"
+        {/* Filter & Search Toolbar */}
+        <section className="neoxa-card p-3.5 sm:p-4 flex flex-col lg:flex-row gap-3 justify-between items-stretch lg:items-center">
+          {/* Category Segmented Pills */}
+          <div className="flex flex-wrap gap-1.5">
+            {(["Wedding", "Khitan", "Aqiqah", "Birthday"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setActiveTab(tab)}
+                className={`px-4 py-2 rounded-xl font-medium text-xs sm:text-sm transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                  activeTab === tab
+                    ? "bg-[#6F65E8] text-white"
+                    : "bg-gray-100/80 text-gray-600 hover:bg-gray-200/70 hover:text-gray-900"
+                }`}
+              >
+                <span>
+                  {tab === "Wedding" ? "Wedding" : tab === "Birthday" ? "Birthday" : tab}
+                </span>
+                <span
+                  className={`text-[11px] px-1.5 py-0.2 rounded-full ${
+                    activeTab === tab ? "bg-white/20 text-white" : "bg-white text-gray-500"
                   }`}
                 >
-                  {tab === "Wedding" ? "Wedding (Pernikahan)" : tab === "Birthday" ? "Birthday (Ulang Tahun)" : tab}
-                </button>
-              ))}
-            </div>
-
-            {/* Search bar */}
-            <div className="relative w-full max-w-xs">
-              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <Search className="w-4 h-4" />
-              </span>
-              <input 
-                type="text" 
-                placeholder="Cari tema sandbox..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full py-2.5 pl-10 pr-4 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-              />
-            </div>
+                  {countsByTab[tab]}
+                </span>
+              </button>
+            ))}
           </div>
 
-          {/* Templates Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {/* Search bar */}
+          <div className="relative w-full lg:w-72">
+            <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+              <Search className="w-4 h-4" />
+            </span>
+            <input
+              type="text"
+              placeholder="Cari tema sandbox..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full py-2.5 pl-10 pr-8 rounded-xl border border-gray-200 bg-white text-xs sm:text-sm text-gray-800 placeholder:text-gray-400 neoxa-focus transition-all"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer"
+                aria-label="Hapus pencarian"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* Templates Grid */}
+        <section>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {filteredThemes.map((theme) => {
-              const previewUrlWithAdmin = isAdmin ? `/sandbox-tema/${theme.id}?admin=true` : `/sandbox-tema/${theme.id}`;
+              const previewUrlWithAdmin = isAdmin
+                ? `/sandbox-tema/${theme.id}?admin=true`
+                : `/sandbox-tema/${theme.id}`;
               return (
-                <div 
-                  key={theme.id} 
-                  className="bg-white border border-slate-200 rounded-[24px] p-6 shadow-lg shadow-slate-200/50 hover:shadow-xl hover:border-slate-300 transition-all duration-300 flex flex-col justify-between"
+                <div
+                  key={theme.id}
+                  className="neoxa-card p-4 sm:p-5 hover:border-[#BDB8F4] transition-all duration-200 flex flex-col justify-between"
                 >
                   <div>
                     {/* Template Visual Mockup Display */}
-                    <div className="w-full aspect-square rounded-2xl border border-slate-200 relative overflow-hidden group bg-slate-50 flex items-center justify-center">
+                    <div className="w-full aspect-square rounded-xl border border-gray-100 relative overflow-hidden group bg-gray-50 flex items-center justify-center">
                       {theme.previewImage ? (
-                        <Image 
-                          src={theme.previewImage} 
-                          alt={theme.title} 
+                        <Image
+                          src={theme.previewImage}
+                          alt={theme.title}
                           fill
                           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                           className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
@@ -543,61 +597,71 @@ function SandboxCatalogContent() {
                         />
                       ) : (
                         <div className={`w-full h-full ${theme.bgColor} p-6 flex flex-col justify-between`}>
-                          <span className="self-start px-3 py-1 rounded-full bg-white/90 text-[10px] font-black text-blue-700 border border-slate-200 shadow-xs uppercase">
+                          <span className="self-start px-2.5 py-1 rounded-full bg-white/90 text-[11px] font-medium text-[#6F65E8] border border-gray-100">
                             {theme.type}
                           </span>
 
                           <div className="my-auto text-center space-y-2">
-                            <p className={`text-[9px] tracking-widest uppercase opacity-75 font-semibold ${theme.textColor}`}>
+                            <p className={`text-[10px] tracking-widest uppercase opacity-75 font-medium ${theme.textColor}`}>
                               {theme.type === "Aqiqah" ? "Tasyakuran Aqiqah" : theme.type === "Khitan" ? "Walimatul Khitan" : "Happy Birthday"}
                             </p>
-                            <h4 className={`text-xl font-bold tracking-tight ${theme.textColor} ${theme.fontFamily}`}>
+                            <h4 className={`text-xl font-semibold tracking-tight ${theme.textColor} ${theme.fontFamily}`}>
                               {theme.type === "Khitan" ? "Saka Niskala" : "Kanaya Putri"}
                             </h4>
                             <div className="w-8 h-0.5 mx-auto opacity-35" style={{ backgroundColor: theme.accentColor }} />
                           </div>
 
                           <div className="flex justify-between items-center z-10">
-                            <span className="text-[9px] text-slate-700 font-bold">Bintarti Invitation</span>
-                            <div className="w-3 h-3 rounded-full animate-pulse" style={{ backgroundColor: theme.accentColor }} />
+                            <span className="text-[10px] text-gray-700 font-medium bg-white/80 px-2 py-0.5 rounded-full">
+                              Bintarti
+                            </span>
+                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: theme.accentColor }} />
                           </div>
                         </div>
                       )}
 
                       {/* Quick Preview overlay */}
-                      <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 backdrop-blur-xs flex items-center justify-center transition-all duration-300 rounded-2xl">
-                        <Link 
+                      <div className="absolute inset-0 bg-gray-900/40 opacity-0 group-hover:opacity-100 backdrop-blur-[2px] flex items-center justify-center transition-all duration-200 rounded-xl">
+                        <Link
                           href={previewUrlWithAdmin}
-                          className="px-5 py-2.5 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-xs shadow-lg flex items-center gap-1.5 transition-transform cursor-pointer"
+                          className="px-4 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs shadow-lg flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
-                          {isAdmin ? "✏️ Edit Desain" : "Lihat Demo Live"}
+                          {isAdmin ? "Edit Desain Visual" : "Lihat Demo Live"}
                           <ExternalLink className="w-3.5 h-3.5" />
                         </Link>
                       </div>
                     </div>
 
-                    <h3 className="text-lg font-bold text-slate-800 mt-5 mb-2 tracking-wide font-accent">
+                    <div className="flex items-center justify-between gap-2 mt-4 mb-1.5">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#EEECFF] text-[#6F65E8] text-[11px] font-medium">
+                        {theme.type}
+                      </span>
+                      <span className="text-[11px] font-mono text-gray-400">{theme.id}</span>
+                    </div>
+
+                    <h3 className="text-base font-medium text-gray-800 mb-1.5 leading-snug">
                       {theme.title}
                     </h3>
-                    <p className="text-sm text-slate-700 leading-relaxed font-sans mb-4">
+                    <p className="text-xs text-gray-500 leading-relaxed mb-4 line-clamp-3">
                       {theme.description}
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t border-slate-100 flex items-center justify-between mt-auto">
-                    <Link 
+                  <div className="pt-3.5 border-t border-gray-100 flex items-center justify-between gap-2 mt-auto">
+                    <Link
                       href={previewUrlWithAdmin}
-                      className="text-xs text-blue-700 hover:text-primary font-bold flex items-center gap-1 transition-colors"
+                      className="px-3.5 py-2 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs inline-flex items-center gap-1.5 transition-colors"
                     >
-                      {isAdmin ? "✏️ Edit Desain" : "Lihat Demo Live"} <ExternalLink className="w-3.5 h-3.5" />
+                      {isAdmin ? "Edit Desain" : "Lihat Demo"}
+                      <ExternalLink className="w-3.5 h-3.5" />
                     </Link>
-                    <a 
+                    <a
                       href={`https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20tertarik%20dengan%20katalog%20tema%20sandbox%20${encodeURIComponent(theme.title)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs text-slate-700 hover:text-primary font-bold flex items-center gap-1 transition-colors"
+                      className="px-3 py-2 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-medium text-xs inline-flex items-center gap-1 transition-colors"
                     >
-                      Pesan Sekarang <ArrowRight className="w-3.5 h-3.5" />
+                      Pesan <ArrowRight className="w-3.5 h-3.5" />
                     </a>
                   </div>
                 </div>
@@ -607,56 +671,35 @@ function SandboxCatalogContent() {
 
           {/* Empty state when no search matches */}
           {filteredThemes.length === 0 && (
-            <div className="text-center py-16">
-              <span className="text-4xl">🔍</span>
-              <h3 className="text-lg font-bold text-slate-700 mt-4">Tema tidak ditemukan</h3>
-              <p className="text-slate-500 mt-1">Coba gunakan kata kunci pencarian yang lain.</p>
+            <div className="neoxa-card text-center py-16 px-6">
+              <div className="w-12 h-12 rounded-xl bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center mx-auto mb-3">
+                <Search className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-medium text-gray-800">Tema tidak ditemukan</h3>
+              <p className="text-xs text-gray-500 mt-1">Coba gunakan kata kunci pencarian yang lain.</p>
             </div>
           )}
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="bg-slate-900 text-slate-400 py-12 border-t border-slate-800">
-        <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-8">
-          <div className="md:col-span-2">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-9 h-9 rounded-lg overflow-hidden flex items-center justify-center bg-white p-0.5 shadow-sm border border-slate-800">
-                <Image src="/logo.png" alt="Bintarti Logo" width={36} height={36} className="w-full h-full object-contain" />
-              </div>
-              <span className="text-lg font-bold tracking-wide text-white font-accent">Bintarti</span>
-            </div>
-            <p className="text-sm text-slate-400 leading-relaxed max-w-sm font-sans">
-              Bintarti adalah platform pembuat undangan digital modern yang elegan, efisien, dan ramah lingkungan. Kami berkomitmen memberikan layanan terbaik untuk menyukseskan acara spesial Anda.
-            </p>
-          </div>
-
-          <div>
-            <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-4 font-accent">Tautan Cepat</h4>
-            <ul className="space-y-2.5 text-sm font-sans">
-              <li><Link href="/" className="hover:text-white transition-colors">Beranda Utama</Link></li>
-              <li><Link href="/katalog" className="hover:text-white transition-colors">Katalog Tema</Link></li>
-              <li><a href="https://wa.me/6285158573677" className="hover:text-white transition-colors">Hubungi Admin</a></li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-4 font-accent">Hubungi Kami</h4>
-            <ul className="space-y-2.5 text-sm font-sans">
-              <li>WhatsApp: +62 851-5857-3677</li>
-              <li>Email: support@bintarti.com</li>
-              <li>Jam Kerja: 08.00 - 21.00 WIB</li>
-              <li>Bandung, Jawa Barat, Indonesia</li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="max-w-7xl mx-auto px-6 mt-12 pt-8 border-t border-slate-800 text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-4 font-sans">
-          <span>&copy; {new Date().getFullYear()} Bintarti. All rights reserved.</span>
-          <div className="flex gap-4">
-            <a href="#" className="text-slate-400 hover:text-white transition-colors">Kebijakan Privasi</a>
-            <a href="#" className="text-slate-400 hover:text-white transition-colors">Syarat &amp; Ketentuan</a>
-          </div>
+      {/* Clean Minimal Footer */}
+      <footer className="max-w-7xl mx-auto px-4 sm:px-6 py-8 mt-6 border-t border-gray-200/70 text-xs text-gray-500 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <span>&copy; {new Date().getFullYear()} Bintarti Undangan Digital.</span>
+        <div className="flex items-center gap-4">
+          <Link href={isAdmin ? "/admin" : "/"} className="hover:text-[#6F65E8] transition-colors">
+            {isAdmin ? "Dashboard Admin" : "Beranda"}
+          </Link>
+          <Link href="/katalog" className="hover:text-[#6F65E8] transition-colors">
+            Katalog Resmi
+          </Link>
+          <a
+            href="https://wa.me/6285158573677"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-[#6F65E8] transition-colors"
+          >
+            WhatsApp Admin
+          </a>
         </div>
       </footer>
     </div>

@@ -167,28 +167,28 @@ export default function CreateInvitationModal({
   };
 
   const inputClass =
-    "w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white text-slate-800 text-xs font-medium";
-  const labelClass = "text-[11px] font-bold text-slate-500 block mb-1";
+    "w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#6F65E8] focus:ring-4 focus:ring-[#EEECFF] bg-white text-gray-800 text-xs font-medium transition-all";
+  const labelClass = "text-xs font-medium text-gray-600 block mb-1";
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-gray-900/45 backdrop-blur-xs sm:p-4"
       onClick={onClose}
     >
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="bg-white w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 flex flex-col max-h-[92dvh] sm:max-h-[88vh] overflow-hidden"
+        className="bg-white w-full sm:max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-2xl border border-gray-100 flex flex-col max-h-[92dvh] sm:max-h-[88vh] overflow-hidden"
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80 shrink-0">
+        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-[#F9FAFB] shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-primary/10 text-primary">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-[#EEECFF] text-[#6F65E8]">
               <Plus className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-black text-slate-900 text-base">Buat Undangan Baru</h3>
-              <p className="text-[11px] text-slate-500 font-medium">
+              <h3 className="font-semibold text-gray-800 text-base">Buat Undangan Baru</h3>
+              <p className="text-xs text-gray-500 font-normal">
                 Input data undangan klien secara manual
               </p>
             </div>
@@ -196,7 +196,7 @@ export default function CreateInvitationModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl hover:bg-slate-200 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+            className="p-2 rounded-xl hover:bg-gray-200/70 text-gray-500 hover:text-gray-800 transition-colors cursor-pointer"
             aria-label="Tutup"
           >
             <X className="w-5 h-5" />
@@ -206,14 +206,14 @@ export default function CreateInvitationModal({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
           {isResellerMode && priceInfo && (
-            <div className="bg-slate-900 text-white rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="bg-[#6F65E8] text-white rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div>
-                <p className="font-extrabold">Status Otomatis Aktif (Langsung Jadi)</p>
-                <p className="text-[11px] text-slate-300">
+                <p className="font-semibold">Status Otomatis Aktif (Langsung Jadi)</p>
+                <p className="text-[11px] text-white/80">
                   Dicatat otomatis ke Rekap Bulanan sesuai paket yang dipilih.
                 </p>
               </div>
-              <div className="px-3 py-1.5 rounded-xl bg-white/10 font-black text-emerald-300">
+              <div className="px-3 py-1.5 rounded-lg bg-white/15 font-medium text-white tabular-nums">
                 {fields.isPro
                   ? `PRO • ${formatRupiah(priceInfo.pro)}`
                   : `Reguler • ${formatRupiah(priceInfo.regular)}`}
@@ -223,7 +223,7 @@ export default function CreateInvitationModal({
 
           {/* Section 1 */}
           <div className="space-y-3">
-            <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">
+            <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
               Tipe Acara & Kontak
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -533,18 +533,18 @@ export default function CreateInvitationModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50/90 flex items-center justify-end gap-2 shrink-0">
+        <div className="px-5 py-3.5 border-t border-gray-100 bg-[#F9FAFB] flex items-center justify-end gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
+            className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-medium text-xs transition-colors cursor-pointer"
           >
             Batal
           </button>
           <button
             type="submit"
             disabled={isCreating}
-            className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white font-bold text-xs transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] disabled:opacity-50 text-white font-medium text-xs transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             {isCreating ? (
               <>

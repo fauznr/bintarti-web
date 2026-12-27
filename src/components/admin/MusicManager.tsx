@@ -558,9 +558,9 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[320px] text-slate-400 gap-2.5">
-        <Loader2 className="w-7 h-7 animate-spin text-primary" />
-        <span className="text-xs font-semibold">Memuat katalog musik...</span>
+      <div className="flex flex-col items-center justify-center min-h-[320px] text-gray-400 gap-2.5">
+        <Loader2 className="w-7 h-7 animate-spin text-[#6F65E8]" />
+        <span className="text-xs font-medium">Memuat katalog musik...</span>
       </div>
     );
   }
@@ -573,13 +573,13 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
 
       {/* Active Mini Audio Player Bar */}
       {activeTrack && (
-        <div className="sticky top-0 z-20 bg-slate-900 text-white rounded-2xl p-3.5 sm:px-5 sm:py-3.5 shadow-lg border border-slate-800 space-y-2.5">
+        <div className="sticky top-0 z-20 bg-[#1F2937] text-white rounded-xl p-3.5 sm:px-5 sm:py-3.5 shadow-lg border border-gray-800 space-y-2.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => playTrack(activeTrack)}
-                className="w-9 h-9 rounded-xl bg-white text-slate-900 hover:bg-slate-100 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                className="w-9 h-9 rounded-xl bg-[#6F65E8] text-white hover:bg-[#5E54D8] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                 aria-label={isPlaying ? "Jeda lagu" : "Putar lagu"}
               >
                 {loadingAudioId === activeTrack.id ? (
@@ -593,10 +593,10 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
 
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <Volume2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <p className="text-xs sm:text-sm font-bold truncate">{activeTrack.title}</p>
+                  <Volume2 className="w-3.5 h-3.5 text-[#BDB8F4] shrink-0" />
+                  <p className="text-xs sm:text-sm font-medium truncate">{activeTrack.title}</p>
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-gray-400">
                   {activeTrack.cat} •{" "}
                   {loadingAudioId === activeTrack.id
                     ? "Memuat audio..."
@@ -610,7 +610,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
             <button
               type="button"
               onClick={stopAudio}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer shrink-0"
+              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-gray-200 cursor-pointer shrink-0"
               title="Hentikan & tutup pemutar"
               aria-label="Hentikan audio"
             >
@@ -619,7 +619,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
           </div>
 
           <div className="flex items-center gap-2.5">
-            <span className="text-[10px] font-mono text-slate-400 w-9 text-right shrink-0">
+            <span className="text-[10px] font-mono text-gray-400 w-9 text-right shrink-0">
               {formatTime(currentTime)}
             </span>
             <input
@@ -630,10 +630,10 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
               value={Math.min(currentTime, duration || 100)}
               onChange={handleSeek}
               disabled={!duration}
-              className="flex-1 h-1.5 accent-white bg-white/20 rounded-full cursor-pointer"
+              className="flex-1 h-1.5 accent-[#6F65E8] bg-white/20 rounded-full cursor-pointer"
               aria-label="Posisi audio"
             />
-            <span className="text-[10px] font-mono text-slate-400 w-9 shrink-0">
+            <span className="text-[10px] font-mono text-gray-400 w-9 shrink-0">
               {formatTime(duration)}
             </span>
           </div>
@@ -641,21 +641,21 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
       )}
 
       {/* Mode Switcher: Katalog Lagu vs Lagu Bawaan Demo Katalog */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-1.5 inline-flex flex-wrap gap-1.5 shadow-2xs">
+      <div className="neoxa-card p-1 inline-flex flex-wrap gap-1">
         <button
           type="button"
           onClick={() => setActiveView("catalog")}
-          className={`px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+          className={`px-4 py-2 rounded-lg text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer ${
             activeView === "catalog"
-              ? "bg-slate-900 text-white shadow-xs"
-              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              ? "bg-[#6F65E8] text-white"
+              : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
           }`}
         >
           <Music className="w-3.5 h-3.5" />
           Daftar Katalog Lagu
           <span
-            className={`text-[10px] px-1.5 py-0.5 rounded-md ${
-              activeView === "catalog" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+            className={`text-[11px] px-1.5 py-0.5 rounded-full ${
+              activeView === "catalog" ? "bg-white/20 text-white" : "bg-gray-100 text-gray-600"
             }`}
           >
             {musics.length}
@@ -665,19 +665,19 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
         <button
           type="button"
           onClick={() => setActiveView("demo-defaults")}
-          className={`px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+          className={`px-4 py-2 rounded-lg text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer ${
             activeView === "demo-defaults"
-              ? "bg-slate-900 text-white shadow-xs"
-              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              ? "bg-[#6F65E8] text-white"
+              : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
           }`}
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
           Lagu Bawaan Demo Katalog
           <span
-            className={`text-[10px] px-1.5 py-0.5 rounded-md ${
+            className={`text-[11px] px-1.5 py-0.5 rounded-full ${
               activeView === "demo-defaults"
-                ? "bg-emerald-500/30 text-emerald-200"
-                : "bg-emerald-50 text-emerald-700"
+                ? "bg-white/20 text-white"
+                : "bg-[#EEECFF] text-[#6F65E8]"
             }`}
           >
             {customDemoCount > 0 ? `${customDemoCount} Custom` : `${demoThemes.length} Tema`}
@@ -686,21 +686,20 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
       </div>
 
       {activeView === "demo-defaults" ? (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {/* Header & Bulk Apply Panel */}
-          <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs p-4 sm:p-5 space-y-4">
+          <div className="neoxa-card p-4 sm:p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
-                  <Sparkles className="w-4 h-4 text-amber-300" />
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center shrink-0">
+                  <Sparkles className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm sm:text-base font-black text-slate-900 leading-tight">
+                  <h2 className="text-base sm:text-lg font-medium text-gray-800 leading-tight">
                     Lagu Bawaan Demo Katalog Resmi ({demoThemes.length} Tema)
                   </h2>
-                  <p className="text-[11px] text-slate-500">
-                    Ganti lagu yang otomatis berputar pada halaman demo Wedding 1–9, Khitan 1–8,
-                    Aqiqah 1, dan Birthday 1–8.
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Ganti lagu yang otomatis berputar pada halaman demo Wedding, Khitan, Aqiqah, dan Birthday.
                   </p>
                 </div>
               </div>
@@ -709,7 +708,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                 type="button"
                 onClick={fetchDemoDefaults}
                 disabled={isLoadingDemos}
-                className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                className="px-3.5 py-2 rounded-xl bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isLoadingDemos ? "animate-spin" : ""}`} />
                 Segarkan
@@ -717,9 +716,9 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
             </div>
 
             {/* Bulk Apply 1 Song to Entire Category */}
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
-              <p className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider">
-                Terapkan 1 Lagu ke Seluruh Kategori Sekaligus (Cepat)
+            <div className="p-3.5 sm:p-4 rounded-xl bg-[#F9FAFB] border border-gray-100 space-y-2.5">
+              <p className="text-xs font-medium text-gray-600">
+                Terapkan 1 lagu ke seluruh kategori sekaligus
               </p>
               <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
                 <select
@@ -729,9 +728,9 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                       e.target.value as "Wedding" | "Khitan" | "Aqiqah" | "Birthday"
                     )
                   }
-                  className="md:col-span-3 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 cursor-pointer"
+                  className="md:col-span-3 px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-800 cursor-pointer neoxa-focus"
                 >
-                  <option value="Wedding">Semua Wedding (9 Tema)</option>
+                  <option value="Wedding">Semua Wedding</option>
                   <option value="Khitan">Semua Khitan (8 Tema)</option>
                   <option value="Aqiqah">Aqiqah (1 Tema)</option>
                   <option value="Birthday">Semua Birthday (8 Tema)</option>
@@ -740,7 +739,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                 <select
                   value={bulkMusicUrl}
                   onChange={(e) => setBulkMusicUrl(e.target.value)}
-                  className="md:col-span-6 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 cursor-pointer"
+                  className="md:col-span-6 px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-800 cursor-pointer neoxa-focus"
                 >
                   <option value="">— Pilih lagu dari Katalog Musik —</option>
                   {musics.map((m) => {
@@ -757,7 +756,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                   type="button"
                   onClick={handleApplyBulkDemoMusic}
                   disabled={!bulkMusicUrl || isApplyingBulk}
-                  className="md:col-span-3 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  className="md:col-span-3 px-4 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] disabled:opacity-50 text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   {isApplyingBulk ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -781,18 +780,18 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                     key={cat}
                     type="button"
                     onClick={() => setDemoCategoryFilter(cat)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                       demoCategoryFilter === cat
-                        ? "bg-slate-900 text-white"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                        ? "bg-[#6F65E8] text-white"
+                        : "bg-gray-100/80 text-gray-600 hover:bg-gray-200/70"
                     }`}
                   >
                     <span>{cat}</span>
                     <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded-md ${
+                      className={`text-[11px] px-1.5 py-0.2 rounded-full ${
                         demoCategoryFilter === cat
                           ? "bg-white/20 text-white"
-                          : "bg-white text-slate-500"
+                          : "bg-white text-gray-500"
                       }`}
                     >
                       {count}
@@ -805,12 +804,12 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
 
           {/* Per-Theme Demo Music Cards */}
           {isLoadingDemos && demoThemes.length === 0 ? (
-            <div className="bg-white rounded-3xl border border-slate-200/80 p-12 text-center text-slate-400">
-              <Loader2 className="w-6 h-6 animate-spin mx-auto text-primary mb-2" />
-              <p className="text-xs font-semibold">Memuat daftar tema katalog...</p>
+            <div className="neoxa-card p-12 text-center text-gray-400">
+              <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#6F65E8] mb-2" />
+              <p className="text-xs font-medium">Memuat daftar tema katalog...</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
               {filteredDemoThemes.map((item) => {
                 const draftUrl = demoDrafts[item.id] ?? item.activeMusic;
                 const isInCatalog = musics.some((m) => m.url.trim() === draftUrl.trim());
@@ -824,7 +823,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                 return (
                   <div
                     key={item.id}
-                    className="bg-white rounded-2xl border border-slate-200/90 p-4 space-y-3 shadow-2xs"
+                    className="neoxa-card p-4 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -843,8 +842,8 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                           disabled={!draftUrl.trim()}
                           className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-40 ${
                             activeTrack?.id === trackId
-                              ? "bg-slate-900 text-white"
-                              : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                              ? "bg-[#6F65E8] text-white"
+                              : "bg-[#EEECFF] text-[#6F65E8] hover:bg-[#e3e0ff]"
                           }`}
                           title="Pratinjau lagu tema ini"
                         >
@@ -859,21 +858,21 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
 
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <h3 className="text-sm font-black text-slate-900">{item.name}</h3>
-                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9.5px] font-extrabold uppercase">
+                            <h3 className="text-sm font-medium text-gray-800">{item.name}</h3>
+                            <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px] font-medium">
                               {item.category}
                             </span>
                             <span
-                              className={`px-1.5 py-0.5 rounded text-[9.5px] font-extrabold uppercase ${
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
                                 item.isCustom
-                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                  : "bg-slate-50 text-slate-500 border border-slate-200"
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : "bg-gray-100 text-gray-500"
                               }`}
                             >
                               {item.isCustom ? "Custom Admin" : "Default"}
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                          <p className="text-xs text-gray-500 truncate mt-0.5">
                             {musicLabelByUrl.get(item.activeMusic.trim()) ||
                               "URL Bawaan / Custom"}
                           </p>
@@ -884,7 +883,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                         href={item.demoUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
+                        className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 text-xs font-medium inline-flex items-center gap-1 shrink-0 transition-colors"
                         title={`Buka demo ${item.name}`}
                       >
                         Demo <ExternalLink className="w-3 h-3" />
@@ -904,7 +903,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                             setDemoDrafts((prev) => ({ ...prev, [item.id]: val }));
                           }
                         }}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white text-xs font-semibold text-slate-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-800 cursor-pointer neoxa-focus"
                       >
                         {musics.map((m) => {
                           const { cat, title } = parseMusicLabel(m.label);
@@ -925,24 +924,24 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                             setDemoDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
                           }
                           placeholder="https://drive.google.com/file/d/... atau https://.../lagu.mp3"
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[11px] font-mono text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                          className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-[11px] font-mono text-gray-700 neoxa-focus"
                         />
                       )}
                     </div>
 
                     {/* Actions */}
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
                       {item.isCustom ? (
                         <button
                           type="button"
                           onClick={() => handleSaveDemoTheme(item.id, "", true)}
                           disabled={isSavingThis}
-                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-500 hover:text-red-600 hover:bg-red-50 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:text-red-600 hover:bg-red-50 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 transition-colors"
                         >
                           <RotateCcw className="w-3 h-3" /> Reset Default
                         </button>
                       ) : (
-                        <span className="text-[10.5px] text-slate-400">
+                        <span className="text-[11px] text-gray-400">
                           Memakai lagu bawaan sistem
                         </span>
                       )}
@@ -951,10 +950,10 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                         type="button"
                         onClick={() => handleSaveDemoTheme(item.id, draftUrl, false)}
                         disabled={isSavingThis || !draftUrl.trim() || (!isDirty && item.isCustom)}
-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 ${
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 ${
                           isDirty
-                            ? "bg-primary hover:bg-blue-600 text-white shadow-xs"
-                            : "bg-slate-900 hover:bg-slate-800 text-white"
+                            ? "bg-[#6F65E8] hover:bg-[#5E54D8] text-white"
+                            : "bg-gray-800 hover:bg-gray-900 text-white"
                         }`}
                       >
                         {isSavingThis ? (
@@ -974,17 +973,17 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
       ) : (
       <>
       {/* Controls Card */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-xs p-4 sm:p-5 space-y-3.5">
+      <div className="neoxa-card p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center shrink-0">
               <Music className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm sm:text-base font-black text-slate-900 leading-tight">
+              <h2 className="text-base sm:text-lg font-medium text-gray-800 leading-tight">
                 Katalog Lagu ({musics.length})
               </h2>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-gray-500 mt-0.5">
                 Tersedia otomatis di formulir klien, panel admin, dan editor tema.
               </p>
             </div>
@@ -994,7 +993,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
             <button
               type="button"
               onClick={fetchMusics}
-              className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 cursor-pointer shrink-0"
+              className="p-2.5 rounded-xl bg-white hover:bg-gray-50 border border-gray-200 text-gray-600 cursor-pointer shrink-0 transition-colors"
               title="Segarkan katalog"
             >
               <RefreshCw className="w-4 h-4" />
@@ -1002,32 +1001,32 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
             <button
               type="button"
               onClick={openAddModal}
-              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-xs transition-colors inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" /> Tambah Lagu
             </button>
           </div>
         </div>
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-3 border-t border-slate-100">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-3 border-t border-gray-100">
           <div className="flex overflow-x-auto gap-1.5 no-scrollbar pb-0.5">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setCategoryFilter(cat)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                   categoryFilter === cat
-                    ? "bg-slate-900 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    ? "bg-[#6F65E8] text-white"
+                    : "bg-gray-100/80 text-gray-600 hover:bg-gray-200/70"
                 }`}
               >
                 <span>{cat}</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded-md ${
+                  className={`text-[11px] px-1.5 py-0.2 rounded-full ${
                     categoryFilter === cat
                       ? "bg-white/20 text-white"
-                      : "bg-white text-slate-500"
+                      : "bg-white text-gray-500"
                   }`}
                 >
                   {categoryCounts[cat] ?? 0}
@@ -1037,19 +1036,19 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
           </div>
 
           <div className="relative w-full md:w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Cari judul atau kategori..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 pr-8 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary w-full bg-slate-50/50 focus:bg-white"
+              className="pl-9 pr-8 py-2 rounded-xl border border-gray-200 text-xs text-gray-800 placeholder:text-gray-400 neoxa-focus w-full bg-white"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer"
                 aria-label="Hapus pencarian"
               >
                 <X className="w-3.5 h-3.5" />
@@ -1061,14 +1060,14 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
 
       {/* Track List */}
       {filteredMusics.length === 0 ? (
-        <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 p-12 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+        <div className="neoxa-card p-12 text-center">
+          <div className="w-12 h-12 rounded-xl bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center mx-auto mb-3">
             <Music className="w-6 h-6" />
           </div>
-          <p className="text-sm font-bold text-slate-800">
+          <p className="text-sm font-medium text-gray-800">
             {musics.length === 0 ? "Katalog musik masih kosong" : "Lagu tidak ditemukan"}
           </p>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-gray-500 mt-1">
             {musics.length === 0
               ? "Klik Tambah Lagu untuk mengisi daftar musik undangan."
               : "Coba ubah kategori atau kata kunci pencarian."}
@@ -1077,7 +1076,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
       ) : (
         <>
           {/* Mobile Card List (< md) */}
-          <div className="md:hidden space-y-2.5">
+          <div className="md:hidden space-y-2">
             {filteredMusics.map((music) => {
               const { cat, title } = parseMusicLabel(music.label);
               const isCurrent = activeTrack?.id === music.id;
@@ -1088,8 +1087,8 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
               return (
                 <div
                   key={music.id}
-                  className={`bg-white rounded-2xl border p-3.5 space-y-2.5 transition-colors ${
-                    isCurrent ? "border-slate-900 bg-slate-50/70" : "border-slate-200/80"
+                  className={`neoxa-card p-3.5 space-y-2.5 transition-colors ${
+                    isCurrent ? "!border-[#6F65E8] bg-[#EEECFF]/20" : ""
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -1098,8 +1097,8 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                       onClick={() => handleTogglePlayItem(music)}
                       className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                         isCurrent
-                          ? "bg-slate-900 text-white"
-                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                          ? "bg-[#6F65E8] text-white"
+                          : "bg-[#EEECFF] text-[#6F65E8] hover:bg-[#e3e0ff]"
                       }`}
                       title={isThisPlaying ? "Jeda Lagu" : "Putar Lagu"}
                     >
@@ -1113,22 +1112,22 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                     </button>
 
                     <div className="min-w-0 flex-1">
-                      <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] uppercase font-extrabold tracking-wider mb-0.5">
+                      <span className="inline-block px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px] font-medium mb-0.5">
                         {cat}
                       </span>
-                      <p className="font-bold text-slate-900 text-xs truncate">{title}</p>
-                      <p className="text-[10px] text-slate-400 font-mono truncate">{music.url}</p>
+                      <p className="font-medium text-gray-800 text-xs truncate">{title}</p>
+                      <p className="text-[11px] text-gray-400 font-mono truncate">{music.url}</p>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100">
+                  <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-gray-100">
                     <button
                       type="button"
                       onClick={() => handleCopyUrl(music)}
-                      className={`py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                      className={`py-1.5 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
                         copiedId === music.id
                           ? "bg-emerald-600 text-white"
-                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                       }`}
                     >
                       {copiedId === music.id ? (
@@ -1137,14 +1136,14 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3.5 h-3.5" /> Salin URL
+                          <Copy className="w-3.5 h-3.5" /> Salin
                         </>
                       )}
                     </button>
                     <button
                       type="button"
                       onClick={() => openEditModal(music)}
-                      className="py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                      className="py-1.5 rounded-lg bg-[#EEECFF] hover:bg-[#e3e0ff] text-[#6F65E8] text-xs font-medium inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
                     >
                       <Edit2 className="w-3.5 h-3.5" /> Edit
                     </button>
@@ -1152,7 +1151,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                       type="button"
                       onClick={() => handleDelete(music)}
                       disabled={isDeletingThis}
-                      className="py-1.5 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 disabled:opacity-50 cursor-pointer"
+                      className="py-1.5 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-xs font-medium inline-flex items-center justify-center gap-1 disabled:opacity-50 cursor-pointer transition-colors"
                     >
                       {isDeletingThis ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1168,18 +1167,18 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
           </div>
 
           {/* Desktop Table (md+) */}
-          <div className="hidden md:block bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div className="hidden md:block neoxa-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 border-b border-slate-100 text-[10px] text-slate-500 font-extrabold uppercase tracking-wider">
+                <thead className="border-b border-gray-100 text-xs text-gray-500 font-medium">
                   <tr>
-                    <th className="px-5 py-3.5 w-14">Putar</th>
-                    <th className="px-4 py-3.5">Judul Lagu</th>
-                    <th className="px-4 py-3.5">URL Sumber</th>
-                    <th className="px-5 py-3.5 text-right w-40">Aksi</th>
+                    <th className="px-5 py-3.5 w-16 font-medium">Putar</th>
+                    <th className="px-4 py-3.5 font-medium">Judul Lagu</th>
+                    <th className="px-4 py-3.5 font-medium">URL Sumber</th>
+                    <th className="px-5 py-3.5 text-right w-40 font-medium">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
+                <tbody className="divide-y divide-gray-100 text-sm">
                   {filteredMusics.map((music) => {
                     const { cat, title } = parseMusicLabel(music.label);
                     const isCurrent = activeTrack?.id === music.id;
@@ -1191,17 +1190,17 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                       <tr
                         key={music.id}
                         className={`transition-colors ${
-                          isCurrent ? "bg-slate-50" : "hover:bg-slate-50/60"
+                          isCurrent ? "bg-[#EEECFF]/35" : "hover:bg-gray-50/60"
                         }`}
                       >
-                        <td className="px-5 py-3">
+                        <td className="px-5 py-3.5">
                           <button
                             type="button"
                             onClick={() => handleTogglePlayItem(music)}
                             className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
                               isCurrent
-                                ? "bg-slate-900 text-white"
-                                : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900"
+                                ? "bg-[#6F65E8] text-white"
+                                : "bg-[#EEECFF] text-[#6F65E8] hover:bg-[#e3e0ff]"
                             }`}
                             title={isThisPlaying ? "Jeda Lagu" : "Putar Lagu"}
                           >
@@ -1214,29 +1213,29 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                             )}
                           </button>
                         </td>
-                        <td className="px-4 py-3 font-bold text-slate-900">
+                        <td className="px-4 py-3.5 font-medium text-gray-800">
                           <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] uppercase font-extrabold tracking-wider shrink-0">
+                            <span className="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[11px] font-medium shrink-0">
                               {cat}
                             </span>
                             <span className="truncate max-w-xs">{title}</span>
                           </div>
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2 text-slate-500 text-[11px] font-mono bg-slate-50 border border-slate-100 px-2.5 py-1.5 rounded-lg truncate max-w-sm">
-                            <LinkIcon className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                        <td className="px-4 py-3.5">
+                          <div className="flex items-center gap-2 text-gray-500 text-xs font-mono bg-gray-50 border border-gray-100 px-2.5 py-1.5 rounded-lg truncate max-w-sm">
+                            <LinkIcon className="w-3.5 h-3.5 shrink-0 text-gray-400" />
                             <span className="truncate">{music.url}</span>
                           </div>
                         </td>
-                        <td className="px-5 py-3">
-                          <div className="flex items-center justify-end gap-1.5">
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center justify-end gap-1">
                             <button
                               type="button"
                               onClick={() => handleCopyUrl(music)}
                               className={`p-2 rounded-xl transition-colors cursor-pointer ${
                                 copiedId === music.id
                                   ? "bg-emerald-600 text-white"
-                                  : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                                  : "text-gray-500 hover:text-gray-800 hover:bg-gray-100"
                               }`}
                               title="Salin URL"
                             >
@@ -1249,7 +1248,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                             <button
                               type="button"
                               onClick={() => openEditModal(music)}
-                              className="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors cursor-pointer"
+                              className="p-2 text-gray-500 hover:text-[#6F65E8] hover:bg-[#EEECFF] rounded-xl transition-colors cursor-pointer"
                               title="Edit Lagu"
                             >
                               <Edit2 className="w-4 h-4" />
@@ -1258,7 +1257,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                               type="button"
                               onClick={() => handleDelete(music)}
                               disabled={isDeletingThis}
-                              className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
+                              className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
                               title="Hapus Lagu"
                             >
                               {isDeletingThis ? (
@@ -1284,22 +1283,22 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
       {/* Add / Edit Modal (works comfortably on HP & Laptop without losing scroll position) */}
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-[65] bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[65] bg-gray-900/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setIsModalOpen(false)}
         >
           <form
             onSubmit={handleSave}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl overflow-hidden"
+            className="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl border border-gray-100 shadow-2xl overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-black text-slate-900 text-sm sm:text-base">
+            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+              <h3 className="font-semibold text-gray-800 text-base">
                 {editingId ? "Edit Lagu" : "Tambah Lagu Baru"}
               </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="p-1.5 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-900 cursor-pointer"
+                className="p-1.5 rounded-xl bg-gray-100 text-gray-500 hover:text-gray-800 cursor-pointer transition-colors"
                 aria-label="Tutup modal"
               >
                 <X className="w-4 h-4" />
@@ -1309,7 +1308,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
             <div className="p-5 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1.5">
+                  <label className="text-xs font-medium text-gray-600 block mb-1.5">
                     Kategori
                   </label>
                   <select
@@ -1317,7 +1316,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                     onChange={(e) =>
                       setFormData((prev) => ({ ...prev, category: e.target.value }))
                     }
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-xs bg-white font-semibold"
+                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 neoxa-focus text-xs bg-white font-medium text-gray-800"
                   >
                     <option value="Wedding">Wedding</option>
                     <option value="Khitan">Khitan</option>
@@ -1328,7 +1327,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1.5">
+                  <label className="text-xs font-medium text-gray-600 block mb-1.5">
                     Judul Lagu
                   </label>
                   <input
@@ -1337,18 +1336,18 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                     value={formData.label}
                     onChange={(e) => setFormData((prev) => ({ ...prev, label: e.target.value }))}
                     placeholder="Contoh: Maher Zain - Baraka Allahu Lakuma"
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-xs"
+                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 neoxa-focus text-xs text-gray-800"
                   />
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] font-bold text-slate-600">
+                  <label className="text-xs font-medium text-gray-600">
                     URL (Google Drive / Direct Link MP3)
                   </label>
                   {isPreviewGdrive && (
-                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
+                    <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
                       Google Drive terdeteksi
                     </span>
                   )}
@@ -1359,17 +1358,17 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                   value={formData.url}
                   onChange={(e) => setFormData((prev) => ({ ...prev, url: e.target.value }))}
                   placeholder="https://drive.google.com/file/d/... atau https://.../lagu.mp3"
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-xs font-mono"
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 neoxa-focus text-xs font-mono text-gray-800"
                 />
-                <p className="text-[11px] text-slate-400 mt-1.5">
+                <p className="text-xs text-gray-400 mt-1.5">
                   Pastikan file Google Drive diatur ke &ldquo;Siapa saja yang memiliki link&rdquo;.
                 </p>
               </div>
 
               {/* Test Audio Preview inside Modal */}
               {formData.url.trim() && (
-                <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                  <span className="text-xs font-semibold text-slate-600">
+                <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#F9FAFB] border border-gray-100">
+                  <span className="text-xs font-medium text-gray-600">
                     Uji putar link sebelum disimpan
                   </span>
                   <button
@@ -1382,7 +1381,7 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
                         url: formData.url.trim(),
                       })
                     }
-                    className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-3 py-1.5 rounded-lg bg-[#6F65E8] hover:bg-[#5E54D8] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                   >
                     {loadingAudioId === (editingId || "__preview__") ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1399,18 +1398,18 @@ export default function MusicManager({ onNotify, onCatalogChanged }: MusicManage
               )}
             </div>
 
-            <div className="px-5 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+            <div className="px-5 py-4 bg-[#F9FAFB] border-t border-gray-100 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 text-xs font-medium cursor-pointer transition-colors"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="px-5 py-2.5 rounded-xl bg-primary hover:bg-blue-600 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors"
               >
                 {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {isSaving ? "Menyimpan..." : editingId ? "Simpan Perubahan" : "Simpan Lagu"}
