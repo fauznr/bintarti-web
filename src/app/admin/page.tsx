@@ -943,7 +943,7 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <div className="flex h-[100dvh] bg-[#F9FAFB] text-gray-800 overflow-hidden">
+      <div className="flex h-[100dvh] bg-[#F5F5F5] text-gray-800 overflow-hidden">
         {/* Sidebar + Mobile Drawer + Mobile Bottom Nav */}
         <AdminSidebar
           isSidebarOpen={isSidebarOpen}
@@ -958,7 +958,7 @@ export default function AdminDashboard() {
         />
 
         {/* Main Content Wrapper (Neoxa #F9FAFB canvas) */}
-        <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-[#F9FAFB]">
+        <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-[#F5F5F5]">
           {/* Neoxa Top Bar (80px, transparent over canvas, floating white controls) */}
           <header className="h-20 py-4 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-10">
             <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -974,7 +974,7 @@ export default function AdminDashboard() {
               </button>
 
               {/* Neoxa Global Search Box (Ctrl K) */}
-              <div className="hidden sm:flex items-center gap-2.5 w-full max-w-[340px] h-12 bg-white rounded-lg px-4 border border-transparent focus-within:border-[#6F65E8] transition-colors">
+              <div className="hidden sm:flex items-center gap-2.5 w-full max-w-[340px] h-12 bg-white rounded-lg px-4 border border-transparent focus-within:border-[#171717] transition-colors">
                 <Search className="w-5 h-5 text-gray-500 stroke-[1.75] shrink-0" />
                 <input
                   ref={searchInputRef}
@@ -1032,7 +1032,7 @@ export default function AdminDashboard() {
                   onClick={() => setProfileMenuOpen((prev) => !prev)}
                   className="bg-white rounded-lg p-1.5 pr-2.5 flex items-center gap-2.5 hover:bg-gray-50 transition-colors cursor-pointer"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-[#EEECFF] text-[#6F65E8] font-semibold text-xs flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-lg bg-[#EBEBFC] text-[#171717] font-semibold text-xs flex items-center justify-center shrink-0">
                     BA
                   </div>
                   <div className="text-left min-w-0 max-w-[130px] sm:max-w-[160px]">
@@ -1067,7 +1067,7 @@ export default function AdminDashboard() {
                       }}
                       className="w-full px-3.5 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2.5 cursor-pointer"
                     >
-                      <BellRing className="w-4 h-4 text-[#6F65E8]" />
+                      <BellRing className="w-4 h-4 text-[#171717]" />
                       {pushSubscribed ? "Sinkronkan Push" : "Aktifkan Push"}
                     </button>
                     <div className="my-1 border-t border-gray-100" />
@@ -1116,7 +1116,7 @@ export default function AdminDashboard() {
                     <button
                       type="button"
                       onClick={() => setIsCreateModalOpen(true)}
-                      className="h-10 px-4 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs sm:text-sm transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                      className="h-10 px-4 rounded-xl bg-[#171717] hover:bg-[#404040] text-white font-medium text-xs sm:text-sm transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Buat Undangan</span>
@@ -1129,7 +1129,7 @@ export default function AdminDashboard() {
               {activeAdminTab === "settings" && (
                 <div className="max-w-xl neoxa-card p-6 sm:p-8">
                   <h2 className="text-lg font-medium text-gray-800 mb-1 flex items-center gap-2">
-                    <Lock className="w-5 h-5 text-[#6F65E8]" /> Pengaturan Akun Keamanan
+                    <Lock className="w-5 h-5 text-[#171717]" /> Pengaturan Akun Keamanan
                   </h2>
                   <p className="text-xs sm:text-sm text-gray-500 mb-6 pb-5 border-b border-gray-100">
                     Perbarui kata sandi akun admin Anda. Gunakan minimal 6 karakter kombinasi huruf
@@ -1197,7 +1197,7 @@ export default function AdminDashboard() {
                     <button
                       type="submit"
                       disabled={isUpdatingPassword || !newPassword}
-                      className="w-full sm:w-auto px-5 h-11 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] disabled:opacity-50 text-white font-medium text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full sm:w-auto px-5 h-11 rounded-xl bg-[#171717] hover:bg-[#404040] disabled:opacity-50 text-white font-medium text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
                     >
                       {isUpdatingPassword ? (
                         <>
@@ -1236,7 +1236,7 @@ export default function AdminDashboard() {
                       type="button"
                       onClick={resetFilters}
                       className={`text-left neoxa-card p-5 transition-all cursor-pointer ${
-                        !hasActiveFilter ? "ring-1 ring-[#6F65E8]/35" : "hover:bg-white"
+                        !hasActiveFilter ? "ring-1 ring-[#171717]/35" : "hover:bg-white"
                       }`}
                     >
                       <p className="text-sm text-gray-700 mb-5">Total Undangan</p>
@@ -1259,7 +1259,7 @@ export default function AdminDashboard() {
                       }
                       className={`text-left neoxa-card p-5 transition-all cursor-pointer ${
                         statusFilter === "diproses" || statusFilter === "revisi"
-                          ? "ring-2 ring-[#6F65E8]/40"
+                          ? "ring-2 ring-[#171717]/40"
                           : "hover:bg-white"
                       }`}
                     >
@@ -1268,7 +1268,7 @@ export default function AdminDashboard() {
                         {(stats.processed + stats.revised).toLocaleString("id-ID")}
                       </h3>
                       <div className="flex items-center gap-1.5 text-xs">
-                        <span className="inline-flex items-center gap-0.5 text-[#6F65E8] font-medium">
+                        <span className="inline-flex items-center gap-0.5 text-[#171717] font-medium">
                           {stats.processed} baru
                         </span>
                         <span className="text-gray-400">· {stats.revised} revisi</span>
@@ -1367,7 +1367,7 @@ export default function AdminDashboard() {
                             placeholder="Cari..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full h-10 pl-8 pr-3 text-xs rounded-xl border border-gray-200 bg-white focus:outline-none focus:border-[#6F65E8]"
+                            className="w-full h-10 pl-8 pr-3 text-xs rounded-xl border border-gray-200 bg-white focus:outline-none focus:border-[#171717]"
                           />
                         </div>
 
@@ -1375,7 +1375,7 @@ export default function AdminDashboard() {
                           <button
                             type="button"
                             onClick={resetFilters}
-                            className="h-10 px-3 rounded-xl bg-[#EEECFF] hover:bg-[#E2DEFF] text-[#6F65E8] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                            className="h-10 px-3 rounded-xl bg-[#EBEBFC] hover:bg-[#DFDFFA] text-[#171717] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                           >
                             <RotateCcw className="w-3.5 h-3.5" /> Reset
                           </button>
@@ -1386,7 +1386,7 @@ export default function AdminDashboard() {
                           onClick={() => setShowFilters((prev) => !prev)}
                           className={`h-10 px-4 rounded-xl border text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer ${
                             showFilters || hasActiveFilter
-                              ? "border-[#6F65E8] bg-[#EEECFF] text-[#6F65E8]"
+                              ? "border-[#171717] bg-[#EBEBFC] text-[#171717]"
                               : "border-gray-300 bg-white hover:bg-gray-50 text-gray-700"
                           }`}
                         >
@@ -1401,7 +1401,7 @@ export default function AdminDashboard() {
                         <select
                           value={sourceFilter}
                           onChange={(e) => setSourceFilter(e.target.value as any)}
-                          className="h-9 px-3 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#6F65E8] bg-white font-medium text-gray-700 cursor-pointer"
+                          className="h-9 px-3 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#171717] bg-white font-medium text-gray-700 cursor-pointer"
                         >
                           <option value="all">Semua Sumber</option>
                           <option value="direct">Langsung Bintarti</option>
@@ -1411,7 +1411,7 @@ export default function AdminDashboard() {
                         <select
                           value={typeFilter}
                           onChange={(e) => setTypeFilter(e.target.value)}
-                          className="h-9 px-3 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#6F65E8] bg-white font-medium text-gray-700 cursor-pointer"
+                          className="h-9 px-3 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#171717] bg-white font-medium text-gray-700 cursor-pointer"
                         >
                           <option value="all">Semua Acara</option>
                           <option value="wedding">Wedding</option>
@@ -1423,7 +1423,7 @@ export default function AdminDashboard() {
                         <select
                           value={expiryFilter}
                           onChange={(e) => setExpiryFilter(e.target.value)}
-                          className="h-9 px-3 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#6F65E8] bg-white font-medium text-gray-700 cursor-pointer"
+                          className="h-9 px-3 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#171717] bg-white font-medium text-gray-700 cursor-pointer"
                         >
                           <option value="all">Masa Aktif</option>
                           <option value="active">Aktif</option>
@@ -1434,7 +1434,7 @@ export default function AdminDashboard() {
                         <select
                           value={statusFilter}
                           onChange={(e) => setStatusFilter(e.target.value)}
-                          className="h-9 px-3 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#6F65E8] bg-white font-medium text-gray-700 cursor-pointer"
+                          className="h-9 px-3 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#171717] bg-white font-medium text-gray-700 cursor-pointer"
                         >
                           <option value="all">Semua Status</option>
                           <option value="diproses">Diproses</option>
@@ -2074,7 +2074,7 @@ export default function AdminDashboard() {
                                           <button
                                             type="button"
                                             onClick={() => setSelectedInvitation(item)}
-                                            className="px-3.5 py-1.5 rounded-lg bg-[#6F65E8] hover:bg-[#5E54D8] text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                            className="px-3.5 py-1.5 rounded-lg bg-[#171717] hover:bg-[#404040] text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                                             title="Lihat & Edit Detail Undangan"
                                           >
                                             <Eye className="w-3.5 h-3.5" /> Detail
@@ -2201,7 +2201,7 @@ export default function AdminDashboard() {
                                   onClick={() => setCurrentPage(pageNum)}
                                   className={`w-8 h-8 rounded-lg border text-xs font-medium transition-all cursor-pointer flex items-center justify-center ${
                                     currentPage === pageNum
-                                      ? "bg-[#6F65E8] border-[#6F65E8] text-white"
+                                      ? "bg-[#171717] border-[#171717] text-white"
                                       : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50"
                                   }`}
                                 >

@@ -653,7 +653,7 @@ export default function AnalyticsDashboard({
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[320px] gap-2.5 text-gray-400">
-        <Loader2 className="w-7 h-7 text-[#6F65E8] animate-spin" />
+        <Loader2 className="w-7 h-7 text-[#171717] animate-spin" />
         <span className="text-xs font-medium">Memuat data analitik bisnis...</span>
       </div>
     );
@@ -696,7 +696,7 @@ export default function AnalyticsDashboard({
   ];
 
   const categoryRows = [
-    { label: "Pernikahan (Wedding)", count: metrics.typeCounts.wedding, color: "bg-[#6F65E8]" },
+    { label: "Pernikahan (Wedding)", count: metrics.typeCounts.wedding, color: "bg-[#171717]" },
     { label: "Khitanan", count: metrics.typeCounts.khitan, color: "bg-blue-500" },
     { label: "Ulang Tahun", count: metrics.typeCounts.birthday, color: "bg-pink-500" },
     { label: "Aqiqah", count: metrics.typeCounts.aqiqah, color: "bg-emerald-500" },
@@ -734,7 +734,7 @@ export default function AnalyticsDashboard({
                 onClick={() => setPeriod(opt.id)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   period === opt.id
-                    ? "bg-[#6F65E8] text-white"
+                    ? "bg-[#171717] text-white"
                     : "bg-gray-100/80 text-gray-600 hover:bg-gray-200/70"
                 }`}
               >
@@ -749,7 +749,7 @@ export default function AnalyticsDashboard({
               onClick={() => setShowPriceConfig((v) => !v)}
               className={`px-3.5 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors ${
                 showPriceConfig
-                  ? "bg-[#6F65E8] text-white border-[#6F65E8]"
+                  ? "bg-[#171717] text-white border-[#171717]"
                   : "bg-white hover:bg-gray-50 border-gray-200 text-gray-700"
               }`}
               title="Atur asumsi harga jual order langsung untuk kalkulasi omzet"
@@ -806,7 +806,7 @@ export default function AnalyticsDashboard({
             <button
               type="button"
               onClick={() => saveDirectPrices(directPrices)}
-              className="px-4 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium cursor-pointer shrink-0 transition-colors"
+              className="px-4 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] text-white font-medium cursor-pointer shrink-0 transition-colors"
             >
               Simpan Asumsi Harga
             </button>
@@ -977,7 +977,7 @@ export default function AnalyticsDashboard({
                             href={getWhatsAppLink(item.whatsapp, waMsg)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="px-3 py-1.5 rounded-lg bg-[#6F65E8] hover:bg-[#5E54D8] text-white text-xs font-medium inline-flex items-center gap-1 shrink-0 transition-colors"
+                            className="px-3 py-1.5 rounded-lg bg-[#171717] hover:bg-[#404040] text-white text-xs font-medium inline-flex items-center gap-1 shrink-0 transition-colors"
                           >
                             <Send className="w-3 h-3" /> Ingatkan WA
                           </a>
@@ -1011,7 +1011,7 @@ export default function AnalyticsDashboard({
           ════════════════════════════════════════════════════════════════ */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5 sm:gap-2">
         {/* Total Revenue */}
-        <div className="bg-[#6F65E8] text-white rounded-xl border-2 border-[#6F65E8] p-5 flex flex-col justify-between">
+        <div className="bg-[#171717] text-white rounded-xl border-2 border-[#171717] p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
             <div className="w-9 h-9 bg-white/15 rounded-xl flex items-center justify-center">
               <Wallet className="w-4 h-4 text-white" />
@@ -1077,8 +1077,8 @@ export default function AnalyticsDashboard({
         {/* Channel Split: Direct vs Reseller */}
         <div className="neoxa-card p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-2">
-            <div className="w-9 h-9 bg-[#EEECFF] rounded-xl flex items-center justify-center">
-              <Store className="w-4 h-4 text-[#6F65E8]" />
+            <div className="w-9 h-9 bg-[#EBEBFC] rounded-xl flex items-center justify-center">
+              <Store className="w-4 h-4 text-[#171717]" />
             </div>
             <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600">
               {metrics.activeResellersCount}/{metrics.totalResellersCount} Aktif
@@ -1088,23 +1088,23 @@ export default function AnalyticsDashboard({
             <p className="text-sm font-medium text-gray-800">Kanal Penjualan</p>
             <div className="w-full h-2.5 rounded-full bg-gray-100 overflow-hidden flex">
               <div
-                className="bg-[#6F65E8] h-full transition-all"
+                className="bg-[#171717] h-full transition-all"
                 style={{ width: `${directSharePct}%` }}
                 title={`Langsung: ${directSharePct}%`}
               />
               <div
-                className="bg-[#BDB8F4] h-full transition-all"
+                className="bg-[#A3A3A3] h-full transition-all"
                 style={{ width: `${resellerSharePct}%` }}
                 title={`Reseller: ${resellerSharePct}%`}
               />
             </div>
             <div className="flex items-center justify-between text-[11px] font-medium">
               <span className="text-gray-700 inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#6F65E8]" />
+                <span className="w-2 h-2 rounded-full bg-[#171717]" />
                 Langsung {metrics.directOrders} ({directSharePct}%)
               </span>
-              <span className="text-[#6F65E8] inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#BDB8F4]" />
+              <span className="text-[#171717] inline-flex items-center gap-1">
+                <span className="w-2 h-2 rounded-full bg-[#A3A3A3]" />
                 Reseller {metrics.resellerOrders} ({resellerSharePct}%)
               </span>
             </div>
@@ -1120,7 +1120,7 @@ export default function AnalyticsDashboard({
         <div className="lg:col-span-7 neoxa-card p-5 flex flex-col justify-between">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-[#6F65E8]" />
+              <TrendingUp className="w-4 h-4 text-[#171717]" />
               <h3 className="text-base font-medium text-gray-800">
                 Tren 6 Bulan ({trendMetric === "revenue" ? "Estimasi Omzet" : "Jumlah Order"})
               </h3>
@@ -1132,7 +1132,7 @@ export default function AnalyticsDashboard({
                 onClick={() => setTrendMetric("revenue")}
                 className={`px-3 py-1 rounded-lg cursor-pointer transition-colors ${
                   trendMetric === "revenue"
-                    ? "bg-[#6F65E8] text-white"
+                    ? "bg-[#171717] text-white"
                     : "text-gray-500 hover:text-gray-800"
                 }`}
               >
@@ -1143,7 +1143,7 @@ export default function AnalyticsDashboard({
                 onClick={() => setTrendMetric("orders")}
                 className={`px-3 py-1 rounded-lg cursor-pointer transition-colors ${
                   trendMetric === "orders"
-                    ? "bg-[#6F65E8] text-white"
+                    ? "bg-[#171717] text-white"
                     : "text-gray-500 hover:text-gray-800"
                 }`}
               >
@@ -1187,12 +1187,12 @@ export default function AnalyticsDashboard({
                     >
                       {resellerVal > 0 && (
                         <div
-                          className="w-full bg-[#BDB8F4]"
+                          className="w-full bg-[#A3A3A3]"
                           style={{ height: `${resellerInnerPct}%` }}
                         />
                       )}
                       <div
-                        className="w-full bg-[#6F65E8] flex-1"
+                        className="w-full bg-[#171717] flex-1"
                         style={{
                           minHeight: directVal > 0 ? "2px" : 0,
                         }}
@@ -1208,10 +1208,10 @@ export default function AnalyticsDashboard({
           <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500 flex-wrap gap-2">
             <div className="flex items-center gap-3 font-medium">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#6F65E8]" /> Order Langsung
+                <span className="w-2.5 h-2.5 rounded-full bg-[#171717]" /> Order Langsung
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#BDB8F4]" /> Order Reseller
+                <span className="w-2.5 h-2.5 rounded-full bg-[#A3A3A3]" /> Order Reseller
               </span>
             </div>
             <span className="text-gray-400">Tidak termasuk draft pending</span>
@@ -1229,7 +1229,7 @@ export default function AnalyticsDashboard({
               <button
                 type="button"
                 onClick={() => onNavigateTab("resellers")}
-                className="text-xs font-medium text-[#6F65E8] hover:underline cursor-pointer"
+                className="text-xs font-medium text-[#171717] hover:underline cursor-pointer"
               >
                 Lihat Semua →
               </button>
@@ -1255,16 +1255,16 @@ export default function AnalyticsDashboard({
                 return (
                   <div
                     key={r.resellerId}
-                    className="p-3 rounded-xl bg-[#F9FAFB] border border-gray-100 space-y-2"
+                    className="p-3 rounded-xl bg-[#F5F5F5] border border-gray-100 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
                           className={`w-7 h-7 rounded-lg flex items-center justify-center font-medium text-xs shrink-0 ${
                             idx === 0
-                              ? "bg-[#6F65E8] text-white"
+                              ? "bg-[#171717] text-white"
                               : idx === 1
-                              ? "bg-[#EEECFF] text-[#6F65E8]"
+                              ? "bg-[#EBEBFC] text-[#171717]"
                               : "bg-white border border-gray-200 text-gray-500"
                           }`}
                         >
@@ -1323,10 +1323,10 @@ export default function AnalyticsDashboard({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 sm:gap-2">
         <div className="neoxa-card p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
-            <div className="w-9 h-9 bg-[#EEECFF] rounded-xl flex items-center justify-center">
-              <Layers className="w-4 h-4 text-[#6F65E8]" />
+            <div className="w-9 h-9 bg-[#EBEBFC] rounded-xl flex items-center justify-center">
+              <Layers className="w-4 h-4 text-[#171717]" />
             </div>
-            <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-[#EEECFF] text-[#6F65E8]">
+            <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-[#EBEBFC] text-[#171717]">
               {metrics.proCount} PRO
             </span>
           </div>
@@ -1383,8 +1383,8 @@ export default function AnalyticsDashboard({
 
         <div className="neoxa-card p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
-            <div className="w-9 h-9 bg-[#EEECFF] rounded-xl flex items-center justify-center">
-              <UserCheck className="w-4 h-4 text-[#6F65E8]" />
+            <div className="w-9 h-9 bg-[#EBEBFC] rounded-xl flex items-center justify-center">
+              <UserCheck className="w-4 h-4 text-[#171717]" />
             </div>
             <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600">
               {hasGuestData ? `${metrics.checkedInGuests} Hadir` : "Tamu"}
@@ -1412,7 +1412,7 @@ export default function AnalyticsDashboard({
         <div className="neoxa-card p-5">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2">
-              <PieChart className="w-4 h-4 text-[#6F65E8]" />
+              <PieChart className="w-4 h-4 text-[#171717]" />
               <h3 className="text-base font-medium text-gray-800">Distribusi Kehadiran (RSVP)</h3>
             </div>
             <span className="text-xs font-medium text-gray-400 tabular-nums">
@@ -1450,7 +1450,7 @@ export default function AnalyticsDashboard({
         <div className="neoxa-card p-5">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-[#6F65E8]" />
+              <BarChart3 className="w-4 h-4 text-[#171717]" />
               <h3 className="text-base font-medium text-gray-800">Kategori Acara</h3>
             </div>
             <span className="text-xs font-medium text-gray-400">
@@ -1494,7 +1494,7 @@ export default function AnalyticsDashboard({
         {/* Top Themes */}
         <div className="neoxa-card p-5">
           <div className="flex items-center gap-2 mb-4">
-            <Award className="w-4 h-4 text-[#6F65E8]" />
+            <Award className="w-4 h-4 text-[#171717]" />
             <h3 className="text-base font-medium text-gray-800">Tema Paling Diminati</h3>
           </div>
 
@@ -1502,15 +1502,15 @@ export default function AnalyticsDashboard({
             {metrics.topThemes.map(([theme, count], idx) => (
               <div
                 key={theme}
-                className="flex items-center justify-between p-3 rounded-xl bg-[#F9FAFB] border border-gray-100 gap-2"
+                className="flex items-center justify-between p-3 rounded-xl bg-[#F5F5F5] border border-gray-100 gap-2"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
                     className={`w-7 h-7 rounded-lg flex items-center justify-center font-medium text-xs shrink-0 ${
                       idx === 0
-                        ? "bg-[#6F65E8] text-white"
+                        ? "bg-[#171717] text-white"
                         : idx === 1
-                        ? "bg-[#EEECFF] text-[#6F65E8]"
+                        ? "bg-[#EBEBFC] text-[#171717]"
                         : "bg-white border border-gray-200 text-gray-500"
                     }`}
                   >
@@ -1533,7 +1533,7 @@ export default function AnalyticsDashboard({
         <div className="neoxa-card p-5">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#6F65E8]" />
+              <Users className="w-4 h-4 text-[#171717]" />
               <h3 className="text-base font-medium text-gray-800">Undangan Paling Ramai</h3>
             </div>
             <span className="text-xs font-normal text-gray-400">Berdasarkan ucapan</span>
@@ -1543,7 +1543,7 @@ export default function AnalyticsDashboard({
             {metrics.topInvitations.map((inv) => (
               <div
                 key={inv.id}
-                className="flex items-center justify-between p-3 rounded-xl bg-[#F9FAFB] border border-gray-100 gap-3"
+                className="flex items-center justify-between p-3 rounded-xl bg-[#F5F5F5] border border-gray-100 gap-3"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
@@ -1566,7 +1566,7 @@ export default function AnalyticsDashboard({
                     href={`/cek-undangan/${encodeURIComponent(inv.id)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="p-1.5 rounded-lg bg-white border border-gray-200 text-gray-500 hover:text-[#6F65E8] hover:border-[#BDB8F4] transition-colors"
+                    className="p-1.5 rounded-lg bg-white border border-gray-200 text-gray-500 hover:text-[#171717] hover:border-neutral-400 transition-colors"
                     title="Buka panel kelola undangan"
                     aria-label={`Buka panel ${inv.name}`}
                   >
@@ -1587,7 +1587,7 @@ export default function AnalyticsDashboard({
       {/* Status Summary Strip */}
       <div className="neoxa-card p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2 text-gray-600 font-medium">
-          <Clock className="w-4 h-4 text-[#6F65E8]" />
+          <Clock className="w-4 h-4 text-[#171717]" />
           <span>Ringkasan Antrean:</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">

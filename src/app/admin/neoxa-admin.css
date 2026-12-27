@@ -1,15 +1,15 @@
-/* Neoxa-inspired Admin Theme — Scoped strictly to /admin */
+/* Neoxa-layout Admin Theme harmonized with Bintarti Landing Page Palette (Monochrome + Soft Pastels) */
 .neoxa-admin {
-  --color-primary: #6f65e8;
-  --color-primary-light: #bdb8f4;
-  --neoxa-primary: #6f65e8;
-  --neoxa-primary-hover: #5e54d8;
-  --neoxa-primary-ring: #eeecff;
-  --neoxa-canvas: #f9fafb;
+  --color-primary: #171717;
+  --color-primary-light: #e5e5e5;
+  --neoxa-primary: #171717;
+  --neoxa-primary-hover: #404040;
+  --neoxa-primary-ring: #ebebfc;
+  --neoxa-canvas: #f5f5f5;
   font-family: "DM Sans", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif !important;
   font-optical-sizing: auto;
-  background-color: #f9fafb;
-  color: #1f2937;
+  background-color: #f5f5f5;
+  color: #171717;
 }
 
 .neoxa-admin h1,
@@ -26,15 +26,15 @@
 }
 
 .neoxa-card {
-  background-color: rgba(255, 255, 255, 0.86);
-  border: 2px solid #ffffff;
+  background-color: #ffffff;
+  border: 1px solid rgba(229, 229, 229, 0.85);
   border-radius: 0.75rem;
 }
 
 .neoxa-focus:focus,
 .neoxa-focus:focus-within {
-  border-color: #6f65e8;
-  box-shadow: 0 0 0 4px #eeecff;
+  border-color: #171717;
+  box-shadow: 0 0 0 4px #ebebfc;
   outline: none;
 }
 
@@ -46,9 +46,9 @@
   background: transparent;
 }
 .neoxa-admin ::-webkit-scrollbar-thumb {
-  background: rgba(156, 163, 175, 0.35);
+  background: rgba(163, 163, 163, 0.35);
   border-radius: 9999px;
 }
 .neoxa-admin ::-webkit-scrollbar-thumb:hover {
-  background: rgba(111, 101, 232, 0.45);
+  background: rgba(23, 23, 23, 0.4);
 }

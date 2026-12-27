@@ -167,7 +167,7 @@ export default function CreateInvitationModal({
   };
 
   const inputClass =
-    "w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#6F65E8] focus:ring-4 focus:ring-[#EEECFF] bg-white text-gray-800 text-xs font-medium transition-all";
+    "w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#171717] focus:ring-4 focus:ring-[#EBEBFC] bg-white text-gray-800 text-xs font-medium transition-all";
   const labelClass = "text-xs font-medium text-gray-600 block mb-1";
 
   return (
@@ -181,9 +181,9 @@ export default function CreateInvitationModal({
         className="bg-white w-full sm:max-w-2xl rounded-t-2xl sm:rounded-2xl shadow-2xl border border-gray-100 flex flex-col max-h-[92dvh] sm:max-h-[88vh] overflow-hidden"
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-[#F9FAFB] shrink-0">
+        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-[#F5F5F5] shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-[#EEECFF] text-[#6F65E8]">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-[#EBEBFC] text-[#171717]">
               <Plus className="w-5 h-5" />
             </div>
             <div>
@@ -206,7 +206,7 @@ export default function CreateInvitationModal({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
           {isResellerMode && priceInfo && (
-            <div className="bg-[#6F65E8] text-white rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="bg-[#171717] text-white rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div>
                 <p className="font-semibold">Status Otomatis Aktif (Langsung Jadi)</p>
                 <p className="text-[11px] text-white/80">
@@ -533,7 +533,7 @@ export default function CreateInvitationModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-gray-100 bg-[#F9FAFB] flex items-center justify-end gap-2 shrink-0">
+        <div className="px-5 py-3.5 border-t border-gray-100 bg-[#F5F5F5] flex items-center justify-end gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
@@ -544,7 +544,7 @@ export default function CreateInvitationModal({
           <button
             type="submit"
             disabled={isCreating}
-            className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] disabled:opacity-50 text-white font-medium text-xs transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] disabled:opacity-50 text-white font-medium text-xs transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             {isCreating ? (
               <>

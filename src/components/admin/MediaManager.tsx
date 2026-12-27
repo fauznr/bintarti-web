@@ -655,7 +655,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[320px] text-gray-400 gap-2.5">
-        <Loader2 className="w-7 h-7 animate-spin text-[#6F65E8]" />
+        <Loader2 className="w-7 h-7 animate-spin text-[#171717]" />
         <span className="text-xs font-medium">Memuat folder media...</span>
       </div>
     );
@@ -682,7 +682,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                   }}
                   className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                     sourceTab === "customer"
-                      ? "bg-[#6F65E8] text-white"
+                      ? "bg-[#171717] text-white"
                       : "text-gray-500 hover:text-gray-800"
                   }`}
                 >
@@ -696,7 +696,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                   }}
                   className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                     sourceTab === "default"
-                      ? "bg-[#6F65E8] text-white"
+                      ? "bg-[#171717] text-white"
                       : "text-gray-500 hover:text-gray-800"
                   }`}
                 >
@@ -758,7 +758,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                   type="button"
                   disabled={isConvertingWebp}
                   onClick={handleConvertAllToWebp}
-                  className="px-3.5 py-2 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                  className="px-3.5 py-2 rounded-xl bg-[#171717] hover:bg-[#404040] disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                   title="Konversi semua foto lama di Storage ke format WebP dan perbarui link otomatis"
                 >
                   {isConvertingWebp ? (
@@ -804,7 +804,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                       onClick={() => setCategoryTab(tab.id)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                         categoryTab === tab.id
-                          ? "bg-[#6F65E8] text-white"
+                          ? "bg-[#171717] text-white"
                           : "bg-gray-100/80 text-gray-600 hover:bg-gray-200/70"
                       }`}
                     >
@@ -824,7 +824,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
               </div>
 
               <div className="flex items-center gap-2 text-xs">
-                <span className="px-2.5 py-1 rounded-lg bg-[#EEECFF] font-medium text-[#6F65E8] tabular-nums">
+                <span className="px-2.5 py-1 rounded-lg bg-[#EBEBFC] font-medium text-[#171717] tabular-nums">
                   Total: {formatBytes(totalFilteredBytes)}
                 </span>
                 <button
@@ -843,7 +843,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
               <div
                 className={`rounded-xl border px-3.5 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
                   webpProgress && !webpProgress.done
-                    ? "bg-[#EEECFF]/60 border-[#BDB8F4] text-[#4C43B8]"
+                    ? "bg-[#EBEBFC]/60 border-neutral-300 text-[#4C43B8]"
                     : webpScan && webpScan.pendingCount === 0
                     ? "bg-emerald-50/80 border-emerald-200/80 text-emerald-900"
                     : "bg-amber-50/80 border-amber-200/80 text-amber-900"
@@ -851,7 +851,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
               >
                 <div className="flex items-center gap-2">
                   {isConvertingWebp ? (
-                    <Loader2 className="w-4 h-4 animate-spin shrink-0 text-[#6F65E8]" />
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0 text-[#171717]" />
                   ) : (
                     <Sparkles className="w-4 h-4 shrink-0" />
                   )}
@@ -1039,7 +1039,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
           {/* Folder List */}
           {paginatedFolders.length === 0 ? (
             <div className="p-12 text-center">
-              <div className="w-12 h-12 rounded-xl bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center mx-auto mb-3">
+              <div className="w-12 h-12 rounded-xl bg-[#EBEBFC] text-[#171717] flex items-center justify-center mx-auto mb-3">
                 <FolderOpen className="w-6 h-6" />
               </div>
               <p className="text-sm font-medium text-gray-800">Folder tidak ditemukan</p>
@@ -1064,7 +1064,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                       onClick={() => handleSelectFolder(folder.name)}
                       className="flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer"
                     >
-                      <div className="w-10 h-10 bg-[#EEECFF] text-[#6F65E8] rounded-xl flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 bg-[#EBEBFC] text-[#171717] rounded-xl flex items-center justify-center shrink-0">
                         <FolderOpen className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
@@ -1096,7 +1096,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                       <button
                         type="button"
                         onClick={() => handleSelectFolder(folder.name)}
-                        className="px-3 py-1.5 rounded-xl bg-[#EEECFF] hover:bg-[#e3e0ff] text-[#6F65E8] text-xs font-medium cursor-pointer hidden sm:inline-flex items-center gap-1 transition-colors"
+                        className="px-3 py-1.5 rounded-xl bg-[#EBEBFC] hover:bg-[#DFDFFA] text-[#171717] text-xs font-medium cursor-pointer hidden sm:inline-flex items-center gap-1 transition-colors"
                       >
                         Buka <ChevronRight className="w-3.5 h-3.5" />
                       </button>
@@ -1204,7 +1204,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="font-medium text-base text-gray-800 flex items-center gap-2 truncate">
-                  <FolderOpen className="w-4 h-4 text-[#6F65E8] shrink-0" />
+                  <FolderOpen className="w-4 h-4 text-[#171717] shrink-0" />
                   <span className="truncate">
                     {selectedFolderInv?.fullName || selectedFolder}
                   </span>
@@ -1242,7 +1242,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
           <div className="p-4 sm:p-5">
             {isLoadingFiles ? (
               <div className="flex flex-col items-center justify-center py-14 text-gray-400 gap-2">
-                <Loader2 className="w-6 h-6 animate-spin text-[#6F65E8]" />
+                <Loader2 className="w-6 h-6 animate-spin text-[#171717]" />
                 <span className="text-xs font-medium">Memuat daftar gambar...</span>
               </div>
             ) : filteredFiles.length === 0 ? (
@@ -1259,7 +1259,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                   return (
                     <div
                       key={file.name}
-                      className="group bg-white rounded-xl overflow-hidden border border-gray-100 hover:border-[#BDB8F4] transition-colors flex flex-col"
+                      className="group bg-white rounded-xl overflow-hidden border border-gray-100 hover:border-neutral-400 transition-colors flex flex-col"
                     >
                       <button
                         type="button"
@@ -1314,7 +1314,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                             href={file.publicUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="py-1.5 bg-[#EEECFF] hover:bg-[#e3e0ff] rounded-lg text-[#6F65E8] text-xs font-medium flex items-center justify-center transition-colors"
+                            className="py-1.5 bg-[#EBEBFC] hover:bg-[#DFDFFA] rounded-lg text-[#171717] text-xs font-medium flex items-center justify-center transition-colors"
                             title="Buka di tab baru"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
@@ -1412,7 +1412,7 @@ export default function MediaManager({ onNotify }: MediaManagerProps) {
                 <button
                   type="button"
                   onClick={() => handleCopyUrl(previewFile.publicUrl)}
-                  className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-[#171717] hover:bg-[#404040] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   {copiedUrl === previewFile.publicUrl ? (
                     <>

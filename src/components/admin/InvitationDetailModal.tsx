@@ -475,7 +475,7 @@ export default function InvitationDetailModal({
   ];
 
   const inputClass =
-    "w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#6F65E8] focus:ring-4 focus:ring-[#EEECFF] bg-white text-gray-800 text-xs font-medium transition-all";
+    "w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#171717] focus:ring-4 focus:ring-[#EBEBFC] bg-white text-gray-800 text-xs font-medium transition-all";
   const labelClass = "text-xs font-medium text-gray-600 block mb-1";
 
   return (
@@ -488,12 +488,12 @@ export default function InvitationDetailModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-[#F9FAFB] shrink-0 gap-3">
+        <div className="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-[#F5F5F5] shrink-0 gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                 isWedding
-                  ? "bg-[#EEECFF] text-[#6F65E8]"
+                  ? "bg-[#EBEBFC] text-[#171717]"
                   : invitation.type === "Khitan"
                   ? "bg-blue-50 text-blue-600"
                   : invitation.type === "Aqiqah"
@@ -544,7 +544,7 @@ export default function InvitationDetailModal({
                   onClick={() => setActiveTab(t.id)}
                   className={`flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                     active
-                      ? "border-[#6F65E8] text-[#6F65E8]"
+                      ? "border-[#171717] text-[#171717]"
                       : "border-transparent text-gray-500 hover:text-gray-800"
                   }`}
                 >
@@ -2380,7 +2380,7 @@ export default function InvitationDetailModal({
                       type="button"
                       onClick={handleSaveNote}
                       disabled={isSavingNote || adminNote.trim() === (invitation.notes || "").trim()}
-                      className="px-4 py-2 bg-[#6F65E8] hover:bg-[#5E54D8] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white font-medium text-xs rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 bg-[#171717] hover:bg-[#404040] disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white font-medium text-xs rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
                     >
                       {isSavingNote ? (
                         <>
@@ -2402,7 +2402,7 @@ export default function InvitationDetailModal({
         </div>
 
         {/* Responsive Modal Footer */}
-        <div className="px-4 sm:px-6 py-3.5 border-t border-gray-100 bg-[#F9FAFB] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 border-t border-gray-100 bg-[#F5F5F5] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
           {/* Quick Links */}
           <div className="flex flex-wrap items-center gap-1.5">
             {!isResellerMode &&
@@ -2410,7 +2410,7 @@ export default function InvitationDetailModal({
               <Link
                 href={`/sandbox-tema/${invitation.id}?admin=true`}
                 target="_blank"
-                className="px-3 py-2 rounded-xl bg-[#EEECFF] hover:bg-[#e3e0ff] text-[#6F65E8] font-medium text-xs transition-colors inline-flex items-center gap-1.5"
+                className="px-3 py-2 rounded-xl bg-[#EBEBFC] hover:bg-[#DFDFFA] text-[#171717] font-medium text-xs transition-colors inline-flex items-center gap-1.5"
               >
                 <Palette className="w-3.5 h-3.5" /> Desain Visual
               </Link>
@@ -2448,7 +2448,7 @@ export default function InvitationDetailModal({
               type="button"
               onClick={handleSaveDetails}
               disabled={isSavingDetails}
-              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] disabled:opacity-50 text-white font-medium text-xs transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] disabled:opacity-50 text-white font-medium text-xs transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               {isSavingDetails ? (
                 <>

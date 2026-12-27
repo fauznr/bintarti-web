@@ -385,8 +385,8 @@ export default function AdminNotificationBell({
         onClick={() => setOpen((prev) => !prev)}
         className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
           open
-            ? "bg-[#6F65E8] text-white"
-            : "bg-white hover:bg-gray-100 text-gray-600"
+            ? "bg-[#171717] text-white"
+            : "bg-white hover:bg-[#F5F5F5] text-[#525252]"
         }`}
         title="Notifikasi Admin"
         aria-label="Buka notifikasi admin"
@@ -408,7 +408,7 @@ export default function AdminNotificationBell({
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-gray-800">Notifikasi</span>
               {unreadCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-[#EEECFF] text-[#6F65E8] text-[11px] font-medium">
+                <span className="px-2 py-0.5 rounded-full bg-[#EBEBFC] text-[#171717] text-[11px] font-medium">
                   {unreadCount} baru
                 </span>
               )}
@@ -483,8 +483,8 @@ export default function AdminNotificationBell({
                   disabled={isSubscribingPush}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 border transition-colors cursor-pointer disabled:opacity-50 ${
                     pushSubscribed
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
-                      : "bg-[#6F65E8] text-white border-[#6F65E8] hover:bg-[#5E54D8]"
+                      ? "bg-[#EDF4EA] text-[#171717] border-emerald-200 hover:bg-emerald-100"
+                      : "bg-[#171717] text-white border-[#171717] hover:bg-[#404040]"
                   }`}
                 >
                   {isSubscribingPush ? (

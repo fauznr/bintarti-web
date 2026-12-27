@@ -74,18 +74,18 @@ export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] flex flex-col items-center justify-center p-4 sm:p-6 relative">
+    <div className="min-h-screen bg-[#F5F5F5] flex flex-col items-center justify-center p-4 sm:p-6 relative">
       <button
         type="button"
         onClick={() => (window.location.href = "/")}
-        className="absolute top-5 left-5 sm:top-7 sm:left-7 flex items-center gap-2 px-4 h-10 bg-white rounded-xl text-gray-600 hover:text-gray-900 border border-gray-200 transition-colors text-xs font-medium cursor-pointer"
+        className="absolute top-5 left-5 sm:top-7 sm:left-7 flex items-center gap-2 px-4 h-10 bg-white rounded-xl text-[#737373] hover:text-[#171717] border border-neutral-200 transition-colors text-xs font-medium cursor-pointer"
       >
         <Home className="w-4 h-4 stroke-[1.75]" /> Beranda
       </button>
 
-      <div className="w-full max-w-[440px] bg-white/90 border-2 border-white rounded-2xl p-7 sm:p-10 shadow-sm">
+      <div className="w-full max-w-[440px] bg-white border border-neutral-200/80 rounded-2xl p-7 sm:p-10 shadow-sm">
         <div className="flex items-center gap-2.5 mb-7">
-          <div className="w-10 h-10 rounded-xl bg-[#EEECFF] flex items-center justify-center p-1.5">
+          <div className="w-10 h-10 rounded-xl bg-[#EBEBFC] flex items-center justify-center p-1.5">
             <Image
               src="/logo.png"
               alt="Bintarti Logo"
@@ -94,10 +94,10 @@ export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
               className="w-full h-full object-contain"
             />
           </div>
-          <span className="text-lg font-semibold text-gray-800 tracking-tight">Bintarti</span>
+          <span className="text-lg font-semibold text-[#171717] tracking-tight">Bintarti</span>
         </div>
 
-        <h1 className="text-3xl font-semibold text-gray-800 tracking-tight">
+        <h1 className="text-3xl font-semibold text-[#171717] tracking-tight">
           {isResetMode ? "Reset Kata Sandi" : "Masuk Admin"}
         </h1>
         <p className="text-gray-500 text-sm mt-1.5 leading-relaxed">
@@ -162,7 +162,7 @@ export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full h-12 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] disabled:opacity-60 text-white font-medium text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer mt-2"
+            className="w-full h-12 rounded-xl bg-black hover:bg-[#404040] disabled:opacity-60 text-white font-medium text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer mt-2"
           >
             {isLoading ? (
               <>
@@ -184,7 +184,7 @@ export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
                 setAuthError("");
                 setAuthSuccess("");
               }}
-              className="text-xs font-medium text-[#6F65E8] hover:underline cursor-pointer"
+              className="text-xs font-medium text-[#171717] hover:underline cursor-pointer"
             >
               {isResetMode ? "Kembali ke Halaman Login" : "Lupa kata sandi?"}
             </button>

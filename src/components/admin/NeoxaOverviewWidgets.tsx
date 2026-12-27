@@ -235,8 +235,8 @@ export default function NeoxaOverviewWidgets({
                   }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                     active
-                      ? "bg-[#6F65E8] text-white"
-                      : "bg-transparent text-gray-500 hover:text-gray-800"
+                      ? "bg-[#171717] text-white"
+                      : "bg-transparent text-[#737373] hover:text-[#171717]"
                   }`}
                 >
                   {tab.label}
@@ -254,7 +254,8 @@ export default function NeoxaOverviewWidgets({
           >
             <defs>
               <linearGradient id="neoxaAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#6366F1" stopOpacity="0.34" />
+                <stop offset="0%" stopColor="#171717" stopOpacity="0.18" />
+                <stop offset="65%" stopColor="#EBEBFC" stopOpacity="0.35" />
                 <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.02" />
               </linearGradient>
             </defs>
@@ -291,7 +292,7 @@ export default function NeoxaOverviewWidgets({
               <path
                 d={linePath}
                 fill="none"
-                stroke="#6366F1"
+                stroke="#171717"
                 strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -305,7 +306,7 @@ export default function NeoxaOverviewWidgets({
                 y1={padT}
                 x2={activePoint.x}
                 y2={padT + plotH}
-                stroke="#BDB8F4"
+                stroke="#D4D4D4"
                 strokeDasharray="3 3"
                 strokeWidth="1.2"
               />
@@ -321,7 +322,7 @@ export default function NeoxaOverviewWidgets({
                     y={svgH - 6}
                     textAnchor="middle"
                     fontSize="11"
-                    fill={isHovered ? "#1F2937" : "#9CA3AF"}
+                    fill={isHovered ? "#171717" : "#737373"}
                     fontWeight={isHovered ? "600" : "400"}
                   >
                     {pt.label}
@@ -330,7 +331,7 @@ export default function NeoxaOverviewWidgets({
                     cx={pt.x}
                     cy={pt.y}
                     r={isHovered ? 5 : 3}
-                    fill="#6366F1"
+                    fill="#171717"
                     stroke="#FFFFFF"
                     strokeWidth="2"
                     className="transition-all"
@@ -381,15 +382,15 @@ export default function NeoxaOverviewWidgets({
             <svg viewBox="0 0 210 118" className="w-full h-auto">
               <defs>
                 <linearGradient id="neoxaGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#6F65E8" />
-                  <stop offset="100%" stopColor="#C4B5FD" />
+                  <stop offset="0%" stopColor="#171717" />
+                  <stop offset="100%" stopColor="#737373" />
                 </linearGradient>
               </defs>
               {/* Track */}
               <path
                 d="M 21 105 A 84 84 0 0 1 189 105"
                 fill="none"
-                stroke="#F3F4F6"
+                stroke="#F5F5F5"
                 strokeWidth="16"
                 strokeLinecap="round"
               />
@@ -433,8 +434,8 @@ export default function NeoxaOverviewWidgets({
                 onClick={onFilterUpcoming}
                 className={`text-xs font-medium px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
                   isFilteringUpcoming
-                    ? "bg-[#6F65E8] text-white"
-                    : "text-[#6F65E8] hover:bg-[#EEECFF]"
+                    ? "bg-[#171717] text-white"
+                    : "text-[#171717] hover:bg-[#EBEBFC]"
                 }`}
               >
                 {isFilteringUpcoming ? "Semua" : `Lihat (${upcomingWeekInvitations.length})`}
@@ -454,14 +455,14 @@ export default function NeoxaOverviewWidgets({
                     onClick={() => onSelectInvitation(item)}
                     className="flex items-center gap-3 min-w-0 text-left flex-1 cursor-pointer"
                   >
-                    <div className="w-9 h-9 rounded-full bg-[#EEECFF] text-[#6F65E8] text-xs font-semibold flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-[#EBEBFC] text-[#171717] text-xs font-semibold flex items-center justify-center shrink-0">
                       {getInitials(item.fullName)}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-gray-700 group-hover:text-[#6F65E8] truncate transition-colors">
+                      <p className="text-sm font-medium text-[#171717] group-hover:opacity-75 truncate transition-opacity">
                         {item.fullName}
                       </p>
-                      <p className="text-xs text-gray-400 truncate">
+                      <p className="text-xs text-[#737373] truncate">
                         {upcoming.label} · {formatFriendlyDate(upcoming.dateStr)}
                       </p>
                     </div>
@@ -471,7 +472,7 @@ export default function NeoxaOverviewWidgets({
                       href={getWhatsAppLink(item.whatsapp)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-8 h-8 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-emerald-600 flex items-center justify-center shrink-0 transition-colors"
+                      className="w-8 h-8 rounded-lg hover:bg-[#F5F5F5] text-[#737373] hover:text-emerald-600 flex items-center justify-center shrink-0 transition-colors"
                       title="Hubungi klien via WA"
                     >
                       <Phone className="w-3.5 h-3.5" />
@@ -480,7 +481,7 @@ export default function NeoxaOverviewWidgets({
                 </div>
               ))
             ) : feedItems.items.length === 0 ? (
-              <p className="text-xs text-gray-400 py-4 text-center">Belum ada pesanan masuk.</p>
+              <p className="text-xs text-[#737373] py-4 text-center">Belum ada pesanan masuk.</p>
             ) : (
               feedItems.items.map((item) => (
                 <button
@@ -489,14 +490,14 @@ export default function NeoxaOverviewWidgets({
                   onClick={() => onSelectInvitation(item)}
                   className="w-full flex items-center gap-3 text-left group cursor-pointer"
                 >
-                  <div className="w-9 h-9 rounded-full bg-gray-100 text-gray-600 group-hover:bg-[#EEECFF] group-hover:text-[#6F65E8] text-xs font-semibold flex items-center justify-center shrink-0 transition-colors">
+                  <div className="w-9 h-9 rounded-full bg-[#F5F5F5] text-[#171717] group-hover:bg-[#EBEBFC] text-xs font-semibold flex items-center justify-center shrink-0 transition-colors">
                     {getInitials(item.fullName)}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-gray-700 group-hover:text-[#6F65E8] truncate transition-colors">
+                    <p className="text-sm font-medium text-[#171717] group-hover:opacity-75 truncate transition-opacity">
                       {item.fullName}
                     </p>
-                    <p className="text-xs text-gray-400 truncate">
+                    <p className="text-xs text-[#737373] truncate">
                       {item.theme || item.type} · {formatRelativeShort(item.createdAt)}
                     </p>
                   </div>

@@ -739,7 +739,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
           onClick={() => setSubTab("accounts")}
           className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-medium transition-all inline-flex items-center justify-center gap-2 cursor-pointer ${
             subTab === "accounts"
-              ? "bg-[#6F65E8] text-white"
+              ? "bg-[#171717] text-white"
               : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
           }`}
         >
@@ -751,7 +751,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
           onClick={() => setSubTab("recap")}
           className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-medium transition-all inline-flex items-center justify-center gap-2 cursor-pointer ${
             subTab === "recap"
-              ? "bg-[#6F65E8] text-white"
+              ? "bg-[#171717] text-white"
               : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
           }`}
         >
@@ -780,7 +780,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               <span className="text-sm font-normal text-gray-500">
                 Order Bulan Ini
               </span>
-              <p className="text-3xl font-medium text-[#6F65E8] mt-2 tabular-nums">
+              <p className="text-3xl font-medium text-[#171717] mt-2 tabular-nums">
                 {accountStats.totalMonthOrders}
               </p>
               <p className="text-xs text-gray-400 mt-1">
@@ -846,7 +846,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] text-white font-medium text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Plus className="w-4 h-4" /> Tambah Reseller
               </button>
@@ -856,12 +856,12 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
           {/* Account List */}
           {isLoadingAccounts ? (
             <div className="neoxa-card py-14 flex flex-col items-center justify-center text-gray-400 gap-2">
-              <Loader2 className="w-6 h-6 animate-spin text-[#6F65E8]" />
+              <Loader2 className="w-6 h-6 animate-spin text-[#171717]" />
               <span className="text-xs font-medium">Memuat akun reseller...</span>
             </div>
           ) : filteredResellers.length === 0 ? (
             <div className="neoxa-card py-14 px-6 text-center">
-              <div className="w-12 h-12 rounded-xl bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center mx-auto mb-3">
+              <div className="w-12 h-12 rounded-xl bg-[#EBEBFC] text-[#171717] flex items-center justify-center mx-auto mb-3">
                 <Store className="w-6 h-6" />
               </div>
               <p className="text-sm font-medium text-gray-800">
@@ -897,7 +897,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                 className="w-full h-full object-contain p-1"
                               />
                             ) : (
-                              <Store className="w-4 h-4 text-[#6F65E8]" />
+                              <Store className="w-4 h-4 text-[#171717]" />
                             )}
                           </div>
                           <div className="min-w-0">
@@ -918,7 +918,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                   href={getResellerBaseOrigin(r)}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-[11px] font-medium text-[#6F65E8] hover:underline inline-flex items-center gap-0.5"
+                                  className="text-[11px] font-medium text-[#171717] hover:underline inline-flex items-center gap-0.5"
                                 >
                                   {(r.landingPlan === "landing_domain" && r.customDomain && r.customDomainVerified
                                     ? r.customDomain
@@ -945,7 +945,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 bg-[#F9FAFB] rounded-xl p-3 text-xs border border-gray-100">
+                      <div className="grid grid-cols-2 gap-2 bg-[#F5F5F5] rounded-xl p-3 text-xs border border-gray-100">
                         <div>
                           <span className="text-gray-400 font-normal block">Tarif Modal</span>
                           <span className="font-medium text-gray-800 tabular-nums">
@@ -980,7 +980,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                             setResetTarget(r);
                             setResetPasswordVal(generateSecurePassword(10));
                           }}
-                          className="py-2 rounded-xl bg-[#EEECFF] hover:bg-[#e3e0ff] text-[#6F65E8] text-xs font-medium inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                          className="py-2 rounded-xl bg-[#EBEBFC] hover:bg-[#DFDFFA] text-[#171717] text-xs font-medium inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
                         >
                           <KeyRound className="w-3.5 h-3.5" /> Sandi
                         </button>
@@ -1050,7 +1050,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                       className="w-full h-full object-contain p-1"
                                     />
                                   ) : (
-                                    <Store className="w-4 h-4 text-[#6F65E8]" />
+                                    <Store className="w-4 h-4 text-[#171717]" />
                                   )}
                                 </div>
                                 <div>
@@ -1068,7 +1068,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                       href={getResellerBaseOrigin(r)}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-[11px] font-mono text-[#6F65E8] hover:underline inline-flex items-center gap-0.5 mt-0.5"
+                                      className="text-[11px] font-mono text-[#171717] hover:underline inline-flex items-center gap-0.5 mt-0.5"
                                     >
                                       <Globe className="w-2.5 h-2.5" />
                                       {r.landingPlan === "landing_domain" &&
@@ -1142,7 +1142,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                 <button
                                   type="button"
                                   onClick={() => openEditModal(r)}
-                                  className="p-2 rounded-xl text-gray-500 hover:text-[#6F65E8] hover:bg-[#EEECFF] cursor-pointer transition-colors"
+                                  className="p-2 rounded-xl text-gray-500 hover:text-[#171717] hover:bg-[#EBEBFC] cursor-pointer transition-colors"
                                   title="Edit reseller"
                                 >
                                   <Edit2 className="w-4 h-4" />
@@ -1153,7 +1153,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                     setResetTarget(r);
                                     setResetPasswordVal(generateSecurePassword(10));
                                   }}
-                                  className="p-2 rounded-xl text-gray-500 hover:text-[#6F65E8] hover:bg-[#EEECFF] cursor-pointer transition-colors"
+                                  className="p-2 rounded-xl text-gray-500 hover:text-[#171717] hover:bg-[#EBEBFC] cursor-pointer transition-colors"
                                   title="Reset kata sandi"
                                 >
                                   <KeyRound className="w-4 h-4" />
@@ -1242,7 +1242,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               <button
                 type="button"
                 onClick={handleExportRecapCsv}
-                className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] text-white font-medium text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Download className="w-4 h-4" /> Ekspor CSV
               </button>
@@ -1300,12 +1300,12 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
           {/* Recap Groups by Reseller */}
           {isLoadingRecap ? (
             <div className="neoxa-card py-14 flex flex-col items-center justify-center text-gray-400 gap-2">
-              <Loader2 className="w-6 h-6 animate-spin text-[#6F65E8]" />
+              <Loader2 className="w-6 h-6 animate-spin text-[#171717]" />
               <span className="text-xs font-medium">Memuat rekap tagihan bulanan...</span>
             </div>
           ) : !recapData || recapData.byReseller.length === 0 ? (
             <div className="neoxa-card py-14 px-6 text-center">
-              <div className="w-12 h-12 rounded-xl bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center mx-auto mb-3">
+              <div className="w-12 h-12 rounded-xl bg-[#EBEBFC] text-[#171717] flex items-center justify-center mx-auto mb-3">
                 <ReceiptText className="w-6 h-6" />
               </div>
               <p className="text-sm font-medium text-gray-800">
@@ -1327,7 +1327,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                     key={group.resellerId}
                     className="neoxa-card overflow-hidden"
                   >
-                    <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[#F9FAFB]/70 border-b border-gray-100">
+                    <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[#F5F5F5]/70 border-b border-gray-100">
                       <button
                         type="button"
                         onClick={() =>
@@ -1338,7 +1338,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                         }
                         className="flex items-center gap-3 text-left cursor-pointer min-w-0"
                       >
-                        <div className="w-9 h-9 rounded-xl bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-xl bg-[#EBEBFC] text-[#171717] flex items-center justify-center shrink-0">
                           <Store className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
@@ -1375,7 +1375,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                         <button
                           type="button"
                           onClick={() => setInvoiceResellerId(group.resellerId)}
-                          className="px-3 py-2 rounded-xl bg-[#EEECFF] hover:bg-[#e3e0ff] text-[#6F65E8] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                          className="px-3 py-2 rounded-xl bg-[#EBEBFC] hover:bg-[#DFDFFA] text-[#171717] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                         >
                           <FileText className="w-3.5 h-3.5" /> Invoice PDF
                         </button>
@@ -1395,7 +1395,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                           className={`px-3.5 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors ${
                             allPaid
                               ? "bg-white border border-gray-200 hover:bg-gray-50 text-gray-700"
-                              : "bg-[#6F65E8] hover:bg-[#5E54D8] text-white"
+                              : "bg-[#171717] hover:bg-[#404040] text-white"
                           }`}
                         >
                           {isBulkBusy ? (
@@ -1427,7 +1427,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                     {inv.theme || inv.type}
                                   </span>
                                   {inv.isPro && (
-                                    <span className="px-2 py-0.5 rounded-full bg-[#EEECFF] text-[#6F65E8] text-[11px] font-medium">
+                                    <span className="px-2 py-0.5 rounded-full bg-[#EBEBFC] text-[#171717] text-[11px] font-medium">
                                       PRO
                                     </span>
                                   )}
@@ -1445,7 +1445,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                     href={inv.linkUndangan}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-[#6F65E8] hover:underline inline-flex items-center gap-0.5 font-mono"
+                                    className="text-[#171717] hover:underline inline-flex items-center gap-0.5 font-mono"
                                   >
                                     {inv.id}
                                     <ExternalLink className="w-2.5 h-2.5" />
@@ -1593,7 +1593,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                       onClick={() =>
                         setFormData((p) => ({ ...p, password: generateSecurePassword(10) }))
                       }
-                      className="text-xs font-medium text-[#6F65E8] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-medium text-[#171717] hover:underline inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Sparkles className="w-3 h-3" /> Acak Sandi
                     </button>
@@ -1623,7 +1623,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3.5 p-3.5 rounded-xl bg-[#F9FAFB] border border-gray-100">
+              <div className="grid grid-cols-2 gap-3.5 p-3.5 rounded-xl bg-[#F5F5F5] border border-gray-100">
                 <div>
                   <label className="text-xs font-medium text-gray-600 block mb-1">
                     Tarif Modal Reguler (Rp)
@@ -1680,7 +1680,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                     />
                     <label
                       htmlFor="reseller-logo-upload"
-                      className="px-3 py-2.5 rounded-xl bg-[#EEECFF] hover:bg-[#e3e0ff] text-[#6F65E8] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                      className="px-3 py-2.5 rounded-xl bg-[#EBEBFC] hover:bg-[#DFDFFA] text-[#171717] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                     >
                       <Camera className="w-3.5 h-3.5" />
                       {isCompressingLogo ? "..." : "Unggah"}
@@ -1708,7 +1708,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                     onChange={(e) =>
                       setFormData((p) => ({ ...p, hideBrandFooter: e.target.checked }))
                     }
-                    className="w-4 h-4 rounded accent-[#6F65E8]"
+                    className="w-4 h-4 rounded accent-[#171717]"
                   />
                   <span className="text-xs font-medium text-gray-700">
                     Sembunyikan footer brand di bagian bawah undangan
@@ -1733,7 +1733,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               <div className="space-y-3 pt-3 border-t border-gray-100">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-medium text-gray-700 flex items-center gap-1.5">
-                    <Globe className="w-3.5 h-3.5 text-[#6F65E8]" /> Paket Add-On Landing Page
+                    <Globe className="w-3.5 h-3.5 text-[#171717]" /> Paket Add-On Landing Page
                   </p>
                   <span className="text-[11px] font-normal text-gray-400">Kontrol Admin</span>
                 </div>
@@ -1767,8 +1767,8 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                         }}
                         className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
                           selected
-                            ? "border-[#6F65E8] bg-[#EEECFF]/40 ring-4 ring-[#EEECFF]"
-                            : "border-gray-200 hover:border-[#BDB8F4] bg-white"
+                            ? "border-[#171717] bg-[#EBEBFC]/40 ring-4 ring-[#EBEBFC]"
+                            : "border-gray-200 hover:border-neutral-400 bg-white"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -1786,7 +1786,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                 </div>
 
                 {formData.landingPlan !== "standard" && (
-                  <div className="p-3.5 rounded-xl bg-[#F9FAFB] border border-gray-100 space-y-3">
+                  <div className="p-3.5 rounded-xl bg-[#F5F5F5] border border-gray-100 space-y-3">
                     <label className="flex items-center justify-between gap-2 cursor-pointer select-none">
                       <span className="text-xs font-medium text-gray-800">
                         Aktifkan Website Landing Page
@@ -1797,7 +1797,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                         onChange={(e) =>
                           setFormData((p) => ({ ...p, landingActive: e.target.checked }))
                         }
-                        className="w-4 h-4 rounded accent-[#6F65E8]"
+                        className="w-4 h-4 rounded accent-[#171717]"
                       />
                     </label>
 
@@ -1815,7 +1815,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                 landingSlug: slugifyBrandName(p.brandName),
                               }))
                             }
-                            className="text-[11px] font-medium text-[#6F65E8] hover:underline cursor-pointer"
+                            className="text-[11px] font-medium text-[#171717] hover:underline cursor-pointer"
                           >
                             Isi Otomatis
                           </button>
@@ -1919,7 +1919,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                                 customDomainVerified: e.target.checked,
                               }))
                             }
-                            className="w-4 h-4 rounded accent-[#6F65E8]"
+                            className="w-4 h-4 rounded accent-[#171717]"
                           />
                           <span className="text-xs font-medium text-gray-700">
                             Domain sudah ditambahkan & terverifikasi di Vercel
@@ -1940,7 +1940,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               </div>
             </div>
 
-            <div className="px-5 py-4 bg-[#F9FAFB] border-t border-gray-100 flex items-center justify-end gap-2 shrink-0">
+            <div className="px-5 py-4 bg-[#F5F5F5] border-t border-gray-100 flex items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsFormOpen(false)}
@@ -1951,7 +1951,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               <button
                 type="submit"
                 disabled={isSavingForm}
-                className="px-5 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors"
               >
                 {isSavingForm && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 {isSavingForm
@@ -1999,7 +1999,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                   <button
                     type="button"
                     onClick={() => setResetPasswordVal(generateSecurePassword(10))}
-                    className="text-xs font-medium text-[#6F65E8] hover:underline cursor-pointer"
+                    className="text-xs font-medium text-[#171717] hover:underline cursor-pointer"
                   >
                     Acak Sandi
                   </button>
@@ -2014,7 +2014,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                 />
               </div>
             </div>
-            <div className="px-5 py-4 bg-[#F9FAFB] border-t border-gray-100 flex justify-end gap-2">
+            <div className="px-5 py-4 bg-[#F5F5F5] border-t border-gray-100 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setResetTarget(null)}
@@ -2025,7 +2025,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
               <button
                 type="submit"
                 disabled={isResettingPw}
-                className="px-4 py-2 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
+                className="px-4 py-2 rounded-xl bg-[#171717] hover:bg-[#404040] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
               >
                 {isResettingPw && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Simpan Sandi Baru
@@ -2072,7 +2072,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                 tidak ditampilkan lagi setelah jendela ini ditutup.
               </p>
 
-              <div className="bg-[#F9FAFB] border border-gray-200 rounded-xl p-3.5 space-y-2 font-mono text-xs">
+              <div className="bg-[#F5F5F5] border border-gray-200 rounded-xl p-3.5 space-y-2 font-mono text-xs">
                 <div className="flex justify-between gap-2">
                   <span className="text-gray-400">Portal</span>
                   <span className="font-medium text-gray-800">bintarti.store/reseller</span>
@@ -2091,7 +2091,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                 <button
                   type="button"
                   onClick={handleCopyHandover}
-                  className="flex-1 py-2.5 rounded-xl bg-[#EEECFF] hover:bg-[#e3e0ff] text-[#6F65E8] font-medium text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  className="flex-1 py-2.5 rounded-xl bg-[#EBEBFC] hover:bg-[#DFDFFA] text-[#171717] font-medium text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   {copiedHandover ? (
                     <>
@@ -2111,7 +2111,7 @@ export default function ResellerManager({ onNotify }: ResellerManagerProps) {
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
+                    className="flex-1 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] text-white font-medium text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <Send className="w-4 h-4" /> Kirim via WA
                   </a>

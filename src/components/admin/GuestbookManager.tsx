@@ -334,8 +334,8 @@ export default function GuestbookManager({
           onClick={() => setRsvpFilter("all")}
           className={`text-left bg-white/90 p-5 rounded-xl border-2 transition-all cursor-pointer ${
             rsvpFilter === "all"
-              ? "border-[#6F65E8] ring-4 ring-[#EEECFF]"
-              : "border-white hover:border-[#BDB8F4]"
+              ? "border-[#171717] ring-4 ring-[#EBEBFC]"
+              : "border-white hover:border-neutral-400"
           }`}
         >
           <span className="text-sm font-normal text-gray-500 block">
@@ -416,7 +416,7 @@ export default function GuestbookManager({
                 onClick={() => setViewMode("grouped")}
                 className={`px-3.5 py-2 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   viewMode === "grouped"
-                    ? "bg-[#6F65E8] text-white"
+                    ? "bg-[#171717] text-white"
                     : "text-gray-500 hover:text-gray-800"
                 }`}
               >
@@ -428,7 +428,7 @@ export default function GuestbookManager({
                 onClick={() => setViewMode("feed")}
                 className={`px-3.5 py-2 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   viewMode === "feed"
-                    ? "bg-[#6F65E8] text-white"
+                    ? "bg-[#171717] text-white"
                     : "text-gray-500 hover:text-gray-800"
                 }`}
               >
@@ -451,7 +451,7 @@ export default function GuestbookManager({
                 type="button"
                 onClick={handleExportAllFiltered}
                 disabled={filteredComments.length === 0}
-                className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-[#EEECFF] hover:bg-[#e3e0ff] text-[#6F65E8] border border-[#BDB8F4]/60 text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer transition-colors"
+                className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-[#EBEBFC] hover:bg-[#DFDFFA] text-[#171717] border border-neutral-300/60 text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 Ekspor CSV
@@ -476,7 +476,7 @@ export default function GuestbookManager({
                 placeholder="Cari nama tamu, isi ucapan, nama klien, atau WA..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-8 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#6F65E8] focus:ring-4 focus:ring-[#EEECFF] text-xs text-gray-800 placeholder:text-gray-400 bg-white transition-all"
+                className="w-full pl-9 pr-8 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#171717] focus:ring-4 focus:ring-[#EBEBFC] text-xs text-gray-800 placeholder:text-gray-400 bg-white transition-all"
               />
               {searchQuery && (
                 <button
@@ -495,7 +495,7 @@ export default function GuestbookManager({
               <select
                 value={selectedThemeType}
                 onChange={(e) => setSelectedThemeType(e.target.value)}
-                className="w-full pl-9 pr-8 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#6F65E8] focus:ring-4 focus:ring-[#EEECFF] text-xs font-medium bg-white appearance-none cursor-pointer text-gray-700 transition-all"
+                className="w-full pl-9 pr-8 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#171717] focus:ring-4 focus:ring-[#EBEBFC] text-xs font-medium bg-white appearance-none cursor-pointer text-gray-700 transition-all"
               >
                 <option value="all">Semua Tipe Acara</option>
                 {uniqueThemeTypes.map((theme) => (
@@ -513,13 +513,13 @@ export default function GuestbookManager({
         <div className="p-4 sm:p-5">
           {isLoading ? (
             <div className="py-16 flex flex-col items-center justify-center gap-2 text-gray-400">
-              <Loader2 className="w-7 h-7 text-[#6F65E8] animate-spin" />
+              <Loader2 className="w-7 h-7 text-[#171717] animate-spin" />
               <span className="text-xs font-medium">Memuat ucapan...</span>
             </div>
           ) : filteredComments.length === 0 ? (
             <div className="py-14 flex flex-col items-center justify-center text-center">
-              <div className="w-12 h-12 bg-[#EEECFF] rounded-xl flex items-center justify-center mb-3">
-                <MessageSquare className="w-6 h-6 text-[#6F65E8]" />
+              <div className="w-12 h-12 bg-[#EBEBFC] rounded-xl flex items-center justify-center mb-3">
+                <MessageSquare className="w-6 h-6 text-[#171717]" />
               </div>
               <h3 className="text-sm font-semibold text-gray-800">Tidak ada ucapan ditemukan</h3>
               <p className="text-gray-500 text-xs mt-1 max-w-xs">
@@ -532,7 +532,7 @@ export default function GuestbookManager({
               {paginatedFeed.map((comment) => (
                 <div
                   key={comment.id}
-                  className="border border-gray-100 rounded-xl p-4 bg-[#F9FAFB]/80 hover:border-[#BDB8F4]/70 transition-colors flex flex-col justify-between gap-3"
+                  className="border border-gray-100 rounded-xl p-4 bg-[#F5F5F5]/80 hover:border-neutral-400/70 transition-colors flex flex-col justify-between gap-3"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
@@ -577,7 +577,7 @@ export default function GuestbookManager({
                         href={buildPanelHref(comment.invitation_id)}
                         target="_blank"
                         rel="noreferrer"
-                        className="px-2.5 py-1.5 rounded-lg bg-white border border-gray-200 hover:border-[#BDB8F4] hover:text-[#6F65E8] text-gray-600 text-xs font-medium inline-flex items-center gap-1 transition-colors"
+                        className="px-2.5 py-1.5 rounded-lg bg-white border border-gray-200 hover:border-neutral-400 hover:text-[#171717] text-gray-600 text-xs font-medium inline-flex items-center gap-1 transition-colors"
                         title="Buka panel undangan"
                       >
                         <ExternalLink className="w-3 h-3" /> Panel
@@ -612,7 +612,7 @@ export default function GuestbookManager({
                     className="bg-white border border-gray-100 rounded-xl overflow-hidden"
                   >
                     <div
-                      className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 sm:p-4 bg-[#F9FAFB]/70 hover:bg-gray-50 cursor-pointer transition-colors gap-3"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 sm:p-4 bg-[#F5F5F5]/70 hover:bg-gray-50 cursor-pointer transition-colors gap-3"
                       onClick={() => toggleGroup(group.invitationId)}
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -631,7 +631,7 @@ export default function GuestbookManager({
                             <span className="px-2 py-0.5 bg-gray-100 text-gray-600 font-medium text-[11px] rounded-full">
                               {group.themeType}
                             </span>
-                            <span className="px-2 py-0.5 bg-[#EEECFF] text-[#6F65E8] font-medium text-[11px] rounded-full">
+                            <span className="px-2 py-0.5 bg-[#EBEBFC] text-[#171717] font-medium text-[11px] rounded-full">
                               {group.comments.length} Ucapan
                             </span>
                             {group.whatsapp && (
@@ -660,7 +660,7 @@ export default function GuestbookManager({
                         <button
                           type="button"
                           onClick={() => handleExportGroup(group)}
-                          className="flex-1 sm:flex-none px-3 py-1.5 bg-[#EEECFF] hover:bg-[#e3e0ff] text-[#6F65E8] font-medium text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="flex-1 sm:flex-none px-3 py-1.5 bg-[#EBEBFC] hover:bg-[#DFDFFA] text-[#171717] font-medium text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Download className="w-3.5 h-3.5" />
                           CSV
@@ -673,7 +673,7 @@ export default function GuestbookManager({
                             )}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex-1 sm:flex-none px-3 py-1.5 bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5"
+                            className="flex-1 sm:flex-none px-3 py-1.5 bg-[#171717] hover:bg-[#404040] text-white font-medium text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5"
                           >
                             <Send className="w-3.5 h-3.5" />
                             Kirim WA
@@ -687,7 +687,7 @@ export default function GuestbookManager({
                         {group.comments.map((comment) => (
                           <div
                             key={comment.id}
-                            className="border border-gray-100 rounded-xl p-3.5 flex flex-col justify-between bg-[#F9FAFB]/70 gap-3"
+                            className="border border-gray-100 rounded-xl p-3.5 flex flex-col justify-between bg-[#F5F5F5]/70 gap-3"
                           >
                             <div>
                               <div className="flex justify-between items-start gap-2 mb-2">

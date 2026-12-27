@@ -390,14 +390,14 @@ function SandboxCatalogContent() {
   };
 
   return (
-    <div className="neoxa-admin min-h-screen bg-[#F9FAFB] text-gray-800 selection:bg-[#EEECFF] selection:text-[#6F65E8]">
+    <div className="neoxa-admin min-h-screen bg-[#F5F5F5] text-gray-800 selection:bg-black selection:text-white">
       <link
         rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       />
 
       {/* Neoxa Clean Topbar */}
-      <header className="sticky top-0 z-40 w-full bg-[#F9FAFB]/90 backdrop-blur-md border-b border-gray-200/70">
+      <header className="sticky top-0 z-40 w-full bg-[#F5F5F5]/90 backdrop-blur-md border-b border-gray-200/70">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">
           {/* Brand Logo */}
           <Link href={isAdmin ? "/admin" : "/"} className="flex items-center gap-2.5 group">
@@ -418,25 +418,25 @@ function SandboxCatalogContent() {
           <nav className="hidden md:flex items-center gap-1 text-sm font-medium text-gray-600">
             <Link
               href={isAdmin ? "/admin" : "/"}
-              className="px-3.5 py-2 rounded-xl hover:bg-white hover:text-[#6F65E8] transition-colors inline-flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-xl hover:bg-white hover:text-[#171717] transition-colors inline-flex items-center gap-1.5"
             >
               <ArrowLeft className="w-4 h-4" />
               {isAdmin ? "Kembali ke Dashboard Admin" : "Kembali ke Beranda"}
             </Link>
-            <Link href="/katalog" className="px-3.5 py-2 rounded-xl hover:bg-white hover:text-[#6F65E8] transition-colors">
+            <Link href="/katalog" className="px-3.5 py-2 rounded-xl hover:bg-white hover:text-[#171717] transition-colors">
               Katalog Resmi
             </Link>
-            <Link href="/formulir" className="px-3.5 py-2 rounded-xl hover:bg-white hover:text-[#6F65E8] transition-colors">
+            <Link href="/formulir" className="px-3.5 py-2 rounded-xl hover:bg-white hover:text-[#171717] transition-colors">
               Formulir
             </Link>
-            <Link href="/cek-undangan" className="px-3.5 py-2 rounded-xl hover:bg-white hover:text-[#6F65E8] transition-colors">
+            <Link href="/cek-undangan" className="px-3.5 py-2 rounded-xl hover:bg-white hover:text-[#171717] transition-colors">
               Cek Undangan
             </Link>
           </nav>
 
           {/* Right Badge */}
           <div className="hidden md:flex items-center gap-2.5">
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#EEECFF] text-[#6F65E8] font-medium text-xs shrink-0">
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#EBEBFC] text-[#171717] font-medium text-xs shrink-0">
               <Sparkles className="w-3.5 h-3.5" />
               {isAdmin ? "Mode Editor Admin" : "Lingkungan Sandbox"}
             </div>
@@ -460,7 +460,7 @@ function SandboxCatalogContent() {
           <div className="md:hidden absolute top-16 left-0 w-full bg-white border-b border-gray-200 shadow-lg py-4 px-5 flex flex-col gap-1 z-50">
             <Link
               href={isAdmin ? "/admin" : "/"}
-              className="text-gray-800 font-medium text-sm py-2.5 px-3 rounded-xl hover:bg-[#EEECFF] hover:text-[#6F65E8] flex items-center gap-2"
+              className="text-gray-800 font-medium text-sm py-2.5 px-3 rounded-xl hover:bg-[#EBEBFC] hover:text-[#171717] flex items-center gap-2"
             >
               <ArrowLeft className="w-4 h-4" />
               {isAdmin ? "Kembali ke Dashboard Admin" : "Kembali ke Beranda"}
@@ -491,7 +491,7 @@ function SandboxCatalogContent() {
         {/* Neoxa Header Bento Card */}
         <section className="neoxa-card p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEECFF] text-[#6F65E8] text-xs font-medium">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EBEBFC] text-[#171717] text-xs font-medium">
               <Palette className="w-3.5 h-3.5" />
               {isAdmin ? "Visual Theme Studio" : "Developer Sandbox"}
             </span>
@@ -506,13 +506,13 @@ function SandboxCatalogContent() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="bg-[#F9FAFB] border border-gray-100 rounded-xl px-4 py-3 text-center min-w-[92px]">
+            <div className="bg-[#F5F5F5] border border-gray-100 rounded-xl px-4 py-3 text-center min-w-[92px]">
               <p className="text-2xl font-medium text-gray-800 tabular-nums">{sandboxThemes.length}</p>
               <p className="text-xs text-gray-500">Total Tema</p>
             </div>
-            <div className="bg-[#EEECFF]/60 border border-[#BDB8F4]/50 rounded-xl px-4 py-3 text-center min-w-[92px]">
-              <p className="text-2xl font-medium text-[#6F65E8] tabular-nums">{filteredThemes.length}</p>
-              <p className="text-xs text-[#6F65E8]">Ditampilkan</p>
+            <div className="bg-[#EBEBFC]/60 border border-neutral-300/50 rounded-xl px-4 py-3 text-center min-w-[92px]">
+              <p className="text-2xl font-medium text-[#171717] tabular-nums">{filteredThemes.length}</p>
+              <p className="text-xs text-[#171717]">Ditampilkan</p>
             </div>
           </div>
         </section>
@@ -528,7 +528,7 @@ function SandboxCatalogContent() {
                 onClick={() => setActiveTab(tab)}
                 className={`px-4 py-2 rounded-xl font-medium text-xs sm:text-sm transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                   activeTab === tab
-                    ? "bg-[#6F65E8] text-white"
+                    ? "bg-[#171717] text-white"
                     : "bg-gray-100/80 text-gray-600 hover:bg-gray-200/70 hover:text-gray-900"
                 }`}
               >
@@ -581,7 +581,7 @@ function SandboxCatalogContent() {
               return (
                 <div
                   key={theme.id}
-                  className="neoxa-card p-4 sm:p-5 hover:border-[#BDB8F4] transition-all duration-200 flex flex-col justify-between"
+                  className="neoxa-card p-4 sm:p-5 hover:border-neutral-400 transition-all duration-200 flex flex-col justify-between"
                 >
                   <div>
                     {/* Template Visual Mockup Display */}
@@ -597,7 +597,7 @@ function SandboxCatalogContent() {
                         />
                       ) : (
                         <div className={`w-full h-full ${theme.bgColor} p-6 flex flex-col justify-between`}>
-                          <span className="self-start px-2.5 py-1 rounded-full bg-white/90 text-[11px] font-medium text-[#6F65E8] border border-gray-100">
+                          <span className="self-start px-2.5 py-1 rounded-full bg-white/90 text-[11px] font-medium text-[#171717] border border-gray-100">
                             {theme.type}
                           </span>
 
@@ -624,7 +624,7 @@ function SandboxCatalogContent() {
                       <div className="absolute inset-0 bg-gray-900/40 opacity-0 group-hover:opacity-100 backdrop-blur-[2px] flex items-center justify-center transition-all duration-200 rounded-xl">
                         <Link
                           href={previewUrlWithAdmin}
-                          className="px-4 py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs shadow-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="px-4 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] text-white font-medium text-xs shadow-lg flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
                           {isAdmin ? "Edit Desain Visual" : "Lihat Demo Live"}
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -633,7 +633,7 @@ function SandboxCatalogContent() {
                     </div>
 
                     <div className="flex items-center justify-between gap-2 mt-4 mb-1.5">
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#EEECFF] text-[#6F65E8] text-[11px] font-medium">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#EBEBFC] text-[#171717] text-[11px] font-medium">
                         {theme.type}
                       </span>
                       <span className="text-[11px] font-mono text-gray-400">{theme.id}</span>
@@ -650,7 +650,7 @@ function SandboxCatalogContent() {
                   <div className="pt-3.5 border-t border-gray-100 flex items-center justify-between gap-2 mt-auto">
                     <Link
                       href={previewUrlWithAdmin}
-                      className="px-3.5 py-2 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs inline-flex items-center gap-1.5 transition-colors"
+                      className="px-3.5 py-2 rounded-xl bg-[#171717] hover:bg-[#404040] text-white font-medium text-xs inline-flex items-center gap-1.5 transition-colors"
                     >
                       {isAdmin ? "Edit Desain" : "Lihat Demo"}
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -672,7 +672,7 @@ function SandboxCatalogContent() {
           {/* Empty state when no search matches */}
           {filteredThemes.length === 0 && (
             <div className="neoxa-card text-center py-16 px-6">
-              <div className="w-12 h-12 rounded-xl bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center mx-auto mb-3">
+              <div className="w-12 h-12 rounded-xl bg-[#EBEBFC] text-[#171717] flex items-center justify-center mx-auto mb-3">
                 <Search className="w-5 h-5" />
               </div>
               <h3 className="text-base font-medium text-gray-800">Tema tidak ditemukan</h3>
@@ -686,17 +686,17 @@ function SandboxCatalogContent() {
       <footer className="max-w-7xl mx-auto px-4 sm:px-6 py-8 mt-6 border-t border-gray-200/70 text-xs text-gray-500 flex flex-col sm:flex-row items-center justify-between gap-3">
         <span>&copy; {new Date().getFullYear()} Bintarti Undangan Digital.</span>
         <div className="flex items-center gap-4">
-          <Link href={isAdmin ? "/admin" : "/"} className="hover:text-[#6F65E8] transition-colors">
+          <Link href={isAdmin ? "/admin" : "/"} className="hover:text-[#171717] transition-colors">
             {isAdmin ? "Dashboard Admin" : "Beranda"}
           </Link>
-          <Link href="/katalog" className="hover:text-[#6F65E8] transition-colors">
+          <Link href="/katalog" className="hover:text-[#171717] transition-colors">
             Katalog Resmi
           </Link>
           <a
             href="https://wa.me/6285158573677"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-[#6F65E8] transition-colors"
+            className="hover:text-[#171717] transition-colors"
           >
             WhatsApp Admin
           </a>

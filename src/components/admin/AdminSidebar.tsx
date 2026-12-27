@@ -113,7 +113,7 @@ export default function AdminSidebar({
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#6F65E8]/10 border border-[#6F65E8]/15 flex items-center justify-center p-1 shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[#EBEBFC] border border-neutral-200/80 flex items-center justify-center p-1 shrink-0">
             <Image
               src="/logo.png"
               alt="Bintarti Logo"
@@ -124,10 +124,10 @@ export default function AdminSidebar({
           </div>
           {!collapsed && (
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-lg font-semibold text-gray-800 tracking-tight truncate">
+              <span className="text-lg font-semibold text-[#171717] tracking-tight truncate">
                 Bintarti
               </span>
-              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-[#EEECFF] text-[#6F65E8]">
+              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-[#EBEBFC] text-[#171717]">
                 Admin
               </span>
             </div>
@@ -171,8 +171,8 @@ export default function AdminSidebar({
                     collapsed ? "justify-center px-0" : "gap-3 px-3.5"
                   } h-12 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
                     isActive
-                      ? "bg-[#6F65E8] text-white"
-                      : "text-gray-700 hover:bg-[#6F65E8] hover:text-white"
+                      ? "bg-[#171717] text-white"
+                      : "text-[#525252] hover:bg-[#171717] hover:text-white"
                   }`}
                 >
                   <Icon className="w-5 h-5 stroke-[1.75] shrink-0" />
@@ -204,8 +204,8 @@ export default function AdminSidebar({
                     collapsed ? "justify-center px-0" : "gap-3 px-3.5"
                   } h-12 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
                     isActive
-                      ? "bg-[#6F65E8] text-white"
-                      : "text-gray-700 hover:bg-[#6F65E8] hover:text-white"
+                      ? "bg-[#171717] text-white"
+                      : "text-[#525252] hover:bg-[#171717] hover:text-white"
                   }`}
                 >
                   <Icon className="w-5 h-5 stroke-[1.75] shrink-0" />
@@ -225,7 +225,7 @@ export default function AdminSidebar({
               }}
               className={`w-full flex items-center ${
                 collapsed ? "justify-center px-0" : "gap-3 px-3.5"
-              } h-12 rounded-xl text-sm font-medium text-gray-700 hover:bg-[#6F65E8] hover:text-white transition-colors cursor-pointer`}
+              } h-12 rounded-xl text-sm font-medium text-[#525252] hover:bg-[#171717] hover:text-white transition-colors cursor-pointer`}
             >
               <Palette className="w-5 h-5 stroke-[1.75] shrink-0" />
               {!collapsed && <span className="truncate">Desain Global</span>}
@@ -249,8 +249,8 @@ export default function AdminSidebar({
                 collapsed ? "justify-center px-0" : "gap-3 px-3.5"
               } h-12 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
                 activeAdminTab === "settings"
-                  ? "bg-[#6F65E8] text-white"
-                  : "text-gray-700 hover:bg-[#6F65E8] hover:text-white"
+                  ? "bg-[#171717] text-white"
+                  : "text-[#525252] hover:bg-[#171717] hover:text-white"
               }`}
             >
               <Lock className="w-5 h-5 stroke-[1.75] shrink-0" />
@@ -331,7 +331,7 @@ export default function AdminSidebar({
         <button
           type="button"
           onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className="absolute top-7 -right-3 z-30 w-6 h-6 rounded-md border border-gray-200 bg-white text-gray-500 hover:bg-[#6F65E8] hover:text-white hover:border-[#6F65E8] flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
+          className="absolute top-7 -right-3 z-30 w-6 h-6 rounded-md border border-neutral-200 bg-white text-[#737373] hover:bg-[#171717] hover:text-white hover:border-[#171717] flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
           title={isSidebarOpen ? "Perkecil sidebar" : "Perluas sidebar"}
           aria-label={isSidebarOpen ? "Perkecil sidebar" : "Perluas sidebar"}
         >
@@ -370,12 +370,12 @@ export default function AdminSidebar({
                 type="button"
                 onClick={() => setActiveAdminTab(item.id)}
                 className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition-colors cursor-pointer ${
-                  isActive ? "text-[#6F65E8]" : "text-gray-500 hover:text-gray-800"
+                  isActive ? "text-[#171717]" : "text-[#737373] hover:text-[#171717]"
                 }`}
               >
                 <div
                   className={`p-1.5 rounded-lg transition-colors ${
-                    isActive ? "bg-[#EEECFF]" : ""
+                    isActive ? "bg-[#EBEBFC]" : ""
                   }`}
                 >
                   <Icon className="w-4 h-4 stroke-[1.9]" />
@@ -392,8 +392,8 @@ export default function AdminSidebar({
               activeAdminTab === "media" ||
               activeAdminTab === "music" ||
               activeAdminTab === "settings"
-                ? "text-[#6F65E8]"
-                : "text-gray-500 hover:text-gray-800"
+                ? "text-[#171717]"
+                : "text-[#737373] hover:text-[#171717]"
             }`}
           >
             <div
@@ -401,7 +401,7 @@ export default function AdminSidebar({
                 activeAdminTab === "media" ||
                 activeAdminTab === "music" ||
                 activeAdminTab === "settings"
-                  ? "bg-[#EEECFF]"
+                  ? "bg-[#EBEBFC]"
                   : ""
               }`}
             >
