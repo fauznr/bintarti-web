@@ -35,6 +35,7 @@ import { templates } from "../data/katalog";
 import MobileNavMenu from "./components/MobileNavMenu";
 import FaqAccordion from "./components/FaqAccordion";
 import ThemeShowcase from "./components/ThemeShowcase";
+import HeroPhoneShowcase from "./components/HeroPhoneShowcase";
 import {
   ScrollReveal,
   StickyFeatureStack,
@@ -396,100 +397,9 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Right Live Theme Preview Bento (LCP Priority Preserved) */}
+                {/* Right Live Dual 3D iPhone Showcase (LCP Priority Preserved) */}
                 <div className="lg:col-span-6">
-                  <div className="bg-white/75 backdrop-blur-md border border-white rounded-2xl p-3.5 sm:p-5 synthai-tile-shadow">
-                    <div className="grid grid-cols-12 gap-3 sm:gap-4 items-end">
-                      {/* Primary Featured Preview (LCP Element) */}
-                      <Link
-                        href="/wedding-12"
-                        className="col-span-7 group block bg-white rounded-xl border border-neutral-200/80 overflow-hidden"
-                      >
-                        <div className="relative aspect-[3/4] bg-[#F5F5F5]">
-                          <Image
-                            src="/wedding12-thumb.jpg"
-                            alt="Contoh tampilan undangan pernikahan Wedding 12 Velvet Mono Cinema Bintarti"
-                            fill
-                            priority
-                            fetchPriority="high"
-                            quality={75}
-                            sizes="(max-width: 768px) 58vw, 340px"
-                            className="object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
-                          />
-                          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black text-white text-[10px] font-medium uppercase tracking-wider">
-                            Baru
-                          </span>
-                        </div>
-                        <div className="px-3.5 py-2.5 flex items-center justify-between bg-white border-t border-neutral-100">
-                          <div>
-                            <p className="text-xs font-medium text-[#171717]">Wedding 12</p>
-                            <p className="text-[11px] text-[#737373]">Velvet Mono Cinema</p>
-                          </div>
-                          <span className="text-xs font-medium text-[#171717] inline-flex items-center gap-0.5">
-                            Demo <ArrowUpRight className="w-3.5 h-3.5" />
-                          </span>
-                        </div>
-                      </Link>
-
-                      {/* Secondary Stacked Previews */}
-                      <div className="col-span-5 space-y-3 sm:space-y-4">
-                        <Link
-                          href="/wedding-11"
-                          className="group block bg-white rounded-xl border border-neutral-200/80 overflow-hidden"
-                        >
-                          <div className="relative aspect-[4/3] bg-[#F5F5F5]">
-                            <Image
-                              src="/wedding11-thumb.jpg"
-                              alt="Contoh tampilan undangan pernikahan Wedding 11 Azure Mist Bintarti"
-                              fill
-                              quality={70}
-                              sizes="(max-width: 768px) 38vw, 220px"
-                              className="object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
-                            />
-                            <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black text-white text-[9px] font-medium uppercase tracking-wider">
-                              Baru
-                            </span>
-                          </div>
-                          <div className="px-3 py-2 flex items-center justify-between bg-white border-t border-neutral-100">
-                            <span className="text-xs font-medium text-[#171717] truncate">
-                              Wedding 11
-                            </span>
-                            <ArrowUpRight className="w-3.5 h-3.5 text-[#737373] group-hover:text-[#171717] shrink-0" />
-                          </div>
-                        </Link>
-
-                        <Link
-                          href="/wedding-10"
-                          className="group block bg-white rounded-xl border border-neutral-200/80 overflow-hidden"
-                        >
-                          <div className="relative aspect-[4/3] bg-[#F5F5F5]">
-                            <Image
-                              src="/wedding10-thumb.jpg"
-                              alt="Contoh tampilan undangan pernikahan Wedding 10 Zen Royal Bintarti"
-                              fill
-                              quality={75}
-                              sizes="(max-width: 768px) 38vw, 220px"
-                              className="object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
-                            />
-                            <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black text-white text-[9px] font-medium uppercase tracking-wider">
-                              Baru
-                            </span>
-                          </div>
-                          <div className="px-3 py-2 flex items-center justify-between bg-white border-t border-neutral-100">
-                            <span className="text-xs font-medium text-[#171717] truncate">
-                              Wedding 10
-                            </span>
-                            <ArrowUpRight className="w-3.5 h-3.5 text-[#737373] group-hover:text-[#171717] shrink-0" />
-                          </div>
-                        </Link>
-                      </div>
-                    </div>
-
-                    <div className="mt-3.5 pt-3 border-t border-neutral-200/70 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] sm:text-xs text-[#737373]">
-                      <span>Klik kartu untuk mencoba demo live</span>
-                      <span className="font-medium text-[#171717]">Optimal di HP &amp; Laptop</span>
-                    </div>
-                  </div>
+                  <HeroPhoneShowcase />
                 </div>
               </div>
             </div>

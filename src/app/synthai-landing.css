@@ -97,8 +97,83 @@
   transform: translate3d(0, 0, 0);
 }
 
+/* Dual 3D iPhone Hero Showcase Animations */
+@keyframes synthaiPhoneFloatFront {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes synthaiPhoneFloatBack {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, 9px, 0);
+  }
+}
+
+@keyframes synthaiPhoneSheen {
+  0%, 62% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  72% {
+    opacity: 0.35;
+  }
+  88%, 100% {
+    transform: translateX(180%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes synthaiChipBob {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.synthai-phone-float-front {
+  animation: synthaiPhoneFloatFront 6s ease-in-out infinite;
+}
+
+.synthai-phone-float-back {
+  animation: synthaiPhoneFloatBack 7.5s ease-in-out infinite;
+}
+
+.synthai-phone-sheen {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.38) 50%,
+    transparent 100%
+  );
+  width: 55%;
+  animation: synthaiPhoneSheen 6.5s ease-in-out infinite;
+}
+
+.synthai-chip-float {
+  animation: synthaiChipBob 5.5s ease-in-out infinite;
+}
+
+.synthai-chip-float-delayed {
+  animation: synthaiChipBob 6.5s ease-in-out infinite;
+  animation-delay: 1.5s;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .synthai-marquee-track {
+  .synthai-marquee-track,
+  .synthai-phone-float-front,
+  .synthai-phone-float-back,
+  .synthai-phone-sheen,
+  .synthai-chip-float,
+  .synthai-chip-float-delayed {
     animation: none;
   }
   .synthai-reveal {
