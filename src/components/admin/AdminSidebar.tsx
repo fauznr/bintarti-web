@@ -18,6 +18,7 @@ import {
   Store,
 } from "lucide-react";
 import { type AdminTab, getAuthHeaders } from "./types";
+import { subscribeAdminPush } from "./AdminNotificationBell";
 
 interface AdminSidebarProps {
   isSidebarOpen: boolean;
@@ -26,6 +27,9 @@ interface AdminSidebarProps {
   setActiveAdminTab: (tab: AdminTab) => void;
   onLogout: () => void;
   onNotify?: (message: string, type?: "success" | "error") => void;
+  pushSubscribed?: boolean;
+  isSubscribingPush?: boolean;
+  onSyncPush?: () => void;
 }
 
 const PRIMARY_NAV: { id: AdminTab; label: string; shortLabel: string; icon: any }[] = [
@@ -44,23 +48,15 @@ export default function AdminSidebar({
   setActiveAdminTab,
   onLogout,
   onNotify,
+  pushSubscribed = false,
+  isSubscribingPush = false,
+  onSyncPush,
 }: AdminSidebarProps) {
   const handleTabClick = (tab: AdminTab) => {
     setActiveAdminTab(tab);
     if (typeof window !== "undefined" && window.innerWidth < 1024) {
       setIsSidebarOpen(false);
     }
-  };
-
-  const urlBase64ToUint8Array = (base64String: string) => {
-    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-    const rawData = window.atob(base64);
-    const outputArray = new Uint8Array(rawData.length);
-    for (let i = 0; i < rawData.length; ++i) {
-      outputArray[i] = rawData.charCodeAt(i);
-    }
-    return outputArray;
   };
 
   const notify = (msg: string, type: "success" | "error" = "success") => {
@@ -95,52 +91,12 @@ export default function AdminSidebar({
   };
 
   const handleSubscribePush = async () => {
-    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-      notify("Browser Anda tidak mendukung Notifikasi Push.", "error");
+    if (onSyncPush) {
+      onSyncPush();
       return;
     }
-
-    try {
-      await navigator.serviceWorker.register("/sw.js");
-      const registration = await navigator.serviceWorker.ready;
-
-      const existingSubscription = await registration.pushManager.getSubscription();
-      if (existingSubscription) {
-        notify("Perangkat Anda sudah berlangganan notifikasi Bintarti.", "success");
-        return;
-      }
-
-      const publicVapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-      if (!publicVapidKey) {
-        notify("Konfigurasi server belum lengkap (VAPID key hilang).", "error");
-        return;
-      }
-
-      const subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(publicVapidKey),
-      });
-
-      const response = await fetch("/api/push-subscribe", {
-        method: "POST",
-        headers: await getAuthHeaders(),
-        body: JSON.stringify({ subscription }),
-      });
-
-      if (response.ok) {
-        notify("Berhasil! Anda akan menerima notifikasi setiap ada pesanan baru.", "success");
-      } else {
-        throw new Error("Gagal menyimpan langganan ke server.");
-      }
-    } catch (error: any) {
-      console.error("Error subscribing to push:", error);
-      notify(
-        "Gagal mengaktifkan notifikasi (" +
-          (error.name || "Error") +
-          "). Pastikan izin notifikasi browser diaktifkan.",
-        "error"
-      );
-    }
+    const result = await subscribeAdminPush();
+    notify(result.message, result.ok ? "success" : "error");
   };
 
   const navContent = (
@@ -241,10 +197,30 @@ export default function AdminSidebar({
         <button
           type="button"
           onClick={handleSubscribePush}
-          className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-200 text-slate-700 hover:text-blue-700 font-bold text-xs transition-colors cursor-pointer"
+          disabled={isSubscribingPush}
+          className={`w-full flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl border font-bold text-xs transition-colors cursor-pointer disabled:opacity-60 ${
+            pushSubscribed
+              ? "bg-emerald-50/70 border-emerald-200 text-emerald-800 hover:bg-emerald-100/70"
+              : "bg-white border-slate-200 hover:bg-blue-50 hover:border-blue-200 text-slate-700 hover:text-blue-700"
+          }`}
         >
-          <BellRing className="w-4 h-4 text-blue-500 shrink-0" />
-          <span>Aktifkan Notifikasi</span>
+          <span className="flex items-center gap-2.5 min-w-0">
+            <BellRing
+              className={`w-4 h-4 shrink-0 ${pushSubscribed ? "text-emerald-600" : "text-blue-500"}`}
+            />
+            <span className="truncate">
+              {isSubscribingPush
+                ? "Menyinkronkan..."
+                : pushSubscribed
+                ? "Notifikasi Aktif"
+                : "Aktifkan Notifikasi"}
+            </span>
+          </span>
+          <span
+            className={`w-2 h-2 rounded-full shrink-0 ${
+              pushSubscribed ? "bg-emerald-500" : "bg-slate-300"
+            }`}
+          />
         </button>
         <button
           type="button"

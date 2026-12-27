@@ -6,6 +6,12 @@ import dynamic from "next/dynamic";
 import { supabase } from "../../utils/supabase";
 import AdminAuth from "../../components/admin/AdminAuth";
 import AdminSidebar from "../../components/admin/AdminSidebar";
+import AdminNotificationBell, {
+  playAdminNotificationChime,
+  sendAdminTestPush,
+  subscribeAdminPush,
+  unsubscribeAdminPush,
+} from "../../components/admin/AdminNotificationBell";
 import BrandedLoader from "../../components/BrandedLoader";
 
 const MediaManager = dynamic(() => import("../../components/admin/MediaManager"), { ssr: false });
@@ -160,6 +166,123 @@ export default function AdminDashboard() {
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Admin Notifications (Push + In-App Bell + Sound + Silent Auto-Sync)
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [pushSupported, setPushSupported] = useState(false);
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushPermission, setPushPermission] = useState<NotificationPermission | "unsupported">(
+    "unsupported"
+  );
+  const [isSubscribingPush, setIsSubscribingPush] = useState(false);
+  const [isTestingPush, setIsTestingPush] = useState(false);
+  const knownOrderIdsRef = useRef<Set<string> | null>(null);
+  const soundEnabledRef = useRef(true);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    try {
+      const savedSound = localStorage.getItem("bintarti_admin_notif_sound");
+      if (savedSound === "false") setSoundEnabled(false);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("bintarti_admin_notif_sound", String(next));
+      } catch {
+        // ignore
+      }
+      if (next) playAdminNotificationChime();
+      return next;
+    });
+  }, []);
+
+  // Detect push support, permission, and silently re-sync existing admin subscription (resets reseller_id = null!)
+  useEffect(() => {
+    if (!isAuthenticated || typeof window === "undefined") return;
+    const supported = "serviceWorker" in navigator && "PushManager" in window;
+    setPushSupported(supported);
+    if ("Notification" in window) {
+      setPushPermission(Notification.permission);
+    }
+    if (!supported) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        await navigator.serviceWorker.register("/sw.js");
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (cancelled) return;
+        const hasGranted = "Notification" in window && Notification.permission === "granted";
+        setPushSubscribed(Boolean(sub && hasGranted));
+
+        // Silently re-sync existing subscription to Admin endpoint (reseller_id = null)
+        if (sub && hasGranted) {
+          fetch("/api/push-subscribe", {
+            method: "POST",
+            headers: await getAuthHeaders(true),
+            body: JSON.stringify({ subscription: sub.toJSON() }),
+          }).catch(() => {});
+        }
+      } catch {
+        // ignore
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
+
+  const handleSyncAdminPush = useCallback(async () => {
+    setIsSubscribingPush(true);
+    try {
+      const result = await subscribeAdminPush();
+      if (result.permission) setPushPermission(result.permission);
+      if (result.ok) {
+        setPushSubscribed(true);
+        showToast(result.message, "success");
+      } else {
+        showToast(result.message, "error");
+      }
+    } finally {
+      setIsSubscribingPush(false);
+    }
+  }, [showToast]);
+
+  const handleDisableAdminPush = useCallback(async () => {
+    setIsSubscribingPush(true);
+    try {
+      const result = await unsubscribeAdminPush();
+      if (result.ok) {
+        setPushSubscribed(false);
+        showToast(result.message, "success");
+      } else {
+        showToast(result.message, "error");
+      }
+    } finally {
+      setIsSubscribingPush(false);
+    }
+  }, [showToast]);
+
+  const handleTestAdminPush = useCallback(async () => {
+    setIsTestingPush(true);
+    try {
+      const result = await sendAdminTestPush();
+      showToast(result.message, result.ok ? "success" : "error");
+    } finally {
+      setIsTestingPush(false);
+    }
+  }, [showToast]);
+
   // Global Music Catalog
   const [musicCatalog, setMusicCatalog] = useState<MusicCatalogItem[]>(DEFAULT_MUSIC_CATALOG);
 
@@ -191,55 +314,113 @@ export default function AdminDashboard() {
     }
   }, []);
 
-  const fetchInvitations = useCallback(async () => {
-    setIsLoadingData(true);
-    try {
-      const res = await fetch(`/api/admin/invitations?_t=${Date.now()}`, {
-        headers: await getAuthHeaders(),
-        cache: "no-store",
-      });
+  const fetchInvitations = useCallback(
+    async (silent = false) => {
+      if (!silent) setIsLoadingData(true);
+      try {
+        const res = await fetch(`/api/admin/invitations?_t=${Date.now()}`, {
+          headers: await getAuthHeaders(),
+          cache: "no-store",
+        });
 
-      if (res.status === 401) {
-        sessionStorage.removeItem("bintarti_admin_authenticated");
-        setIsAuthenticated(false);
-        setInvitations([]);
-        showToast("Sesi admin telah berakhir. Silakan login ulang.", "error");
-        return false;
-      }
+        if (res.status === 401) {
+          sessionStorage.removeItem("bintarti_admin_authenticated");
+          setIsAuthenticated(false);
+          setInvitations([]);
+          if (!silent) showToast("Sesi admin telah berakhir. Silakan login ulang.", "error");
+          return false;
+        }
 
-      if (res.ok) {
-        const data = await res.json();
-        const processedData: AdminInvitation[] = (Array.isArray(data) ? data : []).map(
-          (item: any) => {
-            let weddingData = item.weddingData || null;
-            let cleanNotes = item.notes || "";
-            if (item.type?.toLowerCase().includes("wedding") && item.notes) {
-              try {
-                const parsed = JSON.parse(item.notes);
-                if (parsed && typeof parsed === "object") {
-                  const { adminNoteText, ...rest } = parsed;
-                  weddingData = rest;
-                  cleanNotes = adminNoteText || "";
+        if (res.ok) {
+          const data = await res.json();
+          const processedData: AdminInvitation[] = (Array.isArray(data) ? data : []).map(
+            (item: any) => {
+              let weddingData = item.weddingData || null;
+              let cleanNotes = item.notes || "";
+              if (item.type?.toLowerCase().includes("wedding") && item.notes) {
+                try {
+                  const parsed = JSON.parse(item.notes);
+                  if (parsed && typeof parsed === "object") {
+                    const { adminNoteText, ...rest } = parsed;
+                    weddingData = rest;
+                    cleanNotes = adminNoteText || "";
+                  }
+                } catch {
+                  // notes is plain text
                 }
-              } catch {
-                // notes is plain text
+              }
+              return { ...item, notes: cleanNotes, weddingData };
+            }
+          );
+
+          // Detect newly arrived orders during background sync
+          const nextIds = new Set(processedData.map((it) => it.id));
+          if (knownOrderIdsRef.current && silent) {
+            const newlyArrived = processedData.filter(
+              (it) => !knownOrderIdsRef.current!.has(it.id)
+            );
+            if (newlyArrived.length > 0) {
+              const latest = newlyArrived[0];
+              if (soundEnabledRef.current) {
+                playAdminNotificationChime();
+              }
+              showToast(
+                newlyArrived.length === 1
+                  ? `Pesanan baru masuk: ${latest.fullName || latest.id} (${
+                      latest.theme || latest.type
+                    })`
+                  : `${newlyArrived.length} pesanan baru masuk!`,
+                "success"
+              );
+              if (
+                typeof window !== "undefined" &&
+                "Notification" in window &&
+                Notification.permission === "granted" &&
+                document.hidden
+              ) {
+                try {
+                  new Notification("Pesanan Baru Masuk!", {
+                    body: `${latest.fullName || latest.id} • ${latest.theme || latest.type}`,
+                    icon: "/icon.png",
+                  });
+                } catch {
+                  // ignore
+                }
               }
             }
-            return { ...item, notes: cleanNotes, weddingData };
           }
-        );
-        setInvitations(processedData);
-        return true;
+          knownOrderIdsRef.current = nextIds;
+
+          setInvitations(processedData);
+          return true;
+        }
+        return false;
+      } catch (err) {
+        console.error("Error loading dashboard data:", err);
+        if (!silent) showToast("Gagal memuat data undangan.", "error");
+        return false;
+      } finally {
+        if (!silent) setIsLoadingData(false);
       }
-      return false;
-    } catch (err) {
-      console.error("Error loading dashboard data:", err);
-      showToast("Gagal memuat data undangan.", "error");
-      return false;
-    } finally {
-      setIsLoadingData(false);
-    }
-  }, [showToast]);
+    },
+    [showToast]
+  );
+
+  // Silent background auto-sync every 30s & on tab focus so new orders appear & chime automatically
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const poll = () => {
+      if (document.visibilityState === "visible") {
+        fetchInvitations(true);
+      }
+    };
+    const intervalId = setInterval(poll, 30_000);
+    window.addEventListener("focus", poll);
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener("focus", poll);
+    };
+  }, [isAuthenticated, fetchInvitations]);
 
   useEffect(() => {
     loadMusicCatalog();
@@ -734,6 +915,9 @@ export default function AdminDashboard() {
           setActiveAdminTab={setActiveAdminTab}
           onLogout={handleLogout}
           onNotify={showToast}
+          pushSubscribed={pushSubscribed}
+          isSubscribingPush={isSubscribingPush}
+          onSyncPush={handleSyncAdminPush}
         />
 
         {/* Main Content Wrapper */}
@@ -760,28 +944,49 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {activeAdminTab === "dashboard" && (
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => fetchInvitations()}
-                  className="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition-colors bg-white cursor-pointer inline-flex items-center gap-1.5 text-xs font-bold"
-                  title="Segarkan data"
-                >
-                  <RefreshCw className={`w-4 h-4 ${isLoadingData ? "animate-spin" : ""}`} />
-                  <span className="hidden sm:inline">Segarkan</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsCreateModalOpen(true)}
-                  className="px-3 sm:px-4 py-2 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-xs transition-colors shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span className="hidden sm:inline">Buat Undangan</span>
-                  <span className="sm:hidden">Buat</span>
-                </button>
-              </div>
-            )}
+            <div className="flex items-center gap-2 shrink-0">
+              <AdminNotificationBell
+                invitations={invitations}
+                onSelectInvitation={(inv) => {
+                  setActiveAdminTab("dashboard");
+                  setSelectedInvitation(inv);
+                }}
+                onNotify={showToast}
+                soundEnabled={soundEnabled}
+                onToggleSound={handleToggleSound}
+                pushSubscribed={pushSubscribed}
+                pushPermission={pushPermission}
+                isSubscribingPush={isSubscribingPush}
+                pushSupported={pushSupported}
+                onSyncPush={handleSyncAdminPush}
+                onDisablePush={handleDisableAdminPush}
+                onTestPush={handleTestAdminPush}
+                isTestingPush={isTestingPush}
+              />
+
+              {activeAdminTab === "dashboard" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => fetchInvitations()}
+                    className="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition-colors bg-white cursor-pointer inline-flex items-center gap-1.5 text-xs font-bold"
+                    title="Segarkan data"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${isLoadingData ? "animate-spin" : ""}`} />
+                    <span className="hidden sm:inline">Segarkan</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsCreateModalOpen(true)}
+                    className="px-3 sm:px-4 py-2 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-xs transition-colors shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span className="hidden sm:inline">Buat Undangan</span>
+                    <span className="sm:hidden">Buat</span>
+                  </button>
+                </>
+              )}
+            </div>
           </header>
 
           {/* Scrollable Main Area (with extra bottom padding on mobile for bottom nav) */}

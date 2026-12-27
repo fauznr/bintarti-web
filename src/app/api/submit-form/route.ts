@@ -359,21 +359,30 @@ export async function POST(request: Request) {
         if (subsData && subsData.length > 0) {
           const payload = JSON.stringify({
             title: "Pesanan Baru Masuk!",
-            body: `Klien: ${computedFullName} (${activeTab})`,
+            body: `Klien: ${computedFullName} • ${formData.theme || activeTab}`,
             icon: "/icon.png",
-            url: "/admin"
+            tag: `bintarti-order-${generatedId}`,
+            url: "/admin",
           });
 
-          const pushPromises = subsData.map(subRow => 
-            webpush.sendNotification(subRow.subscription, payload).catch((err: any) => {
-              if (err?.statusCode === 404 || err?.statusCode === 410) {
-                supabase.from("push_subscriptions").delete().eq("endpoint", subRow.endpoint).then(() => {});
+          const deadEndpoints: string[] = [];
+
+          await Promise.allSettled(
+            subsData.map(async (subRow: any) => {
+              try {
+                await webpush.sendNotification(subRow.subscription, payload);
+              } catch (err: any) {
+                if (err?.statusCode === 404 || err?.statusCode === 410) {
+                  deadEndpoints.push(subRow.endpoint);
+                }
+                console.error("Failed to send push to a subscription:", err?.statusCode || err?.message);
               }
-              console.error("Failed to send push to a subscription:", err?.statusCode || err?.message);
             })
           );
-          
-          await Promise.all(pushPromises);
+
+          if (deadEndpoints.length > 0) {
+            await supabase.from("push_subscriptions").delete().in("endpoint", deadEndpoints);
+          }
         }
       }
     } catch (pushErr) {
