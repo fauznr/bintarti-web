@@ -77,16 +77,16 @@ export default function Step3StoryAndMedia({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-neutral-100 pb-4">
+      <div className="flex items-center justify-between gap-3 border-b border-gray-100 pb-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#F7EFF7] text-[#171717] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#F5F0FF] text-[#6F65E8] flex items-center justify-center shrink-0">
             {isWedding ? <Heart className="w-4 h-4" /> : <Users className="w-4 h-4" />}
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-medium text-[#171717] leading-tight">
+            <h2 className="text-base sm:text-lg font-medium text-[#1F2937] leading-tight">
               {isWedding ? "Kisah Cinta & Foto Undangan" : "Data Tambahan & Galeri (Opsional)"}
             </h2>
-            <p className="text-xs text-[#737373] mt-0.5">
+            <p className="text-xs text-[#6B7280] mt-0.5">
               {isWedding
                 ? `Semua slot foto di bawah disesuaikan khusus untuk tema ${formData.theme}.`
                 : "Lengkapi susunan acara, daftar turut mengundang, dan galeri foto."}
@@ -94,7 +94,7 @@ export default function Step3StoryAndMedia({
           </div>
         </div>
         {isWedding && (
-          <span className="px-3 py-1 rounded-full bg-[#F5F5F5] text-[#171717] text-xs font-medium shrink-0">
+          <span className="px-3 py-1 rounded-full bg-[#EEECFF] text-[#6F65E8] text-xs font-medium shrink-0">
             {formData.theme}
           </span>
         )}

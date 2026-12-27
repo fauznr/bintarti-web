@@ -1,15 +1,19 @@
-/* SynthAI-inspired Landing Page Theme — Scoped to .synthai-landing */
+/* SynthAI-inspired Landing Page Theme — Harmonized with Neoxa Admin Palette (#6F65E8) */
 .synthai-landing {
-  --synth-canvas: #f5f5f5;
-  --synth-ink: #171717;
-  --synth-muted: #737373;
-  --synth-soft-green: #edf4ea;
-  --synth-soft-purple: #ebebfc;
-  --synth-soft-pink: #f7eff7;
+  --synth-canvas: #f9fafb;
+  --synth-primary: #6f65e8;
+  --synth-primary-hover: #5e54d8;
+  --synth-primary-soft: #eeecff;
+  --synth-primary-border: #bdb8f4;
+  --synth-ink: #1f2937;
+  --synth-muted: #6b7280;
+  --synth-soft-green: #eeecff;
+  --synth-soft-purple: #eef2ff;
+  --synth-soft-pink: #f5f0ff;
   font-family: "DM Sans", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif !important;
   font-optical-sizing: auto;
-  background-color: #f5f5f5;
-  color: #171717;
+  background-color: #f9fafb;
+  color: #1f2937;
 }
 
 .synthai-landing h1,
@@ -27,23 +31,23 @@
   font-family: "DM Sans", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif !important;
 }
 
-/* Pastel iridescent gradient wash matching SynthAI Hero & Closing CTA */
+/* Neoxa-harmonized soft violet/periwinkle iridescent wash for Hero & Closing CTA */
 .synthai-hero-surface {
   background-color: #ffffff;
   background-image:
-    radial-gradient(ellipse 68% 62% at 88% 18%, rgba(235, 235, 252, 0.92) 0%, rgba(235, 235, 252, 0) 68%),
-    radial-gradient(ellipse 58% 58% at 74% 84%, rgba(247, 239, 247, 0.9) 0%, rgba(247, 239, 247, 0) 66%),
-    radial-gradient(ellipse 56% 52% at 14% 92%, rgba(237, 244, 234, 0.85) 0%, rgba(237, 244, 234, 0) 65%),
-    linear-gradient(135deg, #ffffff 0%, #fafbff 48%, #f8f5fc 100%);
+    radial-gradient(ellipse 68% 64% at 88% 18%, rgba(238, 236, 255, 0.96) 0%, rgba(238, 236, 255, 0) 68%),
+    radial-gradient(ellipse 56% 58% at 74% 86%, rgba(189, 184, 244, 0.34) 0%, rgba(189, 184, 244, 0) 66%),
+    radial-gradient(ellipse 54% 50% at 14% 92%, rgba(238, 242, 255, 0.9) 0%, rgba(238, 242, 255, 0) 65%),
+    linear-gradient(135deg, #ffffff 0%, #fbfaff 50%, #f5f3ff 100%);
 }
 
 .synthai-cta-surface {
   background-color: #ffffff;
   background-image:
-    radial-gradient(ellipse 55% 75% at 15% 25%, rgba(237, 244, 234, 0.95) 0%, rgba(237, 244, 234, 0) 70%),
-    radial-gradient(ellipse 55% 75% at 86% 22%, rgba(235, 235, 252, 0.95) 0%, rgba(235, 235, 252, 0) 70%),
-    radial-gradient(ellipse 60% 60% at 52% 95%, rgba(247, 239, 247, 0.92) 0%, rgba(247, 239, 247, 0) 68%),
-    linear-gradient(180deg, #ffffff 0%, #faf9fe 100%);
+    radial-gradient(ellipse 55% 75% at 15% 25%, rgba(238, 236, 255, 0.96) 0%, rgba(238, 236, 255, 0) 70%),
+    radial-gradient(ellipse 55% 75% at 86% 22%, rgba(238, 242, 255, 0.96) 0%, rgba(238, 242, 255, 0) 70%),
+    radial-gradient(ellipse 60% 60% at 52% 95%, rgba(189, 184, 244, 0.36) 0%, rgba(189, 184, 244, 0) 68%),
+    linear-gradient(180deg, #ffffff 0%, #f9f8ff 100%);
 }
 
 /* SynthAI Signature Soft Shadows */

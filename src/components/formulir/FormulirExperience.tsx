@@ -824,7 +824,7 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
   ];
 
   return (
-    <div className="synthai-landing min-h-screen bg-[#F5F5F5] text-[#171717] antialiased flex flex-col selection:bg-black selection:text-white">
+    <div className="synthai-landing min-h-screen bg-[#F9FAFB] text-[#1F2937] antialiased flex flex-col selection:bg-[#6F65E8] selection:text-white">
       {/* Same DM Sans + Plus Jakarta Sans font family as Landing Page & Admin */}
       <link
         rel="stylesheet"
@@ -838,13 +838,13 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
             className={`pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs font-medium max-w-md ${
               toast.type === "error"
                 ? "bg-red-600 text-white border-red-700"
-                : "bg-black text-white border-neutral-800"
+                : "bg-[#18162B] text-white border-[#2D2A4A]"
             }`}
           >
             {toast.type === "error" ? (
               <AlertCircle className="w-4 h-4 shrink-0" />
             ) : (
-              <CheckCircle2 className="w-4 h-4 text-[#D9F99D] shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[#BDB8F4] shrink-0" />
             )}
             <span>{toast.message}</span>
             <button
@@ -861,14 +861,14 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
 
       {/* Submitting Overlay */}
       {isSubmitting && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white p-7 rounded-2xl shadow-2xl max-w-sm w-full text-center space-y-4 border border-neutral-200">
-            <div className="w-14 h-14 rounded-2xl bg-black text-white flex items-center justify-center mx-auto">
+        <div className="fixed inset-0 z-50 bg-[#18162B]/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white p-7 rounded-2xl shadow-2xl max-w-sm w-full text-center space-y-4 border border-gray-200">
+            <div className="w-14 h-14 rounded-2xl bg-[#6F65E8] text-white flex items-center justify-center mx-auto">
               <Loader2 className="w-7 h-7 animate-spin" />
             </div>
             <div>
-              <h3 className="text-base font-medium text-[#171717]">Mengirim Data Undangan</h3>
-              <p className="text-xs text-[#737373] mt-1.5 leading-relaxed">
+              <h3 className="text-base font-medium text-[#1F2937]">Mengirim Data Undangan</h3>
+              <p className="text-xs text-[#6B7280] mt-1.5 leading-relaxed">
                 Mohon tunggu sebentar, sistem sedang menyimpan data dan mengunggah berkas foto
                 Anda...
               </p>
@@ -879,9 +879,9 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
 
       {/* Floating Glass Pill Navbar — Identical to Bintarti Landing Page */}
       <header className="fixed top-3 sm:top-4 inset-x-0 z-40 px-3 sm:px-6 pointer-events-none">
-        <div className="relative pointer-events-auto max-w-6xl mx-auto h-14 sm:h-[60px] px-3 sm:px-4 rounded-2xl sm:rounded-full bg-white/85 backdrop-blur-xl border border-slate-200/85 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.14)] flex items-center justify-between gap-4">
+        <div className="relative pointer-events-auto max-w-6xl mx-auto h-14 sm:h-[60px] px-3 sm:px-4 rounded-2xl sm:rounded-full bg-white/85 backdrop-blur-xl border border-gray-200/85 shadow-[0_12px_32px_-12px_rgba(111,101,232,0.16)] flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0 pl-0.5">
-            <div className="w-9 h-9 rounded-full overflow-hidden border border-slate-200/90 flex items-center justify-center bg-white p-0.5 shadow-2xs">
+            <div className="w-9 h-9 rounded-full overflow-hidden border border-gray-200/90 flex items-center justify-center bg-white p-0.5 shadow-2xs">
               <Image
                 src="/logo.png"
                 alt="Logo Bintarti"
@@ -892,10 +892,10 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
               />
             </div>
             <div className="flex flex-col">
-              <span className="text-[15px] font-semibold tracking-tight text-slate-950 leading-none">
+              <span className="text-[15px] font-semibold tracking-tight text-[#1F2937] leading-none">
                 Bintarti
               </span>
-              <span className="text-[10px] text-slate-500 font-medium mt-0.5">
+              <span className="text-[10px] text-[#6B7280] font-medium mt-0.5">
                 Undangan Digital
               </span>
             </div>
@@ -903,23 +903,23 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
 
           <nav
             aria-label="Navigasi formulir"
-            className="hidden md:flex items-center gap-1 lg:gap-1.5 text-xs font-medium text-slate-600"
+            className="hidden md:flex items-center gap-1 lg:gap-1.5 text-xs font-medium text-[#6B7280]"
           >
             <Link
               href="/"
-              className="px-3 py-1.5 rounded-full hover:bg-slate-100/90 hover:text-slate-950 transition-colors inline-flex items-center gap-1"
+              className="px-3 py-1.5 rounded-full hover:bg-[#EEECFF]/70 hover:text-[#6F65E8] transition-colors inline-flex items-center gap-1"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Beranda
             </Link>
             <Link
               href="/katalog"
-              className="px-3 py-1.5 rounded-full hover:bg-slate-100/90 hover:text-slate-950 transition-colors"
+              className="px-3 py-1.5 rounded-full hover:bg-[#EEECFF]/70 hover:text-[#6F65E8] transition-colors"
             >
               Katalog Tema
             </Link>
             <Link
               href="/cek-undangan"
-              className="px-3 py-1.5 rounded-full hover:bg-slate-100/90 hover:text-slate-950 transition-colors"
+              className="px-3 py-1.5 rounded-full hover:bg-[#EEECFF]/70 hover:text-[#6F65E8] transition-colors"
             >
               Cek Undangan
             </Link>
@@ -930,7 +930,7 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
               href="https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20butuh%20bantuan%20mengisi%20formulir"
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs shadow-xs inline-flex items-center gap-1.5 transition-colors"
+              className="px-4 py-2 rounded-full bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs shadow-xs inline-flex items-center gap-1.5 transition-colors"
             >
               <Phone className="w-3.5 h-3.5" /> Bantuan Admin
             </a>
@@ -939,7 +939,7 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="md:hidden p-2 rounded-xl border border-slate-200/90 bg-white/80 text-slate-700 hover:bg-slate-100 cursor-pointer"
+            className="md:hidden p-2 rounded-xl border border-gray-200/90 bg-white/80 text-[#1F2937] hover:bg-[#EEECFF]/60 cursor-pointer"
             aria-label="Toggle menu navigasi"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -947,25 +947,25 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
         </div>
 
         {mobileMenuOpen && (
-          <div className="md:hidden pointer-events-auto max-w-6xl mx-auto mt-2 rounded-2xl bg-white/95 backdrop-blur-xl border border-slate-200/90 px-4 py-4 space-y-1.5 shadow-xl">
+          <div className="md:hidden pointer-events-auto max-w-6xl mx-auto mt-2 rounded-2xl bg-white/95 backdrop-blur-xl border border-gray-200/90 px-4 py-4 space-y-1.5 shadow-xl">
             <Link
               href="/"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-2 py-2.5 px-3 rounded-xl text-sm font-medium text-[#171717] hover:bg-[#F5F5F5]"
+              className="flex items-center gap-2 py-2.5 px-3 rounded-xl text-sm font-medium text-[#1F2937] hover:bg-[#EEECFF]/60 hover:text-[#6F65E8]"
             >
               <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
             </Link>
             <Link
               href="/katalog"
               onClick={() => setMobileMenuOpen(false)}
-              className="block py-2.5 px-3 rounded-xl text-sm font-medium text-[#171717] hover:bg-[#F5F5F5]"
+              className="block py-2.5 px-3 rounded-xl text-sm font-medium text-[#1F2937] hover:bg-[#EEECFF]/60 hover:text-[#6F65E8]"
             >
               Lihat Katalog Tema
             </Link>
             <Link
               href="/cek-undangan"
               onClick={() => setMobileMenuOpen(false)}
-              className="block py-2.5 px-3 rounded-xl text-sm font-medium text-[#171717] hover:bg-[#F5F5F5]"
+              className="block py-2.5 px-3 rounded-xl text-sm font-medium text-[#1F2937] hover:bg-[#EEECFF]/60 hover:text-[#6F65E8]"
             >
               Cek Undangan
             </Link>
@@ -973,7 +973,7 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
               href="https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20butuh%20bantuan%20mengisi%20formulir"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 w-full py-2.5 rounded-xl bg-black text-white font-medium text-xs flex items-center justify-center gap-2"
+              className="mt-2 w-full py-2.5 rounded-xl bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs flex items-center justify-center gap-2"
             >
               <Phone className="w-3.5 h-3.5" /> Tanya Admin via WhatsApp
             </a>
@@ -1009,10 +1009,10 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                       </Link>
 
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center flex-wrap gap-2 text-xs font-medium uppercase tracking-[0.12em] text-[#737373]">
+                        <div className="flex items-center flex-wrap gap-2 text-xs font-medium uppercase tracking-[0.12em] text-[#6B7280]">
                           <span>Formulir Undangan</span>
-                          <span className="text-neutral-300">/</span>
-                          <span className="text-[#171717]">{meta.code}</span>
+                          <span className="text-gray-300">/</span>
+                          <span className="text-[#6F65E8]">{meta.code}</span>
                           <span
                             className="inline-flex items-center -space-x-1 ml-1"
                             aria-hidden="true"
@@ -1020,36 +1020,36 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                             {meta.swatches.map((hex) => (
                               <span
                                 key={hex}
-                                className="w-3 h-3 rounded-full ring-2 ring-white border border-neutral-200/80"
+                                className="w-3 h-3 rounded-full ring-2 ring-white border border-gray-200/80"
                                 style={{ backgroundColor: hex }}
                               />
                             ))}
                           </span>
                         </div>
 
-                        <h1 className="mt-1.5 text-2xl sm:text-4xl font-medium text-[#171717] leading-[1.1] tracking-[-0.03em]">
+                        <h1 className="mt-1.5 text-2xl sm:text-4xl font-medium text-[#1F2937] leading-[1.1] tracking-[-0.03em]">
                           <span>{meta.title}</span>
-                          <span className="font-normal text-[#737373] text-lg sm:text-2xl ml-2">
+                          <span className="font-normal text-[#6B7280] text-lg sm:text-2xl ml-2">
                             {meta.edition}
                           </span>
                         </h1>
 
-                        <p className="mt-2 text-xs sm:text-sm text-[#737373] leading-relaxed max-w-xl">
+                        <p className="mt-2 text-xs sm:text-sm text-[#6B7280] leading-relaxed max-w-xl">
                           {meta.summary}
                         </p>
                       </div>
 
-                      <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2.5 pt-3.5 sm:pt-0 border-t sm:border-t-0 border-neutral-100 shrink-0">
+                      <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2.5 pt-3.5 sm:pt-0 border-t sm:border-t-0 border-gray-100 shrink-0">
                         <Link
                           href={meta.demoHref}
                           target="_blank"
-                          className="px-4 py-2.5 rounded-lg bg-black hover:bg-[#404040] text-white font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                          className="px-4 py-2.5 rounded-lg bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                         >
                           Lihat Demo <ArrowUpRight className="w-3.5 h-3.5" />
                         </Link>
                         <Link
                           href="/katalog"
-                          className="text-xs font-medium text-[#737373] hover:text-[#171717] transition-colors whitespace-nowrap"
+                          className="text-xs font-medium text-[#6B7280] hover:text-[#6F65E8] transition-colors whitespace-nowrap"
                         >
                           Pilih tema lain
                         </Link>
@@ -1062,20 +1062,20 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
           })() : (
             <section className="synthai-hero-surface rounded-xl pt-24 pb-8 sm:pt-28 sm:pb-10 px-4 sm:px-8">
               <div className="max-w-4xl mx-auto text-center">
-                <p className="text-xs sm:text-sm font-medium uppercase tracking-[0.14em] text-[#171717]">
+                <p className="text-xs sm:text-sm font-medium uppercase tracking-[0.14em] text-[#6F65E8]">
                   Formulir Pemesanan
                 </p>
-                <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-medium tracking-[-0.03em] text-[#171717] mt-2.5 leading-[1.1]">
+                <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-medium tracking-[-0.03em] text-[#1F2937] mt-2.5 leading-[1.1]">
                   Isi Data Undangan Digital
                 </h1>
-                <p className="text-[#737373] text-sm sm:text-base max-w-xl mx-auto mt-3 leading-relaxed">
+                <p className="text-[#6B7280] text-sm sm:text-base max-w-xl mx-auto mt-3 leading-relaxed">
                   Pilih kategori acara dan tema yang Anda inginkan. Kolom isian menyesuaikan
                   otomatis dengan tema terpilih dan tersimpan otomatis sebagai draf.
                 </p>
 
                 {/* SynthAI Pill Category Switcher */}
                 <div className="mt-6 flex justify-center">
-                  <div className="inline-flex max-w-full overflow-x-auto no-scrollbar gap-1 p-1.5 rounded-full bg-white/90 backdrop-blur-md border border-black/8 shadow-xs">
+                  <div className="inline-flex max-w-full overflow-x-auto no-scrollbar gap-1 p-1.5 rounded-full bg-white/90 backdrop-blur-md border border-[#BDB8F4]/50 shadow-xs">
                     {TAB_ITEMS.map((tab) => {
                       const isActive = activeTab === tab.id;
                       const Icon =
@@ -1096,10 +1096,10 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                           onClick={() => handleTabChange(tab.id)}
                           className={`flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full font-medium text-xs sm:text-sm whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                             isActive
-                              ? "bg-black text-white shadow-xs"
+                              ? "bg-[#6F65E8] text-white shadow-xs"
                               : tab.soon
-                              ? "text-[#A1A1A1] hover:text-[#171717]"
-                              : "text-[#737373] hover:text-[#171717]"
+                              ? "text-gray-400 hover:text-[#6F65E8]"
+                              : "text-[#6B7280] hover:text-[#6F65E8]"
                           }`}
                         >
                           <Icon className="w-3.5 h-3.5" />
@@ -1107,7 +1107,7 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                           {tab.soon && (
                             <span
                               className={`text-[10px] px-1.5 py-0.2 rounded-full font-medium uppercase ${
-                                isActive ? "bg-white/20 text-white" : "bg-[#F5F5F5] text-[#737373]"
+                                isActive ? "bg-white/20 text-white" : "bg-[#EEECFF] text-[#6F65E8]"
                               }`}
                             >
                               WA
@@ -1126,14 +1126,14 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
           <section ref={formCardRef} className="scroll-mt-24 bg-white rounded-xl px-4 sm:px-8 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
               {activeTab === "Custom" ? (
-                <div className="bg-[#FAFAFA] rounded-2xl border border-neutral-200/80 p-8 sm:p-12 text-center max-w-xl mx-auto">
-                  <div className="w-14 h-14 rounded-2xl bg-[#EBEBFC] text-[#171717] flex items-center justify-center mx-auto mb-4">
+                <div className="bg-[#F9FAFB] rounded-2xl border border-gray-200/80 p-8 sm:p-12 text-center max-w-xl mx-auto">
+                  <div className="w-14 h-14 rounded-2xl bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center mx-auto mb-4">
                     <Palette className="w-6 h-6" />
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-[#171717]">
+                  <h2 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-[#1F2937]">
                     Pemesanan Tema Custom
                   </h2>
-                  <p className="text-[#737373] text-sm mt-2 leading-relaxed">
+                  <p className="text-[#6B7280] text-sm mt-2 leading-relaxed">
                     Ingin konsep desain khusus di luar katalog? Konsultasikan langsung kebutuhan warna,
                     ilustrasi, dan susunan acara Anda dengan tim kami melalui WhatsApp.
                   </p>
@@ -1141,31 +1141,31 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                     href="https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20ingin%20konsultasi%20undangan%20digital%20tema%20Custom"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-6 px-6 py-3.5 rounded-lg bg-black hover:bg-[#404040] text-white font-medium text-xs sm:text-sm uppercase tracking-[0.06em] inline-flex items-center gap-2 transition-colors"
+                    className="mt-6 px-6 py-3.5 rounded-lg bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs sm:text-sm uppercase tracking-[0.06em] inline-flex items-center gap-2 transition-colors"
                   >
                     Konsultasi via WhatsApp <ArrowUpRight className="w-4 h-4" />
                   </a>
                 </div>
               ) : submitStatus === "success" ? (
-                <div className="bg-[#FAFAFA] rounded-2xl border border-neutral-200/80 p-7 sm:p-10 text-center max-w-xl mx-auto">
-                  <div className="w-16 h-16 rounded-2xl bg-[#EDF4EA] text-[#171717] flex items-center justify-center mx-auto mb-5">
-                    <CheckCircle2 className="w-8 h-8 text-emerald-700" />
+                <div className="bg-[#F9FAFB] rounded-2xl border border-gray-200/80 p-7 sm:p-10 text-center max-w-xl mx-auto">
+                  <div className="w-16 h-16 rounded-2xl bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center mx-auto mb-5">
+                    <CheckCircle2 className="w-8 h-8 text-[#6F65E8]" />
                   </div>
-                  <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#171717]">
+                  <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#1F2937]">
                     Data Berhasil Dikirim!
                   </h2>
-                  <p className="text-[#737373] text-sm mt-2 leading-relaxed">
+                  <p className="text-[#6B7280] text-sm mt-2 leading-relaxed">
                     Terima kasih telah mengisi formulir undangan{" "}
-                    <span className="font-medium text-[#171717]">{activeTab}</span> (
+                    <span className="font-medium text-[#1F2937]">{activeTab}</span> (
                     {formData.theme}). Anda sedang dialihkan ke WhatsApp Admin Bintarti untuk
                     konfirmasi pesanan.
                   </p>
 
-                  <div className="mt-6 p-5 rounded-2xl bg-[#EDF4EA] text-left">
-                    <h3 className="text-xs font-medium text-[#171717] uppercase tracking-[0.1em]">
+                  <div className="mt-6 p-5 rounded-2xl bg-[#EEECFF]/70 text-left">
+                    <h3 className="text-xs font-medium text-[#6F65E8] uppercase tracking-[0.1em]">
                       Langkah Selanjutnya
                     </h3>
-                    <ol className="list-decimal pl-4 mt-2.5 text-xs sm:text-sm text-[#404040] space-y-1.5 leading-relaxed">
+                    <ol className="list-decimal pl-4 mt-2.5 text-xs sm:text-sm text-[#4B5563] space-y-1.5 leading-relaxed">
                       <li>Kirim pesan ringkasan data yang otomatis terbuka di WhatsApp.</li>
                       <li>
                         Lampirkan foto atau video tambahan jika belum sempat diunggah di formulir.
@@ -1179,7 +1179,7 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                       href={waLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex-1 px-5 py-3 rounded-lg bg-black hover:bg-[#404040] text-white font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center justify-center gap-2 transition-colors"
+                      className="flex-1 px-5 py-3 rounded-lg bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center justify-center gap-2 transition-colors"
                     >
                       <Send className="w-4 h-4" /> Buka WhatsApp Admin
                     </a>
@@ -1189,7 +1189,7 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                           ? `/cek-undangan/${createdInvitationId}`
                           : "/cek-undangan"
                       }
-                      className="px-5 py-3 rounded-lg bg-white border border-[#171717] hover:bg-[#F5F5F5] text-[#171717] font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center justify-center gap-2 transition-colors"
+                      className="px-5 py-3 rounded-lg bg-white border border-[#BDB8F4] hover:border-[#6F65E8] hover:bg-[#EEECFF]/60 text-[#1F2937] font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center justify-center gap-2 transition-colors"
                     >
                       Cek Status
                     </Link>
@@ -1206,16 +1206,16 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                         setCreatedInvitationId("");
                         setTurnstileToken("");
                       }}
-                      className="px-5 py-3 rounded-lg border border-neutral-200 bg-white hover:bg-[#F5F5F5] text-[#737373] hover:text-[#171717] font-medium text-xs transition-colors cursor-pointer"
+                      className="px-5 py-3 rounded-lg border border-gray-200 bg-white hover:bg-[#EEECFF]/50 text-[#6B7280] hover:text-[#6F65E8] font-medium text-xs transition-colors cursor-pointer"
                     >
                       Pesanan Baru
                     </button>
                   </div>
                 </div>
               ) : (
-                <div className="bg-white rounded-2xl border border-neutral-200/80 overflow-hidden">
+                <div className="bg-white rounded-2xl border border-gray-200/80 overflow-hidden">
                   {/* SynthAI Clickable Stepper Header */}
-                  <div className="bg-[#FAFAFA] border-b border-neutral-100 px-4 py-5 sm:px-8">
+                  <div className="bg-[#F9FAFB] border-b border-gray-100 px-4 py-5 sm:px-8">
                     <div className="grid grid-cols-4 gap-2 max-w-2xl mx-auto">
                       {stepLabels.map((label, idx) => {
                         const stepNum = idx + 1;
@@ -1235,21 +1235,21 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                                   idx === 0
                                     ? "opacity-0"
                                     : currentStep >= stepNum
-                                    ? "bg-[#171717]"
-                                    : "bg-neutral-200"
+                                    ? "bg-[#6F65E8]"
+                                    : "bg-gray-200"
                                 }`}
                               />
                               <span
                                 className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium border transition-all shrink-0 tabular-nums ${
                                   isCurrent
-                                    ? "bg-black border-black text-white shadow-sm scale-105"
+                                    ? "bg-[#6F65E8] border-[#6F65E8] text-white shadow-sm scale-105"
                                     : isDone
-                                    ? "bg-[#EDF4EA] border-[#171717]/15 text-[#171717]"
-                                    : "bg-white border-neutral-200 text-[#A1A1A1] synthai-step-shadow group-hover:border-neutral-400"
+                                    ? "bg-[#EEECFF] border-[#BDB8F4] text-[#6F65E8]"
+                                    : "bg-white border-gray-200 text-gray-400 synthai-step-shadow group-hover:border-[#BDB8F4]"
                                 }`}
                               >
                                 {isDone ? (
-                                  <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                                  <CheckCircle2 className="w-4 h-4 text-[#6F65E8]" />
                                 ) : (
                                   `0${stepNum}`
                                 )}
@@ -1259,18 +1259,18 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                                   idx === 3
                                     ? "opacity-0"
                                     : currentStep > stepNum
-                                    ? "bg-[#171717]"
-                                    : "bg-neutral-200"
+                                    ? "bg-[#6F65E8]"
+                                    : "bg-gray-200"
                                 }`}
                               />
                             </div>
                             <span
                               className={`text-[11px] sm:text-xs font-medium leading-tight ${
                                 isCurrent
-                                  ? "text-[#171717]"
+                                  ? "text-[#6F65E8]"
                                   : isDone
-                                  ? "text-[#404040]"
-                                  : "text-[#A1A1A1]"
+                                  ? "text-[#1F2937]"
+                                  : "text-gray-400"
                               }`}
                             >
                               {label}
@@ -1367,17 +1367,17 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                     )}
 
                     {/* SynthAI Step Navigation Footer */}
-                    <div className="flex items-center justify-between gap-3 border-t border-neutral-100 pt-6 mt-8">
+                    <div className="flex items-center justify-between gap-3 border-t border-gray-100 pt-6 mt-8">
                       {currentStep > 1 ? (
                         <button
                           type="button"
                           onClick={handlePrev}
-                          className="px-4 sm:px-5 py-3 rounded-lg border border-[#171717] bg-white hover:bg-[#F5F5F5] text-[#171717] font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="px-4 sm:px-5 py-3 rounded-lg border border-[#BDB8F4] bg-white hover:border-[#6F65E8] hover:bg-[#EEECFF]/60 text-[#1F2937] font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <ArrowLeft className="w-3.5 h-3.5" /> Kembali
                         </button>
                       ) : (
-                        <span className="text-xs text-[#737373] font-medium">
+                        <span className="text-xs text-[#6B7280] font-medium">
                           Langkah {currentStep} dari 4
                         </span>
                       )}
@@ -1386,7 +1386,7 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                         <button
                           type="button"
                           onClick={handleNext}
-                          className="px-5 sm:px-6 py-3 rounded-lg bg-black hover:bg-[#404040] text-white font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="px-5 sm:px-6 py-3 rounded-lg bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
                           Lanjut <ArrowRight className="w-3.5 h-3.5" />
                         </button>
@@ -1395,7 +1395,7 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
                           type="button"
                           onClick={() => handleSubmit()}
                           disabled={isSubmitting}
-                          className="px-5 sm:px-6 py-3 rounded-lg bg-black hover:bg-[#404040] text-white font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+                          className="px-5 sm:px-6 py-3 rounded-lg bg-[#6F65E8] hover:bg-[#5E54D8] text-white font-medium text-xs uppercase tracking-[0.06em] inline-flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
                         >
                           {isSubmitting ? (
                             <>
@@ -1416,8 +1416,8 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
           </section>
         </main>
 
-        {/* 3. SYNTHAI DARK BLACK FOOTER FRAME (Matches Landing Page) */}
-        <footer className="bg-black rounded-[22px] px-5 sm:px-8 py-8 text-neutral-400">
+        {/* 3. NEOXA DARK INDIGO FOOTER FRAME (Matches Landing Page) */}
+        <footer className="bg-[#18162B] rounded-[22px] px-5 sm:px-8 py-8 text-indigo-200/75">
           <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg overflow-hidden bg-white p-0.5 flex items-center justify-center">
@@ -1432,7 +1432,7 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
               <span className="font-medium text-white text-sm">Bintarti Undangan Digital</span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-5 text-neutral-400">
+            <div className="flex flex-wrap items-center justify-center gap-5 text-indigo-200/75">
               <Link href="/" className="hover:text-white transition-colors">
                 Beranda
               </Link>
@@ -1444,7 +1444,7 @@ export default function FormulirExperience({ lockedTheme }: FormulirExperiencePr
               </Link>
             </div>
 
-            <p className="text-neutral-500">
+            <p className="text-indigo-200/55">
               &copy; {new Date().getFullYear()} Bintarti. All rights reserved.
             </p>
           </div>

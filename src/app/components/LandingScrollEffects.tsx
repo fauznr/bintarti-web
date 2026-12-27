@@ -145,28 +145,28 @@ export function StickyFeatureStack({ pillars }: { pillars: StickyPillarItem[] })
             style={{
               transform: scale < 0.999 ? `scale(${scale})` : "none",
             }}
-            className={`${pillar.bg} sticky ${stickyTops[index] || "top-24 z-10"} origin-top rounded-2xl p-6 sm:p-10 lg:p-12 border border-black/[0.04] shadow-[0_12px_32px_-16px_rgba(23,23,23,0.12)] transition-transform duration-150 will-change-transform`}
+            className={`${pillar.bg} sticky ${stickyTops[index] || "top-24 z-10"} origin-top rounded-2xl p-6 sm:p-10 lg:p-12 border border-[#6F65E8]/10 shadow-[0_12px_32px_-16px_rgba(111,101,232,0.14)] transition-transform duration-150 will-change-transform`}
           >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
               <div className="lg:col-span-7 space-y-3.5 sm:space-y-4">
-                <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-[#171717]">
+                <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-[#6F65E8]">
                   <IconComp className="w-4 h-4 shrink-0" />
                   <span>{pillar.eyebrow}</span>
                 </div>
-                <h3 className="text-2xl sm:text-3xl lg:text-[36px] font-medium tracking-[-0.025em] text-[#171717] leading-[1.15]">
+                <h3 className="text-2xl sm:text-3xl lg:text-[36px] font-medium tracking-[-0.025em] text-[#1F2937] leading-[1.15]">
                   {pillar.title}
                 </h3>
-                <p className="text-sm sm:text-base text-[#525252] leading-relaxed max-w-xl">
+                <p className="text-sm sm:text-base text-[#4B5563] leading-relaxed max-w-xl">
                   {pillar.desc}
                 </p>
                 <ul className="space-y-2 sm:space-y-2.5 pt-1 sm:pt-2">
                   {pillar.bullets.map((bullet) => (
                     <li
                       key={bullet}
-                      className="flex items-start gap-2.5 text-xs sm:text-sm text-[#171717]"
+                      className="flex items-start gap-2.5 text-xs sm:text-sm text-[#1F2937]"
                     >
                       <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0 mt-0.5">
-                        <Check className="w-3 h-3 text-[#171717]" />
+                        <Check className="w-3 h-3 text-[#6F65E8]" />
                       </span>
                       <span>{bullet}</span>
                     </li>
@@ -177,22 +177,22 @@ export function StickyFeatureStack({ pillars }: { pillars: StickyPillarItem[] })
               <div className="lg:col-span-5">
                 <div className="bg-white/92 rounded-2xl p-5 sm:p-8 border border-white space-y-5 sm:space-y-6">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#F5F5F5] text-[#171717] flex items-center justify-center">
+                    <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center">
                       <IconComp className="w-5 h-5 sm:w-6 sm:h-6" />
                     </span>
-                    <span className="px-3 py-1 rounded-full bg-[#FAFAFA] border border-neutral-200/80 text-[11px] sm:text-xs font-medium text-[#171717]">
+                    <span className="px-3 py-1 rounded-full bg-[#F9FAFB] border border-gray-200/80 text-[11px] sm:text-xs font-medium text-[#6F65E8]">
                       {pillar.badge}
                     </span>
                   </div>
-                  <div className="pt-2 border-t border-neutral-100">
-                    <p className="text-3xl sm:text-5xl font-medium tracking-[-0.03em] text-[#171717]">
+                  <div className="pt-2 border-t border-gray-100">
+                    <p className="text-3xl sm:text-5xl font-medium tracking-[-0.03em] text-[#1F2937]">
                       {pillar.metricValue}
                     </p>
-                    <p className="text-xs sm:text-sm text-[#737373] mt-1">{pillar.metricLabel}</p>
+                    <p className="text-xs sm:text-sm text-[#6B7280] mt-1">{pillar.metricLabel}</p>
                   </div>
                   <Link
                     href="/formulir"
-                    className="w-full py-3 px-4 rounded-lg bg-black hover:bg-[#404040] text-white text-xs font-medium uppercase tracking-[0.06em] inline-flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-3 px-4 rounded-lg bg-[#6F65E8] hover:bg-[#5E54D8] text-white text-xs font-medium uppercase tracking-[0.06em] inline-flex items-center justify-center gap-2 transition-colors"
                   >
                     Mulai Pesan Sekarang
                     <ArrowUpRight className="w-4 h-4" />
@@ -208,10 +208,10 @@ export function StickyFeatureStack({ pillars }: { pillars: StickyPillarItem[] })
 }
 
 const STEP_BADGE_TINTS = [
-  "bg-[#EBEBFC] text-[#171717]",
-  "bg-[#EDF4EA] text-[#171717]",
-  "bg-[#F7EFF7] text-[#171717]",
-  "bg-[#EBEBFC] text-[#171717]",
+  "bg-[#EEECFF] text-[#6F65E8]",
+  "bg-[#EEF2FF] text-indigo-600",
+  "bg-[#F5F0FF] text-violet-600",
+  "bg-[#EEECFF] text-[#6F65E8]",
 ];
 
 const STEP_ICONS = [Compass, Send, Clock, Users];
@@ -272,10 +272,10 @@ export function ScrollStepTimeline({ steps }: { steps: OrderStep[] }) {
       {/* Vertical Track Background (visible on Mobile & Desktop) */}
       <div
         aria-hidden="true"
-        className="absolute left-[19px] sm:left-[21px] top-6 bottom-6 w-[3px] rounded-full bg-[#EFEFEF] overflow-hidden"
+        className="absolute left-[19px] sm:left-[21px] top-6 bottom-6 w-[3px] rounded-full bg-[#EEECFF] overflow-hidden"
       >
         <div
-          className="w-full bg-[#171717] rounded-full transition-[height] duration-150 ease-out"
+          className="w-full bg-[#6F65E8] rounded-full transition-[height] duration-150 ease-out"
           style={{ height: `${fillPct}%` }}
         />
       </div>
@@ -296,8 +296,8 @@ export function ScrollStepTimeline({ steps }: { steps: OrderStep[] }) {
             <div
               className={`relative z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full border flex items-center justify-center text-xs font-medium shrink-0 mt-1 tabular-nums transition-all duration-300 ${
                 isReached
-                  ? "bg-black text-white border-black scale-105 shadow-md"
-                  : "bg-white text-[#737373] border-[#F5F5F5] synthai-step-shadow"
+                  ? "bg-[#6F65E8] text-white border-[#6F65E8] scale-105 shadow-md"
+                  : "bg-white text-[#6B7280] border-gray-200 synthai-step-shadow"
               }`}
             >
               {s.step}
@@ -307,15 +307,15 @@ export function ScrollStepTimeline({ steps }: { steps: OrderStep[] }) {
             <div
               className={`flex-1 rounded-2xl p-4 sm:p-6 border flex items-start justify-between gap-3 sm:gap-4 transition-all duration-300 ${
                 isReached
-                  ? "bg-white border-neutral-200/90 shadow-[0_8px_24px_-12px_rgba(23,23,23,0.1)]"
-                  : "bg-[#FAFAFA] border-neutral-100"
+                  ? "bg-white border-[#BDB8F4]/70 shadow-[0_8px_24px_-12px_rgba(111,101,232,0.14)]"
+                  : "bg-[#F9FAFB] border-gray-100"
               }`}
             >
               <div className="space-y-1.5">
-                <h3 className="text-base sm:text-lg font-medium text-[#171717] tracking-tight">
+                <h3 className="text-base sm:text-lg font-medium text-[#1F2937] tracking-tight">
                   {s.title}
                 </h3>
-                <p className="text-xs sm:text-sm text-[#737373] leading-relaxed">{s.desc}</p>
+                <p className="text-xs sm:text-sm text-[#6B7280] leading-relaxed">{s.desc}</p>
               </div>
               <span
                 className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full ${STEP_BADGE_TINTS[idx]} flex items-center justify-center shrink-0`}

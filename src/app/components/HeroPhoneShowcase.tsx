@@ -103,7 +103,7 @@ export default function HeroPhoneShowcase() {
         {/* Soft Ambient Glow Aura */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-4 top-2 bottom-10 rounded-full bg-[radial-gradient(circle_at_55%_42%,rgba(111,101,232,0.14),rgba(237,244,234,0.28)_48%,transparent_72%)] blur-2xl"
+          className="pointer-events-none absolute inset-x-4 top-2 bottom-10 rounded-full bg-[radial-gradient(circle_at_55%_42%,rgba(111,101,232,0.18),rgba(238,236,255,0.4)_48%,transparent_72%)] blur-2xl"
         />
 
         {/* Masked Half-Crop Container with generous side/top padding so shadows never clip */}
@@ -178,26 +178,26 @@ export default function HeroPhoneShowcase() {
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
           </span>
           <div className="leading-tight">
-            <p className="text-[11px] font-medium text-[#171717]">RSVP Real-Time</p>
-            <p className="text-[10px] text-[#737373]">148 Tamu Hadir</p>
+            <p className="text-[11px] font-medium text-[#1F2937]">RSVP Real-Time</p>
+            <p className="text-[10px] text-[#6B7280]">148 Tamu Hadir</p>
           </div>
         </div>
 
         {/* Floating Live Micro-Chip (Bottom Left — Desktop) */}
         <div className="synthai-chip-float-delayed hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/92 backdrop-blur-md border border-white shadow-[0_14px_30px_-10px_rgba(15,23,42,0.16)] absolute bottom-12 left-1 z-30">
-          <span className="w-6 h-6 rounded-lg bg-[#EBEBFC] text-[#6F65E8] flex items-center justify-center">
+          <span className="w-6 h-6 rounded-lg bg-[#EEECFF] text-[#6F65E8] flex items-center justify-center">
             <QrCode className="w-3.5 h-3.5" />
           </span>
           <div className="leading-tight">
-            <p className="text-[11px] font-medium text-[#171717]">E-Pass &amp; QR Scan</p>
-            <p className="text-[10px] text-[#737373]">Kirim WA 1-Klik</p>
+            <p className="text-[11px] font-medium text-[#1F2937]">E-Pass &amp; QR Scan</p>
+            <p className="text-[10px] text-[#6B7280]">Kirim WA 1-Klik</p>
           </div>
         </div>
       </div>
 
       {/* Interactive Theme Switcher + Direct Demo Link */}
       <div className="-mt-4 sm:-mt-5 relative z-30 flex flex-wrap items-center justify-center gap-2">
-        <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/90 backdrop-blur-md border border-black/8 shadow-xs">
+        <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/90 backdrop-blur-md border border-[#BDB8F4]/50 shadow-xs">
           {FRONT_VARIANTS.map((variant, idx) => {
             const active = idx === activeIndex;
             return (
@@ -210,8 +210,8 @@ export default function HeroPhoneShowcase() {
                 }}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
                   active
-                    ? "bg-black text-white shadow-xs"
-                    : "text-[#737373] hover:text-[#171717]"
+                    ? "bg-[#6F65E8] text-white shadow-xs"
+                    : "text-[#6B7280] hover:text-[#6F65E8]"
                 }`}
               >
                 {variant.label}
@@ -222,7 +222,7 @@ export default function HeroPhoneShowcase() {
 
         <Link
           href={activeVariant.href}
-          className="px-3.5 py-2 rounded-full bg-white/92 hover:bg-white border border-black/10 text-[#171717] text-xs font-medium inline-flex items-center gap-1 shadow-xs transition-colors whitespace-nowrap"
+          className="px-3.5 py-2 rounded-full bg-white/92 hover:bg-white border border-[#BDB8F4]/70 hover:border-[#6F65E8] text-[#1F2937] hover:text-[#6F65E8] text-xs font-medium inline-flex items-center gap-1 shadow-xs transition-colors whitespace-nowrap"
         >
           <span>Demo {activeVariant.label}</span>
           <ArrowUpRight className="w-3.5 h-3.5" />
