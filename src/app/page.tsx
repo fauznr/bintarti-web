@@ -9,7 +9,6 @@ import {
   Clock,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Layers,
   QrCode,
   Send,
@@ -313,22 +312,11 @@ export default function Home() {
               1. HERO CARD — SynthAI Iridescent Pastel Surface
               ============================================================== */}
           <section className="synthai-hero-surface rounded-xl relative overflow-hidden">
-            {/* Subtle SynthAI 4-point glass star ornament in background */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 240 240"
-              className="pointer-events-none select-none absolute -right-12 -top-12 w-72 h-72 sm:w-96 sm:h-96 opacity-45 text-white"
-              fill="currentColor"
-            >
-              <path d="M120 0C125 65 175 115 240 120C175 125 125 175 120 240C115 175 65 125 0 120C65 115 115 65 120 0Z" />
-            </svg>
-
             <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-24 pb-12 sm:pt-28 sm:pb-16 lg:pt-36 lg:pb-24 relative z-10">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
                 {/* Left Copy Column */}
                 <div className="lg:col-span-6 space-y-6">
                   <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium uppercase tracking-[0.12em] text-[#171717]">
-                    <Sparkles className="w-4 h-4 shrink-0" />
                     <span>Undangan Digital &amp; Buku Tamu QR</span>
                   </div>
 
@@ -467,7 +455,7 @@ export default function Home() {
               {/* Centered SynthAI Editorial Mixed-Tone Statement */}
               <ScrollReveal className="max-w-4xl mx-auto text-center space-y-4">
                 <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium uppercase tracking-[0.12em] text-[#171717]">
-                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <Layers className="w-4 h-4 shrink-0" />
                   <span>Fitur Platform</span>
                 </div>
                 <h2 className="text-2xl sm:text-4xl lg:text-[44px] font-medium tracking-[-0.03em] leading-[1.18] text-[#A1A1A1]">
@@ -586,8 +574,8 @@ export default function Home() {
                         <span className="inline-flex items-center px-3 py-1 rounded-full bg-black text-white text-xs font-medium uppercase tracking-wider">
                           Paket PRO
                         </span>
-                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white text-[#171717] text-xs font-medium border border-black/10">
-                          <Sparkles className="w-3 h-3" /> Rekomendasi Resepsi
+                        <span className="inline-flex items-center px-3 py-1 rounded-full bg-white text-[#171717] text-xs font-medium border border-black/10">
+                          Rekomendasi Resepsi
                         </span>
                       </div>
                       <h3 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#171717] mt-5">
@@ -716,7 +704,7 @@ export default function Home() {
                 {/* Center Editorial Message */}
                 <div className="xl:col-span-6 text-center space-y-5 max-w-xl mx-auto">
                   <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium uppercase tracking-[0.12em] text-[#171717]">
-                    <Sparkles className="w-4 h-4 shrink-0" />
+                    <Compass className="w-4 h-4 shrink-0" />
                     <span>Ekosistem Terintegrasi</span>
                   </div>
                   <h2 className="text-3xl sm:text-4xl lg:text-[46px] font-medium tracking-[-0.03em] text-[#171717] leading-[1.12]">
@@ -955,9 +943,6 @@ export default function Home() {
           {/* Inner Pastel Iridescent CTA Card */}
           <section className="synthai-cta-surface rounded-xl px-6 py-14 sm:px-12 sm:py-20 text-center">
             <div className="max-w-2xl mx-auto space-y-6">
-              <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border border-black/10 mx-auto">
-                <Sparkles className="w-4 h-4 text-[#171717]" />
-              </div>
               <h2 className="text-3xl sm:text-5xl lg:text-[56px] font-medium tracking-[-0.03em] text-[#171717] leading-[1.06]">
                 Siapkan undangan digital Anda hari ini
               </h2>
