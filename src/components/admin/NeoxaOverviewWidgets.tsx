@@ -8,6 +8,7 @@ import {
   getWhatsAppLink,
   type UpcomingEventInfo,
 } from "./types";
+import { useAdminTheme } from "./AdminThemeContext";
 
 interface NeoxaOverviewWidgetsProps {
   invitations: AdminInvitation[];
@@ -59,8 +60,45 @@ export default function NeoxaOverviewWidgets({
   onFilterUpcoming,
   isFilteringUpcoming,
 }: NeoxaOverviewWidgetsProps) {
+  const { isDark } = useAdminTheme();
   const [rangeMode, setRangeMode] = useState<"monthly" | "weekly" | "category">("monthly");
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  const chartColors = isDark
+    ? {
+        line: "#A5A0FF",
+        gradTop: "#8B84F5",
+        gradMid: "#8B84F5",
+        gradBottom: "#14161D",
+        grid: "rgba(255, 255, 255, 0.07)",
+        axis: "#7E879D",
+        axisActive: "#F4F5F8",
+        crosshair: "rgba(255, 255, 255, 0.22)",
+        dotFill: "#C7C3FF",
+        dotStroke: "#14161D",
+        tooltipBg: "#252A3A",
+        tooltipText: "#F4F5F8",
+        gaugeTrack: "rgba(255, 255, 255, 0.08)",
+        gaugeStart: "#A5A0FF",
+        gaugeEnd: "#6EE7B7",
+      }
+    : {
+        line: "#171717",
+        gradTop: "#171717",
+        gradMid: "#EBEBFC",
+        gradBottom: "#FFFFFF",
+        grid: "#F3F4F6",
+        axis: "#9CA3AF",
+        axisActive: "#171717",
+        crosshair: "#D4D4D4",
+        dotFill: "#171717",
+        dotStroke: "#FFFFFF",
+        tooltipBg: "#1F2937",
+        tooltipText: "#FFFFFF",
+        gaugeTrack: "#F5F5F5",
+        gaugeStart: "#171717",
+        gaugeEnd: "#737373",
+      };
 
   // Build chart data points live from invitations
   const chartPoints = useMemo(() => {
@@ -254,9 +292,9 @@ export default function NeoxaOverviewWidgets({
           >
             <defs>
               <linearGradient id="neoxaAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#171717" stopOpacity="0.18" />
-                <stop offset="65%" stopColor="#EBEBFC" stopOpacity="0.35" />
-                <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.02" />
+                <stop offset="0%" stopColor={chartColors.gradTop} stopOpacity={isDark ? "0.34" : "0.18"} />
+                <stop offset="65%" stopColor={chartColors.gradMid} stopOpacity={isDark ? "0.1" : "0.35"} />
+                <stop offset="100%" stopColor={chartColors.gradBottom} stopOpacity="0.01" />
               </linearGradient>
             </defs>
 
@@ -270,7 +308,7 @@ export default function NeoxaOverviewWidgets({
                     y1={y}
                     x2={svgW - padR}
                     y2={y}
-                    stroke="#F3F4F6"
+                    stroke={chartColors.grid}
                     strokeWidth="1"
                   />
                   <text
@@ -278,7 +316,7 @@ export default function NeoxaOverviewWidgets({
                     y={y + 4}
                     textAnchor="end"
                     fontSize="11"
-                    fill="#9CA3AF"
+                    fill={chartColors.axis}
                   >
                     {val}
                   </text>
@@ -292,7 +330,7 @@ export default function NeoxaOverviewWidgets({
               <path
                 d={linePath}
                 fill="none"
-                stroke="#171717"
+                stroke={chartColors.line}
                 strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -306,7 +344,7 @@ export default function NeoxaOverviewWidgets({
                 y1={padT}
                 x2={activePoint.x}
                 y2={padT + plotH}
-                stroke="#D4D4D4"
+                stroke={chartColors.crosshair}
                 strokeDasharray="3 3"
                 strokeWidth="1.2"
               />
@@ -322,7 +360,7 @@ export default function NeoxaOverviewWidgets({
                     y={svgH - 6}
                     textAnchor="middle"
                     fontSize="11"
-                    fill={isHovered ? "#171717" : "#737373"}
+                    fill={isHovered ? chartColors.axisActive : chartColors.axis}
                     fontWeight={isHovered ? "600" : "400"}
                   >
                     {pt.label}
@@ -331,8 +369,8 @@ export default function NeoxaOverviewWidgets({
                     cx={pt.x}
                     cy={pt.y}
                     r={isHovered ? 5 : 3}
-                    fill="#171717"
-                    stroke="#FFFFFF"
+                    fill={chartColors.dotFill}
+                    stroke={chartColors.dotStroke}
                     strokeWidth="2"
                     className="transition-all"
                   />
@@ -357,14 +395,14 @@ export default function NeoxaOverviewWidgets({
                   Math.max(padL, activePoint.x - 46)
                 )}, ${Math.max(4, activePoint.y - 40)})`}
               >
-                <rect width="92" height="28" rx="8" fill="#1F2937" />
+                <rect width="92" height="28" rx="8" fill={chartColors.tooltipBg} />
                 <text
                   x="46"
                   y="18"
                   textAnchor="middle"
                   fontSize="11"
                   fontWeight="500"
-                  fill="#FFFFFF"
+                  fill={chartColors.tooltipText}
                 >
                   {activePoint.value} pesanan
                 </text>
@@ -382,15 +420,15 @@ export default function NeoxaOverviewWidgets({
             <svg viewBox="0 0 210 118" className="w-full h-auto">
               <defs>
                 <linearGradient id="neoxaGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#171717" />
-                  <stop offset="100%" stopColor="#737373" />
+                  <stop offset="0%" stopColor={chartColors.gaugeStart} />
+                  <stop offset="100%" stopColor={chartColors.gaugeEnd} />
                 </linearGradient>
               </defs>
               {/* Track */}
               <path
                 d="M 21 105 A 84 84 0 0 1 189 105"
                 fill="none"
-                stroke="#F5F5F5"
+                stroke={chartColors.gaugeTrack}
                 strokeWidth="16"
                 strokeLinecap="round"
               />

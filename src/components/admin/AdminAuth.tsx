@@ -5,9 +5,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, Loader2, Home, Eye, EyeOff } from "lucide-react";
 import { supabase } from "../../utils/supabase";
+import { AdminThemeToggle } from "./AdminThemeContext";
 
 interface AdminAuthProps {
-  onAuthSuccess: () => void;
+  onAuthSuccess: (userEmail?: string) => void;
 }
 
 export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
@@ -47,7 +48,8 @@ export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
       return;
     }
 
-    onAuthSuccess();
+    setIsLoading(false);
+    onAuthSuccess(data.user.email || email.trim());
   };
 
   const handleResetPassword = async (e: React.FormEvent) => {
@@ -82,6 +84,10 @@ export default function AdminAuth({ onAuthSuccess }: AdminAuthProps) {
       >
         <Home className="w-4 h-4 stroke-[1.75]" /> Beranda
       </Link>
+
+      <div className="absolute top-5 right-5 sm:top-7 sm:right-7">
+        <AdminThemeToggle variant="floating" />
+      </div>
 
       <div className="w-full max-w-[440px] bg-white border border-neutral-200/80 rounded-2xl p-7 sm:p-10 shadow-sm">
         <div className="flex items-center gap-2.5 mb-7">

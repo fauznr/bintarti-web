@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { type AdminTab, getAuthHeaders } from "./types";
 import { subscribeAdminPush } from "./AdminNotificationBell";
+import { AdminThemeToggle } from "./AdminThemeContext";
 
 interface AdminSidebarProps {
   isSidebarOpen: boolean;
@@ -256,6 +257,8 @@ export default function AdminSidebar({
               <Lock className="w-5 h-5 stroke-[1.75] shrink-0" />
               {!collapsed && <span className="truncate">Keamanan Akun</span>}
             </button>
+
+            <AdminThemeToggle variant="sidebar" collapsed={collapsed} />
 
             <button
               type="button"

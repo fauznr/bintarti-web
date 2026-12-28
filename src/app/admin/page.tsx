@@ -13,6 +13,7 @@ import AdminNotificationBell, {
   unsubscribeAdminPush,
 } from "../../components/admin/AdminNotificationBell";
 import NeoxaOverviewWidgets from "../../components/admin/NeoxaOverviewWidgets";
+import { AdminThemeToggle, useAdminTheme } from "../../components/admin/AdminThemeContext";
 import BrandedLoader from "../../components/BrandedLoader";
 
 const MediaManager = dynamic(() => import("../../components/admin/MediaManager"), { ssr: false });
@@ -117,6 +118,7 @@ const TAB_HEADERS: Record<AdminTab, { title: string; subtitle: string }> = {
 };
 
 export default function AdminDashboard() {
+  const { isDark } = useAdminTheme();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [adminEmail, setAdminEmail] = useState("admin@bintarti.store");
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
@@ -174,6 +176,11 @@ export default function AdminDashboard() {
   );
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
+  const isDeletingRef = useRef(false);
+
+  useEffect(() => {
+    isDeletingRef.current = isDeleting;
+  }, [isDeleting]);
 
   // Admin Notifications (Push + In-App Bell + Sound + Silent Auto-Sync)
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -318,6 +325,9 @@ export default function AdminDashboard() {
       }
       if (e.key === "Escape") {
         setProfileMenuOpen(false);
+        if (!isDeletingRef.current) {
+          setInvitationToDelete((prev) => (prev ? null : prev));
+        }
       }
     };
     const onMouseDown = (e: MouseEvent) => {
@@ -627,6 +637,20 @@ export default function AdminDashboard() {
           )
         );
 
+        // Keep open detail modal synchronized if the same invitation was edited inline
+        setSelectedInvitation((prev) =>
+          prev && prev.id === id
+            ? {
+                ...prev,
+                status: edits.status !== undefined ? edits.status : prev.status,
+                linkUndangan:
+                  edits.linkUndangan !== undefined ? edits.linkUndangan : prev.linkUndangan,
+                linkTamu: edits.linkTamu !== undefined ? edits.linkTamu : prev.linkTamu,
+                isPro: edits.isPro !== undefined ? edits.isPro : prev.isPro,
+              }
+            : prev
+        );
+
         setEditedRows((prev) => {
           const copy = { ...prev };
           delete copy[id];
@@ -677,7 +701,7 @@ export default function AdminDashboard() {
       return;
     }
 
-    let fallbackTimeout: ReturnType<typeof setTimeout>;
+    const timeoutHolder: { id?: ReturnType<typeof setTimeout> } = {};
 
     const cleanup = () => {
       if (popup && !popup.closed) {
@@ -685,7 +709,9 @@ export default function AdminDashboard() {
       }
       setDownloadingId(null);
       window.removeEventListener("message", onMessage);
-      clearTimeout(fallbackTimeout);
+      if (timeoutHolder.id !== undefined) {
+        clearTimeout(timeoutHolder.id);
+      }
       if (downloadCleanupRef.current === cleanup) {
         downloadCleanupRef.current = null;
       }
@@ -707,7 +733,7 @@ export default function AdminDashboard() {
     };
 
     downloadCleanupRef.current = cleanup;
-    fallbackTimeout = setTimeout(() => {
+    timeoutHolder.id = setTimeout(() => {
       cleanup();
       showToast("Proses download melebihi batas waktu (15 detik). Silakan coba lagi.", "error");
     }, 15000);
@@ -741,10 +767,12 @@ export default function AdminDashboard() {
       }
 
       if (res.ok) {
-        setInvitations((prev) => prev.filter((item) => item.id !== invitationToDelete.id));
+        const deletedId = invitationToDelete.id;
+        setInvitations((prev) => prev.filter((item) => item.id !== deletedId));
+        setSelectedInvitation((prev) => (prev && prev.id === deletedId ? null : prev));
         setEditedRows((prev) => {
           const copy = { ...prev };
-          delete copy[invitationToDelete.id];
+          delete copy[deletedId];
           return copy;
         });
         setInvitationToDelete(null);
@@ -760,10 +788,15 @@ export default function AdminDashboard() {
     }
   };
 
+  // Real customer invitations (exclude internal "Default Theme" records from stats, charts & feeds)
+  const realInvitations = useMemo(
+    () => invitations.filter((item) => !(item.fullName && item.fullName.includes("Default Theme"))),
+    [invitations]
+  );
+
   // Active invitations whose event takes place within the next 7 days (today..H-7)
   const upcomingWeekInvitations = useMemo(() => {
-    return invitations
-      .filter((item) => !(item.fullName && item.fullName.includes("Default Theme")))
+    return realInvitations
       .map((item) => ({
         item,
         upcoming: getUpcomingActiveEvent(item, 7),
@@ -773,12 +806,11 @@ export default function AdminDashboard() {
           entry.upcoming !== null
       )
       .sort((a, b) => a.upcoming.daysUntil - b.upcoming.daysUntil);
-  }, [invitations]);
+  }, [realInvitations]);
 
   // Filtered invitations
   const filteredInvitations = useMemo(() => {
-    const list = invitations.filter((item) => {
-      if (item.fullName && item.fullName.includes("Default Theme")) return false;
+    const list = realInvitations.filter((item) => {
       const query = searchQuery.toLowerCase().trim();
       const matchesSearch =
         !query ||
@@ -790,8 +822,12 @@ export default function AdminDashboard() {
         (item.id || "").toLowerCase().includes(query) ||
         (item.resellerBrandName || "").toLowerCase().includes(query);
 
+      const normalizedStatus = (item.status || "").toLowerCase();
       const matchesStatus =
-        statusFilter === "all" || (item.status || "").toLowerCase() === statusFilter.toLowerCase();
+        statusFilter === "all" ||
+        (statusFilter === "pending"
+          ? normalizedStatus === "diproses" || normalizedStatus === "revisi"
+          : normalizedStatus === statusFilter.toLowerCase());
       const matchesType =
         typeFilter === "all" || (item.type || "").toLowerCase() === typeFilter.toLowerCase();
       const matchesSource =
@@ -816,7 +852,7 @@ export default function AdminDashboard() {
     }
 
     return list;
-  }, [invitations, searchQuery, statusFilter, typeFilter, expiryFilter, sourceFilter]);
+  }, [realInvitations, searchQuery, statusFilter, typeFilter, expiryFilter, sourceFilter]);
 
   const itemsPerPage = 10;
   const totalPages = Math.max(1, Math.ceil(filteredInvitations.length / itemsPerPage));
@@ -838,9 +874,6 @@ export default function AdminDashboard() {
 
   // Statistics
   const stats = useMemo(() => {
-    const realInvitations = invitations.filter(
-      (i) => !(i.fullName && i.fullName.includes("Default Theme"))
-    );
     return {
       total: realInvitations.length,
       active: realInvitations.filter((i) => !isInvitationExpired(i.expiryDate)).length,
@@ -849,7 +882,7 @@ export default function AdminDashboard() {
       revised: realInvitations.filter((i) => (i.status || "").toLowerCase() === "revisi").length,
       completed: realInvitations.filter((i) => (i.status || "").toLowerCase() === "selesai").length,
     };
-  }, [invitations]);
+  }, [realInvitations]);
 
   const hasActiveFilter =
     searchQuery.trim() !== "" ||
@@ -893,6 +926,7 @@ export default function AdminDashboard() {
         logoUrl="/logo.png"
         brandName="Bintarti"
         isWhiteLabel={false}
+        variant={isDark ? "dark" : "light"}
         label="Memuat Panel Admin"
       />
     );
@@ -901,7 +935,8 @@ export default function AdminDashboard() {
   if (!isAuthenticated) {
     return (
       <AdminAuth
-        onAuthSuccess={() => {
+        onAuthSuccess={(userEmail) => {
+          if (userEmail) setAdminEmail(userEmail);
           setIsAuthenticated(true);
           fetchInvitations();
         }}
@@ -921,7 +956,7 @@ export default function AdminDashboard() {
             className={`pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs font-bold max-w-md ${
               toast.type === "error"
                 ? "bg-red-600 text-white border-red-700"
-                : "bg-slate-900 text-white border-slate-800"
+                : "admin-toast-surface bg-slate-900 text-white border-slate-800"
             }`}
           >
             {toast.type === "error" ? (
@@ -1003,8 +1038,10 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* Right Floating Controls: Notification Bell + Neoxa Admin Profile Pill */}
+            {/* Right Floating Controls: Theme Toggle + Notification Bell + Neoxa Admin Profile Pill */}
             <div className="flex items-center gap-2.5 shrink-0">
+              <AdminThemeToggle variant="header" />
+
               <AdminNotificationBell
                 invitations={invitations}
                 onSelectInvitation={(inv) => {
@@ -1069,6 +1106,10 @@ export default function AdminDashboard() {
                       <BellRing className="w-4 h-4 text-[#171717]" />
                       {pushSubscribed ? "Sinkronkan Push" : "Aktifkan Push"}
                     </button>
+                    <AdminThemeToggle
+                      variant="menu"
+                      onAfterToggle={() => setProfileMenuOpen(false)}
+                    />
                     <div className="my-1 border-t border-gray-100" />
                     <button
                       type="button"
@@ -1254,10 +1295,12 @@ export default function AdminDashboard() {
                     <button
                       type="button"
                       onClick={() =>
-                        setStatusFilter((prev) => (prev === "diproses" ? "all" : "diproses"))
+                        setStatusFilter((prev) => (prev === "pending" ? "all" : "pending"))
                       }
                       className={`text-left neoxa-card p-5 transition-all cursor-pointer ${
-                        statusFilter === "diproses" || statusFilter === "revisi"
+                        statusFilter === "pending" ||
+                        statusFilter === "diproses" ||
+                        statusFilter === "revisi"
                           ? "ring-2 ring-[#171717]/40"
                           : "hover:bg-white"
                       }`}
@@ -1325,7 +1368,7 @@ export default function AdminDashboard() {
 
                   {/* ROW 2: Neoxa 8/4 Asymmetric Bento (Area Chart + Radial Gauge + Upcoming/Recent Feed) */}
                   <NeoxaOverviewWidgets
-                    invitations={invitations}
+                    invitations={realInvitations}
                     upcomingWeekInvitations={upcomingWeekInvitations}
                     onSelectInvitation={(inv) => setSelectedInvitation(inv)}
                     onFilterUpcoming={() =>
@@ -1436,6 +1479,7 @@ export default function AdminDashboard() {
                           className="h-9 px-3 text-xs rounded-lg border border-gray-200 focus:outline-none focus:border-[#171717] bg-white font-medium text-gray-700 cursor-pointer"
                         >
                           <option value="all">Semua Status</option>
+                          <option value="pending">Perlu Diproses (Baru &amp; Revisi)</option>
                           <option value="diproses">Diproses</option>
                           <option value="revisi">Revisi</option>
                           <option value="selesai">Selesai</option>
@@ -2304,7 +2348,13 @@ export default function AdminDashboard() {
                 type="text"
                 value={deleteConfirmText}
                 onChange={(e) => setDeleteConfirmText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && deleteConfirmText === "HAPUS" && !isDeleting) {
+                    executeDeleteRow();
+                  }
+                }}
                 placeholder="Ketik HAPUS"
+                autoFocus
                 className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 text-slate-900 font-bold bg-white"
               />
             </div>
