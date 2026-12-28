@@ -211,7 +211,7 @@ export function AdminThemeToggle({
         <span className="flex items-center gap-2.5">
           <span className="relative w-4 h-4 flex items-center justify-center">
             <Sun
-              className={`w-4 h-4 text-amber-500 absolute transition-all duration-300 ${
+              className={`w-4 h-4 text-[#171717] absolute transition-all duration-300 ${
                 isDark ? "opacity-100 rotate-0 scale-100" : "opacity-0 -rotate-90 scale-50"
               }`}
             />
@@ -225,7 +225,7 @@ export function AdminThemeToggle({
         </span>
         <span
           className={`w-8 h-4.5 rounded-full p-0.5 transition-colors duration-300 flex items-center ${
-            isDark ? "bg-indigo-500 justify-end" : "bg-neutral-200 justify-start"
+            isDark ? "bg-white/25 justify-end" : "bg-neutral-200 justify-start"
           }`}
         >
           <span className="w-3.5 h-3.5 rounded-full bg-white shadow-xs block transition-transform duration-300" />
@@ -243,17 +243,17 @@ export function AdminThemeToggle({
         aria-label={isDark ? "Beralih ke Mode Terang" : "Beralih ke Mode Gelap"}
         className={`w-full flex items-center ${
           collapsed ? "justify-center px-0" : "justify-between px-3.5"
-        } h-11 rounded-xl text-sm font-medium transition-colors cursor-pointer text-gray-700 hover:bg-gray-100`}
+        } h-12 rounded-xl text-sm font-medium transition-colors cursor-pointer text-[#525252] hover:bg-[#171717] hover:text-white`}
       >
         <span className="flex items-center gap-3 min-w-0">
           <span className="relative w-5 h-5 flex items-center justify-center shrink-0">
             <Sun
-              className={`w-5 h-5 stroke-[1.75] text-amber-400 absolute transition-all duration-500 ease-out ${
+              className={`w-5 h-5 stroke-[1.75] absolute transition-all duration-500 ease-out ${
                 isDark ? "opacity-100 rotate-0 scale-100" : "opacity-0 -rotate-90 scale-50"
               }`}
             />
             <Moon
-              className={`w-5 h-5 stroke-[1.75] text-gray-500 absolute transition-all duration-500 ease-out ${
+              className={`w-5 h-5 stroke-[1.75] absolute transition-all duration-500 ease-out ${
                 isDark ? "opacity-0 rotate-90 scale-50" : "opacity-100 rotate-0 scale-100"
               }`}
             />
@@ -265,7 +265,7 @@ export function AdminThemeToggle({
         {!collapsed && (
           <span
             className={`w-9 h-5 rounded-full p-0.5 transition-colors duration-300 flex items-center shrink-0 ${
-              isDark ? "bg-indigo-500/80 justify-end" : "bg-neutral-200 justify-start"
+              isDark ? "bg-white/25 justify-end" : "bg-neutral-200 justify-start"
             }`}
           >
             <span className="w-4 h-4 rounded-full bg-white shadow-xs block" />
@@ -286,12 +286,12 @@ export function AdminThemeToggle({
       >
         <span className="relative w-4 h-4 flex items-center justify-center">
           <Sun
-            className={`w-4 h-4 text-amber-400 absolute transition-all duration-500 ease-out ${
+            className={`w-4 h-4 absolute transition-all duration-500 ease-out ${
               isDark ? "opacity-100 rotate-0 scale-100" : "opacity-0 -rotate-90 scale-50"
             }`}
           />
           <Moon
-            className={`w-4 h-4 text-neutral-700 absolute transition-all duration-500 ease-out ${
+            className={`w-4 h-4 absolute transition-all duration-500 ease-out ${
               isDark ? "opacity-0 rotate-90 scale-50" : "opacity-100 rotate-0 scale-100"
             }`}
           />
@@ -310,22 +310,15 @@ export function AdminThemeToggle({
       aria-label={isDark ? "Beralih ke Mode Terang" : "Beralih ke Mode Gelap"}
       className="admin-theme-toggle-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-lg bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900 flex items-center justify-center transition-all cursor-pointer shrink-0 overflow-hidden group"
     >
-      <span
-        className={`absolute inset-0 transition-opacity duration-500 pointer-events-none ${
-          isDark
-            ? "bg-gradient-to-tr from-amber-400/12 via-transparent to-indigo-400/10 opacity-100"
-            : "bg-gradient-to-tr from-indigo-500/8 via-transparent to-amber-400/8 opacity-0 group-hover:opacity-100"
-        }`}
-      />
       <Sun
-        className={`w-5 h-5 stroke-[1.75] text-amber-400 absolute transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`w-5 h-5 stroke-[1.75] absolute transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isDark
             ? "opacity-100 rotate-0 scale-100"
             : "opacity-0 -rotate-90 scale-50"
         }`}
       />
       <Moon
-        className={`w-5 h-5 stroke-[1.75] text-gray-700 absolute transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`w-5 h-5 stroke-[1.75] absolute transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isDark
             ? "opacity-0 rotate-90 scale-50"
             : "opacity-100 rotate-0 scale-100"

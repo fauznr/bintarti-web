@@ -267,14 +267,10 @@ export default function AdminSidebar({
               title={collapsed ? (pushSubscribed ? "Notifikasi Aktif" : "Aktifkan Notifikasi") : undefined}
               className={`w-full flex items-center ${
                 collapsed ? "justify-center px-0" : "justify-between px-3.5"
-              } h-11 rounded-xl text-sm font-medium transition-colors cursor-pointer disabled:opacity-60 text-gray-700 hover:bg-gray-100`}
+              } h-12 rounded-xl text-sm font-medium transition-colors cursor-pointer disabled:opacity-60 text-[#525252] hover:bg-[#171717] hover:text-white`}
             >
               <span className="flex items-center gap-3 min-w-0">
-                <BellRing
-                  className={`w-5 h-5 stroke-[1.75] shrink-0 ${
-                    pushSubscribed ? "text-emerald-500" : "text-gray-500"
-                  }`}
-                />
+                <BellRing className="w-5 h-5 stroke-[1.75] shrink-0" />
                 {!collapsed && (
                   <span className="truncate">
                     {isSubscribingPush
@@ -300,9 +296,9 @@ export default function AdminSidebar({
               title={collapsed ? "Bersihkan Cache" : undefined}
               className={`w-full flex items-center ${
                 collapsed ? "justify-center px-0" : "gap-3 px-3.5"
-              } h-11 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer`}
+              } h-12 rounded-xl text-sm font-medium text-[#525252] hover:bg-[#171717] hover:text-white transition-colors cursor-pointer`}
             >
-              <Eraser className="w-5 h-5 stroke-[1.75] text-gray-500 shrink-0" />
+              <Eraser className="w-5 h-5 stroke-[1.75] shrink-0" />
               {!collapsed && <span className="truncate">Bersihkan Cache</span>}
             </button>
 
