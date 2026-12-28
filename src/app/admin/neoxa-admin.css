@@ -308,11 +308,12 @@ html[data-admin-theme="dark"] .neoxa-admin .bg-gray-300,
   border-color: #f4f5f8;
 }
 
-.neoxa-admin.admin-dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
-.neoxa-admin.admin-dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
-.neoxa-admin.admin-dark .divide-neutral-100 > :not([hidden]) ~ :not([hidden]),
-.neoxa-admin.admin-dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]),
-.neoxa-admin.admin-dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+.neoxa-admin.admin-dark .divide-gray-100 > *,
+.neoxa-admin.admin-dark .divide-slate-100 > *,
+.neoxa-admin.admin-dark .divide-neutral-100 > *,
+.neoxa-admin.admin-dark .divide-gray-200 > *,
+.neoxa-admin.admin-dark .divide-slate-200 > *,
+.neoxa-admin.admin-dark .divide-neutral-200 > * {
   border-color: rgba(255, 255, 255, 0.07);
 }
 
