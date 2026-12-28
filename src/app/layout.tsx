@@ -47,7 +47,18 @@ export const metadata: Metadata = {
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
   },
+  authors: [{ name: "Bintarti Undangan Digital", url: "https://bintarti.store" }],
+  creator: "Bintarti Undangan Digital",
+  publisher: "Bintarti Undangan Digital",
+  category: "Event & Digital Invitation Services",
   openGraph: {
     title: "Bintarti - Jasa Undangan Digital Pernikahan, Khitan, Ulang Tahun & Aqiqah",
     description: "Buat undangan digital premium dengan desain elegan dan modern. Cocok untuk pernikahan, khitan, ulang tahun, aqiqah, dan acara custom.",

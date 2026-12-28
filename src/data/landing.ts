@@ -40,6 +40,12 @@ export interface OrderStep {
   desc: string;
 }
 
+export interface PackageComparisonRow {
+  feature: string;
+  regular: string;
+  pro: string;
+}
+
 export const WA_ORDER_LINK =
   "https://wa.me/6285158573677?text=Halo%20Admin%20Bintarti,%20saya%20ingin%20membuat%20undangan%20digital";
 
@@ -139,6 +145,54 @@ export const proPackageFeatures: string[] = [
   "Ekspor & cetak Laporan Rekap Kehadiran format PDF",
 ];
 
+export const packageComparisonRows: PackageComparisonRow[] = [
+  {
+    feature: "Pilihan Tema Katalog (Wedding, Khitan, Ultah, Aqiqah)",
+    regular: "Semua tema tersedia",
+    pro: "Semua tema tersedia",
+  },
+  {
+    feature: "Link Undangan Personal per Nama Tamu",
+    regular: "Tanpa batas (Unlimited)",
+    pro: "Tanpa batas (Unlimited)",
+  },
+  {
+    feature: "Panel Kelola Tamu & 5 Template Pesan WhatsApp",
+    regular: "Termasuk",
+    pro: "Termasuk",
+  },
+  {
+    feature: "Buku Tamu Ucapan, RSVP Real-Time & Amplop Digital",
+    regular: "Termasuk",
+    pro: "Termasuk",
+  },
+  {
+    feature: "Musik Latar, Galeri Foto HD, Video YouTube & Google Maps",
+    regular: "Termasuk",
+    pro: "Termasuk",
+  },
+  {
+    feature: "Revisi Data & Masa Aktif Undangan",
+    regular: "Gratis revisi, aktif 3 bulan pasca acara",
+    pro: "Gratis revisi, aktif 3 bulan pasca acara",
+  },
+  {
+    feature: "QR Code Unik untuk Setiap Tamu Undangan",
+    regular: "Tidak termasuk",
+    pro: "Otomatis untuk setiap tamu",
+  },
+  {
+    feature: "Scanner QR Penerima Tamu via Browser HP + PIN Panitia",
+    regular: "Tidak termasuk",
+    pro: "Termasuk (tanpa instal aplikasi)",
+  },
+  {
+    feature: "Grafik Statistik Kehadiran, Log Jam Datang & Laporan PDF",
+    regular: "Tidak termasuk",
+    pro: "Termasuk siap cetak PDF",
+  },
+];
+
 export const testimonials: Testimonial[] = [
   {
     id: 1,
@@ -177,30 +231,81 @@ export const faqs: FAQItem[] = [
     id: 1,
     question: "Bagaimana cara memesan undangan digital di Bintarti?",
     answer:
-      "Anda bisa memilih tema favorit di halaman Katalog, lalu mengisi data acara melalui halaman Formulir atau langsung menghubungi Admin melalui WhatsApp. Setelah data lengkap, tim kami segera memproses undangan Anda.",
+      "Anda cukup memilih tema favorit di halaman Katalog (https://bintarti.store/katalog), lalu mengisi data acara melalui halaman Formulir atau mengirim data langsung ke WhatsApp Admin (+62 851-5857-3677). Setelah data diterima lengkap, tim Bintarti segera memproses dan mengaktifkan undangan Anda.",
   },
   {
     id: 2,
-    question: "Berapa lama proses pengerjaan undangan?",
+    question: "Berapa lama proses pengerjaan undangan digital?",
     answer:
-      "Pengerjaan standar selesai dalam 1×24 jam sesuai nomor urut pesanan setelah data dan foto diterima lengkap.",
+      "Pengerjaan standar selesai dalam 1×24 jam sesuai nomor urut pesanan setelah data acara dan foto diterima lengkap.",
   },
   {
     id: 3,
-    question: "Apa perbedaan Paket Regular dan Paket PRO?",
+    question: "Apa perbedaan Paket Regular dan Paket PRO di Bintarti?",
     answer:
-      "Paket Regular sudah mencakup seluruh fitur undangan lengkap (link nama tamu tanpa batas, panel kirim WA, RSVP, galeri, musik, amplop digital). Paket PRO menambahkan sistem buku tamu digital QR Code, scanner kamera HP ber-PIN untuk penerima tamu, grafik analitik real-time, log jam hadir, dan laporan PDF siap cetak.",
+      "Paket Regular mencakup undangan digital lengkap (pilihan semua tema katalog, link nama tamu tanpa batas, panel kelola tamu, 5 template pesan WhatsApp, RSVP, buku tamu, galeri foto, musik latar, Google Maps, dan amplop digital). Paket PRO menambahkan sistem buku tamu digital QR Code unik per tamu, web scanner kamera HP ber-PIN untuk petugas penerima tamu, anti-duplikasi check-in, statistik kehadiran real-time, log jam kedatangan, dan ekspor laporan PDF siap cetak.",
   },
   {
     id: 4,
-    question: "Apakah bisa revisi data setelah undangan jadi?",
+    question: "Bagaimana cara kerja Scanner QR Buku Tamu di hari acara?",
     answer:
-      "Bisa. Anda mendapatkan fasilitas revisi data (seperti perubahan jadwal, alamat, tambahan foto, atau koreksi penulisan nama) tanpa biaya tambahan.",
+      "Pada Paket PRO, setiap tamu undangan otomatis memperoleh QR Code unik di tautan undangannya. Di lokasi acara, petugas penerima tamu cukup membuka halaman Scanner melalui browser HP menggunakan PIN keamanan khusus panitia — tanpa perlu menginstal aplikasi tambahan. Proses pemindaian membutuhkan waktu di bawah 2 detik per tamu dan langsung tercatat ke laporan kehadiran real-time.",
   },
   {
     id: 5,
-    question: "Berapa lama masa aktif undangan digital?",
+    question: "Apakah undangan bisa dibuka di iPhone dan Android tanpa aplikasi?",
     answer:
-      "Undangan aktif hingga 3 bulan setelah tanggal acara selesai, sehingga Anda dan tamu masih dapat melihat galeri serta mengunduh rekap buku tamu dengan leluasa.",
+      "Ya. Seluruh undangan digital Bintarti berbasis web responsif sehingga langsung terbuka halus di browser HP (Safari iPhone, Chrome Android, maupun laptop) tanpa perlu mengunduh aplikasi apa pun.",
+  },
+  {
+    id: 6,
+    question: "Apakah bisa revisi data setelah undangan selesai dibuat?",
+    answer:
+      "Bisa. Anda mendapatkan fasilitas revisi data gratis (seperti perubahan jam acara, koreksi nama/gelar, perubahan alamat Google Maps, atau pergantian foto) kapan saja selama masa aktif undangan.",
+  },
+  {
+    id: 7,
+    question: "Berapa lama masa aktif undangan digital Bintarti?",
+    answer:
+      "Undangan digital Bintarti aktif hingga 3 bulan setelah tanggal acara selesai, sehingga Anda dan tamu masih dapat mengakses galeri, membaca ucapan doa restu, serta mengunduh rekap kehadiran.",
+  },
+  {
+    id: 8,
+    question: "Apakah bisa memakai lagu sendiri, tanpa foto, atau request desain custom?",
+    answer:
+      "Bisa. Anda dapat memilih musik latar dari koleksi terkurasi maupun lagu pilihan sendiri, memilih tampil tanpa foto (kolom foto opsional otomatis disembunyikan agar tata letak tetap rapi), atau memesan desain custom sesuai tema adat dan palet warna acara Anda.",
+  },
+  {
+    id: 9,
+    question: "Apakah Bintarti hanya melayani area Bandung atau seluruh Indonesia?",
+    answer:
+      "Bintarti berbasis di Bandung, Jawa Barat, namun seluruh proses pemesanan, revisi, pengiriman link tamu, dan penggunaan sistem scanner QR dilakukan 100% online sehingga melayani klien dari seluruh Indonesia maupun luar negeri.",
+  },
+];
+
+export const katalogFaqs: FAQItem[] = [
+  {
+    id: 1,
+    question: "Apakah semua tema di katalog Bintarti bisa dicoba dulu sebelum memesan?",
+    answer:
+      "Ya. Setiap tema siap pakai di halaman katalog dilengkapi tombol Demo Live agar Anda dapat melihat tampilan asli, animasi scroll, galeri, serta musik latar langsung dari HP sebelum memutuskan memesan.",
+  },
+  {
+    id: 2,
+    question: "Apa keunggulan seri tema pernikahan terbaru (Wedding 9, 10, 11, dan 12)?",
+    answer:
+      "Seri Wedding 9 hingga Wedding 12 dirancang dengan efek sinematik modern — seperti scroll motion pan & zoom (Wedding 9), video latar full-screen parallax (Wedding 10), navigasi 1 scroll per babak dengan latar menyatu (Wedding 11), serta konsep film 35mm hitam-putih double-exposure (Wedding 12). Masing-masing juga memiliki formulir pengisian khusus yang menyesuaikan tiap seksi undangan.",
+  },
+  {
+    id: 3,
+    question: "Apakah kolom opsional yang tidak diisi tetap muncul kosong di undangan?",
+    answer:
+      "Tidak. Setiap bagian opsional seperti Love Story, foto tambahan, live streaming, atau rekening kado yang tidak diisi pada formulir akan otomatis disembunyikan sehingga undangan tetap bersih dan proporsional.",
+  },
+  {
+    id: 4,
+    question: "Bagaimana jika saya ingin tema khusus di luar katalog yang tersedia?",
+    answer:
+      "Bintarti menyediakan layanan Custom untuk Pernikahan, Khitanan, Ulang Tahun, Aqiqah, hingga acara korporat/gathering. Anda dapat menghubungi Admin melalui WhatsApp untuk mendiskusikan palet warna, ornamen adat, atau susunan seksi yang diinginkan.",
   },
 ];

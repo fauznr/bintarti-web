@@ -1,10 +1,11 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
-import { ArrowLeft, ArrowUpRight, Clock, MessageCircle, ShieldCheck, Smartphone } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Clock, HelpCircle, MessageCircle, ShieldCheck, Smartphone } from "lucide-react";
 import { templates } from "../../data/katalog";
-import { WA_ORDER_LINK } from "../../data/landing";
+import { katalogFaqs, WA_ORDER_LINK } from "../../data/landing";
 import MobileNavMenu from "../components/MobileNavMenu";
+import FaqAccordion from "../components/FaqAccordion";
 import KatalogClient from "./KatalogClient";
 import "../synthai-landing.css";
 
@@ -21,6 +22,9 @@ export const metadata: Metadata = {
   ],
   alternates: {
     canonical: "https://bintarti.store/katalog",
+    types: {
+      "text/markdown": "https://bintarti.store/llms.txt",
+    },
   },
   openGraph: {
     title: "Katalog Tema Undangan Digital — Bintarti",
@@ -30,6 +34,14 @@ export const metadata: Metadata = {
     siteName: "Bintarti Undangan Digital",
     locale: "id_ID",
     type: "website",
+    images: [
+      {
+        url: "https://bintarti.store/logo.png",
+        width: 512,
+        height: 512,
+        alt: "Katalog Tema Undangan Digital Bintarti",
+      },
+    ],
   },
 };
 
@@ -41,18 +53,82 @@ const mobileLinks = [
 ];
 
 export default function KatalogPage() {
-  const readyCount = templates.filter((t) => t.category !== "Aqiqah").length;
+  const readyTemplates = templates.filter((t) => t.category !== "Aqiqah");
+  const readyCount = readyTemplates.length;
   const weddingCount = templates.filter((t) => t.category === "Wedding").length;
   const khitanCount = templates.filter((t) => t.category === "Khitan").length;
   const birthdayCount = templates.filter((t) => t.category === "Birthday").length;
 
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    name: "Katalog Tema Undangan Digital Bintarti",
-    url: "https://bintarti.store/katalog",
-    description:
-      "Koleksi desain undangan digital modern untuk Pernikahan, Khitanan, Ulang Tahun, dan Aqiqah.",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": "https://bintarti.store/katalog#collection",
+        name: "Katalog Tema Undangan Digital Bintarti",
+        url: "https://bintarti.store/katalog",
+        inLanguage: "id-ID",
+        description:
+          "Koleksi lengkap 28+ tema undangan digital modern untuk Pernikahan (termasuk seri sinematik Wedding 9–12), Khitanan, Ulang Tahun, Aqiqah, dan Custom siap coba demo live.",
+        isPartOf: { "@id": "https://bintarti.store/#website" },
+        about: { "@id": "https://bintarti.store/#organization" },
+        speakable: {
+          "@type": "SpeakableSpecification",
+          cssSelector: [".aeo-speakable"],
+        },
+        mainEntity: {
+          "@type": "ItemList",
+          name: "Daftar Tema Undangan Digital Bintarti",
+          numberOfItems: readyTemplates.length,
+          itemListElement: readyTemplates.map((tpl, idx) => ({
+            "@type": "ListItem",
+            position: idx + 1,
+            item: {
+              "@type": "CreativeWork",
+              name: `${tpl.name} (${tpl.category})`,
+              description: tpl.description,
+              genre: tpl.category,
+              ...(tpl.previewImage
+                ? { image: `https://bintarti.store${tpl.previewImage}` }
+                : {}),
+              url: tpl.demoUrl
+                ? `https://bintarti.store${tpl.demoUrl}`
+                : `https://bintarti.store/katalog?kategori=${encodeURIComponent(tpl.category)}`,
+            },
+          })),
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://bintarti.store/katalog#breadcrumb",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Beranda",
+            item: "https://bintarti.store",
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Katalog Tema",
+            item: "https://bintarti.store/katalog",
+          },
+        ],
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://bintarti.store/katalog#faq",
+        mainEntity: katalogFaqs.map((f) => ({
+          "@type": "Question",
+          name: f.question,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: f.answer,
+          },
+        })),
+      },
+    ],
   };
 
   return (
@@ -152,10 +228,10 @@ export default function KatalogPage() {
                 <p className="text-xs sm:text-sm font-medium uppercase tracking-[0.14em] text-[#171717]">
                   Koleksi Desain &bull; {readyCount} Tema Siap Pakai
                 </p>
-                <h1 className="text-3xl sm:text-4xl lg:text-[48px] font-medium tracking-[-0.03em] text-[#171717] leading-[1.08]">
+                <h1 className="aeo-speakable text-3xl sm:text-4xl lg:text-[48px] font-medium tracking-[-0.03em] text-[#171717] leading-[1.08]">
                   Katalog Tema Undangan Digital
                 </h1>
-                <p className="text-sm sm:text-base text-[#737373] leading-relaxed">
+                <p className="aeo-speakable text-sm sm:text-base text-[#737373] leading-relaxed">
                   Coba pratinjau langsung tiap desain sebelum memesan. Klik{" "}
                   <span className="font-medium text-[#171717]">Pesan</span> pada tema pilihan Anda
                   untuk langsung mengisi formulir dengan tema otomatis terpilih.
@@ -184,6 +260,66 @@ export default function KatalogPage() {
           <section className="bg-white rounded-xl px-4 sm:px-8 py-8 sm:py-12">
             <div className="max-w-7xl mx-auto">
               <KatalogClient templates={templates} />
+            </div>
+          </section>
+
+          {/* 2B. AEO CATALOG GUIDE & FAQ BENTO CARD */}
+          <section id="panduan-katalog" className="bg-white rounded-xl px-4 sm:px-8 py-12 sm:py-16">
+            <div className="max-w-7xl mx-auto space-y-10">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+                <div className="lg:col-span-5 space-y-5">
+                  <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium uppercase tracking-[0.12em] text-[#171717]">
+                    <HelpCircle className="w-4 h-4 shrink-0" />
+                    <span>Panduan Katalog</span>
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl lg:text-[38px] font-medium tracking-[-0.03em] text-[#171717] leading-[1.12]">
+                    Ringkasan koleksi &amp; pertanyaan seputar tema
+                  </h2>
+                  <p className="text-sm sm:text-base text-[#737373] leading-relaxed">
+                    Setiap kategori didesain responsif untuk iPhone dan Android, mendukung musik
+                    latar, Google Maps, amplop digital, serta opsi buku tamu QR Code (Paket PRO).
+                  </p>
+
+                  <dl className="grid grid-cols-2 gap-3 pt-1">
+                    <div className="rounded-xl bg-[#EBEBFC]/60 p-3.5">
+                      <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#525252]">
+                        Pernikahan
+                      </dt>
+                      <dd className="text-sm font-medium text-[#171717] mt-1">
+                        {weddingCount} tema (termasuk seri sinematik 9–12)
+                      </dd>
+                    </div>
+                    <div className="rounded-xl bg-[#EDF4EA]/80 p-3.5">
+                      <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#525252]">
+                        Khitanan
+                      </dt>
+                      <dd className="text-sm font-medium text-[#171717] mt-1">
+                        {khitanCount} tema modern, islami, adat &amp; custom
+                      </dd>
+                    </div>
+                    <div className="rounded-xl bg-[#F7EFF7]/80 p-3.5">
+                      <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#525252]">
+                        Ulang Tahun
+                      </dt>
+                      <dd className="text-sm font-medium text-[#171717] mt-1">
+                        {birthdayCount} tema anak, 3D, otonan &amp; custom
+                      </dd>
+                    </div>
+                    <div className="rounded-xl bg-[#FAFAFA] border border-neutral-200/80 p-3.5">
+                      <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#525252]">
+                        Pengerjaan
+                      </dt>
+                      <dd className="text-sm font-medium text-[#171717] mt-1">
+                        1×24 jam, gratis revisi &amp; aktif 3 bulan
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div className="lg:col-span-7">
+                  <FaqAccordion faqs={katalogFaqs} />
+                </div>
+              </div>
             </div>
           </section>
         </main>

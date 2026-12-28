@@ -24,6 +24,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `Formulir Pemesanan — ${storefront.brandName}`,
     description: `Isi data acara untuk memesan undangan digital bersama ${storefront.brandName}.`,
+    robots: { index: false, follow: false },
     openGraph: {
       title: `Formulir Pemesanan — ${storefront.brandName}`,
       description: `Isi data acara untuk memesan undangan digital bersama ${storefront.brandName}.`,

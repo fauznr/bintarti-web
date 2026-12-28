@@ -25,6 +25,7 @@ import {
   orderSteps,
   regularPackageFeatures,
   proPackageFeatures,
+  packageComparisonRows,
   testimonials,
   faqs,
   WA_ORDER_LINK,
@@ -59,6 +60,9 @@ export const metadata: Metadata = {
   ],
   alternates: {
     canonical: "https://bintarti.store",
+    types: {
+      "text/markdown": "https://bintarti.store/llms.txt",
+    },
   },
   openGraph: {
     title: "Bintarti — Undangan Digital Premium & Buku Tamu QR Code",
@@ -68,6 +72,14 @@ export const metadata: Metadata = {
     siteName: "Bintarti Undangan Digital",
     locale: "id_ID",
     type: "website",
+    images: [
+      {
+        url: "https://bintarti.store/logo.png",
+        width: 512,
+        height: 512,
+        alt: "Bintarti Undangan Digital",
+      },
+    ],
   },
 };
 
@@ -156,11 +168,19 @@ export default function Home() {
     "@graph": [
       {
         "@type": "ProfessionalService",
+        "@id": "https://bintarti.store/#organization",
         name: "Bintarti Undangan Digital",
+        alternateName: ["Bintarti", "Bintarti Store"],
         url: "https://bintarti.store",
-        logo: "https://bintarti.store/logo.png",
+        logo: {
+          "@type": "ImageObject",
+          url: "https://bintarti.store/logo.png",
+          width: 512,
+          height: 512,
+        },
+        image: "https://bintarti.store/logo.png",
         description:
-          "Jasa pembuatan undangan digital untuk Pernikahan, Khitanan, Ulang Tahun, dan Aqiqah dilengkapi sistem buku tamu QR Code dan RSVP real-time.",
+          "Jasa pembuatan undangan digital berbasis web untuk Pernikahan, Khitanan, Ulang Tahun, Aqiqah, dan acara custom. Lengkap dengan panel kelola tamu mandiri, kirim WhatsApp personal, buku tamu & RSVP real-time, amplop digital, serta sistem Buku Tamu QR Code & Scanner kamera HP ber-PIN (Paket PRO).",
         telephone: "+62-851-5857-3677",
         email: "support@bintarti.com",
         address: {
@@ -169,10 +189,161 @@ export default function Home() {
           addressRegion: "Jawa Barat",
           addressCountry: "ID",
         },
-        openingHours: "Mo-Su 08:00-21:00",
+        areaServed: [
+          { "@type": "Country", name: "Indonesia" },
+          { "@type": "City", name: "Bandung" },
+          { "@type": "AdministrativeArea", name: "Jawa Barat" },
+        ],
+        contactPoint: {
+          "@type": "ContactPoint",
+          telephone: "+62-851-5857-3677",
+          email: "support@bintarti.com",
+          contactType: "customer service",
+          availableLanguage: ["Indonesian"],
+          areaServed: "ID",
+        },
+        openingHoursSpecification: [
+          {
+            "@type": "OpeningHoursSpecification",
+            dayOfWeek: [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday",
+            ],
+            opens: "08:00",
+            closes: "21:00",
+          },
+        ],
+        knowsAbout: [
+          "Undangan Digital",
+          "Undangan Pernikahan Digital",
+          "Undangan Khitanan Digital",
+          "Undangan Ulang Tahun Digital",
+          "Undangan Aqiqah Digital",
+          "Buku Tamu QR Code",
+          "Scanner QR Penerima Tamu",
+          "RSVP Online",
+          "Amplop Digital",
+        ],
+        aggregateRating: {
+          "@type": "AggregateRating",
+          ratingValue: "5.0",
+          bestRating: "5",
+          worstRating: "1",
+          ratingCount: testimonials.length,
+          reviewCount: testimonials.length,
+        },
+        review: testimonials.map((t) => ({
+          "@type": "Review",
+          author: {
+            "@type": "Person",
+            name: t.name,
+          },
+          reviewRating: {
+            "@type": "Rating",
+            ratingValue: t.rating,
+            bestRating: 5,
+            worstRating: 1,
+          },
+          reviewBody: t.quote,
+        })),
+        hasOfferCatalog: {
+          "@type": "OfferCatalog",
+          name: "Paket Jasa Undangan Digital Bintarti",
+          itemListElement: [
+            {
+              "@type": "Offer",
+              name: "Paket Regular — Undangan Digital Lengkap",
+              description: regularPackageFeatures.join(". "),
+              url: "https://bintarti.store/#paket",
+              category: "Undangan Digital",
+              availability: "https://schema.org/InStock",
+            },
+            {
+              "@type": "Offer",
+              name: "Paket PRO — Undangan Digital + Buku Tamu QR Code & Scanner",
+              description: proPackageFeatures.join(". "),
+              url: "https://bintarti.store/#paket",
+              category: "Undangan Digital & Buku Tamu QR Code",
+              availability: "https://schema.org/InStock",
+            },
+          ],
+        },
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://bintarti.store/#website",
+        name: "Bintarti Undangan Digital",
+        url: "https://bintarti.store",
+        inLanguage: "id-ID",
+        publisher: { "@id": "https://bintarti.store/#organization" },
+        potentialAction: {
+          "@type": "SearchAction",
+          target: {
+            "@type": "EntryPoint",
+            urlTemplate: "https://bintarti.store/katalog?q={search_term_string}",
+          },
+          "query-input": "required name=search_term_string",
+        },
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://bintarti.store/#webpage",
+        url: "https://bintarti.store",
+        name: "Bintarti — Undangan Digital Premium & Buku Tamu QR Code",
+        description:
+          "Jasa undangan digital berkelas untuk Pernikahan, Khitanan, Ulang Tahun, dan Aqiqah. Lengkap dengan panel kelola tamu, kirim WhatsApp personal, RSVP real-time, dan scanner QR penerima tamu.",
+        inLanguage: "id-ID",
+        isPartOf: { "@id": "https://bintarti.store/#website" },
+        about: { "@id": "https://bintarti.store/#organization" },
+        speakable: {
+          "@type": "SpeakableSpecification",
+          cssSelector: [".aeo-speakable"],
+        },
+      },
+      {
+        "@type": "Service",
+        "@id": "https://bintarti.store/#service",
+        name: "Jasa Pembuatan Undangan Digital & Buku Tamu QR Code",
+        serviceType: "Digital Invitation & QR Guestbook Service",
+        provider: { "@id": "https://bintarti.store/#organization" },
+        areaServed: { "@type": "Country", name: "Indonesia" },
+        termsOfService: "Pengerjaan 1x24 jam, bebas revisi data, masa aktif 3 bulan setelah acara.",
+      },
+      {
+        "@type": "HowTo",
+        "@id": "https://bintarti.store/#howto",
+        name: "Cara Memesan Undangan Digital di Bintarti",
+        description:
+          "Empat langkah praktis memesan undangan digital hingga siap dibagikan ke tamu via WhatsApp dalam 1×24 jam.",
+        totalTime: "PT24H",
+        step: orderSteps.map((item, index) => ({
+          "@type": "HowToStep",
+          position: index + 1,
+          name: item.title,
+          text: item.desc,
+          url: "https://bintarti.store/#cara-pesan",
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://bintarti.store/#breadcrumb",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Beranda",
+            item: "https://bintarti.store",
+          },
+        ],
       },
       {
         "@type": "FAQPage",
+        "@id": "https://bintarti.store/#faq",
         mainEntity: faqs.map((f) => ({
           "@type": "Question",
           name: f.question,
@@ -300,11 +471,11 @@ export default function Home() {
                     <span>Undangan Digital &amp; Buku Tamu QR</span>
                   </div>
 
-                  <h1 className="text-4xl sm:text-5xl xl:text-[60px] font-medium tracking-[-0.03em] text-[#171717] leading-[1.04]">
+                  <h1 className="aeo-speakable text-4xl sm:text-5xl xl:text-[60px] font-medium tracking-[-0.03em] text-[#171717] leading-[1.04]">
                     Undangan digital berkelas, siap dibagikan dalam 24 jam.
                   </h1>
 
-                  <p className="text-base sm:text-lg text-[#737373] leading-relaxed max-w-xl font-normal">
+                  <p className="aeo-speakable text-base sm:text-lg text-[#737373] leading-relaxed max-w-xl font-normal">
                     Dirancang rapi untuk <span className="text-[#171717] font-medium">Pernikahan</span>,{" "}
                     <span className="text-[#171717] font-medium">Khitanan</span>,{" "}
                     <span className="text-[#171717] font-medium">Ulang Tahun</span>, hingga acara
@@ -580,6 +751,55 @@ export default function Home() {
                   </div>
                 </ScrollReveal>
               </div>
+
+              {/* Semantic Feature Comparison Table (AEO-optimized for direct Regular vs PRO answers) */}
+              <ScrollReveal delay={120} className="mt-8">
+                <div className="rounded-2xl border border-neutral-200/90 bg-white overflow-hidden">
+                  <div className="px-5 sm:px-6 py-4 bg-[#FAFAFA] border-b border-neutral-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <h3 className="text-sm sm:text-base font-medium text-[#171717]">
+                      Perbandingan Fitur Paket Regular vs Paket PRO
+                    </h3>
+                    <span className="text-xs text-[#737373]">
+                      Ringkasan cepat untuk membantu memilih paket
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                      <caption className="sr-only">
+                        Tabel perbandingan fitur Paket Regular dan Paket PRO Undangan Digital Bintarti
+                      </caption>
+                      <thead>
+                        <tr className="border-b border-neutral-200/80 bg-white text-[#737373]">
+                          <th scope="col" className="py-3.5 px-5 sm:px-6 font-medium">
+                            Fitur Layanan
+                          </th>
+                          <th scope="col" className="py-3.5 px-4 sm:px-6 font-medium w-[26%]">
+                            Paket Regular
+                          </th>
+                          <th scope="col" className="py-3.5 px-4 sm:px-6 font-medium text-[#171717] bg-[#EBEBFC]/35 w-[28%]">
+                            Paket PRO
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-neutral-100">
+                        {packageComparisonRows.map((row) => (
+                          <tr key={row.feature} className="hover:bg-[#FAFAFA]/70 transition-colors">
+                            <th scope="row" className="py-3.5 px-5 sm:px-6 font-medium text-[#171717]">
+                              {row.feature}
+                            </th>
+                            <td className="py-3.5 px-4 sm:px-6 text-[#525252]">
+                              {row.regular}
+                            </td>
+                            <td className="py-3.5 px-4 sm:px-6 font-medium text-[#171717] bg-[#EBEBFC]/20">
+                              {row.pro}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </ScrollReveal>
             </div>
           </section>
 

@@ -40,10 +40,12 @@ export default function KatalogClient({ templates }: KatalogClientProps) {
   const [activeTab, setActiveTab] = useState<CategoryTab>("Semua");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Support deep linking e.g. /katalog?kategori=Wedding
+  // Support deep linking e.g. /katalog?kategori=Wedding or /katalog?q=sinematik
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
+      const qParam = (params.get("q") || params.get("cari") || "").trim();
+      if (qParam) setSearchQuery(qParam);
       const raw = (params.get("kategori") || params.get("category") || "").toLowerCase().trim();
       if (!raw) return;
       if (raw.includes("wedding") || raw.includes("pernikahan")) setActiveTab("Wedding");

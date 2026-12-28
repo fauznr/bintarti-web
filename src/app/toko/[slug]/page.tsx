@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getStorefrontBySlug } from "@/utils/branding";
+import { DEFAULT_STOREFRONT_FAQS } from "@/utils/storefront";
 import ResellerStorefrontClient from "@/components/reseller/ResellerStorefrontClient";
 
 // ISR: cache storefront at Vercel Edge for 60s (and revalidate immediately on reseller/admin save)
@@ -34,6 +35,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title,
     description,
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-video-preview": -1,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
+    },
     openGraph: {
       title,
       description,
@@ -69,5 +81,102 @@ export default async function ResellerStorefrontPage({ params }: PageProps) {
     );
   }
 
-  return <ResellerStorefrontClient storefront={storefront} />;
+  const origin =
+    storefront.customDomain && storefront.customDomainVerified
+      ? `https://${storefront.customDomain}`
+      : `https://${storefront.slug}.bintarti.store`;
+
+  const description =
+    storefront.subheadline ||
+    storefront.headline ||
+    `Layanan pembuatan undangan digital elegan untuk Pernikahan, Khitanan, Aqiqah, dan Ulang Tahun bersama ${storefront.brandName}.`;
+
+  const faqsToUse =
+    storefront.storefrontConfig.faqs && storefront.storefrontConfig.faqs.length > 0
+      ? storefront.storefrontConfig.faqs
+      : DEFAULT_STOREFRONT_FAQS;
+
+  const offers: Array<Record<string, unknown>> = [];
+  if (storefront.sellPriceRegular > 0) {
+    offers.push({
+      "@type": "Offer",
+      name: `Paket Regular — ${storefront.brandName}`,
+      priceCurrency: "IDR",
+      price: storefront.sellPriceRegular,
+      availability: "https://schema.org/InStock",
+      url: `${origin}/pesan`,
+    });
+  }
+  if (storefront.sellPricePro > 0) {
+    offers.push({
+      "@type": "Offer",
+      name: `Paket PRO (QR Code & Scanner) — ${storefront.brandName}`,
+      priceCurrency: "IDR",
+      price: storefront.sellPricePro,
+      availability: "https://schema.org/InStock",
+      url: `${origin}/pesan`,
+    });
+  }
+
+  const storefrontJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ProfessionalService",
+        "@id": `${origin}/#business`,
+        name: storefront.brandName,
+        url: origin,
+        description,
+        ...(storefront.logoUrl ? { logo: storefront.logoUrl, image: storefront.logoUrl } : {}),
+        ...(storefront.whatsapp
+          ? { telephone: `+${storefront.whatsapp.replace(/\D/g, "")}` }
+          : {}),
+        areaServed: { "@type": "Country", name: "Indonesia" },
+        ...(offers.length > 0
+          ? {
+              hasOfferCatalog: {
+                "@type": "OfferCatalog",
+                name: `Paket Undangan Digital ${storefront.brandName}`,
+                itemListElement: offers,
+              },
+            }
+          : {}),
+      },
+      {
+        "@type": "WebPage",
+        "@id": `${origin}/#webpage`,
+        url: origin,
+        name: `${storefront.brandName} — Jasa Undangan Digital Premium`,
+        description,
+        inLanguage: "id-ID",
+        about: { "@id": `${origin}/#business` },
+      },
+      ...(faqsToUse.length > 0
+        ? [
+            {
+              "@type": "FAQPage",
+              "@id": `${origin}/#faq`,
+              mainEntity: faqsToUse.map((f) => ({
+                "@type": "Question",
+                name: f.q,
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: f.a,
+                },
+              })),
+            },
+          ]
+        : []),
+    ],
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(storefrontJsonLd) }}
+      />
+      <ResellerStorefrontClient storefront={storefront} />
+    </>
+  );
 }
