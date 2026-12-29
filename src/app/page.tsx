@@ -37,6 +37,7 @@ import FaqAccordion from "./components/FaqAccordion";
 import ThemeShowcase from "./components/ThemeShowcase";
 import HeroPhoneShowcase from "./components/HeroPhoneShowcase";
 import {
+  AnimatedCount,
   ScrollReveal,
   StickyFeatureStack,
   ScrollStepTimeline,
@@ -523,7 +524,7 @@ export default function Home() {
                     </div>
                     <div>
                       <p className="text-lg sm:text-3xl font-medium tracking-tight text-[#171717] tabular-nums whitespace-nowrap">
-                        28+ Tema
+                        <AnimatedCount target={28} duration={1400} />+ Tema
                       </p>
                       <p className="text-[11px] sm:text-xs text-[#737373] mt-0.5">Siap pilih &amp; custom</p>
                     </div>

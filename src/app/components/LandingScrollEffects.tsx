@@ -329,3 +329,74 @@ export function ScrollStepTimeline({ steps }: { steps: OrderStep[] }) {
     </div>
   );
 }
+
+/** Smooth count-up animation (0 -> target) with tabular-nums so zero layout shift occurs */
+export function AnimatedCount({
+  target,
+  duration = 1400,
+}: {
+  target: number;
+  duration?: number;
+}) {
+  const spanRef = useRef<HTMLSpanElement | null>(null);
+  const [display, setDisplay] = useState<number>(target);
+  const hasAnimatedRef = useRef(false);
+
+  useEffect(() => {
+    const el = spanRef.current;
+    if (!el) return;
+
+    let rafId = 0;
+
+    const startCount = () => {
+      if (hasAnimatedRef.current) return;
+      hasAnimatedRef.current = true;
+      const startTime = performance.now();
+      setDisplay(0);
+
+      const step = (now: number) => {
+        const t = Math.min(1, (now - startTime) / duration);
+        // Smooth easeOutQuart: brisk initial climb, velvety deceleration into final number
+        const eased = 1 - Math.pow(1 - t, 4);
+        const next = Math.round(eased * target);
+        setDisplay(next);
+        if (t < 1) {
+          rafId = window.requestAnimationFrame(step);
+        } else {
+          setDisplay(target);
+        }
+      };
+
+      rafId = window.requestAnimationFrame(step);
+    };
+
+    if (typeof IntersectionObserver === "undefined") {
+      startCount();
+      return () => {
+        if (rafId) window.cancelAnimationFrame(rafId);
+      };
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          startCount();
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [target, duration]);
+
+  return (
+    <span ref={spanRef} className="inline-block tabular-nums">
+      {display}
+    </span>
+  );
+}
