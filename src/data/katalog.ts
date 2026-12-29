@@ -50,7 +50,7 @@ export const templates: Template[] = [
     textColor: "text-white",
     fontFamily: "font-serif",
     description:
-      "Desain pernikahan sinematik Zen Royal dengan latar video full-screen looping halus, efek parallax multi-layer, timeline rundown, galeri 2 baris + film YouTube, serta warna aksen mewah.",
+      "Desain pernikahan sinematik Noir Horizon dengan latar video full-screen looping halus, efek parallax multi-layer, timeline rundown, galeri 2 baris + film YouTube, serta warna aksen mewah.",
     previewImage: "/wedding10-thumb.jpg",
     demoUrl: "/wedding-10",
     isNew: true,
@@ -64,7 +64,7 @@ export const templates: Template[] = [
     textColor: "text-black",
     fontFamily: "font-serif",
     description:
-      "Desain pernikahan Sunny Meadow Cinematic Scroll Motion dengan efek zoom & pan halus kiri–kanan, tipografi hitam elegan, serta tombol black glass modern.",
+      "Desain pernikahan Golden Bloom Cinematic Scroll Motion dengan efek zoom & pan halus kiri–kanan, tipografi hitam elegan, serta tombol black glass modern.",
     previewImage: "/wedding9-thumb.jpg",
     demoUrl: "/wedding-9",
     isNew: true,

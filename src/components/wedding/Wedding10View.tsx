@@ -71,21 +71,21 @@ const DEFAULT_CLOSING_BG = "/templates/wedding-10/closing-bg.webp?v=3";
 
 const DEFAULT_STORY = [
   {
-    year: "2020",
-    title: "Pertemuan di Kota Hujan",
-    text: "Kami pertama kali bertemu di sebuah kedai kopi kecil di Bogor. Percakapan sederhana sore itu tanpa disangka menjadi awal dari perjalanan panjang yang penuh tawa.",
+    year: "2021",
+    title: "Senja di Tepian Danau",
+    text: "Kami dipertemukan secara tak sengaja dalam sebuah perjalanan kerja di tepi danau yang tenang. Dari obrolan ringan tentang musik dan perjalanan, benih rasa nyaman mulai tumbuh.",
     photo: "/templates/wedding-10/story-1.webp?v=3",
   },
   {
-    year: "2022",
-    title: "Tumbuh Bersama",
-    text: "Melewati berbagai musim, jarak, dan kesibukan masing-masing mengajarkan kami bahwa rumah bukan sekadar tempat, melainkan rasa tenang saat saling menggenggam.",
+    year: "2024",
+    title: "Saling Menguatkan",
+    text: "Berbagai musim dan tantangan justru membuat kami semakin yakin bahwa kebahagiaan paling sederhana adalah memiliki rekan hidup yang selalu siap mendukung.",
     photo: "/templates/wedding-10/story-2.webp?v=3",
   },
   {
-    year: "2025",
-    title: "Janji di Tepi Laut",
-    text: "Di hadapan keluarga tercinta dan debur ombak senja, kami memantapkan hati untuk melangkah menuju ikatan suci pernikahan.",
+    year: "2027",
+    title: "Satu Ikatan Suci",
+    text: "Di hadapan keluarga dan orang-orang terkasih, kami memantapkan niat untuk mengikat janji suci dan membangun rumah tangga yang penuh ketenangan.",
     photo: "/templates/wedding-10/story-3.webp?v=3",
   },
 ];
@@ -99,20 +99,20 @@ const DEFAULT_STORY_PHOTOS = [
 
 const DEFAULT_RUNDOWN: RundownItem[] = [
   {
-    time: "08:00",
+    time: "08:30",
     title: "Prosesi Akad Nikah",
     description: "Ijab kabul khidmat bersama keluarga inti, wali, dan para saksi.",
   },
-  { time: "09:30", title: "Sesi Foto Keluarga" },
+  { time: "10:00", title: "Sesi Foto Keluarga" },
   {
-    time: "17:00",
+    time: "17:30",
     title: "Penyambutan Tamu & Sunset Welcome",
     description: "Sajian minuman segar dan sapa hangat menjelang matahari terbenam.",
   },
-  { time: "18:00", title: "Kirab Pengantin" },
-  { time: "18:30", title: "Jamuan Makan Malam & Live Acoustic" },
+  { time: "18:15", title: "Kirab Pengantin" },
+  { time: "18:45", title: "Jamuan Makan Malam & Live Acoustic" },
   {
-    time: "19:45",
+    time: "20:00",
     title: "Pemotongan Kue & Ucapan Syukur",
     description: "Doa bersama serta sambutan hangat dari kedua keluarga besar.",
   },
@@ -140,15 +140,15 @@ const DEFAULT_DRESSCODES: DresscodeSwatch[] = [
 const DEMO_COMMENTS: CommentItem[] = [
   {
     id: 1,
-    name: "Farhan & Maya",
+    name: "Bayu & Tasya",
     comment:
-      "Selamat menempuh hidup baru untuk Alvaro & Nadira! Semoga selalu menjadi pasangan yang saling menguatkan, sakinah, mawaddah, warahmah.",
+      "Selamat menempuh hidup baru untuk Reyhan & Kalista! Semoga selalu menjadi pasangan yang saling menguatkan, sakinah, mawaddah, warahmah.",
     rsvp_status: "Hadir (2 Orang)",
     created_at: "1 jam lalu",
   },
   {
     id: 2,
-    name: "dr. Rina Lestari",
+    name: "dr. Laras Prameswari",
     comment:
       "MasyaAllah ikut bahagia melihat perjalanan cinta kalian akhirnya berlabuh di pelaminan. Sampai jumpa di hari bahagia nanti!",
     rsvp_status: "Hadir (1 Orang)",
@@ -156,15 +156,15 @@ const DEMO_COMMENTS: CommentItem[] = [
   },
   {
     id: 3,
-    name: "Om Hendro & Tante Sari",
+    name: "Om Wahyu & Tante Dewi",
     comment:
-      "Doa terbaik dari keluarga di Bandung. Semoga rumah tangga kalian selalu dilimpahi keberkahan, rezeki, dan ketenteraman.",
+      "Doa terbaik dari keluarga di Jakarta. Semoga rumah tangga kalian selalu dilimpahi keberkahan, rezeki, dan ketenteraman.",
     rsvp_status: "Hadir (2 Orang)",
     created_at: "1 hari lalu",
   },
   {
     id: 4,
-    name: "Dimas Saputra",
+    name: "Fikri Ramadhan",
     comment:
       "Mohon maaf belum bisa hadir langsung karena tugas luar kota, semoga seluruh rangkaian acara berjalan lancar dan penuh kebahagiaan!",
     rsvp_status: "Tidak Hadir",
@@ -172,16 +172,16 @@ const DEMO_COMMENTS: CommentItem[] = [
   },
   {
     id: 5,
-    name: "Aurel & Bagas",
+    name: "Celine & Yoga",
     comment:
-      "Happy wedding lovebirds! Tidak sabar menyaksikan sunset reception kalian berdua.",
+      "Happy wedding lovebirds! Tidak sabar menyaksikan resepsi senja kalian berdua.",
     rsvp_status: "Hadir (2 Orang)",
     created_at: "4 hari lalu",
   },
 ];
 
 const ACCENT_PRESETS = [
-  { name: "Zen Slate", hex: "#B1C4CD" },
+  { name: "Horizon Slate", hex: "#B1C4CD" },
   { name: "Champagne Gold", hex: "#D6C29F" },
   { name: "Mist Sage", hex: "#B8C9BA" },
   { name: "Dusty Rose", hex: "#D7B8B8" },
@@ -416,32 +416,32 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
 
     const groomFull =
       String(w.groomName || w.groomFullName || invitationData?.groom_name || "").trim() ||
-      (isCustomInvitation ? "Mempelai Pria" : "Alvaro Mahendra Pratama");
+      (isCustomInvitation ? "Mempelai Pria" : "Reyhan Nararya Gunawan");
     const groomNick =
       String(w.groomNickname || w.groomNickName || "").trim() ||
       groomFull.split(" ")[0] ||
-      "Alvaro";
+      "Reyhan";
     const groomParents =
       String(w.groomParents || "").trim() ||
-      (isCustomInvitation ? "" : "Bapak Ir. Surya Pratama & Ibu Ratna Kusuma");
+      (isCustomInvitation ? "" : "Bapak Ir. Agung Gunawan & Ibu Lestari Handayani");
     const groomIg = String(
-      w.groomInstagram || w.groomIg || (isCustomInvitation ? "" : "alvaropratama")
+      w.groomInstagram || w.groomIg || (isCustomInvitation ? "" : "reyhgunawan")
     )
       .replace(/^@/, "")
       .trim();
 
     const brideFull =
       String(w.brideName || w.brideFullName || invitationData?.bride_name || "").trim() ||
-      (isCustomInvitation ? "Mempelai Wanita" : "Nadira Larasati Wibowo");
+      (isCustomInvitation ? "Mempelai Wanita" : "Kalista Maheswari Putri");
     const brideNick =
       String(w.brideNickname || w.brideNickName || "").trim() ||
       brideFull.split(" ")[0] ||
-      "Nadira";
+      "Kalista";
     const brideParents =
       String(w.brideParents || "").trim() ||
-      (isCustomInvitation ? "" : "Bapak Dr. Budi Wibowo & Ibu Melinda Santoso");
+      (isCustomInvitation ? "" : "Bapak H. Darmawan Putra & Ibu Ratih Puspitasari");
     const brideIg = String(
-      w.brideInstagram || w.brideIg || (isCustomInvitation ? "" : "nadiralrst")
+      w.brideInstagram || w.brideIg || (isCustomInvitation ? "" : "kalistaputri")
     )
       .replace(/^@/, "")
       .trim();
@@ -449,23 +449,23 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
     // Events
     const akadTitle = String(w.akadTitle || "").trim() || "Akad Nikah";
     const rawAkadDate = String(
-      w.akadDate || invitationData?.event_date || (isCustomInvitation ? "" : "2026-10-18")
+      w.akadDate || invitationData?.event_date || (isCustomInvitation ? "" : "2027-11-06")
     ).trim();
     const akadDateStr = rawAkadDate
       ? safeFormatIndonesianDate(rawAkadDate, rawAkadDate)
       : isCustomInvitation
       ? ""
-      : "Minggu, 18 Oktober 2026";
+      : "Sabtu, 6 November 2027";
     const akadTime =
       String(w.akadTime || invitationData?.event_time || "").trim() ||
-      (isCustomInvitation ? "" : "08.00 - 10.00 WIB");
+      (isCustomInvitation ? "" : "08.30 - 10.30 WIB");
     const akadLocSplit = splitVenueLines(
       String(
         w.akadLocation ||
           invitationData?.event_location ||
-          (isCustomInvitation ? "" : "Glass House Pavilion Uluwatu")
+          (isCustomInvitation ? "" : "Pendopo Kaca Samudra")
       ),
-      String(w.akadAddress || (isCustomInvitation ? "" : "Jl. Raya Uluwatu Pecatu No. 88, Badung, Bali"))
+      String(w.akadAddress || (isCustomInvitation ? "" : "Jl. Raya Nusa Dua Selatan No. 52, Kuta Selatan, Bali"))
     );
     const akadMapsRaw = String(
       w.akadGmaps || w.akadMaps || invitationData?.maps_link || ""
@@ -481,7 +481,7 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
     const resepsiTitle = String(w.resepsiTitle || "").trim() || "Resepsi Pernikahan";
     const rawResepsiDate = String(w.resepsiDate || "").trim();
     const resepsiTime =
-      String(w.resepsiTime || "").trim() || (isCustomInvitation ? "" : "17.00 - 21.00 WIB");
+      String(w.resepsiTime || "").trim() || (isCustomInvitation ? "" : "17.30 - 21.00 WIB");
     const resepsiLocRaw = String(w.resepsiLocation || "").trim();
     const hasResepsi =
       !isCustomInvitation || Boolean(rawResepsiDate || resepsiTime || resepsiLocRaw);
@@ -491,8 +491,8 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
       ? ""
       : akadDateStr;
     const resepsiLocSplit = splitVenueLines(
-      resepsiLocRaw || (isCustomInvitation ? "" : "Tirtha Cliffside Terrace"),
-      String(w.resepsiAddress || (isCustomInvitation ? "" : "Jl. Pantai Selatan Gau, Banjar Karang Boma, Bali"))
+      resepsiLocRaw || (isCustomInvitation ? "" : "Teras Senja Pesisir"),
+      String(w.resepsiAddress || (isCustomInvitation ? "" : "Jl. Pura Dharmawangsa No. 19, Ungasan, Bali"))
     );
     const resepsiMapsRaw = String(w.resepsiGmaps || w.resepsiMaps || "").trim();
     const resepsiMaps = resepsiMapsRaw
@@ -532,17 +532,17 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
       String(w.quote || w.openingQuote || "").trim() ||
       (isCustomInvitation
         ? ""
-        : '"Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang."');
+        : '"Semoga Allah memberkahimu di waktu bahagia dan memberkahimu di waktu susah, serta mengumpulkan kalian berdua dalam kebaikan."');
     const quoteSource =
       String(w.quoteSource || w.openingQuoteSource || "").trim() ||
-      (isCustomInvitation ? "" : "QS. Ar-Rum : 21");
+      (isCustomInvitation ? "" : "HR. Abu Daud");
 
     // Gallery cursive quote (strictly optional on custom invitation)
     const galleryQuote =
       String(w.closingQuote || "").trim() ||
       (isCustomInvitation
         ? ""
-        : "Dalam setiap detik yang berlalu, memilihmu adalah keputusan terindah dalam hidupku.");
+        : "Di antara ribuan langkah dalam hidup, berjalan bersamamu adalah pilihan terbaik yang selalu ingin kuulang.");
     const galleryQuoteSource =
       String(w.closingQuoteSource || "").trim() ||
       (isCustomInvitation ? "" : `${groomNick} & ${brideNick}`);
@@ -664,14 +664,14 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
       }));
     } else if (!isCustomInvitation) {
       bankAccounts = [
-        { bankName: "BCA", accountNumber: "7410285931", recipientName: groomFull },
-        { bankName: "BNI", accountNumber: "0829416375", recipientName: brideFull },
+        { bankName: "BCA", accountNumber: "6280914528", recipientName: groomFull },
+        { bankName: "BNI", accountNumber: "0947182635", recipientName: brideFull },
       ];
     }
 
     const giftAddress =
       String(invitationData?.gift_address || w.giftAddress || "").trim() ||
-      (isCustomInvitation ? "" : "Jl. Dago Pakar Barat No. 42, Cimenyan, Bandung 40198");
+      (isCustomInvitation ? "" : "Jl. Kemang Timur Raya No. 27, Mampang Prapatan, Jakarta Selatan 12730");
 
     const showGift = bankAccounts.length > 0 || Boolean(giftAddress);
     const showCheckin = !isCustomInvitation || Boolean(invitationData?.is_pro);
@@ -707,7 +707,7 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
       brideParents,
       brideIg,
       akadTitle,
-      rawAkadDate: rawAkadDate || rawResepsiDate || (isCustomInvitation ? "" : "2026-10-18"),
+      rawAkadDate: rawAkadDate || rawResepsiDate || (isCustomInvitation ? "" : "2027-11-06"),
       akadDateStr,
       akadTime,
       akadPlace: akadLocSplit.place,
@@ -1185,7 +1185,7 @@ export default function Wedding10View({ invitationData, guestName, themeId }: Pr
           )}
           <p className="text-xs text-white/55 font-light max-w-sm leading-relaxed pt-2">
             Scroll pada panel undangan di sebelah kanan untuk menikmati pengalaman video latar
-            sinematik &amp; efek parallax Zen Royal.
+            sinematik &amp; efek parallax Noir Horizon.
           </p>
         </div>
       </aside>

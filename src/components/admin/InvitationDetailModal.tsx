@@ -1450,7 +1450,7 @@ export default function InvitationDetailModal({
                     <div className="bg-slate-100/80 p-4 rounded-2xl border border-slate-200 space-y-3">
                       <div>
                         <h5 className="font-bold text-slate-900 text-xs">
-                          Pengaturan Khusus Wedding 10 (Zen Royal Video Parallax)
+                          Pengaturan Khusus Wedding 10 (Noir Horizon Video Parallax)
                         </h5>
                         <p className="text-[11px] text-slate-600 mt-0.5">
                           Atur warna aksen, link video background (kosong = video bawaan tema, isi{" "}

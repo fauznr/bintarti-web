@@ -473,7 +473,7 @@ export default function Step3StoryAndMedia({
                 <div className="flex items-center gap-2">
                   <Info className="w-4 h-4 text-[#171717] shrink-0" />
                   <h4 className="text-xs sm:text-sm font-medium tracking-tight">
-                    Panduan Upload Foto Wedding 10 (Zen Royal Video Parallax)
+                    Panduan Upload Foto Wedding 10 (Noir Horizon Video Parallax)
                   </h4>
                 </div>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#404040] leading-relaxed">

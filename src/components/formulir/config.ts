@@ -162,7 +162,7 @@ export const WEDDING_9_TEMPLATE: Template = {
   textColor: "text-black",
   fontFamily: "font-serif",
   description:
-    "Desain pernikahan Sunny Meadow Cinematic Scroll Motion — kamera zoom & geser halus dari mempelai pria (kiri) ke wanita (kanan) di atas 1 foto landscape 16:9, dipadu tombol black glass & teks hitam elegan.",
+    "Desain pernikahan Golden Bloom Cinematic Scroll Motion — kamera zoom & geser halus dari mempelai pria (kiri) ke wanita (kanan) di atas 1 foto landscape 16:9, dipadu tombol black glass & teks hitam elegan.",
   previewImage: "/wedding9-thumb.jpg",
   demoUrl: "/wedding-9",
   isNew: true,
@@ -177,7 +177,7 @@ export const WEDDING_10_TEMPLATE: Template = {
   textColor: "text-white",
   fontFamily: "font-serif",
   description:
-    "Desain pernikahan sinematik Zen Royal dengan latar video full-screen looping halus, split-screen desktop mewah, parallax multi-layer, timeline rundown, galeri 2 baris + video YouTube, dan pilihan warna aksen.",
+    "Desain pernikahan sinematik Noir Horizon dengan latar video full-screen looping halus, split-screen desktop mewah, parallax multi-layer, timeline rundown, galeri 2 baris + video YouTube, dan pilihan warna aksen.",
   previewImage: "/wedding10-thumb.jpg",
   demoUrl: "/wedding-10",
   isNew: true,

@@ -61,7 +61,7 @@ const SPECIAL_WEDDING_HEADER: Record<
 > = {
   "Wedding 9": {
     code: "Wedding 9",
-    title: "Sunny Meadow",
+    title: "Golden Bloom",
     edition: "Scroll Motion",
     demoHref: "/wedding-9",
     previewImage: "/wedding9-thumb.jpg",
@@ -71,7 +71,7 @@ const SPECIAL_WEDDING_HEADER: Record<
   },
   "Wedding 10": {
     code: "Wedding 10",
-    title: "Zen Royal",
+    title: "Noir Horizon",
     edition: "Video Parallax",
     demoHref: "/wedding-10",
     previewImage: "/wedding10-thumb.jpg",

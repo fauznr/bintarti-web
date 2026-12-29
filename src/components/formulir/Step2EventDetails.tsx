@@ -81,7 +81,7 @@ const DRESSCODE_PRESETS: { label: string; items: DresscodeItem[] }[] = [
     ],
   },
   {
-    label: "Zen Royal Earth",
+    label: "Noir Horizon Earth",
     items: [
       { name: "Warm Ivory", hex: "#F2ECE4" },
       { name: "Champagne Sand", hex: "#CBB292" },
@@ -229,8 +229,8 @@ export default function Step2EventDetails({
                   : isWedding11
                   ? "Wedding 11 (Azure Mist Botanical Parallax)"
                   : isWedding10
-                  ? "Wedding 10 (Zen Royal Video Parallax)"
-                  : "Wedding 9 (Sunny Meadow)"}
+                  ? "Wedding 10 (Noir Horizon Video Parallax)"
+                  : "Wedding 9 (Golden Bloom)"}
               </p>
               <p className="text-[11.5px] text-slate-600 leading-relaxed">
                 Kolom bertanda <strong>(*)</strong> wajib diisi. Semua bagian{" "}
@@ -506,7 +506,7 @@ export default function Step2EventDetails({
                 rows={2}
                 placeholder={
                   isEnhancedWedding
-                    ? "Baris 1: Nama Gedung/Masjid/Gereja\nBaris 2: Alamat lengkap (Contoh: Glass House Pavilion\nJl. Raya Uluwatu No. 88, Bali)"
+                    ? "Baris 1: Nama Gedung/Masjid/Gereja\nBaris 2: Alamat lengkap (Contoh: Pendopo Kaca Samudra\nJl. Raya Nusa Dua Selatan No. 52, Bali)"
                     : "Contoh: Masjid Agung Jawa Barat, Jl. Asia Afrika No. 100, Bandung"
                 }
                 value={formData.akadLocation}

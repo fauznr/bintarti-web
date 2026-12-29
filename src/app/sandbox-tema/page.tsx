@@ -57,26 +57,26 @@ const sandboxThemes: SandboxTheme[] = [
   },
   {
     id: "wedding-10",
-    title: "Bintarti Wedding 10 (Zen Royal Video Parallax)",
+    title: "Bintarti Wedding 10 (Noir Horizon Video Parallax)",
     type: "Wedding",
     accentColor: "#B1C4CD",
     bgColor: "bg-black",
     textColor: "text-white",
     fontFamily: "font-serif",
-    previewImage: "/templates/wedding-10/cover.webp",
-    description: "Tema pernikahan sinematik bergaya Zen Royal dengan panggung video background full-screen yang looping mulus, split-screen desktop mewah, efek scroll & parallax multi-layer (foto Love Story miring, seksi Dresscode & Closing full-bleed grayscale parallax), menu drawer glassmorphism, rundown timeline, galeri 2 baris + film prewedding, RSVP stepper, kartu amplop frosted glass morphing, dan pemilih warna aksen live.",
+    previewImage: "/wedding10-thumb.jpg",
+    description: "Tema pernikahan sinematik bertajuk Noir Horizon (Reyhan & Kalista) dengan panggung video background full-screen yang looping mulus, split-screen desktop mewah, efek scroll & parallax multi-layer (foto Love Story miring, seksi Dresscode & Closing full-bleed grayscale parallax), menu drawer glassmorphism, rundown timeline, galeri 2 baris + film prewedding, RSVP stepper, kartu amplop frosted glass morphing, dan pemilih warna aksen live.",
     previewUrl: "/sandbox-tema/wedding-10"
   },
   {
     id: "wedding-9",
-    title: "Bintarti Wedding 9 (Sunny Meadow Scroll Motion)",
+    title: "Bintarti Wedding 9 (Golden Bloom Scroll Motion)",
     type: "Wedding",
     accentColor: "#735D53",
     bgColor: "bg-[#F4F1EC]",
     textColor: "text-[#47403D]",
     fontFamily: "font-serif",
     previewImage: "/wedding9-thumb.jpg",
-    description: "Tema pernikahan sinematik bergaya Sunny Meadow dengan koreografi scroll-motion parallax 6 scene (zoom & pan mempelai, bunga krisan kuning bergoyang, kabut awan lembut, dresscode swatches), pill arch Our Love Story berbingkai wreath bunga kuning, galeri kolase Our Moments, kartu ATM silver Wedding Gift, dan foto oval penutup.",
+    description: "Tema pernikahan sinematik bertajuk Golden Bloom (Damar & Freya) dengan koreografi scroll-motion parallax 6 scene (zoom & pan mempelai, bunga krisan kuning bergoyang, kabut awan lembut, dresscode swatches), pill arch Our Love Story berbingkai wreath bunga kuning, galeri kolase Our Moments, kartu ATM silver Wedding Gift, dan foto oval penutup.",
     previewUrl: "/sandbox-tema/wedding-9"
   },
   {

@@ -271,8 +271,8 @@ export default function Step1ContactTheme({
                   : lockedTheme === "Wedding 11"
                   ? "Wedding 11 — Azure Mist Botanical Parallax"
                   : lockedTheme === "Wedding 10"
-                  ? "Wedding 10 — Zen Royal Video Parallax"
-                  : `${lockedTheme} — Sunny Meadow Scroll Motion`}
+                  ? "Wedding 10 — Noir Horizon Video Parallax"
+                  : `${lockedTheme} — Golden Bloom Scroll Motion`}
               </span>
               <span className="text-[11px] font-semibold text-slate-500 shrink-0">
                 Tema terpilih
