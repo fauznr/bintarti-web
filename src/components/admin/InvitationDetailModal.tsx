@@ -30,6 +30,7 @@ import {
   parseBankAccounts,
 } from "./types";
 import { PRIMARY_SITE_ORIGIN, rewriteUrlToOrigin } from "../../utils/storefront";
+import TimeRangePicker from "../formulir/TimeRangePicker";
 
 interface InvitationDetailModalProps {
   invitation: AdminInvitation;
@@ -715,7 +716,7 @@ export default function InvitationDetailModal({
                           {activeTheme === "Wedding 3" ? "Pemberkatan" : "Akad Nikah"}
                         </p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
+                          <div className="sm:col-span-2">
                             <label className={labelClass}>Tanggal</label>
                             <input
                               type="date"
@@ -724,14 +725,12 @@ export default function InvitationDetailModal({
                               className={inputClass}
                             />
                           </div>
-                          <div>
-                            <label className={labelClass}>Waktu</label>
-                            <input
-                              type="text"
+                          <div className="sm:col-span-2">
+                            <label className={labelClass}>Waktu / Jam</label>
+                            <TimeRangePicker
+                              compact
                               value={modalDetails.weddingData?.akadTime || ""}
-                              onChange={(e) => handleWeddingDataChange("akadTime", e.target.value)}
-                              placeholder="09:00 WIB"
-                              className={inputClass}
+                              onChange={(val) => handleWeddingDataChange("akadTime", val)}
                             />
                           </div>
                           <div className="sm:col-span-2">
@@ -761,7 +760,7 @@ export default function InvitationDetailModal({
                       <div className="sm:col-span-2 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/70 space-y-3">
                         <p className="text-xs font-extrabold text-slate-700">Resepsi Pernikahan</p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
+                          <div className="sm:col-span-2">
                             <label className={labelClass}>Tanggal Resepsi</label>
                             <input
                               type="date"
@@ -772,16 +771,12 @@ export default function InvitationDetailModal({
                               className={inputClass}
                             />
                           </div>
-                          <div>
-                            <label className={labelClass}>Waktu Resepsi</label>
-                            <input
-                              type="text"
+                          <div className="sm:col-span-2">
+                            <label className={labelClass}>Waktu / Jam Resepsi</label>
+                            <TimeRangePicker
+                              compact
                               value={modalDetails.weddingData?.resepsiTime || ""}
-                              onChange={(e) =>
-                                handleWeddingDataChange("resepsiTime", e.target.value)
-                              }
-                              placeholder="11:00 - Selesai"
-                              className={inputClass}
+                              onChange={(val) => handleWeddingDataChange("resepsiTime", val)}
                             />
                           </div>
                           <div className="sm:col-span-2">
@@ -921,7 +916,7 @@ export default function InvitationDetailModal({
                     </>
                   ) : (
                     <>
-                      <div>
+                      <div className="sm:col-span-2">
                         <label className={labelClass}>Tanggal Acara</label>
                         <input
                           type="date"
@@ -930,13 +925,12 @@ export default function InvitationDetailModal({
                           className={inputClass}
                         />
                       </div>
-                      <div>
-                        <label className={labelClass}>Waktu / Jam</label>
-                        <input
-                          type="time"
+                      <div className="sm:col-span-2">
+                        <label className={labelClass}>Waktu / Jam Acara</label>
+                        <TimeRangePicker
+                          compact
                           value={modalDetails.eventTime || ""}
-                          onChange={(e) => handleFieldChange("eventTime", e.target.value)}
-                          className={inputClass}
+                          onChange={(val) => handleFieldChange("eventTime", val)}
                         />
                       </div>
                       <div className="sm:col-span-2">

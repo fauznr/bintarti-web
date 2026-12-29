@@ -25,6 +25,7 @@ import {
   type DresscodeItem,
   getWeddingThemeConfig,
 } from "./config";
+import TimeRangePicker from "./TimeRangePicker";
 
 const OPENING_QUOTE_PRESETS = [
   {
@@ -452,7 +453,7 @@ export default function Step2EventDetails({
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="space-y-3.5">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Tanggal {weddingCfg.ceremonyShort} *
@@ -470,27 +471,20 @@ export default function Step2EventDetails({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Waktu / Jam {weddingCfg.ceremonyShort} *
                 </label>
-                {isEnhancedWedding ? (
-                  <input
-                    type="text"
-                    name="akadTime"
-                    placeholder="Contoh: 08.00 - 10.00 WIB"
-                    value={formData.akadTime}
-                    onChange={onInputChange}
-                    className={inputClass(errors.akadTime)}
-                  />
-                ) : (
-                  <input
-                    type="time"
-                    name="akadTime"
-                    value={formData.akadTime}
-                    onChange={onInputChange}
-                    className={inputClass(errors.akadTime)}
-                  />
-                )}
+                <TimeRangePicker
+                  id="akadTime"
+                  name="akadTime"
+                  value={formData.akadTime}
+                  hasError={Boolean(errors.akadTime)}
+                  onChange={(val) =>
+                    onInputChange({
+                      target: { name: "akadTime", value: val },
+                    } as React.ChangeEvent<HTMLInputElement>)
+                  }
+                />
                 {errors.akadTime && (
                   <p className="text-xs text-rose-600 font-semibold mt-1">{errors.akadTime}</p>
                 )}
@@ -617,7 +611,7 @@ export default function Step2EventDetails({
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-3.5">
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                       Tanggal Resepsi *
@@ -637,27 +631,20 @@ export default function Step2EventDetails({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                       Waktu / Jam Resepsi *
                     </label>
-                    {isEnhancedWedding ? (
-                      <input
-                        type="text"
-                        name="resepsiTime"
-                        placeholder="Contoh: 17.00 - 21.00 WIB"
-                        value={formData.resepsiTime}
-                        onChange={onInputChange}
-                        className={inputClass(errors.resepsiTime)}
-                      />
-                    ) : (
-                      <input
-                        type="time"
-                        name="resepsiTime"
-                        value={formData.resepsiTime}
-                        onChange={onInputChange}
-                        className={inputClass(errors.resepsiTime)}
-                      />
-                    )}
+                    <TimeRangePicker
+                      id="resepsiTime"
+                      name="resepsiTime"
+                      value={formData.resepsiTime}
+                      hasError={Boolean(errors.resepsiTime)}
+                      onChange={(val) =>
+                        onInputChange({
+                          target: { name: "resepsiTime", value: val },
+                        } as React.ChangeEvent<HTMLInputElement>)
+                      }
+                    />
                     {errors.resepsiTime && (
                       <p className="text-xs text-rose-600 font-semibold mt-1">
                         {errors.resepsiTime}
@@ -1280,7 +1267,7 @@ export default function Step2EventDetails({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-4">
             <div>
               <label
                 htmlFor="eventDate"
@@ -1310,13 +1297,16 @@ export default function Step2EventDetails({
               >
                 Waktu Acara *
               </label>
-              <input
-                type="time"
+              <TimeRangePicker
                 id="eventTime"
                 name="eventTime"
                 value={formData.eventTime}
-                onChange={onInputChange}
-                className={inputClass(errors.eventTime)}
+                hasError={Boolean(errors.eventTime)}
+                onChange={(val) =>
+                  onInputChange({
+                    target: { name: "eventTime", value: val },
+                  } as React.ChangeEvent<HTMLInputElement>)
+                }
               />
               {errors.eventTime && (
                 <p className="text-xs text-rose-600 font-semibold mt-1 flex items-center gap-1">

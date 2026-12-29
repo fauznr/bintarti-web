@@ -9,6 +9,7 @@ import {
   getAuthHeaders,
   parseBankAccounts,
 } from "./types";
+import TimeRangePicker from "../formulir/TimeRangePicker";
 
 interface CreateInvitationModalProps {
   musicCatalog: MusicCatalogItem[];
@@ -349,7 +350,7 @@ export default function CreateInvitationModal({
               Jadwal & Lokasi
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
+              <div className="sm:col-span-2">
                 <label className={labelClass}>Tanggal Acara</label>
                 <input
                   type="date"
@@ -358,13 +359,12 @@ export default function CreateInvitationModal({
                   className={inputClass}
                 />
               </div>
-              <div>
-                <label className={labelClass}>Waktu / Jam</label>
-                <input
-                  type="time"
+              <div className="sm:col-span-2">
+                <label className={labelClass}>Waktu / Jam Acara</label>
+                <TimeRangePicker
+                  compact
                   value={fields.eventTime || ""}
-                  onChange={(e) => setFields((prev) => ({ ...prev, eventTime: e.target.value }))}
-                  className={inputClass}
+                  onChange={(val) => setFields((prev) => ({ ...prev, eventTime: val }))}
                 />
               </div>
               <div className="sm:col-span-2">
