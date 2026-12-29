@@ -8,6 +8,7 @@ const DISALLOWED_PATHS = [
   "/checkin/",
   "/formulir/",
   "/sandbox-tema/",
+  "/sandbox-landing/",
   "/demo/",
 ];
 

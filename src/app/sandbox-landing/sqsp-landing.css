@@ -1,0 +1,148 @@
+/* Squarespace-inspired Editorial Sandbox Theme — strictly scoped to .sqsp-sandbox */
+.sqsp-sandbox {
+  --sqsp-black: #000000;
+  --sqsp-white: #ffffff;
+  --sqsp-charcoal: #242424;
+  --sqsp-hairline: #2e2e2e;
+  --sqsp-muted-dark: #a1a1a1;
+  --sqsp-muted-light: #555555;
+  font-family: "Plus Jakarta Sans", "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif !important;
+  background-color: #000000;
+  color: #ffffff;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sqsp-sandbox h1,
+.sqsp-sandbox h2,
+.sqsp-sandbox h3,
+.sqsp-sandbox h4,
+.sqsp-sandbox p,
+.sqsp-sandbox a,
+.sqsp-sandbox button,
+.sqsp-sandbox input,
+.sqsp-sandbox span,
+.sqsp-sandbox li {
+  font-family: "Plus Jakarta Sans", "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+/* Selective Editorial Serif (mirrors Clarkson Serif on Squarespace) */
+.sqsp-sandbox .sqsp-serif {
+  font-family: var(--font-cormorant-garamond), "Cormorant Garamond", Georgia, serif !important;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+/* Warm Cream -> Taupe -> Espresso -> Black Gradient Band (#get-started) */
+.sqsp-warm-gradient {
+  background: linear-gradient(
+    180deg,
+    #f4f1ec 0%,
+    #e9e3da 22%,
+    #a89d8f 54%,
+    #25201b 82%,
+    #000000 100%
+  );
+}
+
+/* Sharp Rectangular Squarespace CTA Button */
+.sqsp-btn-white {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #000000;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: background-color 0.22s ease, transform 0.22s ease;
+}
+
+.sqsp-btn-white:hover {
+  background-color: #e8e8e8;
+}
+
+.sqsp-btn-black {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 4px;
+  background-color: #000000;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: background-color 0.22s ease, transform 0.22s ease;
+}
+
+.sqsp-btn-black:hover {
+  background-color: #242424;
+}
+
+/* Hero gentle cinematic zoom */
+@keyframes sqspHeroBreath {
+  0% {
+    transform: scale(1.02);
+  }
+  50% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1.02);
+  }
+}
+
+.sqsp-hero-motion {
+  animation: sqspHeroBreath 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+.sqsp-hero-motion.is-paused {
+  animation-play-state: paused;
+}
+
+/* Slow ambient rotation for celestial dot sphere */
+@keyframes sqspSphereSpin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.03);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+.sqsp-sphere-spin {
+  animation: sqspSphereSpin 90s linear infinite;
+  transform-origin: center;
+}
+
+/* Accordion smooth height */
+.sqsp-accordion-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+  opacity: 0;
+}
+
+.sqsp-accordion-grid.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.sqsp-accordion-inner {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sqsp-hero-motion,
+  .sqsp-sphere-spin {
+    animation: none;
+  }
+}
