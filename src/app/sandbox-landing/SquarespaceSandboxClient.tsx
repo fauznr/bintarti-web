@@ -1795,13 +1795,16 @@ export default function SquarespaceSandboxClient({
         </div>
       </footer>
 
-      {/* Mobile-Only Sticky Bottom CTA Bar (Exact Squarespace Mobile Pattern) */}
+      {/* Mobile-Only Sticky Bottom CTA Bar (Floating Transparent Wrapper) */}
       <div
-        className={`lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-black/10 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-300 ${
+        className={`lg:hidden fixed bottom-0 inset-x-0 z-40 bg-transparent pointer-events-none px-4 pt-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] transition-transform duration-300 ${
           showMobileStickyCta ? "translate-y-0" : "translate-y-full"
         }`}
       >
-        <Link href="/formulir" className="sqsp-btn-black w-full h-[48px]">
+        <Link
+          href="/formulir"
+          className="sqsp-btn-black pointer-events-auto w-full h-[48px] border border-white/15 shadow-[0_10px_28px_rgba(0,0,0,0.32)]"
+        >
           Mulai Pesan Sekarang
         </Link>
       </div>
