@@ -158,28 +158,31 @@ export async function POST(request: Request) {
     if (!body) {
       return NextResponse.json({ error: "Format body JSON tidak valid" }, { status: 400 });
     }
-    const { invitationId, name, comment, rsvpStatus } = body;
+    const rawInvitationId = body.invitationId ?? body.invitation_id;
+    const rawName = body.name;
+    const rawComment = body.comment ?? body.message;
+    const rawRsvpStatus = body.rsvpStatus ?? body.rsvp_status;
 
     if (
-      typeof invitationId !== "string" ||
-      typeof name !== "string" ||
-      typeof comment !== "string" ||
-      !invitationId.trim() ||
-      invitationId.trim().length > 150 ||
-      !name.trim() ||
-      !comment.trim()
+      typeof rawInvitationId !== "string" ||
+      typeof rawName !== "string" ||
+      typeof rawComment !== "string" ||
+      !rawInvitationId.trim() ||
+      rawInvitationId.trim().length > 150 ||
+      !rawName.trim() ||
+      !rawComment.trim()
     ) {
       return NextResponse.json({ error: "invitationId, name, and comment are required" }, { status: 400 });
     }
 
-    const cleanName = name.trim().slice(0, 100);
-    const cleanComment = comment.trim().slice(0, 1000);
+    const cleanName = rawName.trim().slice(0, 100);
+    const cleanComment = rawComment.trim().slice(0, 1000);
     const cleanRsvp =
-      typeof rsvpStatus === "string" && rsvpStatus.trim()
-        ? rsvpStatus.trim().slice(0, 60)
+      typeof rawRsvpStatus === "string" && rawRsvpStatus.trim()
+        ? rawRsvpStatus.trim().slice(0, 60)
         : null;
 
-    const resolvedId = await resolveInvitationId(invitationId);
+    const resolvedId = await resolveInvitationId(rawInvitationId);
     const supabase = getSupabaseAdmin();
 
     const { data, error } = await supabase

@@ -340,9 +340,10 @@ export default function BirthdayInvitationView({
 
   // Fetch live comments for real invitations
   useEffect(() => {
-    if (!isCustomInvitation || !themeId) return;
+    const activeId = invitationData?.id || themeId;
+    if (!isCustomInvitation || !activeId) return;
     let cancelled = false;
-    fetch(`/api/comments?invitationId=${encodeURIComponent(themeId)}`)
+    fetch(`/api/comments?invitationId=${encodeURIComponent(activeId)}`)
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
         if (!cancelled && Array.isArray(data)) {
@@ -353,7 +354,7 @@ export default function BirthdayInvitationView({
     return () => {
       cancelled = true;
     };
-  }, [isCustomInvitation, themeId]);
+  }, [isCustomInvitation, invitationData?.id, themeId]);
 
   const parsed = useMemo(() => {
     const childFullName =
@@ -702,20 +703,20 @@ export default function BirthdayInvitationView({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            invitation_id: themeId,
+            invitationId: invitationData?.id || themeId,
             name: cleanName,
-            rsvp_status: formRsvp,
+            rsvpStatus: formRsvp,
             comment: cleanMsg,
           }),
         });
         if (res.ok) {
           const saved = await res.json().catch(() => null);
           const nextItem: CommentItem = {
-            id: saved?.id || Date.now(),
+            id: saved?.comment?.id || saved?.id || Date.now(),
             name: cleanName,
             rsvp_status: formRsvp,
             comment: cleanMsg,
-            created_at: new Date().toISOString(),
+            created_at: saved?.comment?.created_at || new Date().toISOString(),
           };
           setComments((prev) => [nextItem, ...prev]);
           setFormComment("");

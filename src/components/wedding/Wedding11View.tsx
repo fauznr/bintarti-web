@@ -1251,9 +1251,9 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            invitation_id: resolvedThemeId,
+            invitationId: resolvedThemeId,
             name: cleanName,
-            rsvp_status: statusLabel,
+            rsvpStatus: statusLabel,
             comment: cleanMsg,
           }),
         });
@@ -1261,11 +1261,11 @@ export default function Wedding11View({ invitationData, guestName, themeId }: Pr
           const saved = await res.json().catch(() => null);
           setComments((prev) => [
             {
-              id: saved?.id || Date.now(),
+              id: saved?.comment?.id || saved?.id || Date.now(),
               name: cleanName,
               rsvp_status: statusLabel,
               comment: cleanMsg,
-              created_at: new Date().toISOString(),
+              created_at: saved?.comment?.created_at || new Date().toISOString(),
             },
             ...prev,
           ]);
