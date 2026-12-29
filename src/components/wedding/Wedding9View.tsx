@@ -1120,6 +1120,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
 
   // Direct DOM refs for 60-120fps zero-re-render camera & overlay choreography
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const stageImgWrapRef = useRef<HTMLDivElement | null>(null);
   const cloudWashRef = useRef<HTMLDivElement | null>(null);
@@ -1134,6 +1135,8 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
   const targetProgressRef = useRef(0);
   const smoothProgressRef = useRef(0);
   const lastActiveDotRef = useRef(0);
+  const isSteppingRef = useRef(false);
+  const animateToStepRef = useRef<((targetIdx: number, duration?: number) => void) | null>(null);
 
   // Load real comments for custom invitations
   useEffect(() => {
@@ -1270,7 +1273,8 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
       const current = smoothProgressRef.current;
       const diff = target - current;
 
-      if (Math.abs(diff) < 0.0006) {
+      // Follow the theatrical sine step curve 1:1 during discrete cinematic stepping
+      if (isSteppingRef.current || Math.abs(diff) < 0.0006) {
         smoothProgressRef.current = target;
         applyProgressToDom(target);
         isLooping = false;
@@ -1313,7 +1317,167 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
     };
   }, [isOpened, maxProgress, applyProgressToDom]);
 
+  // ─── 1-Scroll = 1-Scene Discrete Cinematic Step Navigation (matching Wedding 11) ───
+  useEffect(() => {
+    if (!isOpened) return;
+    const scroller = scrollContainerRef.current;
+    if (!scroller) return;
+
+    const phaseBIdx = maxProgress;
+    let animId = 0;
+    let finishTimer: ReturnType<typeof setTimeout> | null = null;
+    let lockedUntil = 0;
+    let lastDir = 0;
+    let touchStartY = 0;
+    let touchStartTop = 0;
+    let touchInsideInner = false;
+
+    const animateToStep = (targetIdx: number, duration = 1350) => {
+      const clampedIdx = Math.max(0, Math.min(phaseBIdx, targetIdx));
+      const vh = scroller.clientHeight || window.innerHeight || 800;
+      const startTop = scroller.scrollTop;
+      const targetTop = clampedIdx * vh;
+
+      cancelAnimationFrame(animId);
+      if (finishTimer) {
+        clearTimeout(finishTimer);
+        finishTimer = null;
+      }
+      if (Math.abs(targetTop - startTop) < 2) {
+        scroller.scrollTop = targetTop;
+        isSteppingRef.current = false;
+        lockedUntil = 0;
+        return;
+      }
+
+      isSteppingRef.current = true;
+      lastDir = targetTop > startTop ? 1 : -1;
+      const startTime = performance.now();
+      lockedUntil = startTime + duration + 60;
+
+      const finish = () => {
+        cancelAnimationFrame(animId);
+        if (finishTimer) {
+          clearTimeout(finishTimer);
+          finishTimer = null;
+        }
+        scroller.scrollTop = targetTop;
+        isSteppingRef.current = false;
+      };
+
+      const step = () => {
+        const t = Math.max(0, Math.min(1, (performance.now() - startTime) / duration));
+        // Slow theatrical sine ease-in-out: gentle start, dramatic velvety glide, whisper-soft landing
+        const eased = -(Math.cos(Math.PI * t) - 1) / 2;
+        scroller.scrollTop = startTop + (targetTop - startTop) * eased;
+        if (t < 1) {
+          animId = requestAnimationFrame(step);
+        } else {
+          finish();
+        }
+      };
+      animId = requestAnimationFrame(step);
+      finishTimer = setTimeout(finish, duration + 50);
+    };
+
+    animateToStepRef.current = animateToStep;
+
+    const hasModalOpen = () => Boolean(document.querySelector("[data-sunny-modal='true']"));
+
+    const onWheel = (e: WheelEvent) => {
+      if (hasModalOpen()) return;
+      const targetEl = e.target as HTMLElement | null;
+      if (targetEl?.closest?.("[data-inner-scroll]")) return;
+
+      const vh = scroller.clientHeight || window.innerHeight || 800;
+      const phaseBTop = phaseBIdx * vh;
+      const top = scroller.scrollTop;
+
+      const inPhaseA = top < phaseBTop - 6;
+      const atPhaseBTopGoingUp = top <= phaseBTop + 18 && e.deltaY < 0;
+      if (!inPhaseA && !atPhaseBTopGoingUp) return;
+
+      e.preventDefault();
+      if (Math.abs(e.deltaY) < 6) return;
+
+      const dir = e.deltaY > 0 ? 1 : -1;
+      const now = performance.now();
+      if (isSteppingRef.current && now >= lockedUntil) {
+        isSteppingRef.current = false;
+      }
+      if (isSteppingRef.current || (dir === lastDir && now < lockedUntil)) return;
+
+      const currentIdx = Math.round(top / vh);
+      const nextIdx =
+        dir > 0 ? Math.min(phaseBIdx, currentIdx + 1) : Math.max(0, currentIdx - 1);
+      if (nextIdx !== currentIdx) animateToStep(nextIdx, 1350);
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (hasModalOpen() || e.touches.length !== 1) return;
+      const targetEl = e.target as HTMLElement | null;
+      touchInsideInner = Boolean(targetEl?.closest?.("[data-inner-scroll]"));
+      touchStartY = e.touches[0].clientY;
+      touchStartTop = scroller.scrollTop;
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (hasModalOpen() || touchInsideInner || e.touches.length !== 1) return;
+      const vh = scroller.clientHeight || window.innerHeight || 800;
+      const phaseBTop = phaseBIdx * vh;
+      const dy = touchStartY - e.touches[0].clientY;
+      const inPhaseA = touchStartTop < phaseBTop - 6;
+      const atPhaseBTopPullingDown = touchStartTop <= phaseBTop + 18 && dy < -6;
+      if (inPhaseA || atPhaseBTopPullingDown) e.preventDefault();
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (
+        hasModalOpen() ||
+        touchInsideInner ||
+        isSteppingRef.current ||
+        e.changedTouches.length !== 1
+      ) {
+        return;
+      }
+      const dy = touchStartY - e.changedTouches[0].clientY;
+      if (Math.abs(dy) < 28) return;
+
+      const vh = scroller.clientHeight || window.innerHeight || 800;
+      const phaseBTop = phaseBIdx * vh;
+      const inPhaseA = touchStartTop < phaseBTop - 6;
+      const atPhaseBTopPullingDown = touchStartTop <= phaseBTop + 18 && dy < 0;
+      if (!inPhaseA && !atPhaseBTopPullingDown) return;
+
+      const currentIdx = Math.round(touchStartTop / vh);
+      const nextIdx =
+        dy > 0 ? Math.min(phaseBIdx, currentIdx + 1) : Math.max(0, currentIdx - 1);
+      if (nextIdx !== currentIdx) animateToStep(nextIdx, 1250);
+    };
+
+    const touchTarget = stageWrapperRef.current || scroller;
+    window.addEventListener("wheel", onWheel, { passive: false });
+    touchTarget.addEventListener("touchstart", onTouchStart, { passive: true });
+    touchTarget.addEventListener("touchmove", onTouchMove, { passive: false });
+    touchTarget.addEventListener("touchend", onTouchEnd, { passive: true });
+
+    return () => {
+      cancelAnimationFrame(animId);
+      if (finishTimer) clearTimeout(finishTimer);
+      isSteppingRef.current = false;
+      animateToStepRef.current = null;
+      window.removeEventListener("wheel", onWheel);
+      touchTarget.removeEventListener("touchstart", onTouchStart);
+      touchTarget.removeEventListener("touchmove", onTouchMove);
+      touchTarget.removeEventListener("touchend", onTouchEnd);
+    };
+  }, [isOpened, maxProgress]);
+
   const jumpToScene = useCallback((idx: number) => {
+    if (animateToStepRef.current) {
+      animateToStepRef.current(idx, 1250);
+      return;
+    }
     const scroller = scrollContainerRef.current;
     if (!scroller) return;
     const vh = scroller.clientHeight || window.innerHeight || 800;
@@ -1345,13 +1509,37 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
       if (!isOpened) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (
+        e.key !== "ArrowDown" &&
+        e.key !== "PageDown" &&
+        e.key !== "ArrowUp" &&
+        e.key !== "PageUp"
+      ) {
+        return;
+      }
 
-      if (e.key === "ArrowDown" && lastActiveDotRef.current < maxProgress) {
-        e.preventDefault();
-        jumpToScene(lastActiveDotRef.current + 1);
-      } else if (e.key === "ArrowUp" && lastActiveDotRef.current > 0 && lastActiveDotRef.current < maxProgress) {
-        e.preventDefault();
-        jumpToScene(lastActiveDotRef.current - 1);
+      const scroller = scrollContainerRef.current;
+      if (!scroller) return;
+      const vh = scroller.clientHeight || window.innerHeight || 800;
+      const phaseBTop = maxProgress * vh;
+      const top = scroller.scrollTop;
+      const goingDown = e.key === "ArrowDown" || e.key === "PageDown";
+      const inPhaseA = top < phaseBTop - 6;
+      const atPhaseBTopGoingUp = top <= phaseBTop + 18 && !goingDown;
+      if (!inPhaseA && !atPhaseBTopGoingUp) return;
+
+      e.preventDefault();
+      if (isSteppingRef.current) return;
+      const currentIdx = Math.round(top / vh);
+      const nextIdx = goingDown
+        ? Math.min(maxProgress, currentIdx + 1)
+        : Math.max(0, currentIdx - 1);
+      if (nextIdx !== currentIdx) {
+        if (animateToStepRef.current) {
+          animateToStepRef.current(nextIdx, 1300);
+        } else {
+          jumpToScene(nextIdx);
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -1544,7 +1732,10 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
       {/* ════════════════════════════════════════════════════════════════
           CENTERED MOBILE STAGE CONTAINER (440px MAX ON DESKTOP)
           ════════════════════════════════════════════════════════════════ */}
-      <div className="relative mx-auto w-full max-w-[440px] h-[100dvh] bg-[#F4F1EC] overflow-hidden shadow-[0_0_80px_rgba(0,0,0,0.65)]">
+      <div
+        ref={stageWrapperRef}
+        className="relative mx-auto w-full max-w-[440px] h-[100dvh] bg-[#F4F1EC] overflow-hidden shadow-[0_0_80px_rgba(0,0,0,0.65)]"
+      >
         {/* ─── LAYER 1: FIXED PARALLAX STAGE (#stage) ──────────────────── */}
         <div
           id="stage"
@@ -1911,22 +2102,19 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
           </div>
         )}
 
-        {/* ─── LAYER 2: SCROLL-SNAP TRACK + EDITORIAL STACK ─── */}
+        {/* ─── LAYER 2: CINEMATIC STEP TRACK + EDITORIAL STACK ─── */}
         <div
           ref={scrollContainerRef}
           className={`relative z-20 w-full h-[100dvh] sunny-scroll-hidden ${
-            isOpened
-              ? "overflow-y-auto snap-y snap-mandatory"
-              : "overflow-hidden"
+            isOpened ? "overflow-y-auto" : "overflow-hidden"
           }`}
-          style={{ scrollBehavior: "smooth" }}
         >
-          {/* Dynamic Scroll-Snap Scene Triggers driving #stage choreography */}
+          {/* Dynamic Scene Triggers driving #stage choreography (1 scroll = 1 cinematic scene) */}
           {stageScenes.map((scene) => (
             <div
               key={scene.id}
               id={`sunny-scene-${scene.id}`}
-              className="w-full h-[100dvh] snap-start snap-always pointer-events-none"
+              className="w-full h-[100dvh] pointer-events-none"
               aria-hidden="true"
             />
           ))}
@@ -1936,7 +2124,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
               ════════════════════════════════════════════════════════════ */}
           <div
             id="sunny-editorial"
-            className="relative w-full min-h-[100dvh] snap-start select-text pb-6"
+            className="relative w-full min-h-[100dvh] select-text pb-6"
           >
             {/* COUNTDOWN & SAVE THE DATE */}
             <section className="pt-14 pb-12 px-6 text-center text-black">
@@ -2511,6 +2699,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
       {/* ─── GALLERY LIGHTBOX MODAL ──────────────────────────────────── */}
       {lightboxIdx !== null && parsed.gallery[lightboxIdx] && (
         <div
+          data-sunny-modal="true"
           className="fixed inset-0 z-[100] bg-black/92 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setLightboxIdx(null)}
         >
@@ -2574,6 +2763,7 @@ export default function Wedding9View({ invitationData, guestName, themeId }: Pro
       {/* ─── QR CHECK-IN MODAL ───────────────────────────────────────── */}
       {showQrModal && (
         <div
+          data-sunny-modal="true"
           className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-5"
           onClick={() => setShowQrModal(false)}
         >
