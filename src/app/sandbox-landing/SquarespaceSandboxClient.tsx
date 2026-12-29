@@ -822,7 +822,7 @@ export default function SquarespaceSandboxClient({
             ================================================================== */}
         <section
           id="homepage-hero"
-          className="relative min-h-[78vh] lg:min-h-[820px] flex flex-col justify-between overflow-hidden bg-black pt-[128px] sm:pt-[152px] lg:pt-[176px]"
+          className="relative min-h-[540px] sm:min-h-[640px] lg:min-h-[820px] flex flex-col justify-center lg:justify-between overflow-hidden bg-black pt-[104px] pb-[72px] sm:pt-[140px] sm:pb-[88px] lg:pt-[176px] lg:pb-0"
         >
           {/* Full-Bleed Editorial Background */}
           <div className="absolute inset-0 z-0 overflow-hidden">
@@ -848,17 +848,17 @@ export default function SquarespaceSandboxClient({
 
           {/* Centered Hero Copy Stack */}
           <div className="relative z-10 max-w-[820px] mx-auto px-5 sm:px-8 text-center">
-            <h1 className="text-[42px] sm:text-[56px] lg:text-[66px] font-normal tracking-[-0.03em] leading-[1.03] text-white">
+            <h1 className="text-[38px] sm:text-[56px] lg:text-[66px] font-normal tracking-[-0.03em] leading-[1.05] lg:leading-[1.03] text-white">
               Undangan digital
               <br />
               yang terasa nyata
             </h1>
 
-            <div className="mt-8 sm:mt-9 flex flex-col items-center gap-3.5">
-              <Link href="/formulir" className="sqsp-btn-white h-[56px] sm:h-[60px] px-8 sm:px-10">
+            <div className="mt-6 sm:mt-9 flex flex-col items-center gap-3 sm:gap-3.5">
+              <Link href="/formulir" className="sqsp-btn-white h-[54px] sm:h-[60px] px-8 sm:px-10">
                 Mulai Pesan
               </Link>
-              <p className="text-[13px] text-white/75 font-normal">
+              <p className="text-[13px] text-white/80 font-normal">
                 Pengerjaan 1×24 jam. Revisi data gratis.
               </p>
             </div>
@@ -921,14 +921,14 @@ export default function SquarespaceSandboxClient({
         {/* ==================================================================
             2. STATS BAND — Solid #000000 (3 cols Desktop / 2+1 Mobile)
             ================================================================== */}
-        <section className="bg-black text-white pt-14 pb-20 sm:pt-20 sm:pb-24 px-5 sm:px-8">
+        <section className="bg-black text-white pt-4 pb-16 sm:pt-16 sm:pb-24 lg:pt-20 px-5 sm:px-8">
           <div className="max-w-[960px] mx-auto text-center">
-            <p className="text-[15px] sm:text-[17px] text-[#B3B3B3] max-w-xl mx-auto leading-relaxed">
+            <p className="text-[14.5px] sm:text-[17px] text-[#B3B3B3] max-w-[300px] sm:max-w-xl mx-auto leading-relaxed">
               Dipercaya pasangan dan keluarga di seluruh Indonesia untuk merayakan momen paling
               bermakna.
             </p>
 
-            <div className="mt-10 sm:mt-14 grid grid-cols-2 sm:grid-cols-3 gap-y-10 gap-x-6">
+            <div className="mt-8 sm:mt-14 grid grid-cols-2 sm:grid-cols-3 gap-y-9 sm:gap-y-10 gap-x-6">
               <div>
                 <p className="text-[38px] sm:text-[52px] font-light tracking-[-0.03em] leading-none text-white tabular-nums">
                   28+
