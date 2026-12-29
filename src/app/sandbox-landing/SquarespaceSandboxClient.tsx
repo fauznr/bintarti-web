@@ -599,13 +599,13 @@ export default function SquarespaceSandboxClient({
       >
         <div className="max-w-[1440px] mx-auto h-[68px] lg:h-[80px] px-5 sm:px-8 lg:px-10 flex items-center justify-between gap-6">
           {/* Left Brand Lockup */}
-          <Link href="/sandbox-landing" className="flex items-center gap-3 shrink-0 group">
-            <span className="w-7 h-7 rounded-[3px] bg-white p-0.5 flex items-center justify-center shrink-0">
+          <Link href="/sandbox-landing" className="flex items-center gap-2.5 shrink-0 group">
+            <span className="w-8 h-8 flex items-center justify-center shrink-0">
               <Image
                 src="/logo.png"
                 alt="Logo Bintarti"
-                width={24}
-                height={24}
+                width={32}
+                height={32}
                 className="w-full h-full object-contain"
                 priority
               />
@@ -719,14 +719,14 @@ export default function SquarespaceSandboxClient({
             <Link
               href="/sandbox-landing"
               onClick={() => setMobileDrawerOpen(false)}
-              className="flex items-center gap-3"
+              className="flex items-center gap-2.5"
             >
-              <span className="w-7 h-7 rounded-[3px] bg-white p-0.5 flex items-center justify-center">
+              <span className="w-8 h-8 flex items-center justify-center">
                 <Image
                   src="/logo.png"
                   alt="Logo Bintarti"
-                  width={24}
-                  height={24}
+                  width={32}
+                  height={32}
                   className="w-full h-full object-contain"
                 />
               </span>
@@ -1639,13 +1639,13 @@ export default function SquarespaceSandboxClient({
           <div className="hidden lg:grid lg:grid-cols-12 gap-10 pb-16">
             <div className="lg:col-span-4 flex flex-col justify-between gap-8">
               <div>
-                <div className="flex items-center gap-3">
-                  <span className="w-7 h-7 rounded-[3px] bg-white p-0.5 flex items-center justify-center">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 flex items-center justify-center">
                     <Image
                       src="/logo.png"
                       alt="Logo Bintarti"
-                      width={24}
-                      height={24}
+                      width={32}
+                      height={32}
                       className="w-full h-full object-contain"
                     />
                   </span>
@@ -1797,11 +1797,11 @@ export default function SquarespaceSandboxClient({
 
       {/* Mobile-Only Sticky Bottom CTA Bar (Exact Squarespace Mobile Pattern) */}
       <div
-        className={`lg:hidden fixed bottom-0 inset-x-0 z-40 bg-black/95 backdrop-blur-md border-t border-white/15 px-4 py-3 transition-transform duration-300 ${
+        className={`lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-black/10 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-300 ${
           showMobileStickyCta ? "translate-y-0" : "translate-y-full"
         }`}
       >
-        <Link href="/formulir" className="sqsp-btn-white w-full h-[46px]">
+        <Link href="/formulir" className="sqsp-btn-black w-full h-[48px]">
           Mulai Pesan Sekarang
         </Link>
       </div>
