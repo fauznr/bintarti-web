@@ -108,12 +108,20 @@ const FEATURE_SLIDES: FeatureSlide[] = [
   },
 ];
 
-const PLATFORM_CARDS = [
+const PLATFORM_CARDS: Array<{
+  id: string;
+  title: string;
+  desc: string;
+  image?: string;
+  href: string;
+  badge: string;
+  icon: typeof Users;
+}> = [
   {
     id: "guest-panel",
     title: "Panel Kelola Tamu",
     desc: "Buat link undangan personal tanpa batas dan pantau status kirim untuk ratusan tamu.",
-    image: "/sandbox-sqsp/platform-orchid.jpg",
+    image: "/sandbox-sqsp/platform-guest-panel.jpg",
     href: "/cek-undangan",
     badge: "Unlimited Tamu",
     icon: Users,
@@ -122,7 +130,7 @@ const PLATFORM_CARDS = [
     id: "qr-scanner",
     title: "Scanner QR Ber-PIN",
     desc: "Check-in tamu kurang dari 2 detik langsung di browser HP petugas dengan anti-duplikasi.",
-    image: "/sandbox-sqsp/platform-waxseal.jpg",
+    image: "/sandbox-sqsp/platform-qr-scanner.jpg",
     href: "/checkin/scan",
     badge: "Paket PRO",
     icon: QrCode,
@@ -131,7 +139,7 @@ const PLATFORM_CARDS = [
     id: "music-gallery",
     title: "Musik & Galeri HD",
     desc: "Lagu latar terkurasi atau pilihan sendiri, galeri foto responsif, dan integrasi video YouTube.",
-    image: "/sandbox-sqsp/feature-reception.jpg",
+    image: "/sandbox-sqsp/platform-music-gallery.jpg",
     href: "/katalog",
     badge: "HD & Ringan",
     icon: Music,
@@ -140,7 +148,6 @@ const PLATFORM_CARDS = [
     id: "analytics-pdf",
     title: "Statistik & Laporan PDF",
     desc: "Grafik persentase hadir real-time, riwayat jam kedatangan, dan ekspor laporan PDF siap cetak.",
-    image: "/sandbox-sqsp/platform-orchid.jpg",
     href: "/cek-undangan",
     badge: "Rekap Otomatis",
     icon: BarChart3,
@@ -149,7 +156,7 @@ const PLATFORM_CARDS = [
     id: "white-label",
     title: "Kemitraan Reseller",
     desc: "Buka bisnis undangan digital dengan website katalog, subdomain, atau domain pribadi Anda sendiri.",
-    image: "/sandbox-sqsp/platform-waxseal.jpg",
+    image: "/sandbox-sqsp/platform-reseller.jpg",
     href: "/reseller",
     badge: "White-Label",
     icon: Store,
@@ -1119,22 +1126,90 @@ export default function SquarespaceSandboxClient({
                   <Link
                     key={card.id}
                     href={card.href}
-                    className="group relative w-[80vw] sm:w-[310px] lg:w-[320px] aspect-[3/4] shrink-0 snap-start rounded-xl overflow-hidden bg-black text-white p-6 flex flex-col justify-between"
+                    className="group relative w-[80vw] sm:w-[310px] lg:w-[320px] aspect-[3/4] shrink-0 snap-start rounded-xl overflow-hidden bg-[#060606] text-white p-6 flex flex-col justify-between"
                   >
-                    <Image
-                      src={card.image}
-                      alt={card.title}
-                      fill
-                      sizes="320px"
-                      className="object-cover opacity-80 group-hover:scale-[1.04] transition-transform duration-700"
-                    />
-                    <div
-                      className="absolute inset-0"
-                      style={{
-                        background:
-                          "linear-gradient(180deg, rgba(0,0,0,0.86) 0%, rgba(0,0,0,0.22) 48%, rgba(0,0,0,0.72) 100%)",
-                      }}
-                    />
+                    {card.image ? (
+                      <>
+                        <Image
+                          src={card.image}
+                          alt={card.title}
+                          fill
+                          sizes="320px"
+                          className="object-cover object-center opacity-95 group-hover:scale-[1.04] transition-transform duration-700"
+                        />
+                        <div
+                          className="absolute inset-0"
+                          style={{
+                            background:
+                              "linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.08) 46%, rgba(0,0,0,0.68) 100%)",
+                          }}
+                        />
+                      </>
+                    ) : (
+                      /* Bespoke Dark-Obsidian Studio Artwork for Statistik & Laporan PDF */
+                      <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
+                        {/* Dark studio backdrop & honed slate surface horizon */}
+                        <div
+                          className="absolute inset-0"
+                          style={{
+                            background:
+                              "linear-gradient(180deg, #050505 0%, #070708 44%, #1a1b1e 45%, #121316 70%, #070709 100%)",
+                          }}
+                        />
+                        <div
+                          className="absolute inset-0"
+                          style={{
+                            background:
+                              "radial-gradient(ellipse 85% 55% at 78% 58%, rgba(235,226,210,0.14) 0%, rgba(255,255,255,0.03) 45%, transparent 72%)",
+                          }}
+                        />
+
+                        {/* Sculptural Dark-Glass Analytics & Archival PDF Folio */}
+                        <div className="absolute inset-x-6 bottom-[78px] top-[44%] flex items-end justify-center group-hover:scale-[1.03] transition-transform duration-700">
+                          {/* Back ivory-edged archival report folio */}
+                          <div className="absolute right-1 bottom-2 w-[78%] h-[126px] rounded-[7px] bg-gradient-to-br from-[#232428] to-[#0e0f12] border border-white/12 shadow-[0_18px_40px_rgba(0,0,0,0.8)] rotate-[5deg] overflow-hidden">
+                            <div className="absolute inset-y-0 right-0 w-[4px] bg-gradient-to-b from-[#e8e0d2]/75 via-[#c5b9a6]/55 to-[#8e8373]/40" />
+                          </div>
+
+                          {/* Front smoked-obsidian glass statistics card */}
+                          <div className="relative w-full rounded-[8px] bg-gradient-to-b from-[#17181c]/95 to-[#0b0c0e]/98 border border-white/14 p-4 shadow-[0_24px_50px_rgba(0,0,0,0.9)]">
+                            <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent" />
+                            <div className="flex items-center justify-between text-[9px] uppercase tracking-[0.16em] text-white/50">
+                              <span>Rekap Kehadiran</span>
+                              <span className="px-1.5 py-0.5 rounded-[3px] bg-white/10 text-[#e8dfd1] font-semibold">
+                                PDF
+                              </span>
+                            </div>
+
+                            {/* Ascending sculptural bars */}
+                            <div className="mt-4 h-[68px] flex items-end justify-between gap-2.5 px-1">
+                              {[
+                                { h: "34%", tone: "from-white/25 to-white/[0.04]" },
+                                { h: "52%", tone: "from-white/30 to-white/[0.05]" },
+                                { h: "68%", tone: "from-white/35 to-white/[0.06]" },
+                                { h: "82%", tone: "from-white/45 to-white/[0.08]" },
+                                { h: "100%", tone: "from-[#ebe2d4]/85 via-[#b9ad9b]/45 to-white/10" },
+                              ].map((bar, i) => (
+                                <div
+                                  key={i}
+                                  style={{ height: bar.h }}
+                                  className={`flex-1 rounded-t-[3px] bg-gradient-to-b ${bar.tone} border-t border-white/30`}
+                                />
+                              ))}
+                            </div>
+
+                            <div className="mt-3 pt-2.5 border-t border-white/10 flex items-baseline justify-between">
+                              <span className="text-sm font-medium text-white tabular-nums">
+                                94% Hadir
+                              </span>
+                              <span className="text-[10px] text-white/50 tabular-nums">
+                                248 / 264 Tamu
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
                     <div className="relative z-10">
                       <h3 className="text-[22px] font-medium tracking-[-0.015em] text-white">
