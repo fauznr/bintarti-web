@@ -20,6 +20,7 @@ import {
   ChevronDown,
   ChevronUp,
   RotateCcw,
+  X,
 } from "lucide-react";
 import type { ResellerProfile } from "./ResellerAuth";
 import { formatRupiah, getAuthHeaders, getWhatsAppLink } from "../admin/types";
@@ -84,6 +85,9 @@ export default function ResellerLandingTab({
   const [showAdvancedPricing, setShowAdvancedPricing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [requestThemeModalOpen, setRequestThemeModalOpen] = useState(false);
+  const [customThemeConcept, setCustomThemeConcept] = useState("");
+  const [customThemeRefUrl, setCustomThemeRefUrl] = useState("");
 
   useEffect(() => {
     const cfg = reseller.storefrontConfig || {};
@@ -535,19 +539,24 @@ export default function ResellerLandingTab({
 
       {/* Main Editor Form */}
       <form onSubmit={handleSave} className="space-y-5">
-        {/* 3 Theme Selector Cards */}
+        {/* Theme Selector Cards (3 Preset Themes + Request Custom Theme to Admin) */}
         <div className="neoxa-card p-5 sm:p-6 space-y-4">
-          <div>
-            <h3 className="text-sm sm:text-base font-medium text-[#171717] flex items-center gap-2">
-              <Palette className="w-4 h-4 text-[#171717]" /> Pilih 1 dari 3 Tema Landing Page
-            </h3>
-            <p className="text-xs text-[#737373] mt-0.5">
-              Anda dapat mengganti tampilan website katalog kapan saja sesuai karakter target pasar
-              Anda.
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm sm:text-base font-medium text-[#171717] flex items-center gap-2">
+                <Palette className="w-4 h-4 text-[#171717]" /> Pilih Tema Landing Page
+              </h3>
+              <p className="text-xs text-[#737373] mt-0.5">
+                Anda dapat mengganti tampilan website katalog kapan saja sesuai karakter target pasar
+                Anda, atau ajukan request tema custom ke Admin.
+              </p>
+            </div>
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#F5F5F5] border border-neutral-200 text-[10.5px] font-medium text-[#525252] self-start sm:self-center shrink-0">
+              3 Tema Siap Pakai + Custom
+            </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
             {LANDING_THEMES.map((theme) => {
               const selected = form.landingTheme === theme.id;
               return (
@@ -621,6 +630,52 @@ export default function ResellerLandingTab({
                 </div>
               );
             })}
+
+            {/* 4th Card: Request Custom Theme to Admin */}
+            <div className="rounded-xl border border-dashed border-neutral-300 bg-[#FAFAFA] hover:border-[#171717] hover:bg-white p-4 transition-all flex flex-col justify-between gap-3">
+              <div>
+                <div className="h-16 rounded-xl border border-black/8 bg-gradient-to-br from-[#EBEBFC] via-[#F7EFF7] to-[#EDF4EA] p-3 flex flex-col justify-between mb-3">
+                  <div className="flex items-center justify-between">
+                    <span className="px-2 py-0.5 rounded-full bg-white/90 text-[#171717] text-[9px] font-bold uppercase tracking-wider">
+                      By Request
+                    </span>
+                    <Palette className="w-4 h-4 text-[#171717]/75" />
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-3.5 h-3.5 rounded-full bg-[#171717]" />
+                    <span className="w-3.5 h-3.5 rounded-full bg-[#D8B4FE]" />
+                    <span className="w-3.5 h-3.5 rounded-full bg-[#A7F3D0]" />
+                    <span className="text-[10px] font-semibold text-[#525252] ml-1">
+                      Warna &amp; Layout Custom
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="font-black text-slate-900 text-xs sm:text-sm">
+                    Request Tema Custom
+                  </h4>
+                </div>
+                <p className="text-[11px] font-semibold text-slate-500">
+                  Desain Eksklusif untuk Brand Anda
+                </p>
+                <p className="text-[11px] text-slate-600 mt-1.5 leading-relaxed">
+                  Ingin tampilan landing page khusus sesuai identitas warna, font, atau referensi
+                  website brand Anda? Ajukan request langsung ke tim Admin.
+                </p>
+              </div>
+
+              <div className="pt-2 border-t border-slate-200/70">
+                <button
+                  type="button"
+                  onClick={() => setRequestThemeModalOpen(true)}
+                  className="w-full py-2 px-3 rounded-lg bg-[#171717] hover:bg-[#404040] text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  Request ke Admin
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1217,6 +1272,116 @@ export default function ResellerLandingTab({
           </button>
         </div>
       </form>
+
+      {/* Request Custom Landing Page Theme Modal */}
+      {requestThemeModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+          onClick={() => setRequestThemeModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-2xl border border-neutral-200 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-neutral-100 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#EBEBFC] text-[#171717] flex items-center justify-center shrink-0">
+                  <Palette className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-semibold text-[#171717]">
+                    Request Tema Landing Page Custom
+                  </h4>
+                  <p className="text-[11px] text-[#737373]">
+                    Kirim detail konsep Anda langsung ke Admin via WhatsApp
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRequestThemeModalOpen(false)}
+                className="p-1.5 rounded-lg text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 cursor-pointer"
+                aria-label="Tutup"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div className="p-3 rounded-xl bg-[#FAFAFA] border border-neutral-200/80 text-[11px] text-[#525252] space-y-0.5">
+                <p>
+                  Brand: <strong className="text-[#171717]">{reseller.brandName}</strong>
+                </p>
+                <p className="truncate">
+                  Toko: <strong className="text-[#171717]">{primaryStoreUrl}</strong>
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#171717] mb-1.5">
+                  Konsep / Warna / Gaya yang Diinginkan
+                </label>
+                <textarea
+                  rows={3}
+                  value={customThemeConcept}
+                  onChange={(e) => setCustomThemeConcept(e.target.value)}
+                  placeholder="Contoh: Nuansa sage green & krem, gaya minimalis elegan seperti website butik, font serif untuk judul..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 bg-white text-xs text-[#171717] placeholder:text-neutral-400 focus:outline-none focus:border-[#171717] resize-none leading-relaxed"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#171717] mb-1.5">
+                  Link Referensi Website (Opsional)
+                </label>
+                <input
+                  type="url"
+                  value={customThemeRefUrl}
+                  onChange={(e) => setCustomThemeRefUrl(e.target.value)}
+                  placeholder="https://contoh-referensi.com"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 bg-white text-xs text-[#171717] placeholder:text-neutral-400 focus:outline-none focus:border-[#171717]"
+                />
+              </div>
+            </div>
+
+            <div className="px-5 py-4 bg-[#FAFAFA] border-t border-neutral-100 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRequestThemeModalOpen(false)}
+                className="px-4 py-2.5 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 text-xs font-medium text-[#525252] cursor-pointer"
+              >
+                Batal
+              </button>
+              <a
+                href={getWhatsAppLink(
+                  "6285156585659",
+                  [
+                    `Halo Admin, saya dari akun Reseller *${reseller.brandName}* (${reseller.email}).`,
+                    `Link toko: ${primaryStoreUrl}`,
+                    "",
+                    "Saya ingin *Request Tema Custom Landing Page* dengan detail berikut:",
+                    customThemeConcept.trim()
+                      ? `• Konsep/Gaya: ${customThemeConcept.trim()}`
+                      : "• Konsep/Gaya: (ingin konsultasi dulu dengan Admin)",
+                    customThemeRefUrl.trim() ? `• Referensi: ${customThemeRefUrl.trim()}` : "",
+                    "",
+                    "Mohon info estimasi pengerjaan & biayanya ya. Terima kasih!",
+                  ]
+                    .filter(Boolean)
+                    .join("\n")
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setRequestThemeModalOpen(false)}
+                className="px-4 py-2.5 rounded-xl bg-[#171717] hover:bg-[#404040] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                Kirim Request via WA
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
