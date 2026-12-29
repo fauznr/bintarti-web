@@ -69,8 +69,10 @@
 
 .synthai-marquee-track {
   display: flex;
+  align-items: center;
   width: max-content;
-  animation: synthaiMarquee 32s linear infinite;
+  will-change: transform;
+  animation: synthaiMarquee 28s linear infinite;
 }
 
 .synthai-marquee-track:hover {
@@ -169,7 +171,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .synthai-marquee-track,
+  .synthai-marquee-track {
+    animation: synthaiMarquee 50s linear infinite;
+  }
   .synthai-phone-float-front,
   .synthai-phone-float-back,
   .synthai-chip-float,

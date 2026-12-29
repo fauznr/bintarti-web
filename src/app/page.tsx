@@ -553,27 +553,35 @@ export default function Home() {
                 Solusi undangan digital lengkap untuk setiap momen spesial
               </p>
 
-              <div className="relative flex-1 overflow-hidden synthai-marquee-mask">
-                <div className="synthai-marquee-track gap-3">
-                  {[...features, ...features].map((feat, idx) => {
-                    const IconComp = feat.icon;
-                    return (
-                      <div
-                        key={`${feat.title}-${idx}`}
-                        className="pl-2 pr-4 py-2 rounded-full bg-[#FAFAFA] border border-neutral-200/80 text-xs sm:text-sm font-medium text-[#171717] whitespace-nowrap inline-flex items-center gap-2.5 shrink-0"
-                      >
-                        <span className="w-7 h-7 rounded-full bg-white border border-neutral-200/70 text-[#171717] flex items-center justify-center shrink-0">
-                          <IconComp className="w-3.5 h-3.5" />
-                        </span>
-                        <span>{feat.title}</span>
-                        {feat.tag && (
-                          <span className="px-2 py-0.5 rounded-full bg-black text-white text-[9.5px] font-medium uppercase tracking-wider">
-                            {feat.tag}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
+              <div className="relative flex-1 min-w-0 overflow-hidden synthai-marquee-mask">
+                <div className="synthai-marquee-track">
+                  {[0, 1].map((dupIdx) => (
+                    <div
+                      key={dupIdx}
+                      aria-hidden={dupIdx === 1}
+                      className="flex items-center gap-3 pr-3 shrink-0"
+                    >
+                      {features.map((feat) => {
+                        const IconComp = feat.icon;
+                        return (
+                          <div
+                            key={`${dupIdx}-${feat.title}`}
+                            className="pl-2 pr-4 py-2 rounded-full bg-[#FAFAFA] border border-neutral-200/80 text-xs sm:text-sm font-medium text-[#171717] whitespace-nowrap inline-flex items-center gap-2.5 shrink-0"
+                          >
+                            <span className="w-7 h-7 rounded-full bg-white border border-neutral-200/70 text-[#171717] flex items-center justify-center shrink-0">
+                              <IconComp className="w-3.5 h-3.5" />
+                            </span>
+                            <span>{feat.title}</span>
+                            {feat.tag && (
+                              <span className="px-2 py-0.5 rounded-full bg-black text-white text-[9.5px] font-medium uppercase tracking-wider">
+                                {feat.tag}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
