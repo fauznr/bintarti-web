@@ -4,17 +4,18 @@ import { getSupabaseAdmin } from "../../../utils/supabaseAdmin";
 export const dynamic = "force-dynamic";
 
 import { resolveInvitationId } from "../../../utils/invitation";
+import { parseJsonObject } from "../../../utils/request";
 
 
 // GET /api/guests?invitationId=...
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const rawInvitationId = searchParams.get("invitationId");
+    const rawInvitationId = (searchParams.get("invitationId") || "").trim();
     const typeHint = searchParams.get("type") || undefined;
 
-    if (!rawInvitationId) {
-      return NextResponse.json({ error: "invitationId is required" }, { status: 400 });
+    if (!rawInvitationId || rawInvitationId.length > 150) {
+      return NextResponse.json({ error: "invitationId tidak valid" }, { status: 400 });
     }
 
     const invitationId = await resolveInvitationId(rawInvitationId, typeHint);
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
 
     if (error) {
       console.error("Supabase GET guests error:", error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: "Gagal memuat daftar tamu" }, { status: 500 });
     }
 
     // Convert snake_case properties to expected camelCase for client compatibility
@@ -44,8 +45,9 @@ export async function GET(request: Request) {
     }));
 
     return NextResponse.json(formattedGuests);
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+  } catch (e) {
+    console.error("Guests GET error:", e);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
 
@@ -68,10 +70,19 @@ function decodeBase64GuestName(code: string): string {
 // Body: { invitationId, guests: [{ name, code }] }
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const body = await parseJsonObject(request);
+    if (!body) {
+      return NextResponse.json({ error: "Format body JSON tidak valid" }, { status: 400 });
+    }
     const { invitationId: rawInvitationId, guests, type: typeHint } = body;
 
-    if (!rawInvitationId || !Array.isArray(guests) || guests.length === 0) {
+    if (
+      typeof rawInvitationId !== "string" ||
+      !rawInvitationId.trim() ||
+      rawInvitationId.trim().length > 150 ||
+      !Array.isArray(guests) ||
+      guests.length === 0
+    ) {
       return NextResponse.json({ error: "invitationId and non-empty guests array are required" }, { status: 400 });
     }
 
@@ -134,12 +145,12 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const rawInvitationId = searchParams.get("invitationId");
-    const code = searchParams.get("code");
+    const rawInvitationId = (searchParams.get("invitationId") || "").trim();
+    const code = (searchParams.get("code") || "").trim();
     const typeHint = searchParams.get("type") || undefined;
 
-    if (!rawInvitationId || !code) {
-      return NextResponse.json({ error: "invitationId and code are required" }, { status: 400 });
+    if (!rawInvitationId || rawInvitationId.length > 150 || !code || code.length > 240) {
+      return NextResponse.json({ error: "invitationId and code are invalid" }, { status: 400 });
     }
 
     const invitationId = await resolveInvitationId(rawInvitationId, typeHint);
@@ -153,12 +164,13 @@ export async function DELETE(request: Request) {
 
     if (error) {
       console.error("Supabase DELETE guest error:", error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: "Gagal menghapus data tamu" }, { status: 500 });
     }
 
     return NextResponse.json({ status: "success" });
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+  } catch (e) {
+    console.error("Guests DELETE error:", e);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
 
@@ -166,10 +178,20 @@ export async function DELETE(request: Request) {
 // Body: { invitationId, code, sent, present }
 export async function PATCH(request: Request) {
   try {
-    const body = await request.json();
+    const body = await parseJsonObject(request);
+    if (!body) {
+      return NextResponse.json({ error: "Format body JSON tidak valid" }, { status: 400 });
+    }
     const { invitationId: rawInvitationId, code, sent, present, type: typeHint } = body;
 
-    if (!rawInvitationId || !code) {
+    if (
+      typeof rawInvitationId !== "string" ||
+      !rawInvitationId.trim() ||
+      rawInvitationId.trim().length > 150 ||
+      typeof code !== "string" ||
+      !code.trim() ||
+      code.trim().length > 240
+    ) {
       return NextResponse.json({ error: "invitationId and code are required" }, { status: 400 });
     }
 

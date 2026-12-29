@@ -5,6 +5,7 @@ import { getStorefrontBySlug } from "../../../../utils/branding";
 import { getResellerBaseOrigin } from "../../../../utils/storefront";
 import { uploadBase64ToStorage } from "../../../../utils/storage";
 import { generateInvitationSlug, calculateExpiryDate } from "../../../../utils/invitation";
+import { parseJsonObject } from "../../../../utils/request";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,11 @@ const RATE_MAX = 6;
 
 function checkRateLimit(ip: string): boolean {
   const now = Date.now();
+  if (rateBucket.size > 2000) {
+    for (const [k, v] of rateBucket.entries()) {
+      if (v.resetAt <= now) rateBucket.delete(k);
+    }
+  }
   const entry = rateBucket.get(ip);
   if (!entry || entry.resetAt <= now) {
     rateBucket.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
@@ -47,7 +53,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
+    const body = await parseJsonObject(request);
+    if (!body) {
+      return NextResponse.json({ error: "Format body JSON tidak valid." }, { status: 400 });
+    }
 
     // Honeypot anti-bot check (silently accept)
     if (body.websiteUrl && String(body.websiteUrl).trim() !== "") {

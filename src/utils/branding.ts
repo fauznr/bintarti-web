@@ -258,7 +258,7 @@ export const getStorefrontBySlug = cache(async function getStorefrontBySlug(
   const cleanSlug = String(slug || "")
     .trim()
     .toLowerCase();
-  if (!cleanSlug) return null;
+  if (!cleanSlug || !process.env.NEXT_PUBLIC_SUPABASE_URL) return null;
 
   try {
     const supabase = getSupabaseAdmin();
@@ -295,7 +295,7 @@ export async function getStorefrontByCustomDomain(
     .trim()
     .toLowerCase()
     .replace(/^www\./, "");
-  if (!cleanDomain) return null;
+  if (!cleanDomain || !process.env.NEXT_PUBLIC_SUPABASE_URL) return null;
 
   try {
     const supabase = getSupabaseAdmin();

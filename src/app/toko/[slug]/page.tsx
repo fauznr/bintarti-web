@@ -18,7 +18,22 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return {
       title: "Halaman Toko Tidak Tersedia",
       description: "Halaman katalog ini sedang tidak aktif atau tidak ditemukan.",
+      authors: [],
+      creator: "",
+      publisher: "",
       robots: { index: false, follow: false },
+      openGraph: {
+        title: "Halaman Toko Tidak Tersedia",
+        description: "Halaman katalog ini sedang tidak aktif atau tidak ditemukan.",
+        siteName: "",
+        images: [],
+      },
+      twitter: {
+        card: "summary",
+        title: "Halaman Toko Tidak Tersedia",
+        description: "Halaman katalog ini sedang tidak aktif atau tidak ditemukan.",
+        images: [],
+      },
     };
   }
 
@@ -35,6 +50,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title,
     description,
+    authors: [{ name: storefront.brandName }],
+    creator: storefront.brandName,
+    publisher: storefront.brandName,
     robots: {
       index: true,
       follow: true,

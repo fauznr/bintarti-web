@@ -109,7 +109,11 @@ ${faqList}
 }
 
 export async function GET(request: NextRequest) {
-  const host = (request.headers.get("host") || "").toLowerCase().split(":")[0];
+  const rawHost =
+    request.headers.get("x-forwarded-host")?.split(",")[0] ||
+    request.headers.get("host") ||
+    "";
+  const host = rawHost.trim().toLowerCase().split(":")[0];
 
   // Keep reseller subdomains/custom domains strictly white-label
   if (host && !isPrimaryHostname(host) && !host.endsWith(".vercel.app")) {

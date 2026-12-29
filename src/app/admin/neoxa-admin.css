@@ -10,6 +10,8 @@
   font-optical-sizing: auto;
   background-color: #f5f5f5;
   color: #171717;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(163, 163, 163, 0.35) transparent;
 }
 
 .neoxa-admin h1,
@@ -618,7 +620,11 @@ html[data-admin-theme="dark"] .neoxa-admin .bg-gray-300,
   color: #4b5263;
 }
 
-/* Dark scrollbars */
+/* Dark scrollbars (Chromium/Safari + Firefox) */
+.neoxa-admin.admin-dark,
+.neoxa-admin.admin-dark * {
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
 .neoxa-admin.admin-dark ::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.14);
 }

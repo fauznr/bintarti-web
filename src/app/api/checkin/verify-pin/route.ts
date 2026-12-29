@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { resolveInvitationRow } from "../../../../utils/invitation";
+import { parseJsonObject } from "../../../../utils/request";
 
 export const dynamic = "force-dynamic";
 
@@ -43,14 +44,31 @@ function timingSafeEqualStr(a: string, b: string): boolean {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { invitationId, pin } = body;
-
-    if (!invitationId || !pin) {
-      return NextResponse.json({ error: "invitationId and pin are required" }, { status: 400 });
+    const body = await parseJsonObject(request);
+    if (!body) {
+      return NextResponse.json({ error: "Format body JSON tidak valid" }, { status: 400 });
     }
 
-    const rateKey = `${getClientIp(request)}:${String(invitationId).trim()}`;
+    const { invitationId, pin } = body;
+
+    if (
+      typeof invitationId !== "string" ||
+      !invitationId.trim() ||
+      invitationId.trim().length > 150 ||
+      (typeof pin !== "string" && typeof pin !== "number") ||
+      !String(pin).trim() ||
+      String(pin).trim().length > 12
+    ) {
+      return NextResponse.json(
+        { error: "invitationId dan pin tidak valid" },
+        { status: 400 }
+      );
+    }
+
+    const cleanInvitationId = invitationId.trim();
+    const submittedPin = String(pin).trim();
+
+    const rateKey = `${getClientIp(request)}:${cleanInvitationId}`;
     if (isPinBlocked(rateKey)) {
       return NextResponse.json(
         { success: false, error: "Terlalu banyak percobaan PIN salah. Coba lagi dalam 5 menit." },
@@ -58,7 +76,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const invitation = await resolveInvitationRow(String(invitationId));
+    const invitation = await resolveInvitationRow(cleanInvitationId);
 
     if (!invitation) {
       recordPinFailure(rateKey);
@@ -77,7 +95,6 @@ export async function POST(request: Request) {
     }
 
     const validPin = (invitation.receptionist_pin || "2104").toString().trim();
-    const submittedPin = pin.toString().trim();
 
     if (timingSafeEqualStr(submittedPin, validPin)) {
       pinFailureMap.delete(rateKey);

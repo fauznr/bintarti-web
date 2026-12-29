@@ -53,6 +53,9 @@ export const getPublicInvitationById = cache(async function getPublicInvitationB
   if (!id || !/^[a-zA-Z0-9_-]{1,120}$/.test(id)) {
     return null;
   }
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
+    return null;
+  }
 
   try {
     const supabase = getSupabaseAdmin();
@@ -113,6 +116,9 @@ export const getPublicTemplateDefaultsById = cache(async function getPublicTempl
 ): Promise<PublicTemplateDefaults> {
   const id = String(rawId || "").trim();
   if (!id || !/^[a-zA-Z0-9_-]{1,120}$/.test(id)) {
+    return { music: null, layoutConfig: null };
+  }
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
     return { music: null, layoutConfig: null };
   }
 

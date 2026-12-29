@@ -3,13 +3,17 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "../../../utils/supabaseAdmin";
 import { uploadBase64ToStorage } from "../../../utils/storage";
 import { generateInvitationSlug, calculateExpiryDate } from "../../../utils/invitation";
+import { parseJsonObject } from "../../../utils/request";
 
 const ALLOWED_TABS = new Set(["Khitan", "Birthday", "Wedding", "Aqiqah"]);
 const MAX_GALLERY_PHOTOS = 15;
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const body = await parseJsonObject(request);
+    if (!body) {
+      return NextResponse.json({ error: "Format body JSON tidak valid" }, { status: 400 });
+    }
     const { activeTab, formData, profilePhoto, galleryPhotos, activitiesPhoto, emailConfirm, photoGroom, photoBride, photoStory, photoHero, photoClosing, ourStoryPhoto, saveTheDateBg, quoteBg, loveStoryBg, eventBg, dresscodeBg, ourMomentBg, giftBg, rsvpBg, qrBg, turnstileToken } = body;
 
     // Turnstile Validation

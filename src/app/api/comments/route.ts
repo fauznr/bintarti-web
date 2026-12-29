@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "../../../utils/supabaseAdmin";
 import { resolveInvitationId, resolveInvitationRow } from "../../../utils/invitation";
 import { validateSession } from "../../../utils/auth";
+import { parseJsonObject } from "../../../utils/request";
 
 export const dynamic = "force-dynamic";
 
@@ -45,10 +46,10 @@ function timingSafePinMatch(a: string, b: string): boolean {
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const rawInvitationId = searchParams.get("invitationId");
+    const rawInvitationId = (searchParams.get("invitationId") || "").trim();
 
-    if (!rawInvitationId) {
-      return NextResponse.json({ error: "invitationId is required" }, { status: 400 });
+    if (!rawInvitationId || rawInvitationId.length > 150) {
+      return NextResponse.json({ error: "invitationId is invalid" }, { status: 400 });
     }
 
     const invitationId = await resolveInvitationId(rawInvitationId);
@@ -153,7 +154,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
+    const body = await parseJsonObject(request);
+    if (!body) {
+      return NextResponse.json({ error: "Format body JSON tidak valid" }, { status: 400 });
+    }
     const { invitationId, name, comment, rsvpStatus } = body;
 
     if (
@@ -161,6 +165,7 @@ export async function POST(request: Request) {
       typeof name !== "string" ||
       typeof comment !== "string" ||
       !invitationId.trim() ||
+      invitationId.trim().length > 150 ||
       !name.trim() ||
       !comment.trim()
     ) {

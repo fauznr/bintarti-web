@@ -467,8 +467,9 @@ export default function AdminDashboard() {
   }, [isAuthenticated, fetchInvitations]);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
     loadMusicCatalog();
-  }, [loadMusicCatalog]);
+  }, [isAuthenticated, loadMusicCatalog]);
 
   useEffect(() => {
     let active = true;

@@ -42,7 +42,11 @@ function buildPrimaryLlmsTxt(): string {
 }
 
 export async function GET(request: NextRequest) {
-  const host = (request.headers.get("host") || "").toLowerCase().split(":")[0];
+  const rawHost =
+    request.headers.get("x-forwarded-host")?.split(",")[0] ||
+    request.headers.get("host") ||
+    "";
+  const host = rawHost.trim().toLowerCase().split(":")[0];
 
   // Serve white-label llms.txt on reseller subdomains or custom domains (never leak Bintarti)
   if (host && !isPrimaryHostname(host) && !host.endsWith(".vercel.app")) {
